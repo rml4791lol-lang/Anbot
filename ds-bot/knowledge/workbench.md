@@ -70,7 +70,7 @@ Host code changed, so also run the smoke bench in `ds-bot/` and stop it afterwar
 
 ## Pitfalls
 
-- The dev app loads `app/node_modules/anbot`, not `ds-bot/`: sync it after every build.
+- The dev app loads `app/node_modules/ds-bot`, not `ds-bot/`: sync it after every build.
 - `client.js` is generated; rebuild it, never edit it.
 - `ctx.layout.selectPanel(id)` throws when that main key is not registered. A module
   page may only be registered for a provider; selecting a null-provider module's key

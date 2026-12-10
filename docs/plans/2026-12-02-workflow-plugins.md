@@ -32,7 +32,7 @@
 
 | 模块 | 形态 | 负责什么 | 怎么开关 |
 |---|---|---|---|
-| 引擎 | `anbot` 包里的一个 DSH 插件入口 `ds-bot/workflow-engine`（同 `anbot/web-search` 的先例） | 在 `workflowEngine` 接口后面替换 DSH 的基础引擎 | 插件页「工作流」分组里的「使用 DSH 基础引擎」（§8），下次启动生效 |
+| 引擎 | `anbot` 包里的一个 DSH 插件入口 `ds-bot/workflow-engine`（同 `ds-bot/web-search` 的先例） | 在 `workflowEngine` 接口后面替换 DSH 的基础引擎 | 插件页「工作流」分组里的「使用 DSH 基础引擎」（§8），下次启动生效 |
 | 日志与续跑 | 引擎里的能力模块 | 执行日志；断点续跑；改脚本后重跑 | 插件页「工作流」分组里的开关（§8），下次启动生效；落在引擎行配置的 `journal`、`resume` 上 |
 | 提问与长出 | 引擎里的能力模块 | 子代理向 Bot 提问；运行中补写后续步骤 | 同上，落在 `escalate`、`holes` 上 |
 | 读世界与看板 | 引擎里的能力模块 | 脚本读文件和 git、跑命令；`report()` 与产物 | 同上，落在 `world`、`report` 上 |

@@ -151,7 +151,7 @@ Implemented in [`connectors/index.js`](../ds-bot/src/host/connectors/index.js), 
 
 ## 4. Layer 3: Standalone DSH Plugins Coexisting with `anbot`
 
-Reference implementations: [`ds-bot/plugin.js`](../ds-bot/plugin.js), [`ds-bot/package.json`](../ds-bot/package.json), [`anbot/web-search.js`](../anbot/web-search.js), [`browser-plugins/refs/`](../browser-plugins/refs/package.json), and [`app/src/profile.mjs`](../app/src/profile.mjs).
+Reference implementations: [`ds-bot/plugin.js`](../ds-bot/plugin.js), [`ds-bot/package.json`](../ds-bot/package.json), [`ds-bot/web-search.js`](../ds-bot/web-search.js), [`browser-plugins/refs/`](../browser-plugins/refs/package.json), and [`app/src/profile.mjs`](../app/src/profile.mjs).
 
 ### 4.1 Official DSH Documentation, Runtime Inspection & Version Pinning
 
@@ -233,7 +233,7 @@ ctx.inject?.({ skills: null }, (sub) => {
 })
 ```
 
-  - `web` providers ([`web-search.js`](../anbot/web-search.js)) declare `inject = ['web']` and call `ctx.web.registerSearchProvider(...)`.
+  - `web` providers ([`web-search.js`](../ds-bot/web-search.js)) declare `inject = ['web']` and call `ctx.web.registerSearchProvider(...)`.
 
 ### 4.3 Coexistence Traps with `anbot`
 

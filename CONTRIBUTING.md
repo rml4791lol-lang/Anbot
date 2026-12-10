@@ -117,7 +117,7 @@ The `@deepseek-ai/*` packages are peer dependencies: in a real install, the DSH 
 | `ds-bot/index.js`, `ds-bot/src/host/` | The server side: Bot roster and store, tools, turns and delivery, background tasks, group chats and ledger, memory, capabilities and feature packs, connectors, IM, phone and MCP gateways, the `api/bot` channel |
 | `ds-bot/src/client/` | The browser side: sidebar, chat, settings console, panels and dialogs, themes, 8-language i18n, characters, the Bot browser panel |
 | `ds-bot/client.js` | Generated from `src/client/` by `scripts/build-client.mjs`. Committed so that Git installs need no build step |
-| `anbot/web-search.js` | The `auto` web-search provider. Independent of the Bot team code |
+| `ds-bot/web-search.js` | The `auto` web-search provider. Independent of the Bot team code |
 | `ds-bot/cordis.patch.yml` | The profile patch that the plugin brings |
 | `ds-bot/test/`, `ds-bot/dev/` | Unit tests, browser tests, mock model, test bench, smoke test, character generator and evaluation tools |
 | `app/` | Standalone desktop app (Electron main process, start window, import and move-data, auto-updates, installers) |

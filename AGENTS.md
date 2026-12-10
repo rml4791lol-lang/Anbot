@@ -98,7 +98,7 @@ Anbot persona frames, square UI avatars and chat sticker packs live in `ds-bot/a
 
 - `ds-bot/index.js` and `ds-bot/src/host/`: the server side (roster and store, tools, turns and delivery, groups, conversation parts and the search index, images, the browser bridge, the `api/bot` channel).
 - `ds-bot/src/client/`: the browser side (sidebar, chat, panels, themes, characters, the Bot browser panel).
-- `anbot/web-search.js`: the `auto` web-search provider, independent of the Bot team code.
+- `ds-bot/web-search.js`: the `auto` web-search provider, independent of the Bot team code.
 - `ds-bot/test/`: unit tests and fixtures. `ds-bot/dev/`: the DSH packages for the tests (`harness/`), mock model, test bench, smoke test, character generator, Desktop scripts for Linux.
 - `app/`: the desktop app (Electron main process and window, first-run setup and import, installer and updates).
 

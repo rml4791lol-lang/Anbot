@@ -55,7 +55,7 @@ Before introducing or calling Cordis services, events, slots, or plugin lifecycl
 
 ## Standalone DSH Plugin Packaging
 
-Reference examples in this repo: `ds-bot/package.json`, `ds-bot/plugin.js`, `anbot/web-search.js`, and `browser-plugins/refs/`.
+Reference examples in this repo: `ds-bot/package.json`, `ds-bot/plugin.js`, `ds-bot/web-search.js`, and `browser-plugins/refs/`.
 
 ### 1. `package.json` Peer & DSH Manifest Rules
 
@@ -78,14 +78,14 @@ export async function apply(ctx, config) {
 }
 ```
 
-- Independent plugins like `anbot/web-search.js` (`name = 'web-search-auto'`, `inject = ['web']`) register a single DSH capability cleanly (`ctx.web.registerSearchProvider(...)`) without touching `ds-bot/index.js`.
+- Independent plugins like `ds-bot/web-search.js` (`name = 'web-search-auto'`, `inject = ['web']`) register a single DSH capability cleanly (`ctx.web.registerSearchProvider(...)`) without touching `ds-bot/index.js`.
 
 ### 3. Bundled Skill Providers & Desktop `app.asar.unpacked`
 
 When registering a bundled skill provider (modeled on `ds-bot/src/host/maintenance-skills.js` and `ds-bot/src/host/office-skills.js`):
 - Register via `ctx.inject?.({ skills: null }, (c) => c.skills.registerProvider(...))` using `source: 'bundled'` and `rank: 550` (avoid overriding higher-priority workspace overrides).
 - If running inside an Electron `app.asar` bundle where Bots or external CLIs read `SKILL.md` / `references/*.md` / helper scripts directly from disk:
-  1. Add the directory glob to `asarUnpack` in `app/electron-builder.yml` (for example `- node_modules/anbot/src/host/skills/**`).
+  1. Add the directory glob to `asarUnpack` in `app/electron-builder.yml` (for example `- node_modules/ds-bot/src/host/skills/**`).
   2. Rewrite `${sep}app.asar${sep}` to `${sep}app.asar.unpacked${sep}` when returning `resourceBase: { kind: 'directory', path }` (see `skillResourcePath(directory)` in `ds-bot/src/host/maintenance-skills.js`).
 
 ### 4. Bot Identity, Reserved Names, and Live State Safety

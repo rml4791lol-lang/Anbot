@@ -11,7 +11,7 @@ is `docs/design/desktop-prototype/src/lead-view.js` and `routes.js`.
 cd ds-bot && npm run build
 cd .. && DSH_HARNESS="$PWD/ds-bot/dev/harness" sh scripts/gate.sh
 ```
-The dev app loads `app/node_modules/anbot`; after every build refresh it with
+The dev app loads `app/node_modules/ds-bot`; after every build refresh it with
 `syncAnbotPackage` from `app/scripts/before-pack.mjs`. A throwaway run needs `ANBOT_HOME`,
 `ANBOT_SHELL_DATA`, the mock model on `DEEPSEEK_BASE_URL`, and the Electron binary with
 `--remote-debugging-port`. A host change also runs the smoke bench (`dev/bench.sh`).

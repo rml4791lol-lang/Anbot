@@ -18,7 +18,7 @@ The development app runs on throwaway folders; nothing of it touches an installe
 
 ```sh
 # once: the app's own needs (app/node_modules, app/ui/dist, app/build/runtime) and, after every
-# `npm run build` in ds-bot/, a refreshed copy of the plugin (the app loads app/node_modules/anbot)
+# `npm run build` in ds-bot/, a refreshed copy of the plugin (the app loads app/node_modules/ds-bot)
 cd app && node --input-type=module -e "import { syncAnbotPackage } from './scripts/before-pack.mjs'; console.log(await syncAnbotPackage({ appDir: process.cwd() }))"
 ```
 

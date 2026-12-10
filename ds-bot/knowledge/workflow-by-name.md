@@ -99,7 +99,7 @@ The bench prints a login URL with a token; never paste it into a report or a com
   prompt section needs its own value, since equal orders fall back to install order.
 - A product recipe does not appear for a Bot that records no professional preset. A dev-app
   picture seeds `bot.preset` in the throwaway state before launch and puts the recipe under
-  `app/node_modules/anbot/workflows/<preset>/`, the package copy the app loads.
+  `app/node_modules/ds-bot/workflows/<preset>/`, the package copy the app loads.
 
 
 ## Interface

@@ -64,7 +64,7 @@ Error: configured web provider "auto" is not registered
 
    ```yaml
    - id: web-search-auto
-     name: anbot/web-search
+     name: ds-bot/web-search
      disabled: true
    - id: web
      name: '@deepseek-ai/dsh-web'

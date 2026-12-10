@@ -64,7 +64,7 @@ The standalone desktop app reconciles this selector on its next launch when its 
 
    ```yaml
    - id: web-search-auto
-     name: anbot/web-search
+     name: ds-bot/web-search
      disabled: true
    - id: web
      name: '@deepseek-ai/dsh-web'

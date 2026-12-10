@@ -117,7 +117,7 @@ git -C deepseek-harness checkout dsh-v0.2.2-rc.5
 | `ds-bot/index.js`、`ds-bot/src/host/` | 服务端：Bot 名册与存储、工具、回合与投递、后台任务、群聊与账本、记忆、能力与功能包、连接器、IM、手机与 MCP 网关、`api/bot` 通道 |
 | `ds-bot/src/client/` | 浏览器端：侧栏、聊天、设置总控台、面板与对话框、主题、8 语种文案、角色、Bot 浏览器面板 |
 | `ds-bot/client.js` | 由 `scripts/build-client.mjs` 从 `src/client/` 生成。提交进仓库，这样用 Git 安装时不需要构建 |
-| `anbot/web-search.js` | `auto` 网页搜索提供方，不依赖 Bot 团队代码 |
+| `ds-bot/web-search.js` | `auto` 网页搜索提供方，不依赖 Bot 团队代码 |
 | `ds-bot/cordis.patch.yml` | 插件带的 profile patch |
 | `ds-bot/test/`、`ds-bot/dev/` | 单元测试、浏览器测试、模拟模型、测试台、冒烟测试、角色生成器与评测工具 |
 | `app/` | 独立桌面应用（Electron 主进程、启动窗口、导入与搬迁、自动更新、安装包构建） |
