@@ -198,14 +198,24 @@ export function installTurnRecorder(rt) {
   }
 
   // The host calls this from the turn it already watched; a host without it keeps working.
+  // A record that cannot be built or written is a warning and nothing more: this is the
+  // record of the work, never a step in it.
   rt.noteTurnRecord = (input = {}) => {
-    const record = turnRecordOf(input, { timeZone: timeZone(), sanitize })
-    if (record.sid !== undefined) last.set(record.sid, { at: record.at, out: record.out })
-    append(record)
+    try {
+      const record = turnRecordOf(input, { timeZone: timeZone(), sanitize })
+      if (record.sid !== undefined) last.set(record.sid, { at: record.at, out: record.out })
+      append(record)
+    } catch (error) {
+      rt.warn?.('anbot: a turn record was not built: %s', error?.message ?? error)
+    }
   }
   // What self-repair saw a user message mean. No text is passed in, and none is kept.
   rt.noteCorrection = (input = {}) => {
-    append(correctionRecordOf(input, { timeZone: timeZone(), sanitize }))
+    try {
+      append(correctionRecordOf(input, { timeZone: timeZone(), sanitize }))
+    } catch (error) {
+      rt.warn?.('anbot: a correction record was not built: %s', error?.message ?? error)
+    }
   }
   rt.lastTurnOf = sessionId => (typeof sessionId === 'string' ? last.get(sessionId) : undefined)
   rt.turnsOnDay = dayName => readTurnDay(rt, dayName)
