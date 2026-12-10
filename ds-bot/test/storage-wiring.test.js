@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
+import { install as installStorage, registerStorageProvider } from '../src/host/storage/index.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 
@@ -116,4 +117,51 @@ test('an unknown row, action or folder is refused instead of guessing', async (t
   // A folder that is not there yet is refused, not opened.
   const missing = await post({ action: 'reveal', id: 'tasks:task-records' })
   assert.equal(missing.ok, false)
+})
+
+// The install order of the plugin is not this page's business: a module may sit before the core,
+// so its provider waits in rt.pendingStorageProviders until the core installs and adopts it.
+test('a provider registered before the core installs waits for it, then goes on the page', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'dsb-storage-early-'))
+  const dshHome = join(root, 'dsh')
+  const home = join(dshHome, 'bot')
+  mkdirSync(home, { recursive: true })
+  t.after(() => removeHome(root))
+  const rt = { dshHome, home, warn() {} }
+  registerStorageProvider(rt, {
+    id: 'early:one',
+    name: 'Early',
+    category: 'cache',
+    what: 'Data of a module that installed before the core.',
+    unit: 'file',
+    noCleanBecause: 'Nothing here can be cleaned up.',
+    measure: async () => ({ bytes: 7, items: 1 }),
+  })
+  // Before the core installs there is no registry to hold it.
+  assert.equal(rt.storage, undefined)
+  assert.deepEqual(rt.pendingStorageProviders.map(provider => provider.id), ['early:one'])
+  installStorage(rt)
+  assert.notEqual(rt.storage, undefined)
+  assert.equal(rt.storage.get('early:one').name, 'Early')
+  // Nothing is left waiting once the core has taken it.
+  assert.equal(rt.pendingStorageProviders, undefined)
+  // A module that installs later registers straight into the registry.
+  registerStorageProvider(rt, {
+    id: 'late:two',
+    name: 'Late',
+    category: 'cache',
+    what: 'Data of a module that installed after the core.',
+    unit: 'file',
+    noCleanBecause: 'Nothing here can be cleaned up.',
+    measure: async () => ({ bytes: 5 }),
+  })
+  assert.equal(rt.storage.get('late:two').name, 'Late')
+  assert.equal(rt.pendingStorageProviders, undefined)
+  // Both sit on the page beside the rows the core owns.
+  const summary = await rt.storage.measure()
+  const ids = summary.providers.map(row => row.id)
+  assert.ok(ids.includes('early:one'), ids.join(','))
+  assert.ok(ids.includes('late:two'), ids.join(','))
+  assert.ok(ids.includes('core:sessions'), ids.join(','))
+  assert.equal(summary.total, 12)
 })

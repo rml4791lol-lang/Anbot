@@ -111,7 +111,7 @@
 规则：
 - 方向只有两条：模块把自己的 provider 交给注册表；页面把动作交回注册表，注册表再交给对应 provider。核心从不主动去读别的模块的目录。
 - 只有 core 的 5 条由核心自己描述，覆盖的是 DSH 数据主目录的公共布局（sessions/attachments/cache/backups）和 Bot home 里核心自己的 logs——这些不是任何模块的私有目录。
-- 注册顺序无关：模块早于核心安装时，provider 先入 rt.pendingStorageProviders，核心安装时收下（单测覆盖了这一点）。
+- 注册顺序无关：模块早于核心安装时，provider 先入 rt.pendingStorageProviders，核心安装时收下；由 test/storage-wiring.test.js 的「a provider registered before the core installs waits for it, then goes on the page」覆盖（去掉收下那行，该用例会失败，已实测）。
 
 实测页面结构（真机，中文界面）：
 
@@ -183,7 +183,7 @@
 - **清理是不可逆的**。因此默认 cleanNeedsConfirm=true，只有声明为可再生的（cache、logs）才免确认；sessions 与用量历史一律不给按钮。
 - **并发写**：清理时若另一个进程正在写同一目录（日志、缓存），文件可能残留或报 EBUSY。实现按「删得掉就删，删不掉留到下次」处理，不抛到页面。
 - **量目录耗时**：本机量 `~/.dsh/sessions` 1 GB、`attachments` 2.13 GB 属秒级；所以注册表对结果做 30 秒复用，「重新统计」强制重走。真机实测一次全量统计在亚秒到 2 秒内。
-- **单点失败**：任一 provider 抛错只把那一行标红并写原因，total 与其它行照常；页面不会整页挂掉（单测 storage-registry 的第 4、5 条覆盖）。
+- **单点失败**：任一 provider 抛错只把那一行标红并写原因，total 与其它行照常；页面不会整页挂掉。由 test/storage-registry.test.js 的「a provider that throws fails alone」与「a measurement that is not bytes is a failure of that provider only」两条覆盖。
 - **智能清理的边界**：默认关闭；打开后每个进程启动 60 秒时跑一次 sweep，且**只有显式声明 sweep 的 provider 会被动**（当前只有诊断日志，且只删 7 天前的）。
 - 与原截图的粘性表头：设置页的粘性标题会盖住滚动到视口顶部的第一个控件，属既有布局行为；真人手动滚动即可，未改全局样式。
 
@@ -200,6 +200,6 @@
 核心（`ds-bot/src/host/storage/`）：contract.js、measure.js、registry.js、providers.js、prefs.js、index.js
 页面（`ds-bot/src/features/storage/`）：host.js（公开入口）、host/storage-page.js、client.js、client.storage-page.js、client/storage-page.js、client/storage-data.js、client/storage-css.js
 各模块登记：features/usage/host/storage-provider.js、features/tasks/host/storage-provider.js、features/files/host/storage-provider.js、src/host/plugins/storage-provider.js（各自 install 里一行 registerStorageProvider）
-单测：test/storage-registry.test.js（11 条）、test/storage-providers.test.js（6 条）、test/storage-wiring.test.js（5 条）
+单测：test/storage-registry.test.js（11 条）、test/storage-providers.test.js（6 条）、test/storage-wiring.test.js（6 条，含 pending 注册顺序一条）
 接线：index.js、settings.js、settings-palette.js、i18n.js、client.js（生成物）
 既有断言随本次新增模块更新：test/install.test.js（注册序列 +3 行）、test/settings-redesign.test.js（导航标签 + Storage）
