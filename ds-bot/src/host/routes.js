@@ -89,9 +89,33 @@ export function install(rt) {
     return tasks
   }
 
-  // The evidence a Bot's tasks left, newest first, each with the role the host can prove
-  // (evidenceRoleOf: the lead page's rule). A record without a time sorts last.
+  // The unit an evidence row is, in one line: the source and the id it was written under.
+  const summaryOf = (row) => {
+    const unit = typeof row?.ref?.id === 'string' && row.ref.id !== '' ? row.ref.id : String(row?.id ?? '')
+    const source = typeof row?.source === 'string' ? row.source : ''
+    return source === '' ? unit : `${source} ${unit}`
+  }
+  // What the row's own outcome proves, in the lead page's four roles: a completed unit passed,
+  // a failed or dropped one failed, an unjudged one is only what the Bot said.
+  const roleOf = (row) => {
+    if (row?.completion === true) return 'passed'
+    if (row?.outcome === 'unjudged') return 'said'
+    if (row?.outcome === 'failed' || row?.outcome === 'dropped') return 'failed'
+    return 'none'
+  }
+
+  // The evidence a Bot left, newest first. It is the growth ledger the grade is read from, so
+  // the list and the grade count the same units — the goal tasks are only the writer's view.
+  // A Bot that ledger has nothing for (a team written before the ledger, or a host without
+  // one) falls back to the records its goal tasks carry, each with the role the lead page's
+  // rule proves (evidenceRoleOf). A record without a time sorts last.
   function evidenceOf(bot) {
+    const ledger = rt.growthEvidence?.rowsForBot?.(bot.id, { since: 0, until: Date.now() })
+    if (Array.isArray(ledger) && ledger.length > 0) {
+      return ledger
+        .map(row => ({ id: row.id, at: Number.isFinite(row.atMs) ? row.atMs : null, summary: summaryOf(row), role: roleOf(row) }))
+        .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
+    }
     const rows = []
     let serial = 0
     for (const goal of goalsOf(bot)) {

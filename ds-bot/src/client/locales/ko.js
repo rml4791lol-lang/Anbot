@@ -3075,6 +3075,7 @@ export const KO = {
   "{grade} is not open yet": "{grade}급은 아직 열리지 않음",
   "To {grade}: {need}": "{grade}급까지: {need}",
   "{dim}: {count} more samples": "{dim}: 샘플 {count}개 더 필요",
+  "{count} more days": "{count}일 더 필요",
   "{dim}: bound {lower} below {line}": "{dim}: 하한 {lower}, 등급선 {line} 미만",
   "Grade {grade}, no samples yet": "{grade}급, 아직 샘플 없음",
   "Grade {grade}": "{grade}급",

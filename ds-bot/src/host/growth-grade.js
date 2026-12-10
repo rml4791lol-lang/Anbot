@@ -13,7 +13,15 @@
 
 export const GRADES = Object.freeze(['F', 'E', 'D', 'C', 'B', 'A'])
 export const LINES = Object.freeze({ E: 0.50, D: 0.60, C: 0.70, B: 0.80, A: 0.90 })
-export const MIN_SAMPLES = Object.freeze({ F: 0, E: 3, D: 5, C: 8, B: 12, A: 30 })
+// How much evidence a grade needs: units with a verdict, all of them on this model. A rank is
+// supposed to say what a Bot does, so the bars are set where one good afternoon cannot reach
+// them (2026-12-10: 3/5/8/12/30 let a Bot climb to A in a day).
+export const MIN_SAMPLES = Object.freeze({ F: 0, E: 6, D: 12, C: 24, B: 50, A: 120 })
+// How many different days those units must fall on. Passing twelve units in one afternoon shows
+// the Bot can do the work, not that it keeps doing it; the span is what a single good day cannot
+// fake. Counted in whole UTC days over the same rows, and it gates upgrades only — a grade never
+// falls because its evidence is bunched.
+export const MIN_DAYS = Object.freeze({ F: 0, E: 2, D: 3, C: 7, B: 14, A: 30 })
 export const WEIGHTS = Object.freeze({ completion: 0.6, fit: 0.4 })
 export const WINDOW_DAYS = 180
 export const DAY_MS = 86_400_000
@@ -38,11 +46,12 @@ export function wilson(successes, samples) {
   return { lower: Math.max(0, center - half), upper: Math.min(1, center + half) }
 }
 
-// The grade a bound proves, with the grade's minimum samples when `samples` is given.
-export function gradeAt(bound, samples) {
+// The grade a bound proves, with the grade's minimum samples and days when those are given.
+export function gradeAt(bound, samples, days) {
   let grade = 'F'
   for (const candidate of GRADES.slice(1)) {
-    const enough = samples === undefined || samples >= MIN_SAMPLES[candidate]
+    const enough = (samples === undefined || samples >= MIN_SAMPLES[candidate])
+      && (days === undefined || days >= MIN_DAYS[candidate])
     if (bound >= LINES[candidate] && enough) grade = candidate
   }
   return grade
@@ -50,16 +59,18 @@ export function gradeAt(bound, samples) {
 
 // A dimension with no applicable samples does not cap the other: the grade comes from
 // the dimension that has samples (the build commander's decision, 2026-12-05).
-const combined = (completionBound, completionSamples, fitBound, fitSamples, gateSamples = true) => {
+const combined = (completionBound, completionSamples, fitBound, fitSamples, { gateSamples = true, days } = {}) => {
   const hasCompletion = completionSamples > 0
   const hasFit = fitSamples > 0
   if (!hasCompletion && !hasFit) return { letter: 'F', cappedBy: null }
   const samples = gateSamples ? Math.min(...[completionSamples, fitSamples].filter(count => count > 0)) : undefined
-  if (!hasFit) return { letter: gradeAt(completionBound, samples), cappedBy: null }
-  if (!hasCompletion) return { letter: gradeAt(fitBound, samples), cappedBy: null }
+  // Only an upgrade asks how the evidence is spread; a downgrade reads the bound alone.
+  const gateDays = gateSamples ? days : undefined
+  if (!hasFit) return { letter: gradeAt(completionBound, samples, gateDays), cappedBy: null }
+  if (!hasCompletion) return { letter: gradeAt(fitBound, samples, gateDays), cappedBy: null }
   const weakBound = Math.min(completionBound, fitBound)
-  const weakest = gradeAt(weakBound, samples)
-  const weighted = gradeAt(WEIGHTS.completion * completionBound + WEIGHTS.fit * fitBound, samples)
+  const weakest = gradeAt(weakBound, samples, gateDays)
+  const weighted = gradeAt(WEIGHTS.completion * completionBound + WEIGHTS.fit * fitBound, samples, gateDays)
   const capped = nextGrade(weakest)
   if (INDEX[capped] < INDEX[weighted]) {
     const weak = completionBound < fitBound ? 'completion' : fitBound < completionBound ? 'fit' : null
@@ -68,11 +79,12 @@ const combined = (completionBound, completionSamples, fitBound, fitSamples, gate
   return { letter: weighted, cappedBy: null }
 }
 
-// What an upgrade may reach: the lower bound of real evidence only.
-export function lowerTarget(completion, fit) {
+// What an upgrade may reach: the lower bound of real evidence only, over the samples and the
+// days that evidence falls on.
+export function lowerTarget(completion, fit, days) {
   const c = wilson(completion.passed, completion.samples)
   const f = wilson(fit.passed, fit.samples)
-  return combined(c.lower, completion.samples, f.lower, fit.samples)
+  return combined(c.lower, completion.samples, f.lower, fit.samples, { days })
 }
 
 // What a downgrade may fall to: the upper bound over real evidence plus the start's
@@ -82,7 +94,7 @@ export function lowerTarget(completion, fit) {
 export function upperTarget(completion, fit, pseudo) {
   const c = wilson(completion.passed + (completion.samples > 0 ? pseudo : 0), completion.samples + (completion.samples > 0 ? pseudo : 0))
   const f = wilson(fit.passed + (fit.samples > 0 ? pseudo : 0), fit.samples + (fit.samples > 0 ? pseudo : 0))
-  return combined(c.upper, completion.samples, f.upper, fit.samples, false)
+  return combined(c.upper, completion.samples, f.upper, fit.samples, { gateSamples: false })
 }
 
 // The two dimensions as the view shows them: lower, upper, samples, passed.
@@ -95,10 +107,13 @@ export function dimsOf(completion, fit) {
   ]
 }
 
-// What is missing before the next grade, in the design's three Need shapes. A
+// What is missing before the next grade, in the design's four Need shapes. A
 // dimension nothing applied to is left out while the other has samples; with no
 // samples at all both are named, so the zero-sample first road stays complete.
-export function needsFor(letter, dims) {
+// `days` is the span the counted evidence covers; omitted, the day bar is not reported (a
+// caller that only holds the dimensions). The span is named after the samples: a page that
+// says "three more units" and nothing about the days would promise a grade that is not coming.
+export function needsFor(letter, dims, days) {
   const next = nextGrade(letter)
   if (letter === 'A' || INDEX[next] <= INDEX[letter]) return { letter: 'A', need: [{ kind: 'closed' }] }
   const applicable = dims.filter(dim => dim.samples > 0)
@@ -108,6 +123,7 @@ export function needsFor(letter, dims) {
     if (dim.samples < MIN_SAMPLES[next]) need.push({ kind: 'samples', dim: dim.key, left: MIN_SAMPLES[next] - dim.samples })
     else if (dim.lower < LINES[next]) need.push({ kind: 'bound', dim: dim.key, lower: dim.lower, line: LINES[next] })
   }
+  if (Number.isFinite(days) && days < MIN_DAYS[next]) need.push({ kind: 'days', left: MIN_DAYS[next] - days })
   return { letter: next, need }
 }
 
@@ -150,12 +166,26 @@ export function replayGrade({ start = 'F', points = [], now = Date.now() } = {})
   let cappedBy = null
   const changes = []
   const counts = counters()
+  // How many different days the counted points fall on: one unit per day counts once, twelve
+  // units on one afternoon count once too.
+  const perDay = new Map()
+  const dayOf = at => Math.floor(at / DAY_MS)
+  const addDay = (at) => {
+    const day = dayOf(at)
+    perDay.set(day, (perDay.get(day) ?? 0) + 1)
+  }
+  const removeDay = (at) => {
+    const day = dayOf(at)
+    const left = (perDay.get(day) ?? 1) - 1
+    if (left <= 0) perDay.delete(day)
+    else perDay.set(day, left)
+  }
   const evaluate = (at, { upgrade = true } = {}) => {
     const completion = counts.completion
     const fit = counts.fit
     const applicable = [completion.samples, fit.samples].filter(samples => samples > 0)
     const samples = applicable.length > 0 ? Math.min(...applicable) : 0
-    const lower = lowerTarget(completion, fit)
+    const lower = lowerTarget(completion, fit, perDay.size)
     if (upgrade && INDEX[lower.letter] > INDEX[letter]) {
       const before = letter
       letter = lower.letter
@@ -180,8 +210,10 @@ export function replayGrade({ start = 'F', points = [], now = Date.now() } = {})
   for (let index = 0; index < ordered.length; index += 1) {
     const point = ordered[index]
     addPoint(counts, point)
+    addDay(point.at)
     while (front <= index && point.at - ordered[front].at > WINDOW_MS) {
       removePoint(counts, ordered[front])
+      removeDay(ordered[front].at)
       front += 1
     }
     evaluate(point.at)
@@ -190,6 +222,7 @@ export function replayGrade({ start = 'F', points = [], now = Date.now() } = {})
   if (lastAt === undefined || now > lastAt) {
     while (front < ordered.length && now - ordered[front].at > WINDOW_MS) {
       removePoint(counts, ordered[front])
+      removeDay(ordered[front].at)
       front += 1
     }
     // The window leaving may only take grades down; a promotion needs new evidence.
@@ -202,9 +235,10 @@ export function replayGrade({ start = 'F', points = [], now = Date.now() } = {})
     start: startGrade,
     cappedBy,
     dims,
-    next: needsFor(letter, dims),
+    next: needsFor(letter, dims, perDay.size),
     changes,
     samples: applicable.length > 0 ? Math.min(...applicable) : 0,
+    days: perDay.size,
   }
 }
 

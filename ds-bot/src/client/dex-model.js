@@ -10,7 +10,7 @@ const GRADES = new Set(DEX_GRADES)
 const TIERS = new Set(['anbot', 'main', 'pro'])
 const ORIGINS = new Set(['builtin', 'native', 'market', 'custom'])
 const TAG_KINDS = new Set(['fixed', 'earned', 'remark'])
-const NEED_KINDS = new Set(['samples', 'bound', 'closed'])
+const NEED_KINDS = new Set(['samples', 'bound', 'days', 'closed'])
 const FORM_KINDS = new Set(['base', 'enhanced', 'variant', 'shiny'])
 const OFFER_KINDS = new Set(['enhanced', 'variant'])
 const EVENTS = new Set(['greet', 'complete', 'fail', 'evolve', 'grade'])
@@ -98,6 +98,7 @@ const needOf = raw => {
   if (raw === null || typeof raw !== 'object' || !NEED_KINDS.has(raw.kind)) return undefined
   if (raw.kind === 'closed') return { kind: 'closed' }
   if (raw.kind === 'samples') return { kind: 'samples', dim: raw.dim === 'completion' || raw.dim === 'fit' ? raw.dim : 'completion', left: count(raw.left) }
+  if (raw.kind === 'days') return { kind: 'days', left: count(raw.left) }
   return { kind: 'bound', dim: raw.dim === 'completion' || raw.dim === 'fit' ? raw.dim : 'completion', lower: bound(raw.lower), line: bound(raw.line) }
 }
 

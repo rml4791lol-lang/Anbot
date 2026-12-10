@@ -312,7 +312,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 `Grade` 只有这三项；`dims`、`evidence`、`windowDays` 在 DexEntry 上，和 `grade` 同层（设计说明 §6）。品级是证据推出来的状态，不是存起来给人改的字段（设计说明 §1、§3）。`next` 在 BotDetail 上。
 
-品级只算 180 天窗口内、且 `model` 等于这个 Bot 当前模型的成长证据；`bot.modelChangedAt` 之前的旧模型证据留在账本、`dex-evidence` 还能看到，但不进 `dims` 和 `grade`。适配器声明了起点就用（Claude Code、Codex 是 B），没声明是 F。
+品级只算 180 天窗口内、且 `model` 等于这个 Bot 当前模型的成长证据，并从该模型第一次被这个 Bot 使用（`bot.modelSince[model]`）起算：换到没有历史的模型从零开始，换回用过的模型把它的证据算回来，所以换模型不会把品级永久清零。别的模型的证据留在账本、`dex-evidence` 还能看到，但不进 `dims` 和 `grade`；`bot.modelChangedAt` 只记最后一次换模型的时间。升级还要两个条件（D-215）：样本数够这一档的最少样本，且这批证据落在够多的不同日子（E 2 天、D 3、C 7、B 14、A 30，按 UTC 整天算）；降级只看上界，不看天数。适配器声明了起点就用（Claude Code、Codex 是 B），没声明是 F。
 
 ## Bot card（专业 Bot 的卡片，这次做 #96）
 
@@ -367,7 +367,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 | `entry` | `string` | 设计说明 §6；图鉴词条 | 已有（`dex-detail.js` 的 `entryOf`；英文源模板，客户端按角色、品级和证据数填值并翻译） |
 | `next` | `{ letter: Grade, need: Need[] }` | 设计说明 §6；离下一档还差什么 | 已有（`growth-grade.js`、`growth-dex.js`）（#93） |
 
-`Need` 有三种：`{ kind: 'samples', dim, left }`、`{ kind: 'bound', dim, lower, line }`、`{ kind: 'closed' }`（设计说明 §6）。A 档的下一档未开放，`next` 是 `{ letter: 'A', need: [{ kind: 'closed' }] }`。
+`Need` 有四种：`{ kind: 'samples', dim, left }`、`{ kind: 'bound', dim, lower, line }`、`{ kind: 'days', left }`（2026-12-10 加：还差几天，D-215）、`{ kind: 'closed' }`（设计说明 §6）。A 档的下一档未开放，`next` 是 `{ letter: 'A', need: [{ kind: 'closed' }] }`。`days` 排在样本和档线之后：样本没够时先说样本，够不够天数都要说，因为只补样本升不了级。
 
 图鉴接口走 `POST /api/bot`（`channel.js` 分派，`growth-dex.js` 算）：
 

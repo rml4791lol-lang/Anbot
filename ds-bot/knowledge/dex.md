@@ -24,8 +24,12 @@ A change to `index.js` or `src/host/` also runs the smoke bench from AGENTS.md.
 ## Host half
 - `src/host/growth-grade.js` — pure functions and constants, no storage. `replayGrade` replays
   a Bot's evidence once per unit, then once at now for the window that left, and returns
-  `{letter, start, cappedBy, dims, next, changes, samples}`. The 12 scenarios of
-  `dev/grade-sim.py` and its extra scenarios are tests; the table rows use its values.
+  `{letter, start, cappedBy, dims, next, changes, samples, days}`. An upgrade needs the grade's
+  `MIN_SAMPLES` and its `MIN_DAYS` different UTC days (`days`); a downgrade reads the upper bound
+  alone, so bunched evidence never takes a grade down. `needsFor(letter, dims, days)` names the
+  sample, bound and day a grade still misses; without `days` it reports the old shape. The
+  scenarios of `dev/grade-sim.py` (including the day-bar and pace sections) are tests; the table
+  rows use its values.
 - `src/host/growth-evidence.js` — `ledger/evidence-<day>.jsonl`, one JSON record per line,
   appended synchronously in the team's time zone like `tasks-<day>.jsonl`. The id is
   `source:unit` (`handoff:<work>`, `goal:<goal>:<stage>:<task>`, `run:<run>`); a set built from
@@ -54,10 +58,16 @@ A change to `index.js` or `src/host/` also runs the smoke bench from AGENTS.md.
   `rt.noteGrowthRun`. A unit is written only when it has a verdict: typed hand-off checks, a
   passed goal stage (typed or manual upstream acceptance), or a run end. A hand-off with no
   check and no upstream verdict writes nothing.
-- Model changes: `updateBot` writes `bot.modelChangedAt` when the model value changes. The dex
+- Model changes: `updateBot` writes `bot.modelChangedAt` when the model value changes and
+  records the first use of the new model in `bot.modelSince` (`{ [modelRef]: ms }`). The dex
   counts only evidence whose `model` equals the Bot's current model and whose `at` is at or
-  after that moment; older records stay in the ledger and in `dex-evidence`, not in `dims` or
-  `grade`.
+  after that model's first use: a model the Bot already earned evidence on keeps it when it is
+  chosen again, and a model no unit has run on starts at zero. A team saved before
+  `modelSince` existed counts the whole history of the model it runs on, so a Bot emptied by
+  an earlier switch comes back whole. Evidence of another model stays in the ledger and in
+  `dex-evidence`, out of `dims` and `grade`. `update-bot` answers with `regrade`
+  (`{ model, before, after, since }`) when the call names a model, so the panel can say the
+  grade was judged again.
 - Start grade: `local-agents/engines.js` declares `startGrade: 'B'` on Claude Code and Codex;
   `engineStartGrade` reads it, anything else starts at F. No built-in Bot gets a start here.
 
