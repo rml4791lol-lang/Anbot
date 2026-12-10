@@ -99,11 +99,23 @@ export function install(rt) {
     await workspace.setTitle(TEAM_WORKSPACE_TITLE).catch(error => rt.warn('ds-bot: workspace title not changed: %s', error))
   }
 
+  const knownWorkspace = () => state.workspaceId && typeof ctx.workspaceRegistry.get === 'function'
+    ? ctx.workspaceRegistry.get(state.workspaceId)
+    : undefined
+
+  // A poll refreshes the title and the folder of a workspace the team already has; it
+  // never makes one, so an unchanged poll writes nothing. A Session that needs the
+  // workspace makes it through ensureWorkspace.
+  async function showTeamWorkspace() {
+    const known = knownWorkspace()
+    if (!known) return
+    await showAnbotTitle(known)
+    await keepTeamFolder()
+  }
+
   async function ensureWorkspace() {
-    const known = state.workspaceId && typeof ctx.workspaceRegistry.get === 'function' ? ctx.workspaceRegistry.get(state.workspaceId) : undefined
-    if (known) {
-      await showAnbotTitle(known)
-      await keepTeamFolder()
+    if (knownWorkspace()) {
+      await showTeamWorkspace()
       return state.workspaceId
     }
     const path = rt.defaultTeamFolder()
@@ -1599,7 +1611,7 @@ export function install(rt) {
     await rt.load()
     void rt.syncModels()
     // Show 'Anbot' as the team workspace's title, also for a team made by an earlier build.
-    await ensureWorkspace().catch(error => rt.warn('ds-bot: team workspace not checked: %s', error))
+    await showTeamWorkspace().catch(error => rt.warn('ds-bot: team workspace not checked: %s', error))
     if (state.mainBotIds.some(id => rt.botOf(id))) return
     // Only the team's first Main Bot is stored with the Anbot main mark; other Bots
     // get a look from their id, and a Bot made Main Bot later keeps its own. Its chat

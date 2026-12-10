@@ -434,6 +434,12 @@ var JA = {
   "Stop rules": "止めるとき",
   "What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.": "この Bot が担うこと、返すもの、完了の基準。1 行に 1 項目、最大 {items} 行・{max} 文字。",
   "Not set": "未設定",
+  "Show skill list": "スキル一覧を表示",
+  "Skill description": "説明",
+  "The working folder has no readable Git repository with a commit.": "作業フォルダーに読み取り可能な Git リポジトリがありません。",
+  "Git or the working folder is missing.": "Git または作業フォルダーが見つかりません。",
+  "No working folder is set for this Bot.": "この Bot には作業フォルダーが設定されていません。",
+  "{tokens} tokens used": "使用トークン {tokens}",
   "{count} of {total} fields": "{count}/{total} 項目",
   "Reload task spec": "タスク仕様を再読み込み",
   "Session evidence": "セッションの証拠",
@@ -4871,6 +4877,12 @@ var KO = {
   "Stop rules": "멈추는 조건",
   "What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.": "이 Bot이 맡는 일, 돌려주는 것, 완료 기준. 한 줄에 하나, 최대 {items}줄·{max}자.",
   "Not set": "설정 안 됨",
+  "Show skill list": "스킬 목록 표시",
+  "Skill description": "설명",
+  "The working folder has no readable Git repository with a commit.": "작업 폴더에 읽을 수 있는 Git 저장소가 없습니다.",
+  "Git or the working folder is missing.": "Git 또는 작업 폴더를 찾을 수 없습니다.",
+  "No working folder is set for this Bot.": "이 Bot에는 작업 폴더가 설정되어 있지 않습니다.",
+  "{tokens} tokens used": "토큰 {tokens}개 사용",
   "{count} of {total} fields": "{count}/{total} 항목",
   "Reload task spec": "작업 명세 다시 불러오기",
   "Session evidence": "세션 증거",
@@ -9358,6 +9370,12 @@ var ES = {
   "Stop rules": "Cuándo se detiene",
   "What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.": "Lo que este Bot cubre, entrega y considera terminado. Un elemento por línea, hasta {items} líneas y {max} caracteres.",
   "Not set": "Sin definir",
+  "Show skill list": "Mostrar la lista de habilidades",
+  "Skill description": "Descripción",
+  "The working folder has no readable Git repository with a commit.": "La carpeta de trabajo no tiene un repositorio Git legible con ningún commit.",
+  "Git or the working folder is missing.": "Falta Git o la carpeta de trabajo.",
+  "No working folder is set for this Bot.": "Este Bot no tiene carpeta de trabajo.",
+  "{tokens} tokens used": "Tokens usados: {tokens}",
   "{count} of {total} fields": "{count} de {total} campos",
   "Reload task spec": "Volver a cargar la especificación",
   "Session evidence": "Evidencia de la sesión",
@@ -13851,6 +13869,12 @@ var FR = {
   "Stop rules": "Quand s'arrêter",
   "What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.": "Ce que ce Bot couvre, rend et considère comme terminé. Un élément par ligne, jusqu’à {items} lignes et {max} caractères.",
   "Not set": "Non défini",
+  "Show skill list": "Afficher la liste des compétences",
+  "Skill description": "Description",
+  "The working folder has no readable Git repository with a commit.": "Le dossier de travail n'a pas de dépôt Git lisible avec un commit.",
+  "Git or the working folder is missing.": "Git ou le dossier de travail est introuvable.",
+  "No working folder is set for this Bot.": "Aucun dossier de travail n'est défini pour ce Bot.",
+  "{tokens} tokens used": "Jetons utilisés : {tokens}",
   "{count} of {total} fields": "{count} sur {total} champs",
   "Reload task spec": "Recharger la spécification",
   "Session evidence": "Preuves de la session",
@@ -18287,6 +18311,12 @@ var DE = {
   "Stop rules": "Wann stoppen",
   "What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.": "Was dieser Bot übernimmt, zurückgibt und als fertig ansieht. Ein Eintrag pro Zeile, bis zu {items} Zeilen und {max} Zeichen.",
   "Not set": "Nicht gesetzt",
+  "Show skill list": "Skill-Liste anzeigen",
+  "Skill description": "Beschreibung",
+  "The working folder has no readable Git repository with a commit.": "Der Arbeitsordner hat kein lesbares Git-Repository mit einem Commit.",
+  "Git or the working folder is missing.": "Git oder der Arbeitsordner fehlt.",
+  "No working folder is set for this Bot.": "Für diesen Bot ist kein Arbeitsordner gesetzt.",
+  "{tokens} tokens used": "{tokens} Token verwendet",
   "{count} of {total} fields": "{count} von {total} Feldern",
   "Reload task spec": "Aufgabenspezifikation neu laden",
   "Session evidence": "Sitzungsnachweise",
@@ -43376,7 +43406,7 @@ function BotSkillShortlistCardInner({ bot, roster, actions, run: run2, Card: Car
           { key: item.name, className: "bt-bs-skill" },
           (0, import_react36.createElement)(SwitchRow2, {
             label: skillDisplayName(item.name),
-            hint: "",
+            hint: source ?? "",
             on: selected !== void 0,
             disabled: selected === void 0 && full2,
             onChange: (enabled) => {
@@ -79819,23 +79849,6 @@ var STATUS = {
   connecting: "Connecting",
   "needs-approval": "Needs approval"
 };
-var BUDGET_UNAVAILABLE = {
-  "no-request": "Send a message to measure context.",
-  "meter-unavailable": "The DSH token meter is unavailable.",
-  "capacity-unavailable": "The model did not report its context window."
-};
-function ContextBudget({ budget }) {
-  if (budget.status === "unavailable") return (0, import_react126.createElement)("p", { className: "bt-note" }, t(BUDGET_UNAVAILABLE[budget.reason]));
-  const number2 = (value) => new Intl.NumberFormat().format(value);
-  const usage = t("{used} of {total} tokens of context in use", { used: number2(budget.usedTokens), total: number2(budget.usable) });
-  return (0, import_react126.createElement)(
-    "details",
-    null,
-    (0, import_react126.createElement)("summary", { className: "bt-note" }, usage),
-    (0, import_react126.createElement)("p", { className: "bt-note" }, t("Context check at {check} tokens. Hard threshold at {hard}.", { check: number2(budget.check), hard: number2(budget.hard) })),
-    budget.measuredFrom !== "usage" ? (0, import_react126.createElement)("p", { className: "bt-note" }, t("Token usage is estimated.")) : null
-  );
-}
 function BotRuntime({ botId, sessionId, running, readOnly }) {
   const [view, setView] = (0, import_react126.useState)(null);
   const [error, setError] = (0, import_react126.useState)(null);

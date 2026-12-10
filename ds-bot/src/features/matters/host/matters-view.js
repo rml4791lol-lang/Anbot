@@ -7,20 +7,6 @@ import { join } from 'node:path'
 
 const text = value => (typeof value === 'string' ? value.trim() : '')
 
-// A hand-off's title in the person's words: the intent's object or wish, else the first
-// line of what was asked. Work numbers and bookkeeping are left out.
-function titleOf(work, byId) {
-  const intent = work.intent ?? (work.parent ? byId.get(work.parent)?.intent : null) ?? null
-  // Newer hand-offs carry no intent, only the goal they were given; its first sentence is the title.
-  const goal = text(work.goal).split(/(?<=[。！？!?])|\n/)[0]
-  const candidates = [intent?.object, intent?.wants, goal]
-  for (const candidate of candidates) {
-    const value = text(candidate)
-    if (value !== '' && value !== 'not stated') return clean(value)
-  }
-  return ''
-}
-
 // A short, clear 事项 name (t217/t219): the name the person or Bot gave it, else a short
 // name drawn from the hand-off text (the request in the pair ledger, the intent, the goal).
 const CJK = /[\u4e00-\u9fff]/

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -76,6 +76,7 @@ function makeStatefulReact() {
     },
     useCallback(fn) { return fn },
     useId() { return 'bt-id' },
+    useSyncExternalStore(_subscribe, getSnapshot) { return getSnapshot() },
     createContext(v) { return { Provider: ({ children }) => children, _v: v } },
     useContext(c) { return c?._v },
     useEffect(fn, deps) {

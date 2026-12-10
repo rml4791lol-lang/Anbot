@@ -1340,8 +1340,14 @@ test('Bots created with one name at the same time: one is made, the others are r
   const rename = await call('update-bot', { id: chief, name: 'coder' })
   sessions.release()
   const results = await Promise.all(creates)
-  assert.deepEqual(results.map(result => result.ok), [true, false, false])
-  assert.match(results[1].error.message, /A Bot named Coder already exists/)
+  // Which of three calls started together reaches the name first is not laid down by
+  // anything; the promise is that exactly one is made and every other one is refused.
+  const made = results.filter(result => result.ok)
+  assert.equal(made.length, 1)
+  assert.equal(made[0].value.name, 'Coder')
+  for (const refused of results.filter(result => !result.ok)) {
+    assert.match(refused.error.message, /A Bot named Coder already exists/)
+  }
   assert.equal(rename.ok, false)
   const names = (await call('state', {})).value.bots.map(bot => bot.name)
   assert.equal(names.filter(name => name.toLowerCase() === 'coder').length, 1)
