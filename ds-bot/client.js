@@ -27668,8 +27668,8 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     accountSignOut: () => after(call2("account-sign-out", {})),
     // After a failed turn: the Bot answers the user's last unanswered message, which is never sent again.
     resume: (botId) => after(call2("resume", { botId })),
-    // 「新起一段」: a fresh part of a Bot's chat, or of a group's conversations, that keeps
-    // the identity. The host reviews memory first, then moves the part on (issue #43).
+    // A fresh part of a Bot's chat, or of a group's conversations, that keeps the
+    // identity: the host reviews memory first, then moves the part on (issue #43).
     newPart: (target) => after(call2("new-part", target)),
     retryWithModel: (payload) => after(call2("retry-with-model", payload)),
     folders: () => call2("folders"),

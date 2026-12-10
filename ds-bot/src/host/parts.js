@@ -2031,11 +2031,18 @@ export function install(rt) {
   // A fresh part runs on its Bot's model. A Bot without a model of its own keeps the
   // earlier part's route. That route is what its last request used, which misses a model
   // the user picked since. A group's own Session has no Bot: see selectRoomSession.
-  // 「新起一段」: the user's own fresh part (issue #43). What the conversation holds is
-  // reviewed into memory first, then it moves on the way a long part does: a handoff
-  // note, a fresh part that opens with the handoff package, and the earlier part
-  // archived whole. A group moves the Session that relays it and every member's
-  // conversation in it, so one click turns the page for the whole group.
+  async function freshRoute(bot, session) {
+    const ref = await rt.desiredModel(bot)
+    if (ref !== undefined) return { ref, effort: await rt.desiredEffort(bot, ref) }
+    const route = session?.requestHeader?.()?.config
+    return route?.provider && route?.model ? { ref: `${route.provider}/${route.model}`, effort: route.reasoningEffort } : undefined
+  }
+
+  // A fresh part the user asked for: what the conversation holds is reviewed into memory
+  // first, then it moves on the way a long part does (a handoff note, a fresh part that
+  // opens with the handoff package, the earlier part archived whole). A group moves the
+  // Session that relays it and every member's conversation in it, so one click turns the
+  // page for the whole group. Answers with `started`, the `review` outcome, and why not.
   async function startFreshPart({ botId, roomId } = {}) {
     const bot = typeof botId === 'string' && botId !== '' ? rt.botOf(botId) : undefined
     const room = typeof roomId === 'string' && roomId !== '' ? rt.roomOf(roomId) : undefined
@@ -2057,8 +2064,8 @@ export function install(rt) {
     // A conversation already moving on is left to that switch, and nothing is read for it.
     const ready = [...agents.values()].filter(agent => !switches.has(agent.id))
     if (ready.length === 0) return { started: false, reason: 'busy' }
-    // The memory of what these conversations hold is reviewed before they move on: a
-    // group once, for the group's own memory, not once for each member.
+    // The memory of what these conversations hold is read before they move on: a group
+    // once, for the group's own memory, not once for each member.
     const review = current === undefined ? 'skipped' : await (rt.reviewMemoryNow?.(current) ?? Promise.resolve('skipped'))
     let started = 0
     for (const agent of ready) {
@@ -2069,12 +2076,7 @@ export function install(rt) {
     if (started === 0) return { started: false, reason: 'busy' }
     return { started: true, review, parts: started }
   }
-  async function freshRoute(bot, session) {
-    const ref = await rt.desiredModel(bot)
-    if (ref !== undefined) return { ref, effort: await rt.desiredEffort(bot, ref) }
-    const route = session?.requestHeader?.()?.config
-    return route?.provider && route?.model ? { ref: `${route.provider}/${route.model}`, effort: route.reasoningEffort } : undefined
-  }
+
   const selectRoute = (named, sessionId, { ref, effort }) => rt.selectSessionModel(sessionId, { ...splitRef(ref), ...(effort === undefined ? {} : { reasoningEffort: effort }) })
     .then(() => true, (error) => {
       rt.warn('ds-bot: model for the fresh part of %s not applied: %s', named.name, error)

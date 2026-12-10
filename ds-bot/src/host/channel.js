@@ -902,8 +902,8 @@ export function install(rt) {
           await rt.load()
           if (typeof body.roomId !== 'string' || body.roomId.trim() === '' || await rt.resumeRoomPause?.(body.roomId.trim()) !== true) return fail('That group is not paused', 'bot/stale')
           return ok(true)
-        // 「新起一段」 (issue #43): the user starts a fresh part of a Bot's chat, or of a
-        // group's conversations, and the Bot keeps its identity: what the part holds is
+        // A fresh part the user asks for (issue #43): a Bot's chat, or every
+        // conversation in a group. The Bot keeps its identity: what the part holds is
         // reviewed into memory first, then the part moves on with a handoff note while
         // the earlier one stays archived and searchable. It is a user action only; no
         // Bot has a tool for it.

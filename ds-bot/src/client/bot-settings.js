@@ -370,8 +370,8 @@ export function BotSettingsForm({ bot, roster, actions, run }) {
   const save = patch => run(actions.updateBot(bot.id, patch))
   const duplicate = () => run(actions.duplicateBot(bot.id).then(copy => actions.openSession(copy.id)))
   const remove = () => { if (confirming) void run(actions.deleteBot(bot.id)); else setConfirming(true) }
-  // 「新起一段」: the host reviews this chat's memory and then moves it on to a fresh part
-  // with a handoff note. It runs there, so the row only says what came back.
+  // A fresh part the user asks for: the host reviews this chat's memory and then moves it
+  // on with a handoff note. It runs there, so the row only says what came back.
   const [fresh, setFresh] = useState(null)
   const startFreshPart = async () => {
     if (fresh?.busy === true) return

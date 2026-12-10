@@ -2825,8 +2825,8 @@ export function install(rt) {
 
   Object.assign(rt, {
     memoryEnabled: true, renewMemory, freshMemoryView, archiveBotMemory, archiveGroupMemory, memoryEndpoint, memoryEdit, memoryAdd, memoryReviews, memoryInjection,
-    // The review of one conversation, run now and waited on: 「新起一段」 reads what a part
-    // holds into memory before the part moves on (parts.js, startFreshPart).
+    // The review of one conversation, run now and waited on: a fresh part the user asked
+    // for reads what the part holds into memory before the part moves on (parts.js).
     reviewMemoryNow: reviewNow,
     // What one layer may take in a Bot's prompt, for the memory library's check: null until
     // one of its conversations has asked for the model's window.

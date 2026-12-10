@@ -88,7 +88,7 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
     if (!confirming) { setConfirming(true); return }
     void Promise.resolve(run(actions.deleteRoom(room.id))).then((done) => { if (done) onDeleted?.() })
   }
-  // 「新起一段」 for the whole group: the host reviews the group's memory, then moves the
+  // A fresh part for the whole group: the host reviews the group's memory, then moves the
   // group's own Session and every member's conversation in it on to a fresh part.
   const [fresh, setFresh] = useState(null)
   const startFreshPart = async () => {

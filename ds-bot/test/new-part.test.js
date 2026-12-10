@@ -13,7 +13,7 @@ import { createRuntime } from '../index.js'
 import { install as installParts } from '../src/host/parts.js'
 import { fakeContext } from './fake-ctx.js'
 
-// 「新起一段」 (issue #43): the user starts a fresh part of a conversation and the Bot
+// A fresh part the user asks for (issue #43): the conversation moves on and the Bot
 // keeps its identity. These tests drive the real DSH agent loop, so the part that opens
 // is a real Session: the handoff package it starts with, the earlier Session archived,
 // and the memory review that runs before the part moves on.

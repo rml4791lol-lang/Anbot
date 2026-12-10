@@ -510,8 +510,7 @@ export function installReview(rt, memory) {
     })
   }
 
-
-  // The user's own fresh part (issue #43): what a conversation holds is read now, before
+  // A fresh part the user asked for (issue #43): what a conversation holds is read now, before
   // it moves on, so it is in memory before the next part starts. Resolves with what
   // happened: 'done', 'failed' (said in the log, and retried in the background), or
   // 'skipped' when memory review is off, the conversation is unknown, or another
