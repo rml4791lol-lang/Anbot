@@ -250,20 +250,21 @@ test('Anbot direct lists unassigned professional Bots; archived Bots are only in
   assert.equal(chefBlock.props.pros.some(bot => bot.id === 'gone'), false)
 })
 
-test('a professional Bot row opens its card, a lead row its page', () => {
+test('a professional Bot row opens its card, a lead row its conversation', () => {
   const { roster } = team()
   const props = rowProps(roster)
   calls.length = 0
   const writer = BotRow({ ...props, bot: roster.byId.writer, compact: true })
   walk(writer, node => node.type === 'button')[0].props.onClick()
   assert.deepEqual(calls, [['bot', 'writer']])
-  const chef = BotRow({ ...props, bot: roster.byId.chef, onOpen: () => actions.openLead('chef') })
+  // D-197: the lead's row is the conversation; its page is reached from the row's menu.
+  const chef = BotRow({ ...props, bot: roster.byId.chef })
   walk(chef, node => node.type === 'button')[0].props.onClick()
-  assert.deepEqual(calls, [['bot', 'writer'], ['lead', 'chef']])
+  assert.deepEqual(calls, [['bot', 'writer']])
   // The Anbot tile has no card: it keeps opening its own conversation.
   const anbot = BotRow({ ...props, bot: roster.byId.anbot })
   walk(anbot, node => node.type === 'button')[0].props.onClick()
-  assert.deepEqual(calls, [['bot', 'writer'], ['lead', 'chef']])
+  assert.deepEqual(calls, [['bot', 'writer']])
 })
 
 test('compact rows carry a 26px avatar, a grade, a chain mark, and a note', () => {

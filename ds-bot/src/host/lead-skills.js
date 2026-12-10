@@ -70,7 +70,9 @@ export function createLeadingProvider(rt) {
   return {
     name: PROVIDER,
     list: options => Promise.resolve(visible(options) ? all : []),
-    get(item, options) {
+    // DSH awaits the answer, so a plain object here reaches the skill tool as
+    // "promise.then is not a function" and the lead cannot load its own skill.
+    async get(item, options) {
       if (!visible(options) || item?.name !== LEAD_SKILL) return undefined
       const { description, content } = readSkill()
       return { ...all[0], description, content }
