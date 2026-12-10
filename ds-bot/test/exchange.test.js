@@ -15,6 +15,20 @@ const find = (node, match) => {
   if (!node || typeof node !== 'object') return []
   return [...(match(node) ? [node] : []), ...find(node.children, match)]
 }
+// The stub React draws elements but does not call components, so a message's own parts
+// are drawn here, as a browser would: its bubble and the hover toolbar beside it.
+const PARTS = ['Bubbles', 'Bubble', 'MessageTools']
+const expand = (node) => {
+  if (Array.isArray(node)) return node.map(expand)
+  if (!node || typeof node !== 'object') return node
+  if (PARTS.includes(node.type?.name)) return expand(node.type({ ...node.props, children: node.children }))
+  return { ...node, children: expand(node.children) }
+}
+const words = (node) => {
+  if (Array.isArray(node)) return node.map(words).join('')
+  if (!node || typeof node !== 'object') return typeof node === 'string' ? node : ''
+  return words(node.children)
+}
 const messages = count => Array.from({ length: count }, (_, i) => ({ id: String(i), from: 'a', time: i + 1, text: `Message ${i + 1}` }))
 
 function rig(initial) {
@@ -68,7 +82,7 @@ function rig(initial) {
   const module = { exports: {} }
   runInNewContext(bundle.outputFiles[0].text, {
     module, exports: module.exports,
-    require: name => (name === 'react' ? react : {}),
+    require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
     document: { hidden: false, querySelector: () => null },
     window: { addEventListener() {}, removeEventListener() {} },
     setTimeout: (run) => { timers.set(++timer, run); return timer },
@@ -81,7 +95,7 @@ function rig(initial) {
       at = 0
       layouts = []
       effects = []
-      tree = module.exports.ExchangeDialog(props)
+      tree = expand(module.exports.ExchangeDialog(props))
       height = 200 + find(tree, node => node.props.className === 'bt-group-msg').length * 80
       const log = find(tree, node => node.props.role === 'log')[0]
       if (log.props.ref) log.props.ref.current = scroller
@@ -93,6 +107,7 @@ function rig(initial) {
   render()
   return {
     scroller, settle,
+    tree: () => tree,
     scroll: (value) => {
       scroller.scrollTop = value
       find(tree, node => node.props.role === 'log')[0].props.onScroll?.({ currentTarget: scroller })
@@ -145,4 +160,25 @@ test('an empty exchange follows its first message when it arrives', async () => 
   await r.settle()
   await r.poll(messages(1))
   assert.equal(r.scroller.scrollTop, r.scroller.scrollHeight - r.scroller.clientHeight)
+})
+
+// The viewer renders each message with its hover toolbar, and the stylesheet no longer hides
+// it there (styles.test.js): a Bot-to-Bot message can be copied and downloaded. It has no
+// Session, so it offers neither a reaction nor a reply.
+test('every message in the exchange keeps its toolbar, with copy and download only', async () => {
+  const r = rig(messages(3))
+  await r.settle()
+  const tools = find(r.tree(), node => node.props.className === 'bt-tools')
+  assert.equal(tools.length, 3)
+  for (const tool of tools) {
+    const labels = find(tool, node => typeof node.props['aria-label'] === 'string').map(node => node.props['aria-label'])
+    assert.deepEqual(labels, ['More message actions'])
+  }
+  // The one menu a message in the viewer offers is the one that copies and downloads it.
+  const anchor = { getBoundingClientRect: () => ({ left: 20, right: 60, top: 20, bottom: 40, width: 40, height: 20 }) }
+  find(tools[0], node => node.props['aria-label'] === 'More message actions')[0].props.onClick({ currentTarget: anchor })
+  await r.settle()
+  const menu = find(r.tree(), node => node.props.className === 'bt-menu')
+  assert.equal(menu.length, 1)
+  assert.deepEqual(find(menu[0], node => node.props.role === 'menuitem').map(words), ['Copy', 'Download'])
 })

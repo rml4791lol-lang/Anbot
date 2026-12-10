@@ -331,6 +331,14 @@ test('trigger menu descriptions stay beside their row labels', () => {
   assert.match(css, /\[data-trigger-menu\] \[role=option\]>span\{text-align:left\}/)
 })
 
+// The Bot exchange viewer once hid `.bt-tools`, which is a message's hover toolbar (copy,
+// download) and not a tool-call row: the viewer renders no tool calls at all. The rule only
+// took the toolbar away, so it is gone; exchange.test.js renders the toolbar it no longer hides.
+test('the Bot exchange viewer does not hide a message\u2019s hover toolbar', () => {
+  const css = readFileSync(new URL('../src/client/styles.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(css, /\.bt-exchange[^{}]*\.bt-tools[^{}]*\{[^}]*display:\s*none/)
+})
+
 test('send and voice buttons tint background-color on hover, matching their transition', () => {
   const css = readFileSync(new URL('../src/client/styles.js', import.meta.url), 'utf8')
   const send = '[data-composer-card] button[class*="_primary"]'
