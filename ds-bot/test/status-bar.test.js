@@ -779,3 +779,20 @@ test('a line that cannot say a long target in one line names the kind of step; t
   assert.equal(read.querySelector('.bt-status-detail').dataset.detail, path)
   await view.unmount()
 })
+test('a turn the window does not draw still reaches the bar', async () => {
+  const { view, source } = await openBar(started())
+  const frame = globalThis.requestAnimationFrame
+  const cancel = globalThis.cancelAnimationFrame
+  // A covered or minimised window draws no frame, so a frame callback never comes.
+  globalThis.requestAnimationFrame = () => 0
+  globalThis.cancelAnimationFrame = () => {}
+  try {
+    source.emit(readNotes(1000))
+    await view.wait(300)
+    assert.deepEqual(rows().map(row => row.dataset.say), ['Thought · 先看一眼说明', 'Reading · notes.md · Read 4 lines'])
+  } finally {
+    globalThis.requestAnimationFrame = frame
+    globalThis.cancelAnimationFrame = cancel
+  }
+  await view.unmount()
+})

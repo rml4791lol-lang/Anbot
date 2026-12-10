@@ -52,7 +52,9 @@ line and one line per working member. `star-cluster.test.js` checks the 40×30 t
   `actions.starSessionSource(sessionId)`; the source can bind a moment after the chat opens, so it
   retries until it is there. Only events from the turn's `turn/start` are kept, and a streamed
   chunk adds no durable event, so the turn is read again only when a durable event arrives; a
-  300-step turn reads in a few milliseconds.
+  300-step turn reads in a few milliseconds. A burst of events is published on the next frame,
+  with a 100 ms timer behind it: a window that is covered or minimised draws no frame, and
+  without the timer the bar would sit on the last turn it saw until the window came back.
 - `ds-bot/src/client/chat-flow.js` holds the chat-column lookup shared with the old activity row.
 - `ds-bot/src/client/star-cluster.js` is the folded cluster: twelve spots in a 40×30 box, the last
   twelve stars, a quiet twinkle. It is a separate component on purpose, so a later effect can
@@ -122,3 +124,6 @@ not already have; if a state needs one, add the smallest branch and a test in
 - The bar never quotes a tool's own output. A result that is only the tool's text (a one-line
   output, the first line of a failure) is left out; add a counted reading in `status-model.js`
   rather than showing the text.
+- Do not let the bar's state hang on `requestAnimationFrame` alone. A covered window draws no
+  frame, and a real run on 2026-12-11 showed the bar sitting on the last turn it saw for a whole
+  turn. Keep the timer behind the frame.

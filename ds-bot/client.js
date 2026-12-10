@@ -52514,6 +52514,7 @@ var import_react54 = require("react");
 var import_react_dom6 = require("react-dom");
 var GATHER_MS = 250;
 var LEAVE_MS = 400;
+var PUBLISH_MS = 100;
 var BACKGROUND_AFTER_MS = 9e3;
 var OPEN_ROWS = 6;
 var EMPTY = turnStatusOf([]);
@@ -52753,6 +52754,7 @@ function useTurnEvents(sessionId, actions) {
     }
     let closed = false;
     let frame2 = 0;
+    let wake = 0;
     let turn = NO_TURN;
     let streaming = null;
     let source = null;
@@ -52760,8 +52762,20 @@ function useTurnEvents(sessionId, actions) {
     let retry = 0;
     const publish2 = () => {
       frame2 = 0;
+      wake = 0;
       if (closed) return;
       setState((prev) => prev.events === turn.events && prev.streaming === streaming ? prev : { events: turn.events, streaming });
+    };
+    const schedule = () => {
+      if (frame2 || wake) return;
+      frame2 = requestAnimationFrame(() => {
+        clearTimeout(wake);
+        publish2();
+      });
+      wake = setTimeout(() => {
+        cancelAnimationFrame(frame2);
+        publish2();
+      }, PUBLISH_MS);
     };
     const read = () => {
       if (closed || !source) return;
@@ -52770,7 +52784,7 @@ function useTurnEvents(sessionId, actions) {
       const chunk = last?.type === "transient" && last.event?.type === "assistant/live-chunk" ? last.event.data?.chunk?.type : void 0;
       streaming = chunk === void 0 ? null : CHUNK2[chunk] ?? "call";
       turn = turnEventsOf(entries2, turn);
-      if (!frame2) frame2 = requestAnimationFrame(publish2);
+      schedule();
     };
     const attach = () => {
       source = actions?.starSessionSource?.(sessionId) ?? null;
@@ -52791,6 +52805,7 @@ function useTurnEvents(sessionId, actions) {
     return () => {
       closed = true;
       clearInterval(retry);
+      clearTimeout(wake);
       cancelAnimationFrame(frame2);
       off?.();
     };

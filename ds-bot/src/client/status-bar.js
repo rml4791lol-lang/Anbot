@@ -20,6 +20,8 @@ import { useRunningHost } from './chat-flow.js'
 // leaves waits: the host can say "not running" a moment before the turn's last event is in.
 const GATHER_MS = 250
 const LEAVE_MS = 400
+// A window that is covered or minimised draws no frame, so the bar's own timer publishes there.
+const PUBLISH_MS = 100
 // "Move to background" is offered once a turn has taken this long, as on the prototype.
 const BACKGROUND_AFTER_MS = 9000
 // The open list shows the latest few steps, as the owner's running-turn list does; the header
@@ -270,6 +272,7 @@ export function useTurnEvents(sessionId, actions) {
     if (!sessionId) { setState(NOTHING); return undefined }
     let closed = false
     let frame = 0
+    let wake = 0
     let turn = NO_TURN
     let streaming = null
     let source = null
@@ -277,8 +280,16 @@ export function useTurnEvents(sessionId, actions) {
     let retry = 0
     const publish = () => {
       frame = 0
+      wake = 0
       if (closed) return
       setState(prev => (prev.events === turn.events && prev.streaming === streaming ? prev : { events: turn.events, streaming }))
+    }
+    // A frame keeps a burst of events to one draw. A window that draws no frame never calls it
+    // back, so a timer publishes there as well; whichever comes first cancels the other.
+    const schedule = () => {
+      if (frame || wake) return
+      frame = requestAnimationFrame(() => { clearTimeout(wake); publish() })
+      wake = setTimeout(() => { cancelAnimationFrame(frame); publish() }, PUBLISH_MS)
     }
     const read = () => {
       if (closed || !source) return
@@ -287,7 +298,7 @@ export function useTurnEvents(sessionId, actions) {
       const chunk = last?.type === 'transient' && last.event?.type === 'assistant/live-chunk' ? last.event.data?.chunk?.type : undefined
       streaming = chunk === undefined ? null : CHUNK[chunk] ?? 'call'
       turn = turnEventsOf(entries, turn)
-      if (!frame) frame = requestAnimationFrame(publish)
+      schedule()
     }
     // The source exists once the shell has bound the Session, which can be a moment after the
     // chat opens; until then it is asked for again.
@@ -299,7 +310,7 @@ export function useTurnEvents(sessionId, actions) {
       return true
     }
     if (!attach()) retry = setInterval(() => { if (attach()) { clearInterval(retry); retry = 0 } }, 500)
-    return () => { closed = true; clearInterval(retry); cancelAnimationFrame(frame); off?.() }
+    return () => { closed = true; clearInterval(retry); clearTimeout(wake); cancelAnimationFrame(frame); off?.() }
   }, [sessionId, actions])
   return state
 }
