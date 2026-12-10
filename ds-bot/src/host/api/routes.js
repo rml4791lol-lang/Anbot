@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { openTasksOf } from '../tasks.js'
 import { API_ACTOR } from '../roster.js'
 import { AvatarValidationError, mimeOf } from '../avatar.js'
+import { isPublicError, publicError } from '../errors.js'
 
 const PKG = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'))
 
@@ -81,7 +82,12 @@ export function sendJson(res, status, data, extraHeaders = {}) {
   res.end(payload)
 }
 
-export function sendError(res, error, extraHeaders = {}) {
+// A failure the caller may read (its code and message are written for them) keeps them; an
+// internal one is logged whole and answered with a generic body, so no stack, path or payload
+// fragment reaches the client.
+export function sendError(res, error, extraHeaders = {}, log = undefined) {
+  const publicFailure = isPublicError(error)
+  if (!publicFailure) log?.('ds-bot: external API request failed: %s', error instanceof Error ? (error.stack ?? error.message) : error)
   const status = Number.isInteger(error?.status) ? error.status
     : error?.code === 'bot/not-found' || error?.code === 'room/not-found' ? 404
     : error?.code === 'bot/read-only' ? 503
@@ -89,9 +95,7 @@ export function sendError(res, error, extraHeaders = {}) {
     : error?.code === 'bot/forbidden' || error?.code === 'bot/refused' ? 403
     : error?.code === 'bot/stale' ? 409
     : 500
-  const code = typeof error?.code === 'string' ? error.code : 'api/internal-error'
-  const message = error?.message ?? 'Internal server error'
-  const details = error?.details && typeof error.details === 'object' ? error.details : {}
+  const { code, message, details } = publicError(error)
   const headers = { ...extraHeaders }
   if (status === 429 && Number.isFinite(details.retryAfterMs)) {
     headers['retry-after'] = String(Math.max(1, Math.ceil(details.retryAfterMs / 1_000)))

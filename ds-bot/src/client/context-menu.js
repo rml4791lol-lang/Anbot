@@ -2,7 +2,7 @@ import { createElement as h, Fragment, useEffect, useLayoutEffect, useMemo, useR
 import { isMuted, toggleMuted } from './notifications.js'
 import { isMainOf } from './sources.js'
 import { currentPart } from './text.js'
-import { GearIcon, PinIcon, UnreadIcon, PencilIcon, StarLineIcon, CopyIcon, HideIcon, TrashIcon, DuplicateIcon, SignOutIcon } from './icons.js'
+import { GearIcon, PinIcon, UnreadIcon, PencilIcon, StarLineIcon, CopyIcon, HideIcon, TrashIcon, DuplicateIcon, SignOutIcon, GaugeIcon } from './icons.js'
 import { useEscape } from './overlay-hooks.js'
 import { stepMenuFocus, useViewport, viewBottom } from './motion.js'
 import { t } from './i18n.js'
@@ -55,6 +55,9 @@ export function ContextMenu({ menu, roster, actions, useWork, leaving = false })
       bot ? [t('Edit Bot'), GearIcon, () => actions.openSettings('bots', bot.id)] : null,
       room ? [t('Group settings'), GearIcon, () => actions.openSettings('groups', room.id)] : null,
       room ? [t('Rename group'), PencilIcon, () => actions.renameBot(room.id)] : null,
+      // The primary Main Bot has no page: the host registers `lead:<id>` for mainBotIds[1..] only,
+      // so offering it here would close the panel and open nothing.
+      bot && isMainBot && !isTile && typeof actions.openLead === 'function' ? [t('Open its page'), GaugeIcon, () => actions.openLead(bot.id)] : null,
       bot ? [t('Duplicate'), DuplicateIcon, async () => { const copy = await actions.duplicateBot(bot.id); actions.openSession(copy.id) }] : null,
       // An archived Bot is restored first: a Main Bot is never archived.
       bot && !isMainBot && !bot.archived ? [t('Make Main Bot'), StarLineIcon, () => actions.setMain(bot.id, true)] : null,

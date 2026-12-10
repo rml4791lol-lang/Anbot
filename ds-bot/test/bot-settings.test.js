@@ -233,3 +233,18 @@ test('the Skills card ends with a row that opens the Bot’s skill ledger, with 
   skillCard({ ...roster, skillCatalog: [{ name: 'alpha', description: 'Writes', provider: 'team' }] })
   assert.deepEqual(opened, ['b', 'b'])
 })
+
+test('the Manage card offers a fresh part that keeps the Bot, and says what came back', async () => {
+  const sent = []
+  const roster = { mainBotIds: [], mainBotId: null, rooms: [], models: [], memory: false }
+  const actions = { newPart: (target) => { sent.push(target); return Promise.resolve({ started: true, review: 'done' }) } }
+  const text = node => walk(node).flatMap(inner => [inner.props?.children].flat(Infinity)).filter(child => typeof child === 'string')
+  const tree = walk(BotSettingsForm({ bot, roster, actions, run: value => value }))
+  const manage = tree.find(node => node.type?.name === 'Card' && node.props?.title === 'Manage')
+  const children = [manage.props.children].flat(Infinity)
+  const row = children.find(node => node.type === 'button' && text(node).includes('Start a fresh part'))
+  assert.equal(row.props.className, 'bt-set-row bt-bs-row', 'the entry sits with the other things the user does to a Bot')
+  assert.deepEqual(text(row), ['Start a fresh part', 'Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable.'], 'the row names the action and says what it keeps')
+  await row.props.onClick()
+  assert.equal(JSON.stringify(sent), JSON.stringify([{ botId: 'b' }]), 'the click asks the host for a fresh part of this Bot')
+})

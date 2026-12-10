@@ -902,6 +902,24 @@ export function install(rt) {
           await rt.load()
           if (typeof body.roomId !== 'string' || body.roomId.trim() === '' || await rt.resumeRoomPause?.(body.roomId.trim()) !== true) return fail('That group is not paused', 'bot/stale')
           return ok(true)
+        // A fresh part the user asks for (issue #43): a Bot's chat, or every
+        // conversation in a group. The Bot keeps its identity: what the part holds is
+        // reviewed into memory first, then the part moves on with a handoff note while
+        // the earlier one stays archived and searchable. It is a user action only; no
+        // Bot has a tool for it.
+        case 'new-part': {
+          await rt.load()
+          const botId = typeof body.botId === 'string' && body.botId !== '' ? body.botId : undefined
+          const roomId = typeof body.roomId === 'string' && body.roomId !== '' ? body.roomId : undefined
+          if (botId === undefined && roomId === undefined) return fail('Nothing to do', 'bot/invalid')
+          const result = await rt.startFreshPart?.({
+            ...(botId !== undefined ? { botId } : {}),
+            ...(roomId !== undefined ? { roomId } : {}),
+          })
+          // The part moves on in the background: its handoff note is a model call, and a
+          // Bot at work finishes its turn first. Its progress shows as the switching state.
+          return ok({ started: result?.started === true, reason: result?.reason ?? 'unknown', review: result?.review ?? 'skipped' })
+        }
         // The repair card's Retry, once the user fixed what failed the Bot's turn.
         case 'resume': {
           await rt.load()

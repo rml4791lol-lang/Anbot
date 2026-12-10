@@ -1769,6 +1769,10 @@ var JA = {
   "Taking care of it": "処理中",
   "Making headway": "順調に進行中",
   "Moving to a fresh conversation": "メモリを整理して新しいパートへ移行中",
+  "Start a fresh part": "身元を保ったまま新しいパートを始める",
+  "Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable.": "まずメモリを整理し、引き継ぎノートを付けて新しいパートを開きます。前のパートは残り、検索できます。",
+  "Nothing said in this part yet.": "このパートにはまだ内容がありません。",
+  "Memory could not be reviewed this time.": "今回はメモリを整理できませんでした。",
   "Switching working folder": "作業フォルダを切り替え中",
   "Searching online": "Web を検索中",
   "Reading a page": "ページを読み取り中",
@@ -3533,6 +3537,7 @@ var JA = {
   "Waiting for review": "レビュー待ち",
   "To do": "未着手",
   "Talk to {name}": "{name}と話す",
+  "Open its page": "ページを開く",
   "How the map is shown": "地図の表示",
   "Step done": "完了したステップ",
   "Step working": "進行中のステップ",
@@ -6172,6 +6177,10 @@ var KO = {
   "Taking care of it": "살펴보는 중",
   "Making headway": "진척 중",
   "Moving to a fresh conversation": "메모리를 정리하고 새 대화로 이동 중",
+  "Start a fresh part": "정체성을 유지한 채 새 파트 시작",
+  "Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable.": "먼저 메모리를 정리한 뒤 인계 노트와 함께 새 파트를 엽니다. 이전 파트는 남아 있고 검색할 수 있습니다.",
+  "Nothing said in this part yet.": "이 파트에는 아직 내용이 없습니다.",
+  "Memory could not be reviewed this time.": "이번에는 메모리를 정리하지 못했습니다.",
   "Switching working folder": "작업 폴더 전환 중",
   "Searching online": "웹 검색 중",
   "Reading a page": "웹페이지 읽는 중",
@@ -7951,6 +7960,7 @@ var KO = {
   "Waiting for review": "검토 대기",
   "To do": "할 일",
   "Talk to {name}": "{name}와 대화",
+  "Open its page": "페이지 열기",
   "How the map is shown": "지도 표시 방식",
   "Step done": "완료된 단계",
   "Step working": "진행 중인 단계",
@@ -10591,6 +10601,10 @@ var ES = {
   "Taking care of it": "Encargándose de ello",
   "Making headway": "Progresando",
   "Moving to a fresh conversation": "Pasando a una nueva conversación",
+  "Start a fresh part": "Empezar un tramo nuevo",
+  "Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable.": "Primero se revisa la memoria y después una nota de traspaso abre un tramo nuevo. Los tramos anteriores se conservan y siguen siendo buscables.",
+  "Nothing said in this part yet.": "Todavía no se ha dicho nada en este tramo.",
+  "Memory could not be reviewed this time.": "Esta vez no se pudo revisar la memoria.",
   "Switching working folder": "Cambiando de carpeta de trabajo",
   "Searching online": "Buscando en línea",
   "Reading a page": "Leyendo una página",
@@ -12370,6 +12384,7 @@ var ES = {
   "Waiting for review": "Esperando revisión",
   "To do": "Por hacer",
   "Talk to {name}": "Hablar con {name}",
+  "Open its page": "Abrir su página",
   "How the map is shown": "Cómo se muestra el mapa",
   "Step done": "Paso hecho",
   "Step working": "Paso en curso",
@@ -14983,6 +14998,10 @@ var FR = {
   "Taking care of it": "Prise en charge en cours",
   "Making headway": "Progression en cours",
   "Moving to a fresh conversation": "Passage à une nouvelle discussion",
+  "Start a fresh part": "Commencer un nouveau segment",
+  "Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable.": "La mémoire est d'abord relue, puis une note de passation ouvre un nouveau segment. Les segments précédents sont conservés et restent consultables.",
+  "Nothing said in this part yet.": "Rien n'a encore été dit dans ce segment.",
+  "Memory could not be reviewed this time.": "Cette fois, la mémoire n'a pas pu être relue.",
   "Switching working folder": "Changement de dossier de travail",
   "Searching online": "Recherche en ligne",
   "Reading a page": "Lecture d’une page",
@@ -16745,6 +16764,7 @@ var FR = {
   "Waiting for review": "En attente de revue",
   "To do": "À faire",
   "Talk to {name}": "Parler à {name}",
+  "Open its page": "Ouvrir sa page",
   "How the map is shown": "Affichage de la carte",
   "Step done": "Étape terminée",
   "Step working": "Étape en cours",
@@ -19386,6 +19406,10 @@ var DE = {
   "Taking care of it": "Kümmert sich darum",
   "Making headway": "Macht Fortschritte",
   "Moving to a fresh conversation": "Wechselt zu einem neuen Chatabschnitt",
+  "Start a fresh part": "Neuen Abschnitt beginnen",
+  "Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable.": "Zuerst wird die Erinnerung durchgesehen, dann öffnet eine Übergabenotiz einen neuen Abschnitt. Die früheren Abschnitte bleiben erhalten und durchsuchbar.",
+  "Nothing said in this part yet.": "In diesem Abschnitt wurde noch nichts gesagt.",
+  "Memory could not be reviewed this time.": "Diesmal konnte die Erinnerung nicht durchgesehen werden.",
   "Switching working folder": "Wechselt den Arbeitsordner",
   "Searching online": "Sucht im Web",
   "Reading a page": "Liest eine Webseite",
@@ -21163,6 +21187,7 @@ var DE = {
   "Waiting for review": "Wartet auf Prüfung",
   "To do": "Zu tun",
   "Talk to {name}": "Mit {name} sprechen",
+  "Open its page": "Seine Seite öffnen",
   "How the map is shown": "Darstellung der Karte",
   "Step done": "Schritt erledigt",
   "Step working": "Schritt läuft",
@@ -23896,6 +23921,11 @@ var ZH = {
   "Taking care of it": "处理中",
   "Making headway": "有进展了",
   "Moving to a fresh conversation": "整理记忆，换到新对话",
+  // 「新起一段」: the user's own fresh part (issue #43), in a Bot's details and a group's
+  "Start a fresh part": "保留身份，新起一段",
+  "Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable.": "先整理记忆，再带上交接笔记开新的一段；前面的段都留着，仍然搜得到。",
+  "Nothing said in this part yet.": "这一段还没有内容。",
+  "Memory could not be reviewed this time.": "这一次没能整理记忆。",
   "Switching working folder": "正在切换工作文件夹",
   "Searching online": "上网搜索",
   "Reading a page": "阅读网页",
@@ -25257,6 +25287,7 @@ var ZH = {
   "Waiting for review": "等验收",
   "To do": "待做",
   "Talk to {name}": "和{name}对话",
+  "Open its page": "打开它的页面",
   "How the map is shown": "星图的看法",
   "Step done": "已完成",
   "Step working": "在做",
@@ -27643,6 +27674,9 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     accountSignOut: () => after(call2("account-sign-out", {})),
     // After a failed turn: the Bot answers the user's last unanswered message, which is never sent again.
     resume: (botId) => after(call2("resume", { botId })),
+    // A fresh part of a Bot's chat, or of a group's conversations, that keeps the
+    // identity: the host reviews memory first, then moves the part on (issue #43).
+    newPart: (target) => after(call2("new-part", target)),
     retryWithModel: (payload) => after(call2("retry-with-model", payload)),
     folders: () => call2("folders"),
     folderPick: () => call2("folder-pick"),
@@ -28735,7 +28769,7 @@ html[data-bt-collapsing] [class*="_frame"]:has(>[class*="_sidebarCol"]){transiti
 @media (prefers-reduced-motion:reduce){.bt-pill,.bt-pill-go,.bt-pill-go svg{transition:none!important}.bt-pill-go{filter:none}.bt-pill:active{transform:none}}
 
 /* The width settings: the share of the column a bubble may take, and the flat text. */
-body{--bt-msg-w:.8;--bt-flat-w:1}
+body{--bt-msg-w:.8;--bt-flat-w:1;--bt-think-w:.62}
 .bt-astack{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0}
 .bt-bubble{max-width:min(calc(var(--bt-msg-w) * 100%),calc(100% - 82px));background:var(--bt-bubble);color:var(--bt-ink);border-radius:18px;padding:7px 12px;font-size:var(--dsh-content-font-size,14px);line-height:calc(var(--dsh-content-font-size,14px) + 10px);box-sizing:border-box;overflow-wrap:anywhere;text-wrap:pretty;text-autospace:normal}
 .bt-msg:not(:first-child)>.bt-msg-line>.bt-bubble{border-start-start-radius:6px}
@@ -30079,8 +30113,8 @@ var CONVERSATION_CSS = `
 /* DSH's row spans share no semantic hooks beyond the option; keep descriptions
    beside their labels without changing their flex sizing or overflow. */
 [data-trigger-menu] [role=option]>span{text-align:left}
-.bt-think{font-size:13px;line-height:18px;color:var(--bt-ink-2);margin:2px 0 4px;max-width:calc(var(--bt-msg-w) * 100%)}
-body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
+.bt-think{font-size:13px;line-height:18px;color:var(--bt-ink-2);margin:2px 0 4px;width:fit-content;max-width:min(calc(var(--bt-think-w) * 100%),64ch)}
+body[data-bt-layout=flat] .bt-think{max-width:min(calc(var(--bt-think-w) * 100%),64ch)}
 .bt-think summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px}
 .bt-think summary::-webkit-details-marker{display:none}
 .bt-think-time{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -42771,6 +42805,11 @@ function BotSkillShortlistCard({ bot, roster, actions, run: run2, Card: Card3, S
     (0, import_react35.createElement)(SkillLedgerRow, { bot, actions })
   );
 }
+function freshPartNote(fresh) {
+  if (fresh === null || fresh.busy === true) return "";
+  if (fresh.started !== true) return fresh.reason === "empty" ? t("Nothing said in this part yet.") : t("Moving to a fresh conversation");
+  return fresh.review === "failed" ? t("Memory could not be reviewed this time.") : "";
+}
 function BotSettingsForm({ bot, roster, actions, run: run2 }) {
   const [editing, setEditing] = (0, import_react35.useState)(false);
   const [editorShown, editorLeaving] = useLinger(editing, 120);
@@ -42792,6 +42831,16 @@ function BotSettingsForm({ bot, roster, actions, run: run2 }) {
   const remove = () => {
     if (confirming) void run2(actions.deleteBot(bot.id));
     else setConfirming(true);
+  };
+  const [fresh, setFresh] = (0, import_react35.useState)(null);
+  const startFreshPart = async () => {
+    if (fresh?.busy === true) return;
+    setFresh({ busy: true });
+    let sent;
+    const done = await run2(actions.newPart({ botId: bot.id }).then((value) => {
+      sent = value;
+    }));
+    setFresh(done ? { busy: false, started: sent?.started === true, reason: sent?.reason, review: sent?.review } : null);
   };
   (0, import_react35.useEffect)(() => {
     void actions.refreshModels?.();
@@ -42909,6 +42958,18 @@ function BotSettingsForm({ bot, roster, actions, run: run2 }) {
     (0, import_react35.createElement)(
       Card2,
       { title: t("Manage") },
+      (0, import_react35.createElement)(
+        "button",
+        { type: "button", className: "bt-set-row bt-bs-row", disabled: fresh?.busy === true, onClick: startFreshPart },
+        (0, import_react35.createElement)(
+          "span",
+          { className: "bt-set-copy" },
+          (0, import_react35.createElement)("span", { className: "bt-bs-label" }, fresh?.busy === true ? t("Moving to a fresh conversation") : t("Start a fresh part")),
+          (0, import_react35.createElement)("span", { className: "bt-set-hint" }, t("Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable."))
+        ),
+        (0, import_react35.createElement)("span", { className: "bt-chevron" }, (0, import_react35.createElement)(ChevronRightIcon))
+      ),
+      (0, import_react35.createElement)("div", { className: "bt-set-row" }, (0, import_react35.createElement)("span", { className: "bt-set-hint", role: "status" }, freshPartNote(fresh))),
       bot.private === true ? null : (0, import_react35.createElement)(
         "button",
         { type: "button", className: "bt-set-row bt-bs-row", onClick: duplicate },
@@ -54487,11 +54548,10 @@ function TeamSidebar(props) {
     note: leadNotes[lead.id] ?? "",
     rowProps,
     markedUnread,
-    onOpen: () => rowActions.openLead?.(lead.id),
     onToggle: () => setOpenLeads((value) => ({ ...value, [lead.id]: value[lead.id] !== true }))
   }));
   const directRows = direct.map((bot) => (0, import_react59.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }));
-  const railLeadRows = leads.map(({ lead }) => (0, import_react59.createElement)(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true, onOpen: () => rowActions.openLead?.(lead.id) }));
+  const railLeadRows = leads.map(({ lead }) => (0, import_react59.createElement)(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }));
   const roomRows = rooms.map((room2) => renderSidebarEntry({ kind: "room", item: room2 }, rowProps, markedUnread));
   const agentRows = agents.map((agent) => renderSidebarEntry({ kind: "agent", item: agent }, rowProps, markedUnread));
   const archivedRows = archived.map((bot) => (0, import_react59.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, marked: false }));
@@ -56926,6 +56986,16 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
       if (done) onDeleted?.();
     });
   };
+  const [fresh, setFresh] = (0, import_react61.useState)(null);
+  const startFreshPart = async () => {
+    if (fresh?.busy === true) return;
+    setFresh({ busy: true });
+    let sent;
+    const done = await run2(actions.newPart({ roomId: room2.id }).then((value) => {
+      sent = value;
+    }));
+    setFresh(done ? { busy: false, started: sent?.started === true, reason: sent?.reason, review: sent?.review } : null);
+  };
   return (0, import_react61.createElement)(
     "div",
     { className: "bt-bs" },
@@ -57044,6 +57114,18 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
     (0, import_react61.createElement)(
       Card2,
       { title: t("Manage") },
+      (0, import_react61.createElement)(
+        "button",
+        { type: "button", className: "bt-set-row bt-bs-row", disabled: fresh?.busy === true, onClick: startFreshPart },
+        (0, import_react61.createElement)(
+          "span",
+          { className: "bt-set-copy" },
+          (0, import_react61.createElement)("span", { className: "bt-bs-label" }, fresh?.busy === true ? t("Moving to a fresh conversation") : t("Start a fresh part")),
+          (0, import_react61.createElement)("span", { className: "bt-set-hint" }, t("Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable."))
+        ),
+        (0, import_react61.createElement)("span", { className: "bt-chevron" }, (0, import_react61.createElement)(ChevronRightIcon))
+      ),
+      (0, import_react61.createElement)("div", { className: "bt-set-row" }, (0, import_react61.createElement)("span", { className: "bt-set-hint", role: "status" }, freshPartNote(fresh))),
       (0, import_react61.createElement)(
         "button",
         { type: "button", className: "bt-set-row bt-bs-row bt-bs-danger", "data-confirm": confirming || void 0, onClick: remove },
@@ -77321,6 +77403,9 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
       bot ? [t("Edit Bot"), GearIcon, () => actions.openSettings("bots", bot.id)] : null,
       room2 ? [t("Group settings"), GearIcon, () => actions.openSettings("groups", room2.id)] : null,
       room2 ? [t("Rename group"), PencilIcon, () => actions.renameBot(room2.id)] : null,
+      // The primary Main Bot has no page: the host registers `lead:<id>` for mainBotIds[1..] only,
+      // so offering it here would close the panel and open nothing.
+      bot && isMainBot && !isTile && typeof actions.openLead === "function" ? [t("Open its page"), GaugeIcon, () => actions.openLead(bot.id)] : null,
       bot ? [t("Duplicate"), DuplicateIcon, async () => {
         const copy2 = await actions.duplicateBot(bot.id);
         actions.openSession(copy2.id);
