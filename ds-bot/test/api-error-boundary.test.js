@@ -8,8 +8,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { createApiRoutes, sendError } from '../src/host/api/routes.js'
-import { createMcpHandler } from '../src/host/api/mcp.js'
+import { createApiRoutes, sendError } from '../src/features/api/host/api/routes.js'
+import { createMcpHandler } from '../src/features/api/host/api/mcp.js'
 import { userError } from '../src/host/errors.js'
 
 function harness(t) {

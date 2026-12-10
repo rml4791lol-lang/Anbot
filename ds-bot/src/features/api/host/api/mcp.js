@@ -1,7 +1,7 @@
 // Standard MCP Streamable HTTP endpoint (/mcp) sharing the exact same Bearer auth,
 // scopes, target whitelist, privacy filters, and Run coordinator as /v1/*.
 import { readFileSync } from 'node:fs'
-import { isPublicError, publicError } from '../errors.js'
+import { isPublicError, publicError } from '../../../../host/errors.js'
 import { httpError, readJsonBody, sendJson } from './routes.js'
 
 const PKG = JSON.parse(readFileSync(new URL('../../../../../package.json', import.meta.url), 'utf8'))

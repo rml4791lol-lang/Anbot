@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntimeNamespace } from '../src/host/runtime.js'
-import { createRunCoordinator } from '../src/host/api/runs.js'
+import { createRunCoordinator } from '../src/features/api/host/api/runs.js'
 
 test('a runtime cannot be repointed at another folder to write the team in', () => {
   const runtime = createRuntimeNamespace({ home: '/tmp/one', statePath: '/tmp/one/state.json', ctx: { id: 'ctx' } })
