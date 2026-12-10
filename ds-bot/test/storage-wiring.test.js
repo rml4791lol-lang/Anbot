@@ -59,6 +59,7 @@ test('every module puts its own data on the page without the core knowing its fo
   assert.ok(ids.includes('tasks:task-records'), ids.join(','))
   assert.ok(ids.includes('plugins:plugin-data'), ids.join(','))
   assert.ok(ids.includes('files:worktrees'), ids.join(','))
+  assert.ok(ids.includes('insights:turn-ledger'), ids.join(','))
   // Every row explains itself: what it costs to clean, or why it cannot be cleaned.
   for (const provider of rt.storage.list()) {
     assert.equal(typeof provider.what, 'string', provider.id)

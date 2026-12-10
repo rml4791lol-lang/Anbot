@@ -240,6 +240,26 @@ test('a summary is served only when the feature is on', async () => {
   assert.equal(summary.digest.failed, 1)
 })
 
+test('the module puts its own ledger on the storage page, where nothing deletes it', async () => {
+  const { rt, home } = runtime()
+  const provider = rt.storage.get('insights:turn-ledger')
+  assert.ok(provider, 'the insights provider is registered')
+  assert.equal(provider.category, 'runtime')
+  assert.equal(provider.clean, undefined)
+  assert.match(provider.noCleanBecause, /30 days/)
+  assert.equal(provider.revealPath, join(home, INSIGHTS_DIR))
+  // No ledger yet: the row measures as nothing instead of failing.
+  assert.deepEqual(await provider.measure(), { bytes: 0, items: 0 })
+  rt.noteTurnRecord({ at: Date.now(), botId: 'a', sessionId: 'dm-a', outcome: 'ok' })
+  const measured = await provider.measure()
+  assert.ok(measured.bytes > 0)
+  assert.equal(measured.items, 1)
+  // The record is written whether or not the switch is on, so its space is on the page either way.
+  rt.state.plugins.enabled['anbot:insights'] = false
+  assert.ok(rt.storage.get('insights:turn-ledger'))
+  removeHome(home)
+})
+
 // ---- the host hook, the correction words, and the switch a Bot may read ----------------
 
 const TEAM = {
