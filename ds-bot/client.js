@@ -2364,6 +2364,9 @@ var JA = {
   "How many": "数値",
   "Unit": "単位",
   "Create task": "タスクを作成",
+  "First run: {time}": "初回実行：{time}",
+  "It will first run at {time}, in {minutes} minutes. Click again to create.": "初回実行は {time}（{minutes} 分後）です。もう一度クリックして作成してください。",
+  "Click again to create": "もう一度クリックして作成",
   "Turn on Automation tasks in DSH": "DSH で「自動化タスク」をオンにしてください",
   "Switch on Automation tasks on the Plugins page in Settings.": "設定のプラグインページで「自動化タスク」を有効にしてください。",
   "New task": "新しいタスク",
@@ -6786,6 +6789,9 @@ var KO = {
   "How many": "간격",
   Unit: "단위",
   "Create task": "작업 만들기",
+  "First run: {time}": "첫 실행: {time}",
+  "It will first run at {time}, in {minutes} minutes. Click again to create.": "첫 실행은 {time}, {minutes}분 후입니다. 다시 클릭하면 생성됩니다.",
+  "Click again to create": "다시 클릭하면 생성",
   "Turn on Automation tasks in DSH": 'DSH에서 "자동화 작업" 켜기',
   "Switch on Automation tasks on the Plugins page in Settings.": '설정의 플러그인 페이지에서 "자동화 작업"을 활성화하세요.',
   "New task": "새 작업",
@@ -11210,6 +11216,9 @@ var ES = {
   "How many": "Cuántos",
   Unit: "Unidad",
   "Create task": "Crear tarea",
+  "First run: {time}": "Primera ejecución: {time}",
+  "It will first run at {time}, in {minutes} minutes. Click again to create.": "Se ejecutará por primera vez a las {time}, en {minutes} minutos. Haz clic otra vez para crearla.",
+  "Click again to create": "Haz clic otra vez para crearla",
   "Turn on Automation tasks in DSH": "Activa las Tareas de automatización en DSH",
   "Switch on Automation tasks on the Plugins page in Settings.": "Activa las Tareas de automatización en la página de Plugins en Ajustes.",
   "New task": "Nueva tarea",
@@ -15593,6 +15602,9 @@ var FR = {
   "How many": "Combien",
   "Unit": "Unité",
   "Create task": "Créer la tâche",
+  "First run: {time}": "Première exécution : {time}",
+  "It will first run at {time}, in {minutes} minutes. Click again to create.": "Elle s’exécutera pour la première fois à {time}, dans {minutes} minutes. Cliquez encore une fois pour la créer.",
+  "Click again to create": "Cliquez encore une fois pour la créer",
   "Turn on Automation tasks in DSH": "Activer les « Tâches d’automatisation » dans DSH",
   "Switch on Automation tasks on the Plugins page in Settings.": "Activez « Tâches d’automatisation » sur la page Extensions dans les Paramètres.",
   "New task": "Nouvelle tâche",
@@ -20015,6 +20027,9 @@ var DE = {
   "How many": "Intervall",
   Unit: "Einheit",
   "Create task": "Aufgabe erstellen",
+  "First run: {time}": "Erster Start: {time}",
+  "It will first run at {time}, in {minutes} minutes. Click again to create.": "Sie startet zum ersten Mal um {time}, in {minutes} Minuten. Klicke erneut, um sie zu erstellen.",
+  "Click again to create": "Erneut klicken zum Erstellen",
   "Turn on Automation tasks in DSH": "„Automatisierungsaufgaben“ in DSH aktivieren",
   "Switch on Automation tasks on the Plugins page in Settings.": "Aktiviere „Automatisierungsaufgaben“ auf der Seite „Plugins“ in den Einstellungen.",
   "New task": "Neue Aufgabe",
@@ -24541,6 +24556,9 @@ var ZH = {
   "How many": "数量",
   Unit: "单位",
   "Create task": "创建任务",
+  "First run: {time}": "首次运行：{time}",
+  "It will first run at {time}, in {minutes} minutes. Click again to create.": "首次运行在 {time}，还有 {minutes} 分钟。再点一次创建。",
+  "Click again to create": "再点一次创建",
   "Turn on Automation tasks in DSH": "在 DSH 里打开「自动化任务」",
   "Switch on Automation tasks on the Plugins page in Settings.": "在设置的插件页启用「自动化任务」。",
   "New task": "新建任务",
@@ -40314,6 +40332,36 @@ function TaskRow2({ task, actions, onView, showBot, roster, canPause }) {
     failed ? (0, import_react27.createElement)("div", { className: "bt-set-row bt-task-failed", role: "alert" }, (0, import_react27.createElement)("span", { className: "bt-danger bt-set-hint" }, failed)) : null
   );
 }
+var CLOCK = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/;
+var isoWeekday = (date) => (date.getDay() + 6) % 7 + 1;
+function firstRunAt(when6, now = Date.now()) {
+  if (when6 === null || typeof when6 !== "object") return null;
+  if (when6.kind === "at") {
+    const at = new Date(String(when6.at ?? ""));
+    return Number.isFinite(at.getTime()) ? at.getTime() : null;
+  }
+  if (when6.kind === "every") {
+    const minutes = Number(when6.minutes);
+    if (!Number.isFinite(minutes) || minutes < 1) return null;
+    return now + Math.round(minutes) * 6e4;
+  }
+  if (when6.kind !== "daily" && when6.kind !== "weekly") return null;
+  const clock5 = CLOCK.exec(String(when6.time ?? ""));
+  if (clock5 === null) return null;
+  const days = when6.kind === "weekly" ? [...new Set((Array.isArray(when6.weekdays) ? when6.weekdays : []).map(Number))].filter((day) => Number.isInteger(day) && day >= 1 && day <= 7) : null;
+  if (days !== null && days.length === 0) return null;
+  const start2 = new Date(now);
+  for (let offset = 0; offset <= 7; offset += 1) {
+    const day = new Date(start2.getFullYear(), start2.getMonth(), start2.getDate() + offset, Number(clock5[1]), Number(clock5[2]), Number(clock5[3] ?? 0), 0);
+    if (day.getTime() <= now) continue;
+    if (days !== null && !days.includes(isoWeekday(day))) continue;
+    if (day.getHours() !== Number(clock5[1]) || day.getMinutes() !== Number(clock5[2])) continue;
+    return day.getTime();
+  }
+  return null;
+}
+var SOON_MS = 60 * 6e4;
+var soonMinutes = (at, now = Date.now()) => Math.max(1, Math.ceil((at - now) / 6e4));
 var pad = (number2) => String(number2).padStart(2, "0");
 function inAnHour() {
   const date = new Date(Date.now() + 36e5);
@@ -40334,9 +40382,23 @@ function TaskForm({ roster, actions, start: start2, onDone, onCancel }) {
   const [unit, setUnit] = (0, import_react27.useState)("hours");
   const [busy, setBusy] = (0, import_react27.useState)(false);
   const [error, setError] = (0, import_react27.useState)("");
+  const [armed, setArmed] = (0, import_react27.useState)(null);
   const [definitions, setDefinitions] = (0, import_react27.useState)(null);
   const [workflowKey, setWorkflowKey] = (0, import_react27.useState)("");
   const [paramValues, setParamValues] = (0, import_react27.useState)({});
+  const everyMinutes = () => {
+    const factor = UNITS.find(([id]) => id === unit)?.[1];
+    return factor === void 0 ? NaN : Math.round(Number(count3) * factor);
+  };
+  const timingState = () => ({ kind, at, time, weekdays, minutes: everyMinutes() });
+  const firstRun = firstRunAt(timingState());
+  const shape = JSON.stringify([target, title, prompt, kind, at, time, weekdays, count3, unit, workflowKey, paramValues]);
+  const confirming = armed !== null && armed === shape;
+  (0, import_react27.useEffect)(() => {
+    if (!confirming) return void 0;
+    const timer = setTimeout(() => setArmed(null), 3e3);
+    return () => clearTimeout(timer);
+  }, [confirming]);
   const targetBot = roster.bots.find((bot) => bot.id === target);
   (0, import_react27.useEffect)(() => {
     let active = true;
@@ -40393,7 +40455,7 @@ function TaskForm({ roster, actions, start: start2, onDone, onCancel }) {
       return { kind, at: parsed.toISOString() };
     }
     if (kind === "every") {
-      const minutes = Math.round(Number(count3) * UNITS.find(([id]) => id === unit)[1]);
+      const minutes = everyMinutes();
       if (!Number.isFinite(minutes) || minutes < 1) throw new Error("invalid interval");
       return { kind, minutes };
     }
@@ -40403,6 +40465,14 @@ function TaskForm({ roster, actions, start: start2, onDone, onCancel }) {
   const submit = (event) => {
     event.preventDefault();
     if (busy) return;
+    const first = firstRunAt(timingState(), Date.now());
+    if (first !== null && !confirming) {
+      const delay = first - Date.now();
+      if (delay > 0 && delay <= SOON_MS) {
+        setArmed(shape);
+        return;
+      }
+    }
     setBusy(true);
     setError("");
     let when6;
@@ -40520,12 +40590,17 @@ function TaskForm({ roster, actions, start: start2, onDone, onCancel }) {
         ) : null
       )
     ),
+    firstRun === null ? null : (0, import_react27.createElement)(
+      "span",
+      { className: "bt-set-hint bt-task-firstrun", "data-confirm": confirming ? "" : void 0, role: confirming ? "status" : void 0 },
+      confirming ? t("It will first run at {time}, in {minutes} minutes. Click again to create.", { time: dayAndTime(firstRun), minutes: soonMinutes(firstRun) }) : t("First run: {time}", { time: dayAndTime(firstRun) })
+    ),
     error ? (0, import_react27.createElement)("div", { className: "bt-set-row" }, (0, import_react27.createElement)("span", { className: "bt-danger bt-set-hint" }, error)) : null,
     (0, import_react27.createElement)(
       "div",
       { className: "bt-set-row bt-task-foot" },
       (0, import_react27.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onCancel }, t("Cancel")),
-      (0, import_react27.createElement)("button", { type: "submit", className: "bt-send bt-soft-sm", disabled: busy || !target || title.trim() === "" || prompt.trim() === "" || !validAt || !validDays || !validEvery }, busy ? t("Creating…") : t("Create task"))
+      (0, import_react27.createElement)("button", { type: "submit", className: "bt-send bt-soft-sm", disabled: busy || !target || title.trim() === "" || prompt.trim() === "" || !validAt || !validDays || !validEvery }, busy ? t("Creating…") : confirming ? t("Click again to create") : t("Create task"))
     )
   );
 }
@@ -40637,6 +40712,8 @@ var SCHEDULE_CSS = `
 .bt-task-count{width:76px!important}
 .bt-task-unit{width:auto;height:34px}
 .bt-task-every{font-size:13px;color:var(--bt-ink-2)}
+.bt-task-firstrun{margin-top:2px}
+.bt-task-firstrun[data-confirm]{color:var(--bt-ink-2)}
 .bt-task-days{display:flex;gap:6px}
 .bt-task-day{width:32px;height:32px;border-radius:50%;border:.5px solid var(--bt-line-2);background:var(--bt-hover);color:var(--bt-ink-2);font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background-color .14s ease,color .14s ease,border-color .14s ease}
 .bt-task-day:hover{background:var(--bt-active);color:var(--bt-ink)}
