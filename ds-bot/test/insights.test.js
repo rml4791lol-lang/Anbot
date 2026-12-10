@@ -347,7 +347,9 @@ test('the channel serves the three reads, and each one is shaped for a page', as
     snapshotEvents: () => [],
     requestHeader: () => ({ config: { provider: 'relay', model: 'm' } }),
   }
-  const at = Date.parse('2026-12-10T12:00:00Z')
+  // The reads answer for today, so the turn has to be today's: a fixed date passed only on
+  // the day it was written.
+  const at = Date.now()
   emit(session, { type: 'turn/start', data: { turn: 1 }, time: at - 1000 })
   emit(session, { type: 'turn/end', data: { reason: { kind: 'completed' } }, time: at })
 
@@ -355,7 +357,7 @@ test('the channel serves the three reads, and each one is shaped for a page', as
   assert.equal(summary.ok, true)
   assert.equal(summary.value.enabled, true)
   assert.equal(summary.value.digest.turns, 1)
-  assert.equal(summary.value.digest.day, '2026-12-10')
+  assert.equal(summary.value.digest.day, taskDay(at))
 
   const expand = await rt.channelCall('insight-expand', { target: 'bot', id: 'a', level: 2 })
   assert.equal(expand.ok, true)
