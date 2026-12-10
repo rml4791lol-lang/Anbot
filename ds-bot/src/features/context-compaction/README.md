@@ -16,7 +16,8 @@ owns the other half, moving the conversation on to a fresh part.
 - The decision and the condensing: the steward call, the in-place condense (`compactNow`, or
   `compactRegion` with a retained verbatim tail before a step past the hard line), and the
   tool-result pruning that runs before either, whatever the switch says.
-- The end-of-turn check that asks whether a part is past its check line.
+- The end-of-turn check that asks whether a part is past its check line, and the next step
+  of the turn that starts first, where that check runs instead when it lost the part.
 
 ## The switch, and the order it decides in
 
@@ -44,6 +45,25 @@ Off:
 
 A part that still runs a workflow is left alone while the switch is off: moving it on would
 stop the workflow, and making room in place is exactly what is off.
+
+## When the next turn starts first
+
+The check runs from the idle edge, and a Bot that keeps working often starts its next turn
+while the check is still in its first await. The check is not dropped then: the part owes it,
+and the next step of that turn runs it before its own model call, aiming at the check line
+the end-of-turn check would have. That is the only place it could run at all — an idle check
+takes maintenance, which a running turn holds — so a Bot with queued work makes room as it
+goes instead of only once the user stops.
+
+Three rules bound it:
+
+- **One debt per part.** The step that runs it settles it, and only a check that lost the
+  part sets it again.
+- **It makes room in place and no more.** Moving the part on waits for a stopping point,
+  which is the end-of-turn check's decision. A part still running a workflow makes room
+  there without a steward call, as it does at its check line.
+- **It never asks twice for one part size.** What the condense leaves behind is the new
+  base, so the part has to grow by a quarter of the check line before it is checked again.
 
 The checkpoint writer itself stays in place in both states: DSH's range requests for a model
 switch must still be answered, or switching models would fail for a switched-off plugin.

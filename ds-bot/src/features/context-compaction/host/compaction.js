@@ -64,6 +64,11 @@ export function installCompaction(host) {
   const adoptedEngines = new Set()
   // Sessions Anbot itself is condensing right now.
   const condensing = new Set()
+  // Parts whose end-of-turn check lost the part to a turn that had already started. The
+  // check is not dropped: the part owes it, and the next step of that turn runs it there,
+  // aiming at the check line this one would have (#246). One debt per part, and a step
+  // that runs it settles it, so a part can never collect a second one.
+  const owedChecks = new Set()
   // The range of a Bot Session DSH is condensing for a model switch, where the route the
   // Session used last is the one being switched away from.
   const switchRanges = new Map()
@@ -679,9 +684,14 @@ export function installCompaction(host) {
     return after === undefined || after < lines.check
   }
 
+  // The part owes this check to the turn that has already started: that turn's next step
+  // runs it before its own model call, aiming at the check line this one would have. A
+  // check that drops here instead leaves the part above its mark until the user stops.
+  const oweCheck = (agent) => { owedChecks.add(agent.id) }
+
   // At the end of a turn past the check line, the steward decides once. Either way
   // the part ends up below the line, and nothing is decided again until it grows
-  // past it.
+  // past it. A turn that started first takes the decision over to its own next step.
   async function checkContext(agent) {
     if (switches.has(agent.id) || freshParts.has(agent.id) || checking.has(agent.id) || readOnly()) return
     if (lastTurnEnd(agent)?.data?.reason?.kind === 'error') return
@@ -706,9 +716,11 @@ export function installCompaction(host) {
     const hard = tokens >= lines.hard
     if (!hard && Date.now() < (noteFailures.get(agent.id)?.until ?? 0)) return
     checking.add(agent.id)
+    // This check answers for whatever an earlier one left owed.
+    owedChecks.delete(agent.id)
     try {
       const pruned = await pruneToolResults(agent, { inTurn: false })
-      if (pruned.busy === true) return
+      if (pruned.busy === true) return oweCheck(agent)
       if (pruned.pruned > 0) {
         const afterPrune = tokensOf(agent.session)
         if (afterPrune !== undefined && afterPrune < lines.check) {
@@ -716,7 +728,7 @@ export function installCompaction(host) {
           return
         }
       }
-      if (!isAgentIdle(agent)) return
+      if (!isAgentIdle(agent)) return oweCheck(agent)
       const outcome = { overflow: false }
       // A workflow still runs in this part as a job of this Session, and archiving the
       // part would stop it. So the part makes room in place; only a checkpoint that
@@ -724,9 +736,12 @@ export function installCompaction(host) {
       const choice = rt.workflowRunsActive?.(agent.id) === true ? 'compact' : await decide(agent, { midTurn: false })
       if (choice === 'compact') {
         const condensed = await condense(agent, lines, { inTurn: false, outcome })
-        if (condensed !== false) return
+        if (condensed === true) return
+        // Undefined is a turn that got in first: the part is as it was, and owes the check.
+        if (condensed === undefined) return oweCheck(agent)
       }
-      if (switches.has(agent.id) || !isAgentIdle(agent)) return
+      if (switches.has(agent.id)) return
+      if (!isAgentIdle(agent)) return oweCheck(agent)
       if (!await canMakeRoom(agent)) return
       startSwitch(agent, { hard: (tokensOf(agent.session) ?? tokens) >= lines.hard || outcome.overflow, ...(outcome.overflow ? { overflow: true } : {}), idle: true })
     } finally {
@@ -780,7 +795,10 @@ export function installCompaction(host) {
   const forgetSession = (sessionId) => {
     cliCompactions.delete(sessionId)
     condensedUnmeasured.delete(sessionId)
+    owedChecks.delete(sessionId)
   }
+  const owesCheck = sessionId => owedChecks.has(sessionId)
+  const settleCheck = sessionId => { owedChecks.delete(sessionId) }
 
-  return { adoptCompaction, decide, condense, pruneToolResults, checkContext, checkLocal, forgetSession, isEnabled: enabled }
+  return { adoptCompaction, decide, condense, pruneToolResults, checkContext, checkLocal, forgetSession, owesCheck, settleCheck, isEnabled: enabled }
 }

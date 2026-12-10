@@ -1809,18 +1809,38 @@ export function install(rt) {
     const lines = await contextLines(agent.session).catch(() => undefined)
     const tokens = tokensOf(agent.session)
     if (fresh === undefined && tokens !== undefined && tokens > 0) lowerPartBase(agent.id, tokens)
-    if (lines === undefined || tokens === undefined || tokens < lines.hard || !grown(agent.id, tokens, lines) || readOnly()) return next()
+    // An end-of-turn check that lost the part to this turn is owed here, before a step of
+    // it: the turn is where that part makes room now, and it aims at the same check line.
+    const owed = compaction.owesCheck(agent.id)
+    if (lines === undefined || tokens === undefined || readOnly()) {
+      if (owed) compaction.settleCheck(agent.id)
+      return next()
+    }
+    const line = owed ? lines.check : lines.hard
+    if (tokens < line || !grown(agent.id, tokens, lines)) {
+      if (owed) compaction.settleCheck(agent.id)
+      return next()
+    }
+    if (owed) compaction.settleCheck(agent.id)
     const pruned = await compaction.pruneToolResults(agent, { inTurn: true })
     if (pruned.pruned > 0) {
       const afterPrune = tokensOf(agent.session)
-      if (afterPrune !== undefined && afterPrune < lines.hard) {
+      if (afterPrune !== undefined && afterPrune < line) {
         if (afterPrune < lines.check) partBase.set(agent.id, afterPrune)
         else lowerPartBase(agent.id, afterPrune)
         return next()
       }
     }
     const outcome = { overflow: false }
-    if (await compaction.decide(agent, { midTurn: payload.step > 1 }) === 'compact' && await compaction.condense(agent, lines, { inTurn: true, signal: payload.signal, outcome })) return next()
+    // A check owed by an end-of-turn one asks what that check would ask: a part still
+    // running a workflow makes room in place, and no steward call is spent on it.
+    const choice = owed && rt.workflowRunsActive?.(agent.id) === true
+      ? 'compact'
+      : await compaction.decide(agent, { midTurn: payload.step > 1 })
+    if (choice === 'compact' && await compaction.condense(agent, lines, { inTurn: true, signal: payload.signal, outcome })) return next()
+    // A check owed by an end-of-turn one makes room in place and no more: moving the part
+    // on waits for a stopping point, where the end-of-turn check decides it.
+    if (owed && (tokensOf(agent.session) ?? tokens) < lines.hard) return next()
     if (!await canMakeRoom(agent, payload.messages)) return next()
     return switchBeforeStep(agent, payload, { hard: true, ...(outcome.overflow ? { overflow: true } : {}) })
   }, { prepend: true })
