@@ -102,3 +102,14 @@ test('a professional Bot has no page to open, and no such item', () => {
   const buttons = menuitems(ContextMenu({ menu: { kind: 'bot', id: 'b', x: 10, y: 10 }, roster, actions, useWork: selector => selector({}) }))
   assert.equal(buttons.some(button => labelOf(button) === 'Open its page'), false)
 })
+
+// The primary Main Bot has no lead page, so it is not offered one that closes the panel.
+test('the primary Main Bot is not offered a page it does not have', () => {
+  const calls = []
+  const lead = { id: 'b', name: 'Anbot', createdAt: 1, role: 'Talk' }
+  const tileRoster = { ...roster, bots: [lead], byId: { b: lead }, mainBotId: 'b', mainBotIds: ['b'] }
+  const actions = { closeMenu() {}, reportError() {}, setFlags() {}, markUnread() {}, openLead: id => calls.push(id) }
+  const buttons = menuitems(ContextMenu({ menu: { kind: 'bot', id: 'b', x: 10, y: 10 }, roster: tileRoster, actions, useWork: selector => selector({}) }))
+  assert.equal(buttons.some(button => labelOf(button) === 'Open its page'), false)
+  assert.deepEqual(calls, [])
+})

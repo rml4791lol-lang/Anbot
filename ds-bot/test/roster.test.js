@@ -2198,3 +2198,108 @@ test('a Bot made from a professional preset starts with its recipes catalog-moun
   // A preset's recipes come with a professional Bot, as its category and managers do.
   await assert.rejects(rt.createBot({ name: 'Chief Too', main: true, preset: 'review' }), /Only a professional Bot has a preset/)
 })
+
+// #211: the root cause was two changes to one Bot interleaving across their awaits, each
+// writing the same in-memory object behind a single shared save, so a refused save put back
+// fields the other change had already saved. These pin the fix from both ends: one change at a
+// time, and a failure that restores exactly what it started from.
+test('a refused save fails the change and leaves the Bot as the file holds it', async (t) => {
+  const { call, stop, home } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const before = rt.botOf(chief).role
+  const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief].role
+  const save = rt.save
+  rt.save = async () => { throw Object.assign(new Error('Disk write failed'), { code: 'EIO' }) }
+  try {
+    await assert.rejects(() => rt.updateBot(chief, { role: 'Renamed' }), /Disk write failed/)
+  } finally {
+    rt.save = save
+  }
+  assert.equal(rt.botOf(chief).role, before, 'a refused change must not stay in memory')
+  assert.equal(JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief].role, onDisk)
+})
+
+test('a field another change saved is not reverted when a later change fails', async (t) => {
+  const { call, stop, home } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  // A field this Bot did not have, plus one it did: only the second change may be put back.
+  rt.botOf(chief).extraDirs = ['/tmp/kept-extra']
+  await rt.save()
+  await rt.updateBot(chief, { role: 'Keeper' })
+  const savedRole = rt.botOf(chief).role
+  const save = rt.save
+  rt.save = async () => { throw new Error('Disk write failed') }
+  try {
+    await assert.rejects(() => rt.updateBot(chief, { name: 'Never lands' }), /Disk write failed/)
+  } finally {
+    rt.save = save
+  }
+  assert.equal(rt.botOf(chief).role, savedRole, 'the earlier change keeps its saved value')
+  assert.deepEqual(rt.botOf(chief).extraDirs, ['/tmp/kept-extra'], 'an unchanged field is not touched')
+  assert.notEqual(rt.botOf(chief).name, 'Never lands')
+  const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief]
+  assert.equal(onDisk.role, savedRole)
+  assert.notEqual(onDisk.name, 'Never lands', 'a refused name must not reach the file')
+})
+
+test('two changes to one Bot never run at the same time', async (t) => {
+  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const save = rt.save
+  let inFlight = 0
+  let maxInFlight = 0
+  rt.save = async (options) => {
+    inFlight += 1
+    maxInFlight = Math.max(maxInFlight, inFlight)
+    try {
+      await new Promise(resolve => setTimeout(resolve, 20))
+      return await save(options)
+    } finally {
+      inFlight -= 1
+    }
+  }
+  try {
+    await Promise.all([
+      rt.updateBot(chief, { role: 'First' }),
+      rt.updateBot(chief, { role: 'Second' }),
+    ])
+  } finally {
+    rt.save = save
+  }
+  assert.equal(maxInFlight, 1, 'a second change must wait for the first to finish')
+  assert.equal(rt.botOf(chief).role, 'Second', 'the later change is the one that stands')
+})
+
+test('a group whose save is refused keeps its name', async (t) => {
+  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const other = (await rt.createBot({ name: 'Helper' }, API_ACTOR)).id
+  const room = await rt.createRoom({ members: [chief, other], name: 'Original group' })
+  const save = rt.save
+  rt.save = async () => { throw new Error('Disk write failed') }
+  try {
+    await assert.rejects(() => rt.updateRoom(room.id, { name: 'Refused name' }), /Disk write failed/)
+  } finally {
+    rt.save = save
+  }
+  assert.equal(rt.roomOf(room.id).name, 'Original group', 'a refused rename must not stay in memory')
+})
+
+test('a reader host refuses a Bot change instead of reporting it saved', async (t) => {
+  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const role = rt.botOf(chief).role
+  rt.readOnly = () => 'Another dsh has this Bot team open'
+  await assert.rejects(
+    () => rt.updateBot(chief, { role: 'Never saved' }),
+    // A readable refusal: the host says why, and the change never half-lands.
+    error => error.name === 'BotError' && /Another dsh/.test(error.message),
+  )
+  assert.equal(rt.botOf(chief).role, role)
+})
+

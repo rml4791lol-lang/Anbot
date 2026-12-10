@@ -85,10 +85,25 @@ test('the LibreOffice engine ships as plain files beside the asar, the kit insid
   assert.equal(packed('@deepseek-ai/libreoffice-kit/lib/index.js'), true)
   assert.equal(packed('yaml/dist/index.js'), true)
 
-  const beside = config.extraResources.find(set => set.to === 'node_modules/@deepseek-ai')
-  const extra = new FileMatcher(join(root, beside.from), beside.to, value => value, beside.filter).createFilter()
-  assert.equal(extra(join(root, beside.from, 'libreoffice-kit-win32-x64/bin/libreoffice-kit.exe'), stat), true)
-  assert.equal(extra(join(root, beside.from, 'libreoffice-kit/lib/index.js'), stat), false)
+  // Each platform copies the engine the kit resolves there, never every engine package.
+  const beside = platform => {
+    const set = config[platform].extraResources.find(entry => entry.to === 'node_modules/@deepseek-ai')
+    assert.ok(set !== undefined, `${platform} copies no engine beside the asar`)
+    return { set, filter: new FileMatcher(join(root, set.from), set.to, value => value, set.filter).createFilter() }
+  }
+  const engine = (platform, name, file) => beside(platform).filter(join(root, 'node_modules/@deepseek-ai', `libreoffice-kit-${name}`, file), stat)
+  // A macOS and a Windows host run their native engine; Linux has no native package, so the kit
+  // resolves the shared WASM engine there.
+  assert.equal(engine('mac', 'darwin-arm64', 'bin/soffice'), true)
+  assert.equal(engine('win', 'win32-x64', 'bin/libreoffice-kit.exe'), true)
+  assert.equal(engine('linux', 'wasm', 'assets/dsoffice.wasm'), true)
+  for (const platform of ['mac', 'win', 'linux'])
+    assert.equal(beside(platform).filter(join(root, 'node_modules/@deepseek-ai', 'libreoffice-kit/lib/index.js'), stat), false, platform)
+  // The WASM fallback is what a native host never loads; shipping it spent 42.5 MiB of the
+  // macOS zip on nothing (#171).
+  assert.equal(engine('mac', 'wasm', 'assets/dsoffice.wasm'), false)
+  assert.equal(engine('win', 'wasm', 'assets/dsoffice.wasm'), false)
+  assert.equal(engine('mac', 'win32-x64', 'bin/libreoffice-kit.exe'), false)
 })
 
 // The Cua Driver SDK passes its DLL's path, derived from its own module, to Windows' loader,

@@ -40704,7 +40704,8 @@ function TeamSidebar(props) {
     pros,
     note: leadNotes[lead.id] ?? "",
     rowProps,
-    markedUnread
+    markedUnread,
+    onOpen: () => rowActions.openLead?.(lead.id)
   }));
   const directRows = direct.map((bot) => (0, import_react26.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }));
   const railLeadRows = leads.map(({ lead }) => (0, import_react26.createElement)(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }));
@@ -79683,7 +79684,9 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
       bot ? [t("Edit Bot"), GearIcon, () => actions.openSettings("bots", bot.id)] : null,
       room2 ? [t("Group settings"), GearIcon, () => actions.openSettings("groups", room2.id)] : null,
       room2 ? [t("Rename group"), PencilIcon, () => actions.renameBot(room2.id)] : null,
-      bot && isMainBot && typeof actions.openLead === "function" ? [t("Open its page"), GaugeIcon, () => actions.openLead(bot.id)] : null,
+      // The primary Main Bot has no page: the host registers `lead:<id>` for mainBotIds[1..] only,
+      // so offering it here would close the panel and open nothing.
+      bot && isMainBot && !isTile && typeof actions.openLead === "function" ? [t("Open its page"), GaugeIcon, () => actions.openLead(bot.id)] : null,
       bot ? [t("Duplicate"), DuplicateIcon, async () => {
         const copy2 = await actions.duplicateBot(bot.id);
         actions.openSession(copy2.id);

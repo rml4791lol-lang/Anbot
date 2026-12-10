@@ -804,8 +804,10 @@ export function TeamSidebar(props) {
         h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }))
   // A lead's row is its conversation, like every other row (D-197): the page is
   // reached from the row's menu and from the conversation header, never by the pick.
+  // The pick opens the lead's conversation, as every other row's does.
   const leadRows = leads.map(({ lead, pros }) => h(LeadBlock, {
     key: lead.id, lead, pros, note: leadNotes[lead.id] ?? '', rowProps, markedUnread,
+    onOpen: () => rowActions.openLead?.(lead.id),
   }))
   // Only professional Bots that no lead manages stay in a separate group.
   const directRows = direct.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))

@@ -630,8 +630,8 @@ test('a reading host takes over the team once the dsh that held it is gone', asy
   assert.equal(JSON.parse(fs.readFileSync(statePath, 'utf8')).prefs.marker, 'handed over')
 })
 
-test('an unusable state lock warns and keeps the team saving', async (t) => {
-  const { rt, home, statePath, warnings } = runtime(t)
+test('an unusable state lock makes the host a reader instead of writing unprotected', async (t) => {
+  const { rt, home, statePath, warnings } = runtime(t, { version: 1, revision: 1, prefs: { marker: 'original' } })
   const lockPath = join(home, 'state.lock')
   const restore = patchSync('writeFileSync', originalWrite => (path, ...args) => {
     if (path === lockPath) throw Object.assign(new Error('synthetic lock failure'), { code: 'EACCES' })
@@ -639,13 +639,18 @@ test('an unusable state lock warns and keeps the team saving', async (t) => {
   })
   try {
     await rt.load()
-    assert.equal(rt.readOnly(), undefined)
-    assert.equal(warnings.filter(([template]) => template.includes('cannot lock')).length, 1)
+    // A lock that could not be created says nothing about who else holds the file, so this
+    // host stops writing rather than saving beside a possible second writer.
+    assert.match(rt.readOnly(), /could not create the lock file/)
+    assert.equal(rt.teamWriteAccess(), undefined)
+    assert.equal(warnings.filter(([template]) => template.includes('will not change the team')).length, 1)
+    const before = fs.readFileSync(statePath, 'utf8')
     rt.state.prefs.marker = 'saved without a lock'
+    await assert.rejects(() => rt.save({ required: true }), /cannot save the Bot team/)
     await rt.save()
     await rt.refresh()
-    assert.equal(rt.state.prefs.marker, 'saved without a lock')
-    assert.equal(JSON.parse(fs.readFileSync(statePath, 'utf8')).prefs.marker, 'saved without a lock')
+    assert.equal(fs.readFileSync(statePath, 'utf8'), before, 'a refused save must not touch the file')
+    assert.equal(JSON.parse(fs.readFileSync(statePath, 'utf8')).prefs.marker, 'original')
   } finally {
     restore()
   }
@@ -811,3 +816,22 @@ test('indexSessions normalizes missing ids, empty sessionId, switched segments, 
   assert.equal(rt.selfOf(undefined), undefined)
   assert.equal(rt.roomOf(''), undefined)
 })
+test('a failed save is recorded, announced and cleared by the next write that lands', async t => {
+  const { rt, statePath } = runtime(t)
+  await rt.load()
+  await rt.save()
+  assert.equal(rt.saveError(), undefined)
+  const seen = []
+  const off = rt.onSaveFailed(error => seen.push(error))
+  t.after(off)
+  fs.mkdirSync(`${statePath}.${process.pid}.tmp`)
+  rt.state.prefs.marker = 'not saved'
+  await assert.rejects(rt.save(), { code: 'EISDIR' })
+  assert.equal(rt.saveError()?.code, 'EISDIR', 'the failure must be readable after the fact')
+  assert.equal(seen.length, 1, 'a listener must hear about it once')
+  assert.equal(seen[0]?.code, 'EISDIR')
+  fs.rmdirSync(`${statePath}.${process.pid}.tmp`)
+  await rt.save()
+  assert.equal(rt.saveError(), undefined, 'a write that lands clears the record')
+})
+
