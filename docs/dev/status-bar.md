@@ -1,8 +1,9 @@
 # Chat status bar
 
-While a Bot works, the chat shows a status bar instead of the old "is typing…" row: one row per step
-of the running turn, with the turn's stars beside it, folding into one line when the turn is done.
-The words come from the turn's own Session events, so every row names a real call and its result.
+While a Bot works, the chat shows a status bar instead of the old "is typing…" row: one line that
+says what the turn is doing now, as wide as its words need, which opens into a card with one row
+per step of the running turn and the turn's stars beside it. The words come from the turn's own
+Session events, so every row names a real call and its result.
 The issue is #161; the design note is [docs/plans/2026-12-06-status-bar.md](../plans/2026-12-06-status-bar.md).
 
 ## Run and check
@@ -36,12 +37,18 @@ line and one line per working member. `star-cluster.test.js` checks the 40×30 t
   `say`, `kind`, `action`, `state`, `outcome`, timing, the model's own `thought`, a command's
   `exit` code and a fixed wording chosen by the row's own id. Context messages (`user/message`
   whose `source.kind` is not `user`) become `kind: 'context'` rows, ordered by their event `seq`
-  among the step rows.
-- `ds-bot/src/client/status-bar.js` mounts the card into the shell's chat column, right after the
-  running turn's process row. The open card is the owner's running-turn list: one row per step
-  with a kind icon, the kind's name, the step's short label and its result (a failed command's
-  exit code in red). It draws the latest `OPEN_ROWS` (six) rows and counts the rest above; the
-  folded line keeps the approved star cluster and summary. It subscribes through
+  among the step rows. It calls `placeOf` with `full`, so the bar keeps what the model wrote whole
+  (the star map still clips its own labels). A result the star map would quote from the tool's own
+  text (`Output: {text}`, `Failed · {line}`) is left out, and a file is named in full.
+- `ds-bot/src/client/status-bar.js` mounts the bar into the shell's chat column, right after the
+  running turn's process row. It is folded by default: `width: fit-content`, never wider than
+  480px, one line saying the step the turn is on (its own words when they fit in 40 units, else
+  the kind of step) or the summary once the turn is over. The open card is the owner's
+  running-turn list: one row per step with a kind icon, the kind's name, the step's short label
+  and its result (a failed command's exit code in red); it is `min(100%, 480px)` wide, draws the
+  latest `OPEN_ROWS` (six) rows and counts the rest above. Nothing in the sheet uses
+  `text-overflow`: what the model wrote wraps. A card the person opened stays open until they
+  close it or a new turn begins. It subscribes through
   `actions.starSessionSource(sessionId)`; the source can bind a moment after the chat opens, so it
   retries until it is there. Only events from the turn's `turn/start` are kept, and a streamed
   chunk adds no durable event, so the turn is read again only when a durable event arrives; a
@@ -60,8 +67,11 @@ line and one line per working member. `star-cluster.test.js` checks the 40×30 t
 - **Start**: before the first step is known the bar is one line saying the Bot is working.
 - **Tool call**: a row per step while it runs; its note or "nothing new for 2 minutes" under it.
 - **Waiting for the model**: one thinking row, with one of a few wordings of that same fact.
-- **Turn done**: the card holds the last result for a moment, then folds into a summary counted
-  from its rows; a turn that only talked leaves no line.
+- **Turn done**: the line says the summary counted from its rows; a card the person opened stays
+  open; a turn that only talked leaves no line.
+- **Waiting for a decision**: a turn that ended with its question card on screen says so. The line
+  reads "Waiting for your answer"; the open card's title is "This turn stopped for you to decide."
+  and its row keeps the whole question, with a list that has no height limit.
 - **Failed / stopped**: a failed row says where and why; a stopped turn marks the step it stopped
   at, and keeps the steps that finished.
 - **Reduced motion**: the card and rows only fade; the fold does not slide.
@@ -69,8 +79,8 @@ line and one line per working member. `star-cluster.test.js` checks the 40×30 t
   column; it stays there until the next turn, and the background task notifies when it is done.
 - **Typing rows**: the bar replaces the older `{name} is typing…` row; where the bar is the
   chosen look, a group cell leaves those rows out, so a member is not shown twice.
-- **Narrow column**: container queries drop the background button, then the step count, then the
-  clocks; nothing overflows.
+- **Narrow column**: container queries on the bar's seat drop the background button, then the step
+  count, then the clocks; nothing overflows.
 
 ## Bench check
 
@@ -106,3 +116,9 @@ not already have; if a state needs one, add the smallest branch and a test in
   step count. Do not count what the window cannot see.
 - The folded line's clock runs from `work.turns[sessionId]` when the host knows it, else from when
   this window saw the run begin; it never counts up after the turn ended.
+- Nothing in the bar is cut off: no `text-overflow` anywhere in the sheet. A folded line that
+  cannot say a long command, path or question in one line says the kind of step instead; the whole
+  of it is in the open card.
+- The bar never quotes a tool's own output. A result that is only the tool's text (a one-line
+  output, the first line of a failure) is left out; add a counted reading in `status-model.js`
+  rather than showing the text.

@@ -3272,6 +3272,7 @@ export const KO = {
   'Context injection': '컨텍스트 주입',
   Thought: '사고',
   'Running a command': '명령 실행 중',
+  'Asking you': '질문',
   Reading: '읽는 중',
   Searching: '검색 중',
   'Writing and editing': '쓰는 중',

@@ -3242,6 +3242,7 @@ export const JA = {
   'Context injection': 'コンテキスト注入',
   Thought: '思考',
   'Running a command': 'コマンドを実行中',
+  'Asking you': '質問',
   Reading: '読み取り中',
   Searching: '検索中',
   'Writing and editing': '書き込み中',

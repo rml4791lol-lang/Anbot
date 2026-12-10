@@ -21,6 +21,7 @@ const fill = (text, params) => (params ? String(text).replace(/\{(\w+)\}/g, (mat
 export const verbOf = (key, t = plainText) => { const word = t(key); return word ? `${word[0].toLocaleUpperCase()}${word.slice(1)}` : word }
 const plainText = (key, params) => fill(key, params)
 const clip = (text, max) => { const value = String(text ?? '').replace(/\s+/g, ' ').trim(); return value.length > max ? `${value.slice(0, max - 1)}…` : value }
+const whole = text => String(text ?? '').replace(/\s+/g, ' ').trim()
 const firstString = (object, keys) => { for (const key of keys) { const value = object[key]; if (typeof value === 'string' && value.trim()) return value } return '' }
 const parse = raw => {
   if (raw && typeof raw === 'object') return raw
@@ -63,24 +64,26 @@ function wordsFor(pattern, t = plainText) {
   return text
 }
 
-// What a call touched, from the tool's name and arguments only.
-export function placeOf(name, args, t = plainText) {
+// What a call touched, from the tool's name and arguments only. `full` keeps every label whole:
+// the status bar shows what the model wrote, the star map clips its own labels.
+export function placeOf(name, args, t = plainText, full = false) {
   const tool = String(name ?? '')
   const input = parse(args)
-  const plain = clip(tool.replace(/^mcp__/, '').replace(/__/g, ' · ').replace(/_/g, ' '), 24)
+  const cut = full ? whole : clip
+  const plain = cut(tool.replace(/^mcp__/, '').replace(/__/g, ' · ').replace(/_/g, ' '), 24)
   if (USER.test(tool)) {
-    const question = clip(firstString(input, ['question', 'message', 'query', 'text', 'prompt']) || firstString(input, ['questions']) || t('Asks you'), 26)
+    const question = cut(firstString(input, ['question', 'message', 'query', 'text', 'prompt']) || firstString(input, ['questions']) || t('Asks you'), 26)
     return { kind: 'user', key: `user:${question}`, label: question, title: question, did: 'ask' }
   }
   if (PLAN.test(tool)) return { kind: 'plan', key: 'plan', label: t('Plan'), title: t('To-dos and plan'), did: 'update' }
   if (AGENT.test(tool)) {
-    const who = clip(firstString(input, ['name', 'role', 'agent', 'to', 'subagent_type', 'type', 'agent_type']) || t('Subagent'), 18)
-    return { kind: 'agent', key: `agent:${who}`, label: who, title: clip(firstString(input, ['prompt', 'task', 'instructions', 'message']) || who, 120), did: 'dispatch' }
+    const who = cut(firstString(input, ['name', 'role', 'agent', 'to', 'subagent_type', 'type', 'agent_type']) || t('Subagent'), 18)
+    return { kind: 'agent', key: `agent:${who}`, label: who, title: cut(firstString(input, ['prompt', 'task', 'instructions', 'message']) || who, 120), did: 'dispatch' }
   }
   if (WEB_SEARCH.test(tool)) {
     // DSH's search takes several queries in one call; they are one errand.
-    const asked = [...new Set([].concat(input.queries ?? [], input.query ?? input.q ?? []).map(query => clip(query, 22)).filter(Boolean))]
-    const query = asked.join(' · ') || clip(firstString(input, ['search', 'text']) || tool, 22)
+    const asked = [...new Set([].concat(input.queries ?? [], input.query ?? input.q ?? []).map(query => cut(query, 22)).filter(Boolean))]
+    const query = asked.join(' · ') || cut(firstString(input, ['search', 'text']) || tool, 22)
     return { kind: 'search', key: `search:web:${query}`, label: query, title: query, did: 'search' }
   }
   if (WEB_FETCH.test(tool)) {
@@ -90,7 +93,7 @@ export function placeOf(name, args, t = plainText) {
     return { kind: 'web', key: `web:${host}`, label: host, title: host, page: url, did: 'open' }
   }
   if (FIND.test(tool)) {
-    const query = clip(firstString(input, ['query', 'pattern', 'q', 'regex', 'search']) || tool, 26)
+    const query = cut(firstString(input, ['query', 'pattern', 'q', 'regex', 'search']) || tool, 26)
     const listing = LISTING.test(tool)
     return { kind: 'find', key: `find:${query}`, label: listing ? wordsFor(query, t) : query, title: query, did: listing ? 'find' : 'search' }
   }
@@ -101,18 +104,18 @@ export function placeOf(name, args, t = plainText) {
     const parts = norm.split('/').filter(Boolean)
     const write = WRITES.test(tool)
     return {
-      kind: 'file', key: `file:${norm}`, label: clip(parts.at(-1) ?? norm, 24), title: clip(norm, 90),
-      dir: clip(parts.slice(-3, -1).join('/'), 40), action: write ? 'write' : 'read',
+      kind: 'file', key: `file:${norm}`, label: cut(parts.at(-1) ?? norm, 24), title: cut(norm, 90),
+      dir: cut(parts.slice(-3, -1).join('/'), 40), action: write ? 'write' : 'read',
       did: write ? (/edit|str_replace|patch|multiedit/i.test(tool) ? 'edit' : 'write') : 'read',
     }
   }
   if (SHELL.test(tool)) {
-    const command = clip([input.command ?? input.cmd ?? input.script ?? input.commands ?? input.input ?? ''].flat().join(' '), 120)
+    const command = cut([input.command ?? input.cmd ?? input.script ?? input.commands ?? input.input ?? ''].flat().join(' '), 120)
     const words = command.split(' ').filter(Boolean)
     const head = words.length > 1 && WITH_SUB.has(words[0]) ? `${words[0]} ${words[1]}` : (words[0] ?? tool)
     // The agent writes the purpose of a command next to the command itself.
-    const note = clip(firstString(input, ['description']), 48)
-    return { kind: 'command', key: `command:${head}`, label: clip(head, 20), title: command, note, did: 'run' }
+    const note = cut(firstString(input, ['description']), 48)
+    return { kind: 'command', key: `command:${head}`, label: cut(head, 20), title: command, note, did: 'run' }
   }
   return { kind: 'tool', key: `tool:${tool}`, label: plain, title: tool, did: 'use' }
 }

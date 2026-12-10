@@ -3272,6 +3272,7 @@ export const DE = {
   'Context injection': 'Kontextinjektion',
   Thought: 'Gedanke',
   'Running a command': 'Befehl wird ausgeführt',
+  'Asking you': 'Frage',
   Reading: 'Lesen',
   Searching: 'Suchen',
   'Writing and editing': 'Schreiben',

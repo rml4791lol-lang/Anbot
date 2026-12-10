@@ -3243,6 +3243,7 @@ export const FR = {
   'Context injection': 'Injection de contexte',
   Thought: 'Pensée',
   'Running a command': 'Exécution d’une commande',
+  'Asking you': 'Question',
   Reading: 'Lecture',
   Searching: 'Recherche',
   'Writing and editing': 'Écriture',

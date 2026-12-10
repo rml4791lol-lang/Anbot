@@ -1318,6 +1318,7 @@ const ZH = {
   'Context injection': '上下文注入',
   Thought: '思考',
   'Running a command': '运行命令',
+  'Asking you': '提问',
   Reading: '读取',
   Searching: '搜索',
   'Writing and editing': '修改',

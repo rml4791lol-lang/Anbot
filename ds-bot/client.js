@@ -3367,6 +3367,7 @@ var JA = {
   "Context injection": "コンテキスト注入",
   Thought: "思考",
   "Running a command": "コマンドを実行中",
+  "Asking you": "質問",
   Reading: "読み取り中",
   Searching: "検索中",
   "Writing and editing": "書き込み中",
@@ -7816,6 +7817,7 @@ var KO = {
   "Context injection": "컨텍스트 주입",
   Thought: "사고",
   "Running a command": "명령 실행 중",
+  "Asking you": "질문",
   Reading: "읽는 중",
   Searching: "검색 중",
   "Writing and editing": "쓰는 중",
@@ -12265,6 +12267,7 @@ var ES = {
   "Context injection": "Inyección de contexto",
   Thought: "Pensamiento",
   "Running a command": "Ejecutando un comando",
+  "Asking you": "Pregunta",
   Reading: "Leyendo",
   Searching: "Buscando",
   "Writing and editing": "Escribiendo",
@@ -16670,6 +16673,7 @@ var FR = {
   "Context injection": "Injection de contexte",
   Thought: "Pensée",
   "Running a command": "Exécution d’une commande",
+  "Asking you": "Question",
   Reading: "Lecture",
   Searching: "Recherche",
   "Writing and editing": "Écriture",
@@ -21118,6 +21122,7 @@ var DE = {
   "Context injection": "Kontextinjektion",
   Thought: "Gedanke",
   "Running a command": "Befehl wird ausgeführt",
+  "Asking you": "Frage",
   Reading: "Lesen",
   Searching: "Suchen",
   "Writing and editing": "Schreiben",
@@ -23620,6 +23625,7 @@ var ZH = {
   "Context injection": "上下文注入",
   Thought: "思考",
   "Running a command": "运行命令",
+  "Asking you": "提问",
   Reading: "读取",
   Searching: "搜索",
   "Writing and editing": "修改",
@@ -27314,10 +27320,10 @@ function usageOf(list3, ids) {
   const hit = input > 0 ? Math.round(cacheRead / input * 100) : 0;
   return t("{tokens} tok · Cache hit {hit}%", { tokens: formatTokens(input + output), hit });
 }
-function percentText(part, whole2) {
-  if (part >= whole2) return "100";
+function percentText(part, whole3) {
+  if (part >= whole3) return "100";
   for (let places = 0; places < 3; places += 1) {
-    const text3 = (part / whole2 * 100).toFixed(places);
+    const text3 = (part / whole3 * 100).toFixed(places);
     if (Number(text3) < 100) return text3;
   }
   return "99.99";
@@ -30754,11 +30760,11 @@ function sheetClassNames(sheet) {
 }
 function compileFragmentSelectors(text3, names) {
   const compiled2 = /* @__PURE__ */ new Map();
-  return text3.replace(FRAGMENT_SELECTOR, (whole2, fragment) => {
+  return text3.replace(FRAGMENT_SELECTOR, (whole3, fragment) => {
     if (!compiled2.has(fragment)) {
       const exact = [];
       for (const name of names) if (name.includes(fragment)) exact.push(`.${name}`);
-      compiled2.set(fragment, exact.length ? `:is(${exact.join(",")})` : whole2);
+      compiled2.set(fragment, exact.length ? `:is(${exact.join(",")})` : whole3);
     }
     return compiled2.get(fragment);
   });
@@ -32193,10 +32199,10 @@ function GoalCompose({ room: room2, roster, actions }) {
     actions.closeGoal();
   };
   const submit = () => {
-    const brief = text3.trim();
-    if (brief === "" || sending) return;
+    const brief2 = text3.trim();
+    if (brief2 === "" || sending) return;
     setSending(true);
-    void Promise.resolve(actions.goalDraft(room2.id, brief)).then(
+    void Promise.resolve(actions.goalDraft(room2.id, brief2)).then(
       () => {
         actions.closeGoalCompose();
         actions.closeGoal();
@@ -34081,9 +34087,9 @@ var roundTo = (value, digits) => {
 };
 function grouped(value, digits) {
   if (!Number.isFinite(value)) return String(value);
-  const [whole2, part] = Math.abs(roundTo(value, digits)).toFixed(digits).split(".");
-  const sign = value < 0 && Number(whole2 + (part ?? "")) !== 0 ? "-" : "";
-  return `${sign}${whole2.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${part ? `.${part}` : ""}`;
+  const [whole3, part] = Math.abs(roundTo(value, digits)).toFixed(digits).split(".");
+  const sign = value < 0 && Number(whole3 + (part ?? "")) !== 0 ? "-" : "";
+  return `${sign}${whole3.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${part ? `.${part}` : ""}`;
 }
 var IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 var isName = (value) => typeof value === "string" && IDENT.test(value);
@@ -37512,12 +37518,12 @@ var place = (path3, start2, t2) => {
   if (t2 < RISE) return path3.from;
   return along(path3, ease((t2 - RISE) / (1 - RISE)));
 };
-var framesOf = (path3, start2, whole2, draw, shrink = 0.5) => Array.from({ length: FLIGHT.frames + 1 }, (_, index) => {
+var framesOf = (path3, start2, whole3, draw, shrink = 0.5) => Array.from({ length: FLIGHT.frames + 1 }, (_, index) => {
   const t2 = index / FLIGHT.frames;
   const at = place(path3, start2, t2);
   const jump = start2 ? 1.3 - 0.3 * t2 : 1 - shrink * ease(Math.max(0, (t2 - RISE) / (1 - RISE)));
   const squat = start2 || t2 >= RISE ? 0 : Math.sin(Math.PI * t2 / RISE);
-  const opacity = whole2 ? 1 : t2 < 0.86 ? 1 : Math.max(0, 1 - (t2 - 0.86) / 0.14);
+  const opacity = whole3 ? 1 : t2 < 0.86 ? 1 : Math.max(0, 1 - (t2 - 0.86) / 0.14);
   return { transform: draw(at, jump, squat), opacity, offset: t2 };
 });
 function flyFigure(parked, mark2, doc = document) {
@@ -38901,7 +38907,7 @@ function createPayload({
   image,
   model,
   effort,
-  brief,
+  brief: brief2,
   role,
   methods,
   acceptance,
@@ -38918,7 +38924,7 @@ function createPayload({
   const payload = { name, color: look.color, avatar: image ? { shape: look.shape, image } : badge !== void 0 ? { shape: look.shape, image: badge.image } : { shape: look.shape } };
   if (model) payload.model = model;
   if (effort !== void 0) payload.effort = effort;
-  if (brief) payload.brief = brief;
+  if (brief2) payload.brief = brief2;
   if (role?.trim()) payload.role = role.trim();
   const methodText = String(methods ?? instructions ?? "").trim();
   const acceptanceText = String(acceptance ?? "").trim();
@@ -44700,16 +44706,16 @@ ${opened.marker}`,
   };
 }
 var stripLongNote = (text3) => text3.replace(/^\[A long message: \d+ characters\.[^\]\n]*\]\n/, "");
-function useFold(text3, { limit = FOLD_AT, whole: whole2, live = false, markdown = true } = {}) {
+function useFold(text3, { limit = FOLD_AT, whole: whole3, live = false, markdown = true } = {}) {
   const [open, setOpen] = (0, import_react39.useState)(false);
   const [read, setRead] = (0, import_react39.useState)();
-  const cut = whole2 !== void 0 && whole2.length > text3.length;
+  const cut = whole3 !== void 0 && whole3.length > text3.length;
   const view = (0, import_react39.useMemo)(() => live ? null : foldView(text3, cut ? ALWAYS : limit, markdown), [text3, live, limit, markdown, cut]);
   if (view === null) return { shown: text3, control: null };
   const readWhole = async () => {
     if (typeof read?.text === "string") return read;
     setRead("loading");
-    const value = await Promise.resolve().then(() => whole2.load?.()).catch(() => void 0) ?? { whole: false };
+    const value = await Promise.resolve().then(() => whole3.load?.()).catch(() => void 0) ?? { whole: false };
     setRead(value);
     return value;
   };
@@ -44720,7 +44726,7 @@ function useFold(text3, { limit = FOLD_AT, whole: whole2, live = false, markdown
     return full2;
   };
   const shown = code2 === void 0 ? view.head : view.prose;
-  const count3 = (cut ? whole2.length : text3.length).toLocaleString();
+  const count3 = (cut ? whole3.length : text3.length).toLocaleString();
   if (!open) {
     const show2 = async () => {
       setOpen(true);
@@ -48968,7 +48974,7 @@ var TRIGGER_ROSTER_FIELDS = ["bots", "byId", "roomsById", "exchangeTurns", "pref
 var TOOL_ROSTER_FIELDS = ["bots", "byId", "rooms", "roomsById", "exchangeTurns", "prefs", "closedCards", "questions", "views", "secrets", "secretRequests", "connectors", "connectorRequests", "mailRequests", "browser", "computer", "proposals", "models"];
 var sameStringList = (a, b) => a === b || Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, i) => item === b[i]);
 var sameBubbles = (a, b) => sameStringList(a.texts, b.texts) && a.selfId === b.selfId && a.actions === b.actions && a.streaming === b.streaming && a.sessionId === b.sessionId && a.msgKey === b.msgKey && a.useUi === b.useUi && a.lead === b.lead && a.mentions === b.mentions && a.fold === b.fold && a.whole === b.whole && a.time === b.time && a.textInteractionSource === b.textInteractionSource && a.roster?.bots === b.roster?.bots && a.roster?.byId?.[a.selfId]?.name === b.roster?.byId?.[b.selfId]?.name;
-var Bubbles = memo(function Bubbles2({ texts: texts2, roster, selfId, actions, streaming, sessionId, msgKey, useUi, lead, mentions, fold = FOLD_AT, whole: whole2, time, textInteractionSource }) {
+var Bubbles = memo(function Bubbles2({ texts: texts2, roster, selfId, actions, streaming, sessionId, msgKey, useUi, lead, mentions, fold = FOLD_AT, whole: whole3, time, textInteractionSource }) {
   const onClick = (event) => {
     const target = mentionTarget(event);
     if (target === null) return;
@@ -48999,7 +49005,7 @@ var Bubbles = memo(function Bubbles2({ texts: texts2, roster, selfId, actions, s
         picked: msgKey ? reactions?.[index] ?? EMPTY_PICKED : EMPTY_PICKED,
         live: streaming && last,
         lead: lead && last ? lead : null,
-        whole: last ? whole2 : void 0
+        whole: last ? whole3 : void 0
       });
     }),
     Number.isFinite(time) ? (0, import_react49.createElement)("div", { className: "bt-utime", title: clockLabel(time) }, messageClock(time)) : null
@@ -49034,15 +49040,15 @@ var foldArea = (body, code2, codeHead, actions) => code2 === void 0 ? body : (0,
   (0, import_react49.createElement)("pre", { className: "bt-fold-pre" }, (0, import_react49.createElement)("code", null, codeHead)),
   (0, import_react49.createElement)(FoldCodeCopy, { code: code2, actions })
 );
-function useWholeMessage(text3, whole2) {
+function useWholeMessage(text3, whole3) {
   const cache2 = (0, import_react49.useRef)();
-  const cut = whole2 !== void 0 && whole2.length > text3.length;
+  const cut = whole3 !== void 0 && whole3.length > text3.length;
   if (!cut) {
     cache2.current = void 0;
     return void 0;
   }
-  if (cache2.current?.text !== text3 || cache2.current?.length !== whole2.length) {
-    cache2.current = { text: text3, length: whole2.length, load: whole2.load };
+  if (cache2.current?.text !== text3 || cache2.current?.length !== whole3.length) {
+    cache2.current = { text: text3, length: whole3.length, load: whole3.load };
   }
   const entry2 = cache2.current;
   if (entry2.source === void 0) {
@@ -49073,8 +49079,8 @@ function useWholeMessage(text3, whole2) {
   return entry2.source;
 }
 var sameBubble = (a, b) => a.text === b.text && a.index === b.index && a.selfId === b.selfId && a.actions === b.actions && a.sessionId === b.sessionId && a.msgKey === b.msgKey && a.mentions === b.mentions && a.fold === b.fold && sameStringList(a.picked, b.picked) && a.live === b.live && a.lead === b.lead && a.whole === b.whole && a.textInteractionSource === b.textInteractionSource && a.roster?.bots === b.roster?.bots && a.roster?.byId?.[a.selfId]?.name === b.roster?.byId?.[b.selfId]?.name;
-var Bubble = memo(function Bubble2({ text: text3, index, roster, selfId, actions, sessionId, msgKey, mentions, fold, picked, live, lead, whole: whole2, textInteractionSource }) {
-  const source = useWholeMessage(text3, whole2);
+var Bubble = memo(function Bubble2({ text: text3, index, roster, selfId, actions, sessionId, msgKey, mentions, fold, picked, live, lead, whole: whole3, textInteractionSource }) {
+  const source = useWholeMessage(text3, whole3);
   const { shown, folded, control, code: code2, codeHead } = useFold(text3, { limit: fold, whole: source, live });
   const copySource = source === void 0 ? folded ? text3 : shown : async () => {
     let loaded;
@@ -49346,7 +49352,7 @@ function AssistantCell({ node, groupPart, sessionId, openFile, fileMentions, use
   );
 }
 var activityParts = (line) => line.split("`").map((part, index) => index % 2 === 1 ? (0, import_react49.createElement)("code", { key: index }, part) : part);
-function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole: whole2 = false, quiet = false, summary, detail: detail3 }) {
+function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole: whole3 = false, quiet = false, summary, detail: detail3 }) {
   const names = bots.map((bot) => bot.name || t("a Bot")).join(` ${joiner} `);
   if (quiet) {
     return (0, import_react49.createElement)(
@@ -49367,7 +49373,7 @@ function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole: whole2 = fa
       )
     );
   }
-  if (whole2 && bots.length === 1) {
+  if (whole3 && bots.length === 1) {
     return (0, import_react49.createElement)(
       "div",
       { className: "bt-event" },
@@ -49448,7 +49454,7 @@ function claimLines(claims) {
   for (const path3 of claims.missingFiles ?? []) lines3.push({ kind: "file", text: t("File not found: {path}", { path: path3 }) });
   return lines3;
 }
-function GroupMessage({ bot, text: text3, texts: texts2 = [text3], room: room2, sessionId, roster, actions, msgKey, useUi, whole: whole2, time, duration, claims, changes }) {
+function GroupMessage({ bot, text: text3, texts: texts2 = [text3], room: room2, sessionId, roster, actions, msgKey, useUi, whole: whole3, time, duration, claims, changes }) {
   const ref = (0, import_react49.useRef)(null);
   (0, import_react49.useLayoutEffect)(() => {
     const el = ref.current;
@@ -49478,7 +49484,7 @@ function GroupMessage({ bot, text: text3, texts: texts2 = [text3], room: room2, 
       Number.isFinite(time) ? (0, import_react49.createElement)("span", { className: "bt-group-time", title: clockLabel(time) }, messageClock(time)) : null,
       took ? (0, import_react49.createElement)("span", { className: "bt-group-took", title: t("Ran for {duration}", { duration: took }) }, took) : null
     ),
-    (0, import_react49.createElement)(Bubbles, { texts: texts2, roster, selfId: bot.id, actions, sessionId: quoteSession, msgKey, useUi, lead: flat ? null : lead, whole: whole2, textInteractionSource: true }),
+    (0, import_react49.createElement)(Bubbles, { texts: texts2, roster, selfId: bot.id, actions, sessionId: quoteSession, msgKey, useUi, lead: flat ? null : lead, whole: whole3, textInteractionSource: true }),
     changes === void 0 ? null : (0, import_react49.createElement)(ChangesCard, { changes, actions }),
     claimLines(claims).map((line) => (0, import_react49.createElement)("div", { key: line.kind + line.text, className: `bt-claim bt-claim-${line.kind}`, role: "status", title: line.detail ?? void 0 }, line.text))
   );
@@ -51581,6 +51587,7 @@ var clip2 = (text3, max) => {
   const value = String(text3 ?? "").replace(/\s+/g, " ").trim();
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 };
+var whole2 = (text3) => String(text3 ?? "").replace(/\s+/g, " ").trim();
 var firstString = (object, keys) => {
   for (const key of keys) {
     const value = object[key];
@@ -51633,22 +51640,23 @@ function wordsFor(pattern, t2 = plainText) {
   if (found) return t2("Files named {name}", { name: found[1] });
   return text3;
 }
-function placeOf(name, args, t2 = plainText) {
+function placeOf(name, args, t2 = plainText, full2 = false) {
   const tool = String(name ?? "");
   const input = parse3(args);
-  const plain = clip2(tool.replace(/^mcp__/, "").replace(/__/g, " · ").replace(/_/g, " "), 24);
+  const cut = full2 ? whole2 : clip2;
+  const plain = cut(tool.replace(/^mcp__/, "").replace(/__/g, " · ").replace(/_/g, " "), 24);
   if (USER.test(tool)) {
-    const question = clip2(firstString(input, ["question", "message", "query", "text", "prompt"]) || firstString(input, ["questions"]) || t2("Asks you"), 26);
+    const question = cut(firstString(input, ["question", "message", "query", "text", "prompt"]) || firstString(input, ["questions"]) || t2("Asks you"), 26);
     return { kind: "user", key: `user:${question}`, label: question, title: question, did: "ask" };
   }
   if (PLAN.test(tool)) return { kind: "plan", key: "plan", label: t2("Plan"), title: t2("To-dos and plan"), did: "update" };
   if (AGENT.test(tool)) {
-    const who = clip2(firstString(input, ["name", "role", "agent", "to", "subagent_type", "type", "agent_type"]) || t2("Subagent"), 18);
-    return { kind: "agent", key: `agent:${who}`, label: who, title: clip2(firstString(input, ["prompt", "task", "instructions", "message"]) || who, 120), did: "dispatch" };
+    const who = cut(firstString(input, ["name", "role", "agent", "to", "subagent_type", "type", "agent_type"]) || t2("Subagent"), 18);
+    return { kind: "agent", key: `agent:${who}`, label: who, title: cut(firstString(input, ["prompt", "task", "instructions", "message"]) || who, 120), did: "dispatch" };
   }
   if (WEB_SEARCH.test(tool)) {
-    const asked = [...new Set([].concat(input.queries ?? [], input.query ?? input.q ?? []).map((query2) => clip2(query2, 22)).filter(Boolean))];
-    const query = asked.join(" · ") || clip2(firstString(input, ["search", "text"]) || tool, 22);
+    const asked = [...new Set([].concat(input.queries ?? [], input.query ?? input.q ?? []).map((query2) => cut(query2, 22)).filter(Boolean))];
+    const query = asked.join(" · ") || cut(firstString(input, ["search", "text"]) || tool, 22);
     return { kind: "search", key: `search:web:${query}`, label: query, title: query, did: "search" };
   }
   if (WEB_FETCH.test(tool)) {
@@ -51658,7 +51666,7 @@ function placeOf(name, args, t2 = plainText) {
     return { kind: "web", key: `web:${host}`, label: host, title: host, page: url, did: "open" };
   }
   if (FIND.test(tool)) {
-    const query = clip2(firstString(input, ["query", "pattern", "q", "regex", "search"]) || tool, 26);
+    const query = cut(firstString(input, ["query", "pattern", "q", "regex", "search"]) || tool, 26);
     const listing = LISTING.test(tool);
     return { kind: "find", key: `find:${query}`, label: listing ? wordsFor(query, t2) : query, title: query, did: listing ? "find" : "search" };
   }
@@ -51671,19 +51679,19 @@ function placeOf(name, args, t2 = plainText) {
     return {
       kind: "file",
       key: `file:${norm}`,
-      label: clip2(parts.at(-1) ?? norm, 24),
-      title: clip2(norm, 90),
-      dir: clip2(parts.slice(-3, -1).join("/"), 40),
+      label: cut(parts.at(-1) ?? norm, 24),
+      title: cut(norm, 90),
+      dir: cut(parts.slice(-3, -1).join("/"), 40),
       action: write ? "write" : "read",
       did: write ? /edit|str_replace|patch|multiedit/i.test(tool) ? "edit" : "write" : "read"
     };
   }
   if (SHELL.test(tool)) {
-    const command = clip2([input.command ?? input.cmd ?? input.script ?? input.commands ?? input.input ?? ""].flat().join(" "), 120);
+    const command = cut([input.command ?? input.cmd ?? input.script ?? input.commands ?? input.input ?? ""].flat().join(" "), 120);
     const words = command.split(" ").filter(Boolean);
     const head4 = words.length > 1 && WITH_SUB.has(words[0]) ? `${words[0]} ${words[1]}` : words[0] ?? tool;
-    const note = clip2(firstString(input, ["description"]), 48);
-    return { kind: "command", key: `command:${head4}`, label: clip2(head4, 20), title: command, note, did: "run" };
+    const note = cut(firstString(input, ["description"]), 48);
+    return { kind: "command", key: `command:${head4}`, label: cut(head4, 20), title: command, note, did: "run" };
   }
   return { kind: "tool", key: `tool:${tool}`, label: plain, title: tool, did: "use" };
 }
@@ -51854,8 +51862,8 @@ function argsOf(call2) {
     return String(call2.args ?? "");
   }
   if (!value || typeof value !== "object") return String(value ?? "");
-  const brief = Object.fromEntries(Object.entries(value).map(([key, item]) => [key, typeof item === "string" && item.length > 160 ? `${item.slice(0, 160)}… (${item.length} chars)` : item]));
-  return JSON.stringify(brief, null, 2);
+  const brief2 = Object.fromEntries(Object.entries(value).map(([key, item]) => [key, typeof item === "string" && item.length > 160 ? `${item.slice(0, 160)}… (${item.length} chars)` : item]));
+  return JSON.stringify(brief2, null, 2);
 }
 var ms = (from, to) => from === null || to === null ? null : Math.max(0, to - from);
 var clock4 = (time) => {
@@ -52126,12 +52134,15 @@ var STATUS_TEXT = {
   context: "Context injection",
   thought: "Thought",
   command: "Running a command",
+  question: "Asking you",
   reading: "Reading",
   searching: "Searching",
   writing: "Writing and editing",
   checking: "Checking",
   workingKind: "Working",
-  exitCode: "Exit code {code}"
+  exitCode: "Exit code {code}",
+  // A turn that ended with its question card still on screen.
+  waiting: "This turn stopped for you to decide."
 };
 var SUMMARY = {
   counts: {
@@ -52150,6 +52161,18 @@ var SUMMARY = {
 var CHECK = /\b(?:test|tests|spec|lint|typecheck|tsc|check|verify|build|eslint|prettier|jest|vitest|mocha|pytest|unittest|audit|validate)\b/i;
 var BACKGROUND_JOB = /^\[still running after \d+ms; moved to background job ([^\]]+)\]/;
 var EXIT_CODE = /exit code:\s*(-?\d+)/;
+var CARD = /(^|_)ask_user$/;
+var CARD_SHOWN = "The card is on screen";
+var QUOTED = /^(?:Output: \{text\}|Failed · \{line\})$/;
+var questionOf = (args) => {
+  for (const source of [args, ...Array.isArray(args.questions) ? args.questions : []]) {
+    for (const key of ["question", "message", "query", "text", "prompt"]) {
+      const value = source?.[key];
+      if (typeof value === "string" && value.trim() !== "") return value.replace(/\s+/g, " ").trim();
+    }
+  }
+  return null;
+};
 var fill3 = (key, params) => params ? String(key).replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : String(key);
 var said = (key, params = {}) => {
   const used = Object.fromEntries([...String(key).matchAll(/\{(\w+)\}/g)].map((match) => [match[1], params[match[1]]]).filter(([, value]) => value !== void 0));
@@ -52223,11 +52246,14 @@ function callOf(call2, findBot, self) {
     args = {};
   }
   if (args === null || typeof args !== "object" || Array.isArray(args)) args = {};
+  const place2 = placeOf(call2.name, call2.args, fill3, true);
+  if (place2.kind === "user") {
+    return { say: said(SAY.ask[0]), kind: "check", ran: false, verify: false, mono: false, note: null, title: questionOf(args), action: "ask" };
+  }
   const team = teamActivityOf(call2.name, (field) => args[field], findBot, self);
   if (team !== void 0 && team !== null && team.relay !== true) {
     return { say: said(team.key, team.params), kind: team.state === "searching" ? "look" : "check", ran: false, verify: false, mono: false, note: null, title: null, action: "team" };
   }
-  const place2 = placeOf(call2.name, call2.args, fill3);
   const did = place2.did ?? "use";
   const command = place2.title ?? "";
   return {
@@ -52243,6 +52269,11 @@ function callOf(call2, findBot, self) {
   };
 }
 function endOf(call2, meta, settled) {
+  const place2 = placeOf(call2.name, call2.args, fill3, true);
+  if (place2.kind === "user") {
+    const waits = !call2.done || CARD.test(call2.name) && String(call2.result ?? "").startsWith(CARD_SHOWN);
+    return { outcome: waits ? said(SAY.ask[0]) : null, running: !call2.done, failed: !waits && call2.isError === true, exit: null };
+  }
   if (!call2.done) return { outcome: null, running: true, failed: false, exit: null };
   const exitOf = (text3) => {
     const code2 = EXIT_CODE.exec(String(text3 ?? ""))?.[1];
@@ -52264,6 +52295,8 @@ function endOf(call2, meta, settled) {
     outcome = said(key, params);
     return fill3(key, params);
   });
+  if (outcome !== null && QUOTED.test(outcome.key)) outcome = null;
+  else if (outcome !== null && "file" in outcome.params) outcome = { ...outcome, params: { ...outcome.params, file: place2.label } };
   return { outcome, running: false, failed: call2.isError === true, exit: exitOf(call2.result) };
 }
 function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) {
@@ -52271,7 +52304,7 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
   const opened = list3.findLastIndex((event) => event.type === "turn/start");
   const partial = list3.length > 0 && opened === -1;
   const own = opened === -1 ? list3 : list3.slice(opened);
-  const empty = { state: "empty", turn: null, partial: false, startAt: null, endAt: null, rows: [], count: 0, worked: false, current: null };
+  const empty = { state: "empty", waiting: false, turn: null, partial: false, startAt: null, endAt: null, rows: [], count: 0, worked: false, current: null };
   if (own.length === 0) return empty;
   const turnNumber = own.find((event) => Number.isInteger(event.data?.turn))?.data.turn ?? 0;
   const trace = traceOf(partial ? [{ type: "turn/start", seq: -1, time: own[0].time, data: { turn: turnNumber } }, ...own] : own);
@@ -52399,6 +52432,8 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
   const rows2 = [...contextRows, ...stepRows2].sort((a, b) => a.order - b.order);
   return {
     state,
+    // A question card ends the turn: while it is on screen, the turn waits for the person's answer.
+    waiting: state === "done" && turn.steps.some((step) => step.calls.some((call2) => call2.done && CARD.test(call2.name) && String(call2.result ?? "").startsWith(CARD_SHOWN))),
     turn: turn.n,
     partial,
     startAt: turn.start ?? own[0].time ?? null,
@@ -52428,11 +52463,6 @@ function summaryOf(status) {
   else if (checks.length > 0) parts.push(said(SUMMARY.passed));
   else if (rows2.some((row3) => row3.ran)) parts.push(count(SUMMARY.counts.ran, rows2.filter((row3) => row3.ran).length));
   return parts.length === 0 ? null : { key: "summary", parts };
-}
-function lineOf(status) {
-  const last = status.rows.filter((row3) => row3.kind !== "context").at(-1);
-  if (status.state === "running") return last?.say ?? null;
-  return summaryOf(status) ?? last?.say ?? null;
 }
 
 // src/client/star-cluster.js
@@ -52483,7 +52513,6 @@ function StarCluster2({ stars = [] }) {
 var import_react54 = require("react");
 var import_react_dom6 = require("react-dom");
 var GATHER_MS = 250;
-var HOLD_MS = { done: 700, stopped: 500, failed: 500 };
 var LEAVE_MS = 400;
 var BACKGROUND_AFTER_MS = 9e3;
 var OPEN_ROWS = 6;
@@ -52505,6 +52534,7 @@ var ICON = {
   use: PlugIcon
 };
 function StepIcon({ row: row3 }) {
+  if (row3.action === "ask") return (0, import_react54.createElement)(ChatsIcon);
   if (row3.kind === "check" && row3.action !== "team") return (0, import_react54.createElement)(TerminalIcon);
   const Icon = ICON[row3.action] ?? (row3.kind === "look" ? SearchIcon : row3.kind === "change" ? PencilIcon : PlugIcon);
   return (0, import_react54.createElement)(Icon);
@@ -52512,7 +52542,7 @@ function StepIcon({ row: row3 }) {
 function categoryOf(row3) {
   if (row3.kind === "context") return { key: STATUS_TEXT.context };
   if (row3.kind === "think") return { key: STATUS_TEXT.thought };
-  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, team: STATUS_TEXT.workingKind, use: STATUS_TEXT.workingKind };
+  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, ask: STATUS_TEXT.question, team: STATUS_TEXT.workingKind, use: STATUS_TEXT.workingKind };
   if (own[row3.action] !== void 0) return { key: own[row3.action] };
   if (row3.kind === "look") return { key: STATUS_TEXT.reading };
   if (row3.kind === "change") return { key: STATUS_TEXT.writing };
@@ -52529,28 +52559,38 @@ function detailOf(row3) {
   if (row3.title) return row3.title;
   return plainOf(row3.say);
 }
+var BRIEF_UNITS = 40;
+var unitsOf = (text3) => [...String(text3)].reduce((units, char) => units + (char.codePointAt(0) > 11903 ? 2 : 1), 0);
+function brief(text3, fallback) {
+  return typeof text3 === "string" && unitsOf(text3) <= BRIEF_UNITS ? text3 : fallback();
+}
+var briefOf = (row3) => brief(plainOf(row3.say), () => plainOf(categoryOf(row3)));
 var STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min-width:0;transition:opacity .16s ease}
 .bt-members[data-leaving]{opacity:0;pointer-events:none}
-.bt-status-seat{display:block;width:100%;min-width:0}
-.bt-status{position:relative;container:bt-status/inline-size;min-width:0;padding:8px 10px 8px 8px;border-radius:16px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);animation:bt-status-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:padding-top ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},padding-bottom ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},opacity .16s ease}
+.bt-status-seat{display:block;width:100%;min-width:0;container:bt-status/inline-size}
+.bt-status{position:relative;box-sizing:border-box;width:fit-content;max-width:min(100%,480px);min-width:0;padding:8px 10px 8px 8px;border-radius:16px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);animation:bt-status-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:padding-top ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},padding-bottom ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},opacity .16s ease}
+.bt-status[data-fold="0"]{width:min(100%,480px)}
 .bt-status[data-leaving]{opacity:0;pointer-events:none}
-.bt-status-head{position:relative;height:34px;transition:height ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
+.bt-status-head{display:grid;grid-template-rows:1fr 0fr;transition:grid-template-rows ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
+.bt-status-slot{min-width:0;min-height:0;overflow:hidden}
+.bt-status-slot[data-slot="open"]{grid-row:1}
+.bt-status-slot[data-slot="bar"]{grid-row:2}
 .bt-status:is([data-fold="1"],[data-line]){padding-top:0;padding-bottom:0}
-.bt-status:is([data-fold="1"],[data-line]) .bt-status-head{height:48px}
-.bt-status-open,.bt-status-bar{position:absolute;inset:0;display:flex;align-items:center;gap:8px;min-width:0;padding:0 4px 0 2px}
-.bt-status-open{transition:opacity .16s ease}
-.bt-status-bar{gap:10px;padding:0 10px 0 8px;border-radius:16px;opacity:0;pointer-events:none;transition:opacity .16s ease,background-color .12s ease}
+.bt-status:is([data-fold="1"],[data-line]) .bt-status-head{grid-template-rows:0fr 1fr}
+.bt-status-open,.bt-status-bar{box-sizing:border-box;display:flex;align-items:center;gap:8px;min-width:0}
+.bt-status-open{flex-wrap:wrap;row-gap:2px;min-height:34px;padding:4px 4px 4px 2px;transition:opacity .16s ease}
+.bt-status-bar{gap:10px;min-height:48px;padding:7px 10px 7px 8px;border-radius:16px;opacity:0;pointer-events:none;transition:opacity .16s ease,background-color .12s ease}
 .bt-status-bar[data-opens]{cursor:pointer}
 .bt-status-bar[data-opens]:hover{background:var(--bt-hover)}
 .bt-status-bar:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
-.bt-status:is([data-fold="1"],[data-line]) .bt-status-open{opacity:0;pointer-events:none}
-.bt-status:is([data-fold="1"],[data-line]) .bt-status-bar{opacity:1;pointer-events:auto}
+.bt-status[data-fold="1"] .bt-status-open{opacity:0;pointer-events:none}
+.bt-status[data-fold="1"] .bt-status-bar{opacity:1;pointer-events:auto}
 .bt-status-open>.bt-mark,.bt-status-bar>.bt-mark,.bt-status-bar>.bt-stars,.bt-status-stars{flex:none;line-height:0}
 .bt-status-stars{display:block}
-.bt-status-title{flex:0 1 auto;min-width:0;font-size:13px;line-height:18px;font-weight:500;color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-status-title{flex:0 1 auto;min-width:0;font-size:13px;line-height:18px;font-weight:500;color:var(--bt-ink-2);overflow-wrap:anywhere}
 .bt-status-count,.bt-status-clock,.bt-status-dur{flex:none;font-size:12px;line-height:18px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-status-open>.bt-status-clock{margin-left:auto}
-.bt-status-now{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;line-height:18px;color:var(--bt-ink-2)}
+.bt-status-now{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font-size:13px;line-height:18px;color:var(--bt-ink-2)}
 .bt-status-act{flex:none;height:24px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-3);font:inherit;font-size:12px;line-height:16px;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bt-status-act:hover:not(:disabled){background:var(--bt-hover);color:var(--bt-ink)}
 .bt-status-act:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
@@ -52558,25 +52598,27 @@ var STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min
 .bt-status-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},opacity .16s ease}
 .bt-status[data-fold="1"] .bt-status-body{grid-template-rows:0fr;opacity:0;pointer-events:none}
 .bt-status-clip{position:relative;min-height:0;overflow:hidden;border-radius:16px}
-.bt-status-more{position:absolute;top:4px;right:6px;z-index:2;padding:1px 8px;border-radius:999px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink-3);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;pointer-events:none}
-.bt-status-list{position:relative;max-height:192px;overflow:hidden;scroll-behavior:smooth;scrollbar-width:none}
+.bt-status-more{width:fit-content;margin:0 6px 2px auto;padding:1px 8px;border-radius:999px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink-3);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums}
+.bt-status-list{position:relative;max-height:192px;overflow-x:hidden;overflow-y:auto;scroll-behavior:smooth;scrollbar-width:none}
 .bt-status-list::-webkit-scrollbar{display:none}
 .bt-status-list[data-scrolled]{mask-image:linear-gradient(to bottom,transparent 0,#000 18px)}
 .bt-status-track{position:relative;margin:0;padding:0 2px 2px 0;list-style:none}
-.bt-status-row{position:relative;display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:8px;align-items:center;min-height:30px;padding:4px 6px 4px 2px;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:opacity .16s ease,translate ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
+.bt-status-row{position:relative;display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:8px;align-items:start;min-height:30px;padding:4px 6px 4px 2px;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:opacity .16s ease,translate ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
 .bt-status[data-gather] .bt-status-row{opacity:0;translate:0 -6px;transition-delay:calc(var(--i) * 12ms)}
-.bt-status-icon{display:grid;place-items:center;width:16px;height:16px;color:var(--bt-ink-3)}
+.bt-status-icon{display:grid;place-items:center;width:16px;height:16px;margin-top:2px;color:var(--bt-ink-3)}
 .bt-status-icon svg{width:14px;height:14px}
 .bt-status-row[data-state="run"] .bt-status-icon{color:var(--bt-ink-2)}
 .bt-status-row[data-state="fail"] .bt-status-icon{color:var(--bt-k-red)}
-.bt-status-say{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:13px;line-height:20px;color:var(--bt-ink);white-space:nowrap;overflow:hidden}
-.bt-status-cat{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--bt-ink-3)}
-.bt-status-sep{flex:none;color:var(--bt-ink-3)}
-.bt-status-detail{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bt-ink-2)}
+.bt-status-say{display:block;min-width:0;font-size:13px;line-height:20px;color:var(--bt-ink)}
+.bt-status-cat{color:var(--bt-ink-3)}
+.bt-status-sep{margin:0 6px;color:var(--bt-ink-3)}
+.bt-status-detail{overflow-wrap:anywhere;color:var(--bt-ink-2)}
 .bt-status-row[data-state="run"] .bt-status-detail{color:var(--bt-ink)}
-.bt-status-res{flex:none;font-size:12px;line-height:18px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards}
+.bt-status-res{margin-left:6px;font-size:12px;line-height:18px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards}
 .bt-status-res[data-no]{color:var(--bt-k-red)}
 .bt-status-res[data-warn]{color:var(--bt-warn)}
+/* A question waits on the person: the list grows to fit all of its words. */
+.bt-status[data-ask] .bt-status-list{max-height:none}
 @container bt-status (max-width:380px){.bt-status-bg{display:none}}
 @container bt-status (max-width:320px){.bt-status-count{display:none}}
 /* Too narrow for a kind's name: the icon still says what kind it is. */
@@ -52588,7 +52630,7 @@ body[data-bt-motion=quiet] .bt-status-icon,body[data-bt-effects=reduced] .bt-sta
 body[data-bt-effects=off] :is(.bt-status,.bt-status *){animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){
 .bt-status{animation-name:bt-veil-in;transition:opacity .16s ease}
-.bt-status-head{transition:height .16s ease}
+.bt-status-head{transition:none}
 .bt-status-row,.bt-status-res{animation-name:bt-veil-in;transition:opacity .16s ease}
 .bt-status-body{transition:opacity .16s ease}
 }` + STAR_CLUSTER_CSS;
@@ -52599,6 +52641,7 @@ function plainOf(part) {
   return t(part.key, params);
 }
 function resultOf(row3) {
+  if (row3.action === "ask" && row3.outcome) return { text: plainOf(row3.outcome), warn: true };
   if (row3.kind === "context" || row3.kind === "think" || row3.state === "run") return null;
   if (row3.state === "stop") return { text: t(STATUS_TEXT.kept) };
   if (row3.state === "fail") {
@@ -52635,18 +52678,19 @@ function StepRow({ row: row3, index, stalled }) {
   );
 }
 function LineHead({ mark: mark2, stars, text: text3, clock: clock5, opens, hidden, onOpen }) {
+  const live = opens && !hidden;
   return (0, import_react54.createElement)(
     "div",
     {
       className: "bt-status-bar",
       "data-opens": opens ? "" : void 0,
-      role: opens ? "button" : void 0,
-      tabIndex: opens ? 0 : void 0,
-      "aria-label": opens ? t(STATUS_TEXT.expand) : void 0,
-      "aria-expanded": opens ? "false" : void 0,
+      role: live ? "button" : void 0,
+      tabIndex: live ? 0 : void 0,
+      "aria-label": live ? t(STATUS_TEXT.expand) : void 0,
+      "aria-expanded": live ? "false" : void 0,
       "aria-hidden": hidden || void 0,
-      onClick: opens ? onOpen : void 0,
-      onKeyDown: opens ? (event) => {
+      onClick: live ? onOpen : void 0,
+      onKeyDown: live ? (event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           onOpen();
@@ -52664,7 +52708,11 @@ function StatusLine({ mark: mark2, text: text3, at, stars = [] }) {
   return (0, import_react54.createElement)(
     "div",
     { className: "bt-status", "data-fold": "1", "data-line": "", "data-state": "running" },
-    (0, import_react54.createElement)("div", { className: "bt-status-head" }, (0, import_react54.createElement)(LineHead, { mark: mark2, stars, text: text3, clock: mmss(now - (at ?? now)) }))
+    (0, import_react54.createElement)(
+      "div",
+      { className: "bt-status-head" },
+      (0, import_react54.createElement)("div", { className: "bt-status-slot", "data-slot": "bar" }, (0, import_react54.createElement)(LineHead, { mark: mark2, stars, text: text3, clock: mmss(now - (at ?? now)) }))
+    )
   );
 }
 function useClock(active) {
@@ -52798,8 +52846,9 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, a
     return JSON.parse(roomWorkKey || "[]").filter((entry2) => entry2.botId !== void 0 && entry2.self !== true && roster.byId[entry2.botId] !== void 0).sort((a, b) => (a.since ?? 0) - (b.since ?? 0)).map((entry2) => {
       const state = entry2.switching ? "thinking" : toolState(entry2.tool ?? "");
       const phrase = entry2.switching ? { text: t(entry2.folder === true ? "Switching working folder" : "Moving to a fresh conversation") } : doingPhraseOf(entry2, entry2.botId);
-      const text3 = entry2.possiblyStalled ? `${phrase.text ?? plainOf(phrase)} · ${t(STATUS_TEXT.stalled)}` : phrase.text ?? plainOf(phrase);
-      return { bot: roster.byId[entry2.botId], text: text3, at: entry2.since, kind: entry2.switching ? "think" : toolKindOf(entry2.tool, entry2), state };
+      const kind = entry2.switching ? "think" : toolKindOf(entry2.tool, entry2);
+      const text3 = brief(phrase.text ?? plainOf(phrase), () => plainOf(categoryOf({ kind })));
+      return { bot: roster.byId[entry2.botId], text: entry2.possiblyStalled ? `${text3} · ${t(STATUS_TEXT.stalled)}` : text3, at: entry2.since, kind, state };
     });
   }, [room2, roomWorkKey, roster]);
   const keptLines = (0, import_react54.useRef)([]);
@@ -52831,9 +52880,10 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, a
   const summary = trail && !live ? summaryOf(status) : null;
   const steps = !status.partial && status.state !== "empty" ? stepsText2(status) : null;
   const count3 = live ? status.rows.length > 0 ? steps : null : status.state === "done" && steps !== null ? `${steps} · ${mmss((status.endAt ?? 0) - (status.startAt ?? 0))}` : summaryText(summary);
-  const title = live ? t(STATUS_TEXT.working, { name: bot?.name ?? "" }) : status.state === "stopped" ? t(STATUS_TEXT.stopped) : status.state === "failed" ? t(STATUS_TEXT.failed) : t(STATUS_TEXT.turn);
+  const title = live ? t(STATUS_TEXT.working, { name: bot?.name ?? "" }) : status.waiting ? t(STATUS_TEXT.waiting) : status.state === "stopped" ? t(STATUS_TEXT.stopped) : status.state === "failed" ? t(STATUS_TEXT.failed) : t(STATUS_TEXT.turn);
   const opening = own && !hiddenTurn && (status.state === "empty" || status.state === "running" && status.rows.length === 0);
-  const line = pinnedLine !== null ? pinnedLine.text : opening ? t(STATUS_TEXT.working, { name: bot?.name ?? "" }) : trail ? summary === null ? plainOf(lineOf({ ...status, rows: rows2 })) : summaryText(summary) : moveAt !== 0 ? t("Switching working folder") : tool?.label ?? t(pick(SAY.think, sessionId));
+  const lastRow = rows2.filter((row3) => row3.kind !== "context").at(-1);
+  const line = pinnedLine !== null ? pinnedLine.text : opening || trail && summary === null && lastRow === void 0 ? t(STATUS_TEXT.working, { name: bot?.name ?? "" }) : status.waiting ? t(SAY.ask[0]) : trail ? summary === null ? briefOf(lastRow) : summaryText(summary) : moveAt !== 0 ? t("Switching working folder") : brief(tool?.label ?? t(pick(SAY.think, sessionId)), () => t(STATUS_TEXT.workingKind));
   const runAt = (0, import_react54.useRef)(0);
   if (!running) runAt.current = 0;
   else if (runAt.current === 0) runAt.current = Date.now();
@@ -52843,15 +52893,13 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, a
   const clock5 = counting ? mmss(Math.max(0, now - startAt)) : mmss((status.endAt ?? now) - startAt);
   const turnKey = read.turn === null ? "" : String(read.turn);
   const [lastTurn, setLastTurn] = (0, import_react54.useState)(turnKey);
-  const [folded, setFolded] = (0, import_react54.useState)(false);
+  const [folded, setFolded] = (0, import_react54.useState)(true);
   const [gather, setGather] = (0, import_react54.useState)(false);
-  const intent = (0, import_react54.useRef)("auto");
   if (lastTurn !== turnKey && !(pinned !== null && turnKey === "")) {
     setLastTurn(turnKey);
-    setFolded(false);
+    setFolded(true);
     setGather(false);
     setPinned(null);
-    intent.current = "auto";
   }
   const run2 = (0, import_react54.useRef)(0);
   const timers = (0, import_react54.useRef)([]);
@@ -52882,16 +52930,7 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, a
     run2.current += 1;
     setGather(false);
     setFolded(false);
-    if (keeps) intent.current = "user";
   };
-  (0, import_react54.useEffect)(() => {
-    if (!keeps || folded || gather || intent.current === "user") return void 0;
-    const ticket = ++run2.current;
-    const timer = setTimeout(() => {
-      if (ticket === run2.current) fold();
-    }, reducedMotion() ? 120 : HOLD_MS[status.state] ?? 500);
-    return () => clearTimeout(timer);
-  }, [keeps, folded, gather, status.state, status.turn]);
   const [mounted, setMounted] = (0, import_react54.useState)(visible2);
   (0, import_react54.useEffect)(() => {
     if (visible2) {
@@ -53009,10 +53048,16 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, a
       "data-line": trail ? void 0 : "",
       "data-turn": read.turn === null ? void 0 : read.turn,
       "data-partial": trail ? status.partial ? "1" : "0" : void 0,
+      "data-ask": rows2.some((row3) => row3.action === "ask") ? "" : void 0,
       "data-gather": gather ? "" : void 0,
       "data-leaving": !visible2 ? "" : void 0
     },
-    (0, import_react54.createElement)("div", { className: "bt-status-head" }, openHead, lineHead),
+    (0, import_react54.createElement)(
+      "div",
+      { className: "bt-status-head" },
+      (0, import_react54.createElement)("div", { className: "bt-status-slot", "data-slot": "open" }, openHead),
+      (0, import_react54.createElement)("div", { className: "bt-status-slot", "data-slot": "bar" }, lineHead)
+    ),
     trail ? (0, import_react54.createElement)(
       "div",
       { className: "bt-status-body", inert: folded, "aria-hidden": folded },
@@ -57908,7 +57953,7 @@ var randomLook = (avoid = {}) => {
   const colors = DEFAULT_COLORS.filter((color) => color !== avoid.color);
   return { shape: pick2(shapes), color: pick2(colors) };
 };
-function CreateBot({ roster, actions, start: start2, brief = "", onBack, canGoBack, onCreated, inline = false }) {
+function CreateBot({ roster, actions, start: start2, brief: brief2 = "", onBack, canGoBack, onCreated, inline = false }) {
   const [look, setLook] = (0, import_react62.useState)(() => randomLook());
   const [image, setImage] = (0, import_react62.useState)(null);
   const [library, setLibrary] = (0, import_react62.useState)(false);
@@ -57973,7 +58018,7 @@ function CreateBot({ roster, actions, start: start2, brief = "", onBack, canGoBa
         image,
         model: chosen,
         effort: local ? void 0 : effort,
-        brief,
+        brief: brief2,
         role,
         methods: instructions,
         acceptance,
@@ -58612,9 +58657,9 @@ function compact(count3) {
   }
   return String(Math.round(count3));
 }
-function percent2(part, whole2) {
-  if (!(whole2 > 0) || !(part > 0)) return "0";
-  const value = part / whole2 * 100;
+function percent2(part, whole3) {
+  if (!(whole3 > 0) || !(part > 0)) return "0";
+  const value = part / whole3 * 100;
   return value < 1 ? "<1" : String(Math.round(value));
 }
 
@@ -58891,8 +58936,8 @@ function Chart({ range, columns: columns2, series, tipSeries, by, onBy, onPick }
     ) : null
   );
 }
-function Row3({ kind, glyph, name, sub, sum, whole: whole2, fill: fill4, index, onClick, cost }) {
-  const width = whole2 > 0 ? Math.max(sum.total > 0 ? 2 : 0, sum.total / whole2 * 100) : 0;
+function Row3({ kind, glyph, name, sub, sum, whole: whole3, fill: fill4, index, onClick, cost }) {
+  const width = whole3 > 0 ? Math.max(sum.total > 0 ? 2 : 0, sum.total / whole3 * 100) : 0;
   return (0, import_react64.createElement)(
     onClick ? "button" : "div",
     {
@@ -58918,7 +58963,7 @@ function Row3({ kind, glyph, name, sub, sum, whole: whole2, fill: fill4, index, 
       "span",
       { className: "bt-us-row-num" },
       (0, import_react64.createElement)("b", null, compact(sum.total)),
-      (0, import_react64.createElement)("small", null, `${percent2(sum.total, whole2)}%`),
+      (0, import_react64.createElement)("small", null, `${percent2(sum.total, whole3)}%`),
       cost ? (0, import_react64.createElement)("small", { className: "bt-us-row-cost" }, cost) : null
     )
   );
@@ -59312,8 +59357,8 @@ function UsagePage({ roster, actions, focusId }) {
     ...RANGES.map((item) => [item.id, rangeLabel(item.id)]),
     ["custom", rangeId === "custom" && span ? spanText(span.from, span.to) : t("Custom"), CalendarIcon]
   ];
-  const whole2 = part.total.total;
-  const ownerRow2 = ([at, sum], index, total = whole2) => (0, import_react64.createElement)(Row3, {
+  const whole3 = part.total.total;
+  const ownerRow2 = ([at, sum], index, total = whole3) => (0, import_react64.createElement)(Row3, {
     key: `o${at}`,
     kind: faces[at].kind,
     glyph: faces[at].glyph(32),
@@ -59333,7 +59378,7 @@ function UsagePage({ roster, actions, focusId }) {
     name: models[at].name,
     sub: models[at].sub,
     sum,
-    whole: whole2,
+    whole: whole3,
     index,
     cost: pricedText(sum),
     fill: face ? soften(face.paint, 0.8) : fillOf.get(`m${at}`) ?? soften(models[at].paint),
@@ -59346,7 +59391,7 @@ function UsagePage({ roster, actions, focusId }) {
     const usedModels = ranked(part.models);
     const owners2 = ranked(part.owners);
     body = [
-      (0, import_react64.createElement)(Profile, { key: "profile", face, range, share: all.total.total > 0 ? whole2 / all.total.total : 0, cost: pricedText(part.total) }),
+      (0, import_react64.createElement)(Profile, { key: "profile", face, range, share: all.total.total > 0 ? whole3 / all.total.total : 0, cost: pricedText(part.total) }),
       (0, import_react64.createElement)(
         "div",
         { key: "sheet", className: "bt-us-sheet" },
@@ -59359,7 +59404,7 @@ function UsagePage({ roster, actions, focusId }) {
           (0, import_react64.createElement)(
             ListCard,
             { title: t("What for"), index: 3 },
-            kinds.length > 0 ? kinds.map(([at, sum], index) => (0, import_react64.createElement)(Row3, { key: at, name: kindLabel(view.kinds[at], ownerAt >= 0 && isBot(ownerAt)), sum, whole: whole2, index, cost: pricedText(sum), fill: soften(face.paint, 0.8) })) : nothing
+            kinds.length > 0 ? kinds.map(([at, sum], index) => (0, import_react64.createElement)(Row3, { key: at, name: kindLabel(view.kinds[at], ownerAt >= 0 && isBot(ownerAt)), sum, whole: whole3, index, cost: pricedText(sum), fill: soften(face.paint, 0.8) })) : nothing
           )
         ),
         (0, import_react64.createElement)(Heat, { key: "heat", view, ownerAt, modelAt, paint: face.paint, index: 4 })
@@ -69391,7 +69436,7 @@ var MODULE_TEXT = {
   }
 };
 var textOf2 = (id) => MODULE_TEXT[id] ?? { name: id, what: "" };
-var lineOf2 = (module2) => {
+var lineOf = (module2) => {
   if (module2.plugin === null) return t("No tool yet");
   if (!module2.on) return t("Not on yet");
   if (module2.line?.kind === "sites" && Number.isFinite(module2.line.online)) {
@@ -69521,7 +69566,7 @@ var MINI = { desk: MiniDesk, files: MiniFiles, notes: MiniNotes, sites: MiniSite
 function ModuleCard({ module: module2, onOpen, onToggle }) {
   const Mini = MINI[module2.id];
   const text3 = textOf2(module2.id);
-  const line = lineOf2(module2);
+  const line = lineOf(module2);
   const openable = MODULE_PAGE_IDS.includes(module2.id);
   const body = [
     (0, import_react91.createElement)("div", { key: "shot", className: "bt-wb-shot" }, Mini ? (0, import_react91.createElement)(Mini) : null),
@@ -76944,7 +76989,7 @@ function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
                 (0, import_react111.createElement)("div", { className: "bt-event" }, label2)
               );
             }
-            const whole2 = entry2.length === void 0 ? void 0 : { length: entry2.length, load: () => actions.exchangeText(entry2.id, entry2.from, entry2.to) };
+            const whole3 = entry2.length === void 0 ? void 0 : { length: entry2.length, load: () => actions.exchangeText(entry2.id, entry2.from, entry2.to) };
             const lead = (0, import_react111.createElement)("span", { className: "bt-lead" }, (0, import_react111.createElement)(BotMark, { bot, size: 22 }));
             const tag2 = roleTagOf(entry2.role);
             return (0, import_react111.createElement)(
@@ -76962,7 +77007,7 @@ function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
                   entry2.workRef ? (0, import_react111.createElement)("span", { className: "bt-tag", style: { marginLeft: "6px" } }, `#${entry2.workRef}`) : null,
                   tag2 ? (0, import_react111.createElement)("span", { className: "bt-tag", style: { marginLeft: "4px" } }, tag2) : null
                 ),
-                (0, import_react111.createElement)(Bubbles, { texts: [stripLongNote(entry2.text)], roster, selfId: bot.id, actions, whole: whole2, lead: flat ? null : lead })
+                (0, import_react111.createElement)(Bubbles, { texts: [stripLongNote(entry2.text)], roster, selfId: bot.id, actions, whole: whole3, lead: flat ? null : lead })
               )
             );
           }),
@@ -77758,7 +77803,7 @@ function uniqueIds(root) {
   if (renamed.size === 0) return root;
   for (const node of [root, ...root.querySelectorAll("*")]) {
     for (const { name, value } of node.attributes) {
-      let next = value.replace(/url\(\s*#([^)\s]+)\s*\)/g, (whole2, id) => renamed.has(id) ? `url(#${renamed.get(id)})` : whole2);
+      let next = value.replace(/url\(\s*#([^)\s]+)\s*\)/g, (whole3, id) => renamed.has(id) ? `url(#${renamed.get(id)})` : whole3);
       if ((name === "href" || name === "xlink:href") && next.startsWith("#") && renamed.has(next.slice(1))) next = `#${renamed.get(next.slice(1))}`;
       if (next !== value) node.setAttribute(name, next);
     }
