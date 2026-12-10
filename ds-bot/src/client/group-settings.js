@@ -2,7 +2,7 @@ import { createElement as h, useCallback, useEffect, useState } from 'react'
 import { isMainOf } from './sources.js'
 import { PlusIcon, ChevronRightIcon, PencilIcon } from './icons.js'
 import { AdminStar, BotAvatar, BotMark, RoomAvatar } from './mark.js'
-import { AvatarEditor, Card, Row, InlineText, SwitchRow } from './bot-settings.js'
+import { AvatarEditor, Card, Row, InlineText, SwitchRow, freshPartNote } from './bot-settings.js'
 import { Segmented, useLinger } from './motion.js'
 import { ExtraFolders, FolderMenu } from './folder-menu.js'
 import { PermissionPicker } from './permission-picker.js'
@@ -88,6 +88,17 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
     if (!confirming) { setConfirming(true); return }
     void Promise.resolve(run(actions.deleteRoom(room.id))).then((done) => { if (done) onDeleted?.() })
   }
+  // A fresh part for the whole group: the host reviews the group's memory, then moves the
+  // group's own Session and every member's conversation in it on to a fresh part.
+  const [fresh, setFresh] = useState(null)
+  const startFreshPart = async () => {
+    if (fresh?.busy === true) return
+    setFresh({ busy: true })
+    let sent
+    const done = await run(actions.newPart({ roomId: room.id }).then((value) => { sent = value }))
+    // A refused or failed request is already written above the row; the row says its own part.
+    setFresh(done ? { busy: false, started: sent?.started === true, reason: sent?.reason, review: sent?.review } : null)
+  }
   return h('div', { className: 'bt-bs' },
     h('div', { className: 'bt-bs-hero' },
       h('div', { className: 'bt-avatar-anchor' },
@@ -149,6 +160,12 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
       h(SwitchRow, { label: t('Pin'), hint: t('Kept above the other chats.'), on: room.pinned === true, onChange: pinned => run(actions.setFlags(room.id, { pinned })) }),
       h(SwitchRow, { label: t('Hide from sidebar'), hint: t('Search still finds it.'), on: room.hidden === true, onChange: hidden => run(actions.setFlags(room.id, { hidden })) })),
     h(Card, { title: t('Manage') },
+      h('button', { type: 'button', className: 'bt-set-row bt-bs-row', disabled: fresh?.busy === true, onClick: startFreshPart },
+        h('span', { className: 'bt-set-copy' },
+          h('span', { className: 'bt-bs-label' }, fresh?.busy === true ? t('Moving to a fresh conversation') : t('Start a fresh part')),
+          h('span', { className: 'bt-set-hint' }, t('Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable.'))),
+        h('span', { className: 'bt-chevron' }, h(ChevronRightIcon))),
+      h('div', { className: 'bt-set-row' }, h('span', { className: 'bt-set-hint', role: 'status' }, freshPartNote(fresh))),
       h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-bs-danger', 'data-confirm': confirming || undefined, onClick: remove },
         h('span', { className: 'bt-set-copy' },
           h('span', { className: 'bt-bs-label' }, confirming ? t('Delete {name}?', { name: room.name }) : t('Delete group')),
