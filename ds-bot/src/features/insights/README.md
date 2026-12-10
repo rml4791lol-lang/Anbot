@@ -23,9 +23,9 @@ about Anbot itself, from inside Anbot.
 - **The daily digest** (`host/digest.js`): `<home>/insights/digest-<YYYY-MM-DD>.json`,
   rebuilt from the ledger on every call. It is a cache, never a source: when the digest and
   the ledger disagree, the ledger wins. It carries turns, ok/failed/cancelled, stuck turns,
-  the slowest turn, the fullest context, failures by code, diagnostics counts, and
-  `quota: { known: false }` — quota is not collected anywhere locally, and a zero would
-  read like "plenty left".
+  the slowest turn, the fullest context, failures by code, corrections by kind, diagnostics
+  counts, and `quota: { known: false }` — quota is not collected anywhere locally, and a
+  zero would read like "plenty left".
 - **The three reads** (`host/read.js`, on `rt.insightsView`): `summary`, `expand`
   (`{ target: 'bot'|'session', id, level: 1|2 }`, 20 or 50 rows, newest first) and `raw`
   (`{ kind: 'turns'|'digest'|'diagnostics', from, limit }`) — `raw` returns where the files
