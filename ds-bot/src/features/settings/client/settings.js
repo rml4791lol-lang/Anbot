@@ -18,6 +18,7 @@ import { CreateBot } from '../../team/client.create-bot.js'
 import { KeptPrivateSection } from '../../bot-spec/client.kept-private.js'
 import { KeyIcon, SecretsPage } from '../../secrets/client.secret-card.js'
 import { UsagePage } from '../../usage/client.usage-page.js'
+import { StoragePage } from '../../storage/client.storage-page.js'
 import { ConnectorsPage } from '../../connectors/client.connectors-page.js'
 import { PhonePage } from '../../channels/client.phone-page.js'
 import { ApiPage } from '../../api/client.api-page.js'
@@ -82,6 +83,7 @@ const NAV_GROUPS = [
   },
   { id: 'plugins', label: 'Plugins', icon: 'plugins', pages: [['plugins', 'Plugins']], section: 'main' },
   { id: 'usage', label: 'Usage', icon: 'usage', pages: [['usage', 'Usage']], section: 'main' },
+  { id: 'storage', label: 'Storage', icon: 'storage', pages: [['storage', 'Storage']], section: 'main' },
   {
     id: 'about',
     label: 'About Anbot',
@@ -104,7 +106,7 @@ export const dshPages = dsh => (dsh?.sections ?? []).filter(row => row.id !== ''
 const hasSection = (dsh, id) => (dsh?.sections ?? []).some(row => row.id === id)
 const dshItem = (dsh, id) => h('div', { key: id, className: 'bt-dsh-item', 'data-item': id },
   dsh.preferences && PREFERENCE_ITEMS.has(id) ? h(SettingsPreferences, { id, preferences: dsh.preferences }) : dsh.renderSlot('settings.general.item', {}, { only: id }))
-const PAGE_ICONS = { ...SETTINGS_ICONS, overview: OverviewIcon, appearance: PaletteIcon, models: SlidersIcon, 'bot-models': LayersIcon, 'local-agents': TerminalIcon, connectors: ConnectorIcon, im: SendIcon, phone: PhoneIcon, api: ApiIcon, capabilities: BlocksIcon, 'deepseek-services': WaveIcon, browser: GlobeIcon, plugins: PuzzleIcon, computer: MonitorIcon, schedules: ClockIcon, secrets: KeyIcon, feedback: FeedbackIcon, about: InfoIcon }
+const PAGE_ICONS = { ...SETTINGS_ICONS, storage: IconArchiveOutlineMedium, overview: OverviewIcon, appearance: PaletteIcon, models: SlidersIcon, 'bot-models': LayersIcon, 'local-agents': TerminalIcon, connectors: ConnectorIcon, im: SendIcon, phone: PhoneIcon, api: ApiIcon, capabilities: BlocksIcon, 'deepseek-services': WaveIcon, browser: GlobeIcon, plugins: PuzzleIcon, computer: MonitorIcon, schedules: ClockIcon, secrets: KeyIcon, feedback: FeedbackIcon, about: InfoIcon }
 
 // What each MEMORY.md holds by default, in characters of entry text.
 const MEMORY_SIZES = [
@@ -798,6 +800,12 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
     { key: 'last', items: lastGroups.map(group => ({ key: group.id, label: t(group.label), iconKey: group.icon, page: group.pages[0][0] })) },
   ].filter(Boolean)
 
+  // A storage row that cannot be cleaned leads to the page that does own it.
+  const openStorageTarget = (row) => {
+    if (row.id.startsWith('usage:')) actions.openSettings('usage')
+    else if (row.id.startsWith('plugins:')) actions.openSettings('plugins')
+  }
+
   const partPage = (key) => {
     switch (key) {
       case 'models': return h(ProvidersPage, { actions, run, roster, Section: SetSection, advanced: hasSection(dsh, 'models') ? () => actions.openSettings('models', 'advanced') : null })
@@ -806,6 +814,7 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
       case 'bot-models': return h(BotModelsPage, { key: request('bot-models')?.key ?? 'bot-models', roster, actions, run, Section: SetSection, preset: request('bot-models')?.id ?? null })
       // It reads the DeepSeek key once; a key saved under Providers changes the catalog's key.
       case 'deepseek-services': return h(DeepSeekServicesPage, { key: roster.modelsKey ?? '', actions, run, Section: SetSection, Row: SetRow, Switch, Segmented, openEnginePlugins: hasSection(dsh, 'plugins') ? () => actions.openSettings('plugins', 'dsh') : null })
+      case 'storage': return h(StoragePage, { onManage: openStorageTarget })
       case 'bots': return h(BotsPage, { roster, actions, run, startCreating: shown === 'bots' && id === 'new' })
       case 'groups': return h(GroupsPage, { roster, actions, run })
       case 'schedules': return h(SchedulesPage, { key: request('schedules')?.key ?? 'schedules', roster, actions, start: request('schedules')?.id })

@@ -15,6 +15,8 @@ import { mkdir, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { openSessions } from '../../../host/threads.js'
 import { isLocalAgentRoute } from '../../local-agents/host.js'
+import { registerStorageProvider } from '../../../host/storage/index.js'
+import { usageStorageProvider } from './storage-provider.js'
 
 const LEDGER_VERSION = 5
 const PAGE_MESSAGES = 400
@@ -299,6 +301,8 @@ async function eachLimited(items, limit, work) {
 
 export function install(rt) {
   const { ctx, home, state } = rt
+  // The usage database is this module's own place on the storage page.
+  registerStorageProvider(rt, usageStorageProvider(rt))
   const path = join(home, 'usage.sqlite')
 
   let ledger

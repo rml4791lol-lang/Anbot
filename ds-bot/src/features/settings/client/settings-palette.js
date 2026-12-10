@@ -37,6 +37,7 @@ export const SEARCH_ENTRIES = [
   { id: 'secrets', label: 'Secrets', group: 'Tools', page: 'secrets', icon: 'secrets', keywords: 'encrypt passphrase password keys 密钥 加密 口令' },
   { id: 'plugins', label: 'Plugins', group: 'Plugins', page: 'plugins', icon: 'plugins', keywords: 'plugin extension browser ego playwright mcp registry catalog 插件 扩展 浏览器 市场 仓库' },
   { id: 'usage', label: 'Usage', group: 'Usage', page: 'usage', icon: 'usage', keywords: 'tokens cost stats chart 用量 统计 消耗' },
+  { id: 'storage', label: 'Storage', group: 'Storage', page: 'storage', icon: 'storage', keywords: 'disk space size clean cache attachments worktrees backups free up 存储 空间 占用 清理 缓存 附件 工作树 备份 大小' },
   { id: 'improve-anbot', label: 'Help improve Anbot', group: 'About Anbot', page: 'about', icon: 'about', keywords: 'anonymous telemetry privacy usage counts error codes opt out switch 隐私 匿名 上报 使用统计 关闭 改进 关于 improve' },
   { id: 'about', label: 'About Anbot', group: 'About Anbot', page: 'about', icon: 'about', keywords: 'version update auto-update automatic release github guide walkthrough 关于 版本 更新 自动更新 引导' },
   { id: 'feedback', label: 'Feedback', group: 'About Anbot', page: 'feedback', icon: 'feedback', keywords: 'bug error log diagnostics issue 反馈 报错 日志 诊断' },
