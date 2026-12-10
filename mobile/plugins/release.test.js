@@ -1,9 +1,9 @@
 const assert = require('node:assert/strict')
-const { readFileSync } = require('node:fs')
+const { existsSync, readFileSync } = require('node:fs')
 const { join } = require('node:path')
 const { test } = require('node:test')
 const { applyArchs, sign } = require('./android-release-signing.js')
-const { patchMainApplication, patchManifest, REQUIRED_PERMISSIONS, KOTLIN_FILES } = require('./android-native.js')
+const { patchMainApplication, patchManifest, REQUIRED_PERMISSIONS, KOTLIN_FILES, XML_FILE, DRAWABLE_FILE } = require('./android-native.js')
 const { versionCode } = require('../app.config.js')
 
 // app/build.gradle as `expo prebuild` of Expo 58 writes it.
@@ -105,4 +105,12 @@ test('android-native plugin patches MainApplication and AndroidManifest idempote
   assert.equal(again.manifest.application[0].service.length, 2)
   assert.equal(again.manifest.application[0].receiver.length, 2)
   assert.ok(KOTLIN_FILES.length >= 10)
+})
+
+// The plugin copies these by name at prebuild time, so a file that was renamed on disk and not in
+// the list (or the other way round) only fails in the release build, which no pull request runs.
+test('every native file the plugin copies exists in the repository', () => {
+  const dir = join(__dirname, 'android-native')
+  const missing = [...KOTLIN_FILES, XML_FILE, DRAWABLE_FILE].filter(file => !existsSync(join(dir, file)))
+  assert.deepEqual(missing, [], `mobile/plugins/android-native/ has no: ${missing.join(' ')}`)
 })
