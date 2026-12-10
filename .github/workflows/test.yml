@@ -317,7 +317,10 @@ jobs:
   mobile-ios:
     name: Mobile app iOS build (simulator)
     needs: changes
-    if: needs.changes.outputs.mobile_ios == 'true'
+    # Not part of this version (maintainer decision, 2026-12-10): the phone app ships as the
+    # Android APK only, and every macOS job competes for the same short pool of runners. The job is
+    # kept whole; delete the `false &&` below to run it again.
+    if: false && needs.changes.outputs.mobile_ios == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
     env:
@@ -407,10 +410,16 @@ jobs:
 
   # Draft pull requests run only the cheap checks: the package jobs start when the PR turns ready
   # or on the next push, and the result job treats their skipped state as expected on drafts.
+  #
+  # This version ships the macOS arm64 package and the phone app only (maintainer decision,
+  # 2026-12-10): the Windows, Linux x64 and macOS x64 packages and the iOS build are switched off,
+  # because the few macOS runners are what nine pull requests at once were waiting for. Each
+  # switched-off job keeps its whole definition; deleting the `false &&` at the start of its `if`
+  # runs it again, and the result job's SWITCHED_OFF list has to lose its name with it.
   app-package:
     name: Desktop app package (Windows)
     needs: changes
-    if: needs.changes.outputs.app_package_full == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    if: false && needs.changes.outputs.app_package_full == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:
@@ -553,8 +562,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # macOS x64 is not part of this version (maintainer decision, 2026-12-10). Add this line
+          # back to build it again:
+          #   - { arch: x64, runner: macos-26-intel }
           - { arch: arm64, runner: macos-latest }
-          - { arch: x64, runner: macos-26-intel }
     defaults:
       run:
         shell: bash
@@ -624,7 +635,8 @@ jobs:
   app-package-linux:
     name: Desktop app package (Linux x64)
     needs: changes
-    if: needs.changes.outputs.app_package_linux == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    # Switched off for this version, like the Windows job above; delete the `false &&` to run it.
+    if: false && needs.changes.outputs.app_package_linux == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -803,11 +815,21 @@ jobs:
           RUN_DOCKER: ${{ needs.changes.outputs.docker }}
           DOCKER_RESULT: ${{ needs.docker.result }}
           DRAFT_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == true }}
+          # The jobs this version switches off (see the note above app-package). A switched-off job
+          # reports skipped, and skipped is what this expects of it. Restoring one is two edits:
+          # drop its name here and delete the `false &&` that starts its `if`.
+          SWITCHED_OFF: 'app-package app-package-linux mobile-ios'
         run: |
           set -euo pipefail
           fail=0
+          switched_off() {
+            case " $SWITCHED_OFF " in *" $1 "*) return 0 ;; *) return 1 ;; esac
+          }
           check() {
             local name="$1" wanted="$2" actual="$3"
+            if switched_off "$name" && [ "$actual" = "skipped" ]; then
+              return 0
+            fi
             if [ "$wanted" = "true" ]; then
               if [ "$actual" != "success" ]; then
                 echo "::error::$name was required for these changes but ended with '$actual'"
