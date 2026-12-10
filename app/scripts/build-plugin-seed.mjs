@@ -5,9 +5,11 @@
 //   node scripts/build-plugin-seed.mjs [--force]
 //
 // The result is app/build/plugin-seed/, which electron-builder carries to resources/ds-bot-seed.
+// Source maps and type declarations are dropped from it: nothing at run time reads them, and the
+// asar leaves them out for the same reason (electron-builder.yml, `!**/*.map`).
 import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { verifyInstall } from '../src/plugin-source.mjs'
@@ -31,6 +33,29 @@ export const SEED_DIR = join(here, '..', 'build', 'plugin-seed')
  *     'cordis','cosmokit','schemastery']) console.log(n,
  *     require('./node_modules/@deepseek-ai/' + n + '/package.json').version)"
  */
+/**
+ * What only a type checker or a debugger opens. They were 19.6 MB of the 67.8 MB seed, which is
+ * copied into the user's data directory on first start and then read by Node alone.
+ */
+const BUILD_ONLY = /\.(?:map|d\.ts|d\.mts|d\.cts)$/u
+
+/**
+ * Remove source maps and type declarations below a directory.
+ * @param {string} root
+ * @returns {number} how many files were removed
+ */
+export function stripBuildOnlyFiles(root) {
+  let removed = 0
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const path = join(root, entry.name)
+    if (entry.isDirectory()) { removed += stripBuildOnlyFiles(path); continue }
+    if (!BUILD_ONLY.test(entry.name)) continue
+    rmSync(path, { force: true })
+    removed += 1
+  }
+  return removed
+}
+
 export const TEAM_DEEPSEEK_DEPS = {
   // The one @deepseek-ai dependency of the team: ds-bot/package.json pins this version, and that
   // pin is the source of truth (it is what the tests compare this entry with).
@@ -62,7 +87,7 @@ function npmInvocation() {
 export function seedDigest(manifest) {
   return createHash('sha256')
     // Bump format when the seed's layout changes: an older seed would still carry the old one.
-    .update(JSON.stringify({ format: 3, name: manifest.name, version: manifest.version, dependencies: manifest.dependencies ?? {} }))
+    .update(JSON.stringify({ format: 4, name: manifest.name, version: manifest.version, dependencies: manifest.dependencies ?? {} }))
     .digest('hex')
 }
 
@@ -129,12 +154,13 @@ export function buildPluginSeed({ appDir = join(here, '..'), seedDir = SEED_DIR,
     run(npm.command, [...npm.lead, 'install', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--install-links', '--no-package-lock', '--legacy-peer-deps'], {
       cwd: project, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
     })
+    const dropped = stripBuildOnlyFiles(join(project, 'node_modules'))
     const installed = verifyInstall(join(project, 'node_modules', manifest.name))
     if (installed.version !== manifest.version) throw new Error(`plugin seed: installed ${installed.version}, expected ${manifest.version}`)
     writeFileSync(join(project, '.seed.json'), `${JSON.stringify({ digest: seedDigest(manifest), version: manifest.version, package: manifest.name }, undefined, 2)}\n`)
     rmSync(seedDir, { recursive: true, force: true })
     renameSync(project, seedDir)
-    log.info(`plugin seed: ${seedDir} (ds-bot ${installed.version})`)
+    log.info(`plugin seed: ${seedDir} (ds-bot ${installed.version}, ${String(dropped)} build-only files dropped)`)
     return seedDir
   } finally {
     rmSync(staging, { recursive: true, force: true })

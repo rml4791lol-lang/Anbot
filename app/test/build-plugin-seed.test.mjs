@@ -4,12 +4,13 @@
 // that list in step with the team's manifest: a seed built without it mounted the team and then
 // failed on first use, which only a whole package build showed.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
-import { TEAM_DEEPSEEK_DEPS, seedDigest } from '../scripts/build-plugin-seed.mjs'
+import { TEAM_DEEPSEEK_DEPS, seedDigest, stripBuildOnlyFiles } from '../scripts/build-plugin-seed.mjs'
 
 const team = JSON.parse(readFileSync(new URL('../../ds-bot/package.json', import.meta.url), 'utf8'))
-
 test('the seed carries every @deepseek-ai dependency the team declares, at its version', () => {
   const declared = Object.entries(team.dependencies).filter(([name]) => name.startsWith('@deepseek-ai/'))
   assert.notDeepEqual(declared, [], 'the team declares one, and it is why this list exists')
@@ -32,4 +33,19 @@ test('the digest covers the dependencies, so a seed built before one was added i
   const after = { ...before, dependencies: { ...before.dependencies, '@deepseek-ai/cordis-plugin-include': '1.1.0' } }
   assert.notEqual(seedDigest(before), seedDigest(after))
   assert.equal(seedDigest(before), seedDigest({ ...before }), 'the same manifest digests the same')
+})
+
+test('the seed drops source maps and type declarations, and nothing else', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-seed-strip-'))
+  try {
+    mkdirSync(join(dir, 'pkg', 'lib'), { recursive: true })
+    for (const name of ['a.js', 'a.js.map', 'a.d.ts', 'a.d.mts', 'a.d.cts', 'a.json']) writeFileSync(join(dir, 'pkg', name), 'x')
+    writeFileSync(join(dir, 'pkg', 'lib', 'b.js'), 'x')
+    writeFileSync(join(dir, 'pkg', 'lib', 'b.js.map'), 'x')
+    assert.equal(stripBuildOnlyFiles(join(dir, 'pkg')), 5)
+    assert.deepEqual(readdirSync(join(dir, 'pkg')).sort(), ['a.js', 'a.json', 'lib'])
+    assert.deepEqual(readdirSync(join(dir, 'pkg', 'lib')), ['b.js'])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
