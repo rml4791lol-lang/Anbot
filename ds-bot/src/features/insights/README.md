@@ -7,14 +7,16 @@ about Anbot itself, from inside Anbot.
 ## What it owns
 
 - **The turn ledger** (`host/recorder.js`): one appended line per finished turn of a Bot
-  Session, written from the turn the host already watched, so it costs no model call.
+  Session and one per correction signal, written from events the host already saw, so
+  neither costs a model call.
 
   ```text
   <home>/insights/turns-<YYYY-MM-DD>.jsonl
   ```
 
-  A line holds twelve fields and nothing else: `at`, `day`, `bot`, `sid`, `ms`, `out`
-  (`ok`/`failed`/`cancelled`), `code`, `model`, `tin`, `tout`, `ctx`, `tools`. Every
+  A turn line holds twelve fields and nothing else: `at`, `day`, `bot`, `sid`, `ms`, `out`
+  (`ok`/`failed`/`cancelled`), `code`, `model`, `tin`, `tout`, `ctx`, `tools`; a correction
+  line holds `at`, `day`, `bot`, `sid`, `corr` (`explicit`/`resend`/`abandon`). Every
   string goes through the diagnostics' own cleaner (`features/feedback/host.js`), so a key,
   a token or the home folder cannot reach the file. No message text, no prompt, no tool
   argument and no file path is written, because a model reads this ledger.

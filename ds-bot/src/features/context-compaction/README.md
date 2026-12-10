@@ -68,8 +68,8 @@ What a step does with it is narrower than what the end-of-turn check does:
 - **One debt per part.** The step that runs it settles it, and only a check that lost the
   part sets it again.
 - **Off owes nothing.** Switched off, no debt is registered, so a step is the one it always
-  was: it prunes oversized tool results below the hard line, and at or past the hard line it
-  asks and can move the part on exactly as before.
+  was: below the hard line it leaves the part alone, and at or past the hard line it prunes
+  oversized tool results and can move the part on, asking no steward.
 - **A part on a local agent CLI owes it too.** Such a part cannot be condensed mid-turn —
   the CLI owns its own steps and its maintenance — so the debt is settled at the next idle
   edge instead: the decided condense runs before any new steward question, and takes the
