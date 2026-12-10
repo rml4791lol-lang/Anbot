@@ -2756,6 +2756,7 @@ const ZH = {
   '{grade} is not open yet': '{grade} 级还没开放',
   'To {grade}: {need}': '到 {grade} 级还差：{need}',
   '{dim}: {count} more samples': '{dim}少 {count} 个样本',
+  '{count} more days': '再要 {count} 天',
   '{dim}: bound {lower} below {line}': '{dim}下界 {lower}，低于档线 {line}',
   'Grade {grade}, no samples yet': '{grade} 级，还没有样本',
   'Grade {grade}': '{grade} 级',

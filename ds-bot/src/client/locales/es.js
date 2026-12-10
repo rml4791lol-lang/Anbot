@@ -3061,6 +3061,7 @@ export const ES = {
   "{grade} is not open yet": "El grado {grade} aún no está abierto",
   "To {grade}: {need}": "Para {grade}: {need}",
   "{dim}: {count} more samples": "{dim}: faltan {count} muestras",
+  "{count} more days": "{count} días más",
   "{dim}: bound {lower} below {line}": "{dim}: cota inferior {lower}, bajo la línea {line}",
   "Grade {grade}, no samples yet": "Grado {grade}, aún sin muestras",
   "Grade {grade}": "Grado {grade}",

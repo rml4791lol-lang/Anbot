@@ -834,6 +834,29 @@ test('a route made for another address of the service is made anew, with or with
   assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
 })
 
+test('the account route asks for a two-minute stream idle bound, and an older route gets it back', async (t) => {
+  const { rt, services, store } = await accountSetup(t)
+  const route = async () => (await services.settings.describe()).find(ns => ns.ns === 'llm-pi-ai').value.providers[ACCOUNT_PROVIDER]
+  await rt.accountSignIn(SIGN_IN)
+  // DSH's pi-ai adapter waits five minutes for one silent stream read by default, which a
+  // user reads as a frozen turn; Anbot's own route asks for two.
+  const made = await route()
+  assert.equal(made.streamIdleTimeoutMs, 120_000)
+  // A route made by an older build has no bound. The next sign-in adds it in place: the key,
+  // the address and the models stay exactly as they were.
+  const section = (await services.settings.describe()).find(ns => ns.ns === 'llm-pi-ai')
+  await services.settings.mutate('llm-pi-ai', [{ op: 'delete', path: ['providers', ACCOUNT_PROVIDER, 'streamIdleTimeoutMs'] }], section.revision)
+  assert.equal((await route()).streamIdleTimeoutMs, undefined)
+  const later = makeRt(services)
+  installAccount(later)
+  await later.accountSignIn(SIGN_IN)
+  const repaired = await route()
+  assert.equal(repaired.streamIdleTimeoutMs, 120_000)
+  assert.equal(repaired.baseURL, made.baseURL)
+  assert.deepEqual(repaired.models, made.models)
+  assert.equal(store.has(repaired.apiKeyEnv), true)
+})
+
 test('after a restart the account is still signed in and nothing is made again', async (t) => {
   const account = await startMockAccount()
   t.after(() => account.close())

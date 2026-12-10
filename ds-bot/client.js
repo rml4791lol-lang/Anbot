@@ -3157,6 +3157,7 @@ var JA = {
   "{grade} is not open yet": "{grade} 級はまだ開放されていません",
   "To {grade}: {need}": "{grade} 級まで：{need}",
   "{dim}: {count} more samples": "{dim}が {count} サンプル不足",
+  "{count} more days": "あと {count} 日",
   "{dim}: bound {lower} below {line}": "{dim}の下界 {lower} が基準線 {line} 未満",
   "Grade {grade}, no samples yet": "{grade} 級、サンプルはまだありません",
   "Grade {grade}": "{grade} 級",
@@ -7581,6 +7582,7 @@ var KO = {
   "{grade} is not open yet": "{grade}급은 아직 열리지 않음",
   "To {grade}: {need}": "{grade}급까지: {need}",
   "{dim}: {count} more samples": "{dim}: 샘플 {count}개 더 필요",
+  "{count} more days": "{count}일 더 필요",
   "{dim}: bound {lower} below {line}": "{dim}: 하한 {lower}, 등급선 {line} 미만",
   "Grade {grade}, no samples yet": "{grade}급, 아직 샘플 없음",
   "Grade {grade}": "{grade}급",
@@ -12005,6 +12007,7 @@ var ES = {
   "{grade} is not open yet": "El grado {grade} aún no está abierto",
   "To {grade}: {need}": "Para {grade}: {need}",
   "{dim}: {count} more samples": "{dim}: faltan {count} muestras",
+  "{count} more days": "{count} días más",
   "{dim}: bound {lower} below {line}": "{dim}: cota inferior {lower}, bajo la línea {line}",
   "Grade {grade}, no samples yet": "Grado {grade}, aún sin muestras",
   "Grade {grade}": "Grado {grade}",
@@ -16385,6 +16388,7 @@ var FR = {
   "{grade} is not open yet": "Le niveau {grade} n’est pas encore ouvert",
   "To {grade}: {need}": "Pour atteindre {grade} : {need}",
   "{dim}: {count} more samples": "{dim} : encore {count} échantillons",
+  "{count} more days": "{count} jours de plus",
   "{dim}: bound {lower} below {line}": "{dim} : borne {lower} sous le seuil {line}",
   "Grade {grade}, no samples yet": "Niveau {grade}, pas encore d’échantillon",
   "Grade {grade}": "Niveau {grade}",
@@ -20808,6 +20812,7 @@ var DE = {
   "{grade} is not open yet": "{grade} ist noch nicht offen",
   "To {grade}: {need}": "Bis {grade}: {need}",
   "{dim}: {count} more samples": "{dim}: {count} Stichproben fehlen",
+  "{count} more days": "{count} Tage mehr",
   "{dim}: bound {lower} below {line}": "{dim}: Untergrenze {lower} unter Grenzlinie {line}",
   "Grade {grade}, no samples yet": "Güteklasse {grade}, noch keine Stichproben",
   "Grade {grade}": "Güteklasse {grade}",
@@ -24916,6 +24921,7 @@ var ZH = {
   "{grade} is not open yet": "{grade} 级还没开放",
   "To {grade}: {need}": "到 {grade} 级还差：{need}",
   "{dim}: {count} more samples": "{dim}少 {count} 个样本",
+  "{count} more days": "再要 {count} 天",
   "{dim}: bound {lower} below {line}": "{dim}下界 {lower}，低于档线 {line}",
   "Grade {grade}, no samples yet": "{grade} 级，还没有样本",
   "Grade {grade}": "{grade} 级",
@@ -66537,7 +66543,7 @@ var GRADES = new Set(DEX_GRADES);
 var TIERS = /* @__PURE__ */ new Set(["anbot", "main", "pro"]);
 var ORIGINS = /* @__PURE__ */ new Set(["builtin", "native", "market", "custom"]);
 var TAG_KINDS = /* @__PURE__ */ new Set(["fixed", "earned", "remark"]);
-var NEED_KINDS = /* @__PURE__ */ new Set(["samples", "bound", "closed"]);
+var NEED_KINDS = /* @__PURE__ */ new Set(["samples", "bound", "days", "closed"]);
 var FORM_KINDS = /* @__PURE__ */ new Set(["base", "enhanced", "variant", "shiny"]);
 var OFFER_KINDS = /* @__PURE__ */ new Set(["enhanced", "variant"]);
 var EVENTS = /* @__PURE__ */ new Set(["greet", "complete", "fail", "evolve", "grade"]);
@@ -66600,6 +66606,7 @@ var needOf = (raw) => {
   if (raw === null || typeof raw !== "object" || !NEED_KINDS.has(raw.kind)) return void 0;
   if (raw.kind === "closed") return { kind: "closed" };
   if (raw.kind === "samples") return { kind: "samples", dim: raw.dim === "completion" || raw.dim === "fit" ? raw.dim : "completion", left: count2(raw.left) };
+  if (raw.kind === "days") return { kind: "days", left: count2(raw.left) };
   return { kind: "bound", dim: raw.dim === "completion" || raw.dim === "fit" ? raw.dim : "completion", lower: bound2(raw.lower), line: bound2(raw.line) };
 };
 function entryOf(raw) {
@@ -66713,7 +66720,7 @@ var when3 = (at) => {
   const time = new Date(at);
   return Number.isNaN(time.getTime()) ? at : time.toLocaleString(dateLocale(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 };
-var nextLine = (next) => next.need.every((need) => need.kind === "closed") ? t("{grade} is not open yet", { grade: next.letter }) : t("To {grade}: {need}", { grade: next.letter, need: next.need.map((need) => need.kind === "samples" ? t("{dim}: {count} more samples", { dim: word(DIM, need.dim), count: need.left }) : t("{dim}: bound {lower} below {line}", { dim: word(DIM, need.dim), lower: need.lower.toFixed(2), line: need.line.toFixed(2) })).join(", ") });
+var nextLine = (next) => next.need.every((need) => need.kind === "closed") ? t("{grade} is not open yet", { grade: next.letter }) : t("To {grade}: {need}", { grade: next.letter, need: next.need.map((need) => need.kind === "samples" ? t("{dim}: {count} more samples", { dim: word(DIM, need.dim), count: need.left }) : need.kind === "days" ? t("{count} more days", { count: need.left }) : t("{dim}: bound {lower} below {line}", { dim: word(DIM, need.dim), lower: need.lower.toFixed(2), line: need.line.toFixed(2) })).join(", ") });
 function Face({ entry: entry2, size, state = "idle" }) {
   const avatar = Object.keys(entry2.avatar ?? {}).length > 0 ? entry2.avatar : void 0;
   return (0, import_react85.createElement)(

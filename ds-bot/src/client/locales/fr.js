@@ -3032,6 +3032,7 @@ export const FR = {
   "{grade} is not open yet": "Le niveau {grade} n’est pas encore ouvert",
   "To {grade}: {need}": "Pour atteindre {grade} : {need}",
   "{dim}: {count} more samples": "{dim} : encore {count} échantillons",
+  "{count} more days": "{count} jours de plus",
   "{dim}: bound {lower} below {line}": "{dim} : borne {lower} sous le seuil {line}",
   "Grade {grade}, no samples yet": "Niveau {grade}, pas encore d’échantillon",
   "Grade {grade}": "Niveau {grade}",

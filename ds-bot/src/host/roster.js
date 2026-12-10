@@ -889,9 +889,20 @@ export function install(rt) {
       // A failure that blocked the Bot was its old model's (turns.js).
       if ((modelRef ?? undefined) !== bot.model) {
         delete bot.blocked
-        // A grade is about this configuration: evidence from before a model change
-        // stays in the ledger but does not count (design §3).
-        bot.modelChangedAt = Date.now()
+        // A grade is about this configuration: evidence from before a model change stays in
+        // the ledger and does not count for the model that changes to (design §3). A model
+        // the Bot ran on before keeps what it earned there, so switching back restores the
+        // grade; `modelSince` is the first use of each model (growth-dex.js).
+        const changedAt = Date.now()
+        bot.modelChangedAt = changedAt
+        const since = bot.modelSince !== null && typeof bot.modelSince === 'object' ? { ...bot.modelSince } : {}
+        // The model being left keeps the moment it started (its creation, for a model the Bot
+        // was made on), so coming back to it counts the evidence it earned. The model being
+        // entered starts now unless it already ran before.
+        const left = typeof bot.model === 'string' && bot.model !== '' ? bot.model : undefined
+        if (left !== undefined && !Number.isFinite(since[left])) since[left] = Number.isFinite(bot.createdAt) ? bot.createdAt : 0
+        if (typeof modelRef === 'string' && modelRef !== '' && !Number.isFinite(since[modelRef])) since[modelRef] = changedAt
+        bot.modelSince = since
       }
       if (modelRef === null) delete bot.model
       else bot.model = modelRef

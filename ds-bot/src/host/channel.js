@@ -865,10 +865,27 @@ export function install(rt) {
         case 'update-bot': {
           await rt.load()
           const model = body.model ? await rt.runnableModel(body.model) : body.model
+          // A model change re-judges the Bot on the model it now runs: the two letters let the
+          // panel say so, including the case where coming back to a model restores a grade.
+          // Read before the write, and only for a call that names a model.
+          const gradeBefore = body.model === undefined || typeof rt.growthDex?.detail !== 'function'
+            ? undefined
+            // A Bot this read model does not know is refused by updateBot itself, with its own code.
+            : (() => { try { return rt.growthDex.detail(String(body.id ?? ''))?.grade?.letter } catch { return undefined } })()
           const bot = await rt.updateBot(body.id, body.skills === undefined ? { ...body, model } : { ...body, model, skillShortlist: body.skills })
           // A folder the user set for the Bot is trusted; another change trusts nothing new.
           if (body.workDir !== undefined || body.extraDirs !== undefined) rt.trustBotFolders?.(bot)
-          return ok(bot)
+          if (gradeBefore === undefined) return ok(bot)
+          const since = bot.modelSince?.[bot.model]
+          return {
+            ...ok(bot),
+            regrade: {
+              model: typeof bot.model === 'string' ? bot.model : null,
+              before: gradeBefore ?? null,
+              after: rt.growthDex?.detail?.(bot.id)?.grade?.letter ?? null,
+              since: Number.isFinite(since) ? since : null,
+            },
+          }
         }
         // The Bot's job contract, written on its own. A field left out keeps its saved
         // text, an empty field is cleared, and `null` clears the contract. It is read

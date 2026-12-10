@@ -3031,6 +3031,7 @@ export const JA = {
   "{grade} is not open yet": "{grade} 級はまだ開放されていません",
   "To {grade}: {need}": "{grade} 級まで：{need}",
   "{dim}: {count} more samples": "{dim}が {count} サンプル不足",
+  "{count} more days": "あと {count} 日",
   "{dim}: bound {lower} below {line}": "{dim}の下界 {lower} が基準線 {line} 未満",
   "Grade {grade}, no samples yet": "{grade} 級、サンプルはまだありません",
   "Grade {grade}": "{grade} 級",

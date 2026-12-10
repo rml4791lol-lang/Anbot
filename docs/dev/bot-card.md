@@ -24,8 +24,12 @@ use another free local port.
   `bot-card` in `src/host/channel.js` is read-only and answers `bot/not-found`.
 - **Tasks.** One row per task assigned to the Bot: `key` is goal:stage:task, `route`
   and `stage` are their titles, `state` is the task's own status.
-- **Evidence.** All evidence on those tasks, newest first, each row with a `role` from
-  `evidenceRoleOf` in `src/shared/left-column.js`, the rule the lead page uses. A
+- **Evidence.** The growth ledger the grade is read from (`growthEvidence.rowsForBot`),
+  newest first, so the list and the grade count the same units; a row's `role` comes from its
+  own outcome (completed `passed`, failed or dropped `failed`, unjudged `said`), and its
+  `summary` is the source and the unit id. A host without that ledger falls back to the
+  evidence its goal tasks carry, with the `role` from `evidenceRoleOf` in
+  `src/shared/left-column.js`, the rule the lead page uses. A
   record the stage's verification names is `passed` (check); the Bot's own words
   (`state` `reported`) are `said` (the word "Said", listed but not counted); a record
   of a task on `needs-review`, or of a stage sent back for rework, is `failed` (cross);

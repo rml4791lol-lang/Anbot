@@ -60,6 +60,10 @@ A build without the config file carries no account service and shows the model c
   the package's, and a removal is not answered with a promise that it will be back. Nor is
   a route the user adds under the same id: the page marks the package's own route, at the
   configuration's address, not any route that happens to use its id.
+- The route carries `streamIdleTimeoutMs: 120000` (two minutes): DSH's pi-ai adapter waits
+  five minutes by default for one silent stream read, which a user reads as a frozen turn.
+  `providers.patchRoute` adds the field in place to a route made by an older build — a value
+  already there is left alone — so an installed team gets the bound without a new sign-in.
 
 ## Run it
 
