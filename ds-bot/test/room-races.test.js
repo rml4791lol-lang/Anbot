@@ -130,7 +130,9 @@ test('a change that waits for its folder keeps the member another change added m
   const [moved, added] = await Promise.all([moving, adding])
   assert.deepEqual(added.changes, ['added Tester'])
   assert.deepEqual(moved.changes, ['added Coder', `every member now works in ${folder} here`])
-  assert.deepEqual(saved().rooms.r1.members, ['a', 'b', 'd', 'c'])
+  // Changes to one group run one at a time (#211), so the member the second change adds comes
+  // after the first one's: what this pins is that neither change loses the other's member.
+  assert.deepEqual(saved().rooms.r1.members, ['a', 'b', 'c', 'd'])
 })
 
 test('a Bot deleted while a change waits for its folder is not added back', async (t) => {
