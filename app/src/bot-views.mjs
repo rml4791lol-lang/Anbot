@@ -167,7 +167,7 @@ export class BotViews {
       sessions: new Map(), sessionMaps: new Map(), downloads: new Map(),
       downloadPath: this.#downloadPaths.get(botId), mainFrameId: undefined,
       debuggerWired: false, debuggerAttached: false,
-      initialLoading: false, rawInitialLoad: Promise.resolve(), initialLoad: Promise.resolve(),
+      initialLoading: false, firstLoad: false, rawInitialLoad: Promise.resolve(), initialLoad: Promise.resolve(),
       busy: 0,
       lastUsedAt: Date.now(), lastUsedSeq: ++this.#useSeq,
     }
@@ -228,12 +228,15 @@ export class BotViews {
     })
     if (activate) this.#active.set(botId, tabId)
     entry.initialLoading = wasDormant && url !== 'about:blank'
+    // Until it settles the view is still loading the page it was made with, which the client
+    // does not count as the page moving on.
+    entry.firstLoad = true
     let rawLoad
     try { rawLoad = Promise.resolve(contents.loadURL(url)) } catch (error) { rawLoad = Promise.reject(error) }
     entry.rawInitialLoad = rawLoad
     entry.initialLoad = rawLoad.then(
-      () => { entry.initialLoading = false },
-      () => { entry.initialLoading = false },
+      () => { entry.initialLoading = false; entry.firstLoad = false },
+      () => { entry.initialLoading = false; entry.firstLoad = false },
     )
     this.#remember(entry)
     this.#onChange({ type: wasDormant ? 'changed' : 'created', ...this.#state(entry) })
@@ -677,7 +680,7 @@ export class BotViews {
       url: this.#urlOf(entry), title: this.#titleOf(entry), loading: contents.isLoading() || entry.initialLoading === true,
       canGoBack: contents.canGoBack(), canGoForward: contents.canGoForward(),
       favicon: entry.favicon ?? null, error: entry.error ?? null, live: true,
-      botAttached: entry.sessions.size > 0,
+      botAttached: entry.sessions.size > 0, firstLoad: entry.firstLoad === true,
     }
   }
 

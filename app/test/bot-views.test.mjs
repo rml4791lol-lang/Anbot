@@ -968,3 +968,17 @@ test('a refusal on a dormant tab keeps the address it was put to sleep on', asyn
   assert.equal(refused.refused, 'own-window')
   assert.equal(refused.url, 'https://example.com/a')
 })
+
+test('a view says so while the load it was made with is under way, and not after it', async t => {
+  const { manager, changes, views } = fixture()
+  t.after(() => manager.dispose())
+  manager.create('a', { tabId: 'A', url: 'https://example.com/' })
+  assert.equal(changes.at(-1).type, 'created')
+  assert.equal(changes.at(-1).firstLoad, true)
+  assert.equal(manager.sync('a')[0].firstLoad, true)
+  await new Promise(resolve => setImmediate(resolve))
+  views[0].webContents.emit('page-title-updated')
+  assert.equal(changes.at(-1).type, 'changed')
+  assert.equal(changes.at(-1).firstLoad, false)
+  assert.equal(manager.sync('a')[0].firstLoad, false)
+})

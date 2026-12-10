@@ -85313,7 +85313,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     publish2(tabId, change2);
   });
   const savedTab = (botId, tabId) => saved[botId]?.tabs?.find((entry2) => entry2.id === tabId);
-  const movedOn = (refusal, patch) => patch.loading === true || refusal.moving && patch.loading === false || Boolean(patch.url) && refusal.url !== null && patch.url !== refusal.url;
+  const movedOn = (refusal, patch) => patch.loading === true && patch.type !== "created" && patch.firstLoad !== true || refusal.moving && patch.loading === false && Boolean(patch.url) || Boolean(patch.url) && refusal.url !== null && patch.url !== refusal.url;
   const publish2 = (tabId, patch) => {
     const refusal = refusedAt.get(tabId);
     if (refusal !== void 0) {
@@ -85475,6 +85475,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     }, { signal });
     element.addEventListener("did-start-navigation", (event) => {
       if (!event.isMainFrame) return;
+      if (typeof event.url === "string" && event.url.startsWith("about:blank#")) return;
       if (blockedAddress(event.url)) {
         element.stop();
         publish2(tabId, { loading: false, error: BLOCKED });
@@ -85619,8 +85620,10 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     const url = browserAddress(input);
     const reason = url === null ? "Only http and https addresses open here." : blockedAddress(url) ? BLOCKED : appHostAddress(url, origin) ? APP_HOST_REFUSED : null;
     if (reason !== null) {
-      const stayed = views2.get(tabId)?.element.getURL() ?? pages.getSnapshot()[tabId]?.url;
-      refusedAt.set(tabId, { url: stayed || null, error: reason, moving: pages.getSnapshot()[tabId]?.loading === true });
+      const entry3 = views2.get(tabId);
+      const stayed = entry3?.element.getURL() || pages.getSnapshot()[tabId]?.url;
+      const moving = entry3?.element.isLoading() === true;
+      refusedAt.set(tabId, { url: stayed || null, error: reason, moving });
       publish2(tabId, { error: reason });
       return false;
     }

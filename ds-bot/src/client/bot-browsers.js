@@ -233,10 +233,12 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
 
   const savedTab = (botId, tabId) => saved[botId]?.tabs?.find(entry => entry.id === tabId)
   // The page moved on when a new load starts, when a load that was already under way arrives, or
-  // when it sits on another address than the one the refusal left it on. An address nobody has
-  // reported is no news: a refusal made before the page existed is not tied to one.
-  const movedOn = (refusal, patch) => patch.loading === true
-    || (refusal.moving && patch.loading === false)
+  // when it sits on another address than the one the refusal left it on. The load an app view
+  // starts with is not a new load, and a patch without an address says nothing about the page.
+  // An address nobody has reported is no news: a refusal made before the page existed is not
+  // tied to one.
+  const movedOn = (refusal, patch) => (patch.loading === true && patch.type !== 'created' && patch.firstLoad !== true)
+    || (refusal.moving && patch.loading === false && Boolean(patch.url))
     || (Boolean(patch.url) && refusal.url !== null && patch.url !== refusal.url)
   // A refusal stands until the page moves on or a new fact about the page replaces its reason.
   // While it stands, the page that stayed with no error of its own shows the reason.
@@ -400,6 +402,8 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
     }, { signal })
     element.addEventListener('did-start-navigation', (event) => {
       if (!event.isMainFrame) return
+      // The view's own blank document is not a navigation of the page.
+      if (typeof event.url === 'string' && event.url.startsWith('about:blank#')) return
       if (blockedAddress(event.url)) {
         element.stop()
         publish(tabId, { loading: false, error: BLOCKED })
@@ -575,8 +579,10 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
     if (reason !== null) {
       // The address the page is on, if anything has reported one: a refusal made before the page
       // exists is not tied to an address it does not know. A load already under way carries it off.
-      const stayed = views.get(tabId)?.element.getURL() ?? pages.getSnapshot()[tabId]?.url
-      refusedAt.set(tabId, { url: stayed || null, error: reason, moving: pages.getSnapshot()[tabId]?.loading === true })
+      const entry = views.get(tabId)
+      const stayed = entry?.element.getURL() || pages.getSnapshot()[tabId]?.url
+      const moving = entry?.element.isLoading() === true
+      refusedAt.set(tabId, { url: stayed || null, error: reason, moving })
       publish(tabId, { error: reason })
       return false
     }
