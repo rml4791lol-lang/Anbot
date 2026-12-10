@@ -87,6 +87,7 @@ import { TASK_CSS } from './task-board.js'
 import { IM_CSS } from './im-page.js'
 import { GOAL_CSS } from './goal.js'
 import { TASKS_CSS } from './bot-tasks.js'
+import { WORK_ORDERS_CSS } from './work-orders.js'
 import { RUN_CSS, WorkflowRunCell } from './workflow-run.js'
 import { RUN_PANEL_CSS } from './workflow-panel.js'
 import { WORKFLOW_SETTINGS_CSS } from './workflow-settings.js'
@@ -1593,6 +1594,7 @@ export function apply(ctx) {
     [RUN_PANEL_CSS, 'workflow-panel'],
     [TEAM_ACTIVITY_CSS, 'team-activity'],
     [TASKS_CSS, 'tasks'],
+    [WORK_ORDERS_CSS, 'work-orders'],
     [USER_MESSAGE_CSS, 'user-messages'],
     [WIDGET_CSS, 'widgets'],
     [CHANGES_CSS, 'changes'],

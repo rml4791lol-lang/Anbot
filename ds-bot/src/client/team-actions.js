@@ -171,6 +171,10 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     stopTask: (botId, taskId) => after(call('bot-stop-task', { botId, taskId })),
     sendTask: (botId, taskId, text) => after(call('bot-task-send', { botId, taskId, text })),
     readTask: (botId, taskId, cursor, steps = false) => call('bot-task-read', { botId, taskId, ...(cursor ? { cursor } : {}), ...(steps ? { steps: true } : {}) }),
+    // The finished work orders of one Bot: the tickets it was handed and the ones it
+    // handed on, and one of them with the whole of its ask and its result.
+    workOrders: (botId) => call('bot-work-orders', { botId }),
+    workOrder: (botId, id) => call('bot-work-order', { botId, id }),
     moveToBackground: (botId, sessionId, expectedTurn) => after(call('bot-move-to-background', {
       botId,
       ...(sessionId ? { sessionId } : {}),

@@ -19,6 +19,7 @@ import { canSetGoal, goalView, hasGoalAdmin } from './goal.js'
 import { PermissionPicker, presetDanger, presetName } from './permission-picker.js'
 import { TaskBoard } from './task-board.js'
 import { DetailsTaskList, isActiveTask, tasksForChat } from './bot-tasks.js'
+import { WorkOrderDetail, WorkOrderList } from './work-orders.js'
 import { BotConnectors } from './connectors.js'
 import { ComputerView } from './computer.js'
 import { BotXRay } from './bot-xray.js'
@@ -262,11 +263,40 @@ export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, ro
   const bot = owner
   const chatTasks = bot || room ? tasksForChat({ bot, room, roster }) : []
   const activeTaskCount = chatTasks.filter(isActiveTask).length
-  // Tab sets: Tasks appears as its own clean tab only when this chat has background tasks;
-  // a Bot keeps X-Ray and Browser, and Computer while the computer is on.
+  // The finished work orders of the Bot whose drawer is open: the tickets it was
+  // handed and the ones it handed on.
+  const botId = bot?.id
+  const [orders, setOrders] = useState([])
+  const [ordersOf, setOrdersOf] = useState(null)
+  const [order, setOrder] = useState(null)
+  useEffect(() => {
+    if (botId === undefined || typeof actions.workOrders !== 'function') return undefined
+    let current = true
+    setOrders([])
+    void Promise.resolve(actions.workOrders(botId)).then(
+      (list) => { if (current) { setOrders(Array.isArray(list) ? list : []); setOrdersOf(botId) } },
+      () => { if (current) { setOrders([]); setOrdersOf(botId) } },
+    )
+    return () => { current = false }
+  }, [botId, actions])
+  // The orders of the Bot whose drawer is open are still on their way.
+  const ordersLoading = botId !== undefined && ordersOf !== botId
+  // One work order at a time, with the whole of its ask and its result.
+  const openOrder = row => {
+    setOrder({ ...row, loading: true })
+    void Promise.resolve(actions.workOrder?.(botId, row.id)).then(
+      (detail) => { if (detail !== undefined && detail !== null) setOrder(detail) },
+      () => { setOrder(current => (current === null ? null : { ...current, loading: false })) },
+    )
+  }
+  // The steps of a work order that ran in a background task are in that task's reader.
+  const openOrderTask = row => actions.openTask?.(sessionId, row.to?.id ?? botId, row.taskId)
+  // Tab sets: Tasks appears as its own clean tab only when this chat has background
+  // tasks or the Bot has finished work orders; a Bot keeps X-Ray and Browser, and
+  // Computer while the computer is on.
   const tabs = [
     'details',
-    ...(chatTasks.length > 0 ? ['tasks'] : []),
+    ...(chatTasks.length > 0 || orders.length > 0 || (ordersLoading && tab === 'tasks') ? ['tasks'] : []),
     ...(bot ? ['xray'] : []),
     ...(bot ? ['browser'] : []),
     ...(bot && roster.computer?.enabled === true ? ['computer'] : []),
@@ -338,39 +368,14 @@ export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, ro
     if (room) await run(actions.updateRoom(room.id, { name: next }))
   }
   const subtitle = bot ? undefined : roomSubtitle(room, roster)
-  return [h(Fragment, { key: 'top' }, top),
-    h('div', { key: 'id', className: 'bt-drawer-id', 'data-move': side },
-      bot ? h(BotAvatar, { bot, size: 64, state: botState(running, doing, roster.questions?.[part] !== undefined), main: isMainBot, badge: false, gaze: true, pokeable: true })
-        : h(MemberPile, { room, roster }),
-      editing
-        ? h('input', {
-            className: 'bt-drawer-name-input', autoFocus: true, value: draftName, 'aria-label': bot ? t('Bot name') : t('Group name'),
-            placeholder: room ? t('Name after members') : undefined,
-            onChange: event => setDraftName(event.target.value), onBlur: saveName,
-            onKeyDown: (event) => {
-              if (event.key === 'Enter' && !event.nativeEvent?.isComposing && event.keyCode !== 229) void saveName()
-              if (event.key === 'Escape' && !event.nativeEvent?.isComposing && event.keyCode !== 229) {
-                event.preventDefault?.()
-                event.stopPropagation?.()
-                event.nativeEvent?.stopPropagation?.()
-                cancelRename()
-              }
-            },
-          })
-        : h('button', { type: 'button', className: 'bt-drawer-name', 'aria-label': t('Rename {name}', { name: current }), title: t('Rename'), onClick: () => { cancellingRename.current = false; setDraftName(room && !room.named ? '' : current); setEditing(true) } }, current),
-      bot
-        ? (roster.readOnly
-            ? (bot.role ? h('span', { className: 'bt-drawer-role' }, bot.role) : null)
-            : h(BotLabel, { key: `role:${bot.id}`, bot, actions, run }))
-        : subtitle ? h('span', { className: 'bt-drawer-role' }, subtitle) : null),
-    tabs.length > 1 ? h('div', { key: 'tabs', ref: glide.box, className: 'bt-tabs', role: 'tablist', 'data-move': side },
-      h('span', { ref: glide.thumb, className: 'bt-thumb', 'aria-hidden': true }),
-      tabs.map(key => h('button', { key, type: 'button', role: 'tab', className: 'bt-tab', 'aria-selected': activeTab === key, onClick: () => setTab(key) },
-        t(TAB_LABELS[key]),
-        key === 'tasks' && activeTaskCount > 0 ? h('span', { className: 'bt-tab-badge' }, activeTaskCount) : null))) : null,
-    h('div', { key: `body:${activeTab}`, className: 'bt-drawer-body', 'data-move': move },
-      errorLine,
-      activeTab === 'tasks' ? h(DetailsTaskList, { tasks: chatTasks, sessionId, showBot: room !== undefined, actions, run }) : null,
+  // What the open tab shows: the detail of a work order when one is open, the
+  // tab's own content otherwise.
+  const tabBody = order !== null
+    ? h(WorkOrderDetail, { order, onBack: () => setOrder(null), onOpenTask: openOrderTask })
+    : h(Fragment, null,
+      activeTab === 'tasks' ? h(Fragment, null,
+        h(DetailsTaskList, { tasks: chatTasks, sessionId, showBot: room !== undefined, actions, run }),
+        h(WorkOrderList, { orders, onOpen: openOrder })) : null,
       room && activeTab === 'details' ? h(GroupOverview, { room, roster, actions, usage, useWork, useComputer, openSettings: () => setView('settings') }) : null,
       bot && activeTab === 'computer' ? h(ComputerView, { bot, actions, hooks: { useComputer } }) : null,
       bot && activeTab === 'xray' ? h(Fragment, null,
@@ -405,5 +410,38 @@ export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, ro
           h('div', { className: 'bt-kv' }, h('span', null, bot.name), h('span', null, usage))) : null,
         h(ScheduleSummary, { key: 'routines', bot, actions }),
       ] : null,
-      bot && activeTab === 'browser' ? h(BrowserCards, { bot, sessionId, roster, actions, useBrowserTabs, useBrowserPages }) : null)]
+      bot && activeTab === 'browser' ? h(BrowserCards, { bot, sessionId, roster, actions, useBrowserTabs, useBrowserPages }) : null)
+  return [h(Fragment, { key: 'top' }, top),
+    h('div', { key: 'id', className: 'bt-drawer-id', 'data-move': side },
+      bot ? h(BotAvatar, { bot, size: 64, state: botState(running, doing, roster.questions?.[part] !== undefined), main: isMainBot, badge: false, gaze: true, pokeable: true })
+        : h(MemberPile, { room, roster }),
+      editing
+        ? h('input', {
+            className: 'bt-drawer-name-input', autoFocus: true, value: draftName, 'aria-label': bot ? t('Bot name') : t('Group name'),
+            placeholder: room ? t('Name after members') : undefined,
+            onChange: event => setDraftName(event.target.value), onBlur: saveName,
+            onKeyDown: (event) => {
+              if (event.key === 'Enter' && !event.nativeEvent?.isComposing && event.keyCode !== 229) void saveName()
+              if (event.key === 'Escape' && !event.nativeEvent?.isComposing && event.keyCode !== 229) {
+                event.preventDefault?.()
+                event.stopPropagation?.()
+                event.nativeEvent?.stopPropagation?.()
+                cancelRename()
+              }
+            },
+          })
+        : h('button', { type: 'button', className: 'bt-drawer-name', 'aria-label': t('Rename {name}', { name: current }), title: t('Rename'), onClick: () => { cancellingRename.current = false; setDraftName(room && !room.named ? '' : current); setEditing(true) } }, current),
+      bot
+        ? (roster.readOnly
+            ? (bot.role ? h('span', { className: 'bt-drawer-role' }, bot.role) : null)
+            : h(BotLabel, { key: `role:${bot.id}`, bot, actions, run }))
+        : subtitle ? h('span', { className: 'bt-drawer-role' }, subtitle) : null),
+    tabs.length > 1 ? h('div', { key: 'tabs', ref: glide.box, className: 'bt-tabs', role: 'tablist', 'data-move': side },
+      h('span', { ref: glide.thumb, className: 'bt-thumb', 'aria-hidden': true }),
+      tabs.map(key => h('button', { key, type: 'button', role: 'tab', className: 'bt-tab', 'aria-selected': activeTab === key, onClick: () => { setOrder(null); setTab(key) } },
+        t(TAB_LABELS[key]),
+        key === 'tasks' && activeTaskCount > 0 ? h('span', { className: 'bt-tab-badge' }, activeTaskCount) : null))) : null,
+    h('div', { key: `body:${activeTab}`, className: 'bt-drawer-body', 'data-move': move },
+      errorLine,
+      tabBody)]
 }
