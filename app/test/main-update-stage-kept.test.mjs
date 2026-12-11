@@ -14,6 +14,9 @@ import { state as hostState } from './helpers/fake-host-process.mjs'
 import { handOff, startApp, waitFor, window, windowCards } from './helpers/app-harness.mjs'
 import { installHooks } from './helpers/register.mjs'
 
+// A folder without permissions only stops a removal on macOS and Linux, and not for root.
+const cannotLock = process.platform === 'win32' || process.getuid?.() === 0
+
 await installHooks()
 
 Object.defineProperty(process, 'platform', { value: 'darwin' })
@@ -49,7 +52,7 @@ writeFileSync(join(locked, 'file'), 'x')
 chmodSync(locked, 0o000)
 after(() => { chmodSync(locked, 0o700) })
 
-test('a stage that cannot be deleted keeps the record for the next start', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('a stage that cannot be deleted keeps the record for the next start', { skip: cannotLock && 'a folder without permissions stops a removal only on macOS and Linux, and not for root' }, async () => {
   await startApp()
   await waitFor(() => window() !== undefined, 'open the window')
   await waitFor(() => state.tray !== undefined, 'build the tray')

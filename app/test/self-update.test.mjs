@@ -1153,7 +1153,9 @@ describe('the stage the new app deletes', () => {
     assert.equal(existsSync(stage), false)
   })
 
-  test('is left alone when it holds the app that runs now', async (t) => {
+  // The guard compares POSIX separators, and a stage is only ever cleared on macOS: on Windows
+  // the path a running app reports uses backslashes, which that guard would not match.
+  test('is left alone when it holds the app that runs now', { skip: process.platform === 'win32' && 'the guard compares POSIX separators' }, async (t) => {
     const { target, stage, where } = beside(t)
     const running = join(stage, 'previous.app', 'Contents', 'MacOS', 'Anbot')
     assert.equal(await clearUpdateStage({ target, where, execPath: running, platform: 'darwin' }), false)
