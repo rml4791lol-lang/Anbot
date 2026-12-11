@@ -182,8 +182,8 @@ note() {
   /bin/mkdir -p "$journal" 2>/dev/null || true
   printf '%s\n' "$1" > "$journal/result" 2>/dev/null || true
   printf '%s\n' "\${2:-unknown}" > "$journal/reason" 2>/dev/null || true
-  # The stage's folder name and nothing else of it; an empty one says that no stage stays.
-  printf '%s\n' "\${3:-}" > "$journal/where" 2>/dev/null || true
+  # The stage's folder name and nothing else of it; an end that keeps no stage leaves none.
+  if [ -n "\${3:-}" ]; then printf '%s\n' "$3" > "$journal/where" 2>/dev/null || true; else /bin/rm -f "$journal/where" 2>/dev/null || true; fi
   return 0
 }
 

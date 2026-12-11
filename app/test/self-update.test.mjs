@@ -1102,6 +1102,7 @@ describe('a swap that fails while the app is closed', { skip: process.platform !
     assert.equal(ran.status, 9)
     assert.equal(readFileSync(seen, 'utf8').trim(), 'open', 'the reason was written before the old app opened')
     assert.deepEqual(journalOf(setup.journal).result, { outcome: 'failed', reason: 'open' })
+    assert.deepEqual(readdirSync(setup.journal).sort(), ['pending.json', 'reason', 'result'], 'the name of a stage that is gone is left behind')
     assert.equal(existsSync(setup.stage), false, 'nothing of the old app is left beside the app')
   })
 })
