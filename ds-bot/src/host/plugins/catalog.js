@@ -453,7 +453,7 @@ export function resolveMcpPresetCommand(mcp, {
     runner = (spec, args) => ({ command: npxBin, args: ['-y', spec, ...args] })
   } else if (packageManager?.command && probe(packageManager.command)) {
     const pmArgs = [...(packageManager.args ?? [])]
-    const pmEnv = { ...(packageManager.env ?? {}) }
+    const pmEnv = { ...packageManager.env }
     const hasPmEnv = Object.keys(pmEnv).length > 0
     runner = (spec, args) => ({
       command: packageManager.command,

@@ -186,6 +186,7 @@ export function install(rt, host) {
             const dir = workDir(exec)
             const taken = new Set()
             const safe = (raw) => {
+              // oxlint-disable-next-line eslint/no-control-regex -- An attachment name is sanitised here: the control characters are what is being removed.
               let name = basename(String(raw ?? '')).replace(/[\0-\x1f\\]/g, '_').replace(/^\.+/, '') || 'attachment'
               while (taken.has(name)) name = `_${name}`
               taken.add(name)
@@ -363,7 +364,7 @@ export function install(rt, host) {
         : noDraft.filter(id => id !== patch.botId)
     }
     state.connectors = {
-      ...(state.connectors ?? {}),
+      ...state.connectors,
       mail: { ...mail, allowedRecipients: allowed, noDraftFor: noDraft },
     }
   }
@@ -402,7 +403,7 @@ export function install(rt, host) {
         await old?.close?.().catch(() => {})
         try {
           await host.secrets.writeSecret(mailSecretName(address, 'PASSWORD'), password, `Mailbox ${address}`)
-          state.connectors = { ...(state.connectors ?? {}), mail: { ...state.connectors?.mail, accounts: { ...accounts(), [id]: account } } }
+          state.connectors = { ...state.connectors, mail: { ...state.connectors?.mail, accounts: { ...accounts(), [id]: account } } }
           await rt.save()
         } catch (error) {
           if (sessions.get(id) === session) sessions.delete(id)
@@ -613,7 +614,7 @@ export function install(rt, host) {
     if (disposed) throw new Error('Mail connector is closed')
     const id = `g${randomUUID().slice(0, 8)}`
     const account = { id, address: email, provider: 'gmail', auth: 'google', createdAt: Date.now() }
-    state.connectors = { ...(state.connectors ?? {}), mail: { ...state.connectors?.mail, accounts: { ...accounts(), [id]: account } } }
+    state.connectors = { ...state.connectors, mail: { ...state.connectors?.mail, accounts: { ...accounts(), [id]: account } } }
     await host.secrets.writeSecret(mailSecretName(email, 'TOKEN'), tokens.access_token, `Mailbox ${email}`)
     if (typeof tokens.refresh_token === 'string') await host.secrets.writeSecret(mailSecretName(email, 'REFRESH'), tokens.refresh_token, `Mailbox ${email}`)
     await rt.save()

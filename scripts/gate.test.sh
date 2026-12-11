@@ -6,6 +6,9 @@
 #
 #   sh scripts/gate.test.sh
 set -u
+# The step list of the run that is testing the gate must not leak into it: a gate started with
+# GATE_STEPS set would otherwise make every default-gate case here run the caller's steps.
+unset GATE_STEPS
 
 src="$(cd "$(dirname "$0")/.." && pwd)"
 base=${TMPDIR:-/tmp}
@@ -246,6 +249,39 @@ install_hooks() {
   if [ "$(git -C "$t" config core.hooksPath)" = .githooks ]; then pass "--force leaves .githooks"; else fail "--force leaves .githooks" "got $(git -C "$t" config core.hooksPath)"; fi
 }
 
+# The quick tier: three scripts the gate runs itself, and only when a step names them.
+quick_repo() {
+  repo "$1"; installs "$1"
+  mkdir -p "$1/ds-bot/scripts" "$1/ds-bot/dev" "$1/ds-bot/test"
+  : >"$1/ds-bot/test/harness-resolve.mjs"
+  : >"$1/ds-bot/test/drain.mjs"
+  printf "import test from 'node:test'\ntest('stub', () => {})\n" >"$1/ds-bot/test/one.test.js"
+  printf 'console.log("links ran")\nprocess.exit(%s)\n' "$2" >"$1/ds-bot/scripts/check-module-links.mjs"
+  printf 'console.log("manifests ran")\nprocess.exit(0)\n' >"$1/ds-bot/scripts/check-module-manifests.mjs"
+  printf 'console.log("perf ran")\nprocess.exit(0)\n' >"$1/ds-bot/dev/perf-baseline.mjs"
+  printf '#!/bin/sh\nexit 0\n' >"$1/ds-bot/dev/check.sh"
+}
+
+quick_tier() {
+  t="$tmp/quick-pass"; quick_repo "$t" 0
+  run "$t" "$t.out" env DSH_HARNESS= GATE_STEPS=links,manifests,perf sh "$src/scripts/gate.sh"; st=$?
+  expect_exit 0 "$st" "the quick tier passes when its three checks pass"
+  expect_in "$t.out" "links ran" "the quick tier runs check-module-links.mjs"
+  expect_in "$t.out" "manifests ran" "the quick tier runs check-module-manifests.mjs"
+  expect_in "$t.out" "perf ran" "the quick tier runs dev/perf-baseline.mjs"
+
+  t="$tmp/quick-fail"; quick_repo "$t" 1
+  run "$t" "$t.out" env DSH_HARNESS= GATE_STEPS=links,manifests,perf sh "$src/scripts/gate.sh"; st=$?
+  expect_nonzero "$st" "a failing module-links check fails the quick tier"
+  expect_not_in "$t.out" "manifests ran" "the quick tier stops at the first failing check"
+
+  t="$tmp/quick-default"; quick_repo "$t" 0
+  run "$t" "$t.out" env DSH_HARNESS= sh "$src/scripts/gate.sh"; st=$?
+  expect_exit 0 "$st" "the default gate passes"
+  expect_not_in "$t.out" "links ran" "the default gate does not run the quick tier"
+  expect_not_in "$t.out" "perf ran" "the default gate does not run the performance baseline"
+}
+
 empty_steps
 lock_held
 concurrent
@@ -258,6 +294,7 @@ check_out
 pre_commit_bypass
 pre_commit_plain
 install_hooks
+quick_tier
 
 printf '\n%d tests, %d failed\n' "$ran" "$failed"
 [ "$failed" -eq 0 ]

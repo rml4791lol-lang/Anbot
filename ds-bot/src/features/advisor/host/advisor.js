@@ -562,7 +562,7 @@ export function install(rt) {
   }
   rt.advisorReview = review
   rt.advisorNotice = notice
-  rt.advisorWhenIdle = () => Promise.allSettled([...inFlight]).then(() => undefined)
+  rt.advisorWhenIdle = () => Promise.allSettled(inFlight).then(() => undefined)
   // The cards and the star map read these: the opinions by id and what was adopted.
   rt.advisorView = () => ({ opinions: state.advisorOpinions ?? {}, adoptions: state.advisorAdoptions ?? {} })
   rt.advisorOpinionOf = (opinionId) => { const known = opinions()[String(opinionId ?? '')]; return known === undefined ? undefined : opinionView(known) }

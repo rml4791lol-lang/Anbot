@@ -1,0 +1,17 @@
+{
+  "id": "skill-setup",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:skill-setup",
+  "also": [],
+  "off": [
+    {
+      "file": "host/skill-setup.js",
+      "reads": "SKILL_SETUP_ID = 'anbot:skill-setup'",
+      "stops": "skillSetupBlocked"
+    }
+  ],
+  "note": "The switch id is held in a constant; skillSetupBlocked refuses a cross-Bot skills update when it is off."
+}

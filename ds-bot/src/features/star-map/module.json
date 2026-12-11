@@ -1,0 +1,16 @@
+{
+  "id": "star-map",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:star-map",
+  "also": [],
+  "off": [
+    {
+      "file": "client/star-page.js",
+      "reads": "useFeature('anbot:star-map')",
+      "stops": "StarPageInner"
+    }
+  ]
+}

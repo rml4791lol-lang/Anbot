@@ -14,7 +14,7 @@ import { join, relative, dirname, resolve, sep } from 'node:path'
 
 const SRC = resolve(import.meta.dirname, '..', 'src')
 const files = []
-const walk = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); statSync(p).isDirectory() ? walk(p) : /\.(m?js)$/.test(n) && files.push(p) } }
+const walk = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (/\.(m?js)$/.test(n)) files.push(p) } }
 walk(SRC)
 
 const rel = (p) => relative(SRC, p).split(sep).join('/')

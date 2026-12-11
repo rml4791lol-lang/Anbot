@@ -70,7 +70,7 @@ export function NewMatterForm({ actions, onClose, onCreated, ownerId = '', chief
           h('span', null, projects.length === 0 ? '选择项目，可多选' : projects.join('、')),
           h('span', { className: 'bt-nm-chev', 'aria-hidden': true }, '⌄')),
         h('div', { className: 'bt-nm-options' },
-          [...new Set([...known, ...projects])].length === 0 ? h('span', { className: 'bt-nm-none' }, '还没有项目，点「添加文件夹」选一个') : null,
+          new Set([...known, ...projects]).size === 0 ? h('span', { className: 'bt-nm-none' }, '还没有项目，点「添加文件夹」选一个') : null,
           [...new Set([...known, ...projects])].map(project => h('label', { key: project, className: 'bt-nm-option' },
             h('input', { type: 'checkbox', checked: projects.includes(project),
               onChange: () => setProjects(value => value.includes(project) ? value.filter(item => item !== project) : [...value, project]) }),

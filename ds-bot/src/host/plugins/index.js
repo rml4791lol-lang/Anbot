@@ -246,7 +246,7 @@ export function install(rt) {
       ...(rt.config.mcpPackageManager !== undefined ? { packageManager: rt.config.mcpPackageManager } : {}),
     })
     const expandedArgs = args.map(arg => expandSecretValue(String(arg), secretOf))
-    const env = { ...(runnerEnv ?? {}) }
+    const env = { ...runnerEnv }
     for (const [k, v] of Object.entries(mcp.env ?? {})) {
       env[k] = expandSecretValue(String(v), secretOf)
     }

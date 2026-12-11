@@ -50,6 +50,7 @@ export function snapshotStore(initial) {
     subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener) },
     set: (next) => {
       value = typeof next === 'function' ? next(value) : next
+      // oxlint-disable-next-line unicorn/no-useless-spread -- the listeners are notified as they were subscribed; one may unsubscribe during the call.
       for (const listener of [...listeners]) listener()
     },
   }

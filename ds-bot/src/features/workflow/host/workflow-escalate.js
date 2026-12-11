@@ -166,7 +166,7 @@ export function install(rt) {
   // What a run's views say about its questions and holes; the journal's own extras
   // (resume and reuse) stay beside them.
   const previous = rt.workflowRunExtras
-  rt.workflowRunExtras = (entry, record, full) => ({ ...(previous?.(entry, record, full) ?? {}), ...extrasOf(entry) })
+  rt.workflowRunExtras = (entry, record, full) => ({ ...previous?.(entry, record, full), ...extrasOf(entry) })
 
   // Answer a question that waits; only the Bot that ran the workflow, only a live run.
   async function answer(sessionId, args) {

@@ -1,0 +1,17 @@
+{
+  "id": "skills",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:skills",
+  "also": [],
+  "off": [
+    {
+      "file": "../bot-settings/client/bot-settings.js",
+      "reads": "useFeature('anbot:skills')",
+      "stops": "BotSkillShortlistCardInner"
+    }
+  ],
+  "note": "The skills card lives in the bot-settings module, which reads the switch."
+}

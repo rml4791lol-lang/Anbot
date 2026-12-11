@@ -13,7 +13,6 @@ const bot = (id, name, extra = {}) => ({ id, name, role: name, sessionId: id, in
 // Coder, a private Bot and an archived one.
 const TEAM = {
   version: 1,
-  revision: 1,
   mainBotIds: ['chief', 'leadA', 'idleLead'],
   bots: {
     chief: bot('chief', 'Chief', { role: 'Chief', createdAt: 1 }),

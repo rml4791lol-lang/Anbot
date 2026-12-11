@@ -61,6 +61,7 @@ function createHarness() {
       listeners.get(type)?.delete(fn)
     },
     dispatch(type, event) {
+      // oxlint-disable-next-line unicorn/no-useless-spread -- a handler may add or remove a listener while the event is dispatched.
       for (const fn of [...(listeners.get(type) ?? [])]) fn(event)
     },
   }

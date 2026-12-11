@@ -1,0 +1,16 @@
+{
+  "id": "insights",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:insights",
+  "also": [],
+  "off": [
+    {
+      "file": "client/insights-page.js",
+      "reads": "useFeature('anbot:insights')",
+      "stops": "void load()"
+    }
+  ]
+}

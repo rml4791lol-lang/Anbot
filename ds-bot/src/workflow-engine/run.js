@@ -531,7 +531,7 @@ export class AnbotWorkflowRun {
       this.controller.abort('workflow settled')
       // Disposing published children releases binding waits; pending starts may publish more.
       for (const record of this.children.values()) void this.disposeChild(record)
-      while (this.pending.size > 0) await Promise.allSettled([...this.pending])
+      while (this.pending.size > 0) await Promise.allSettled(this.pending)
       await Promise.all([...this.children.values()].map(record => this.disposeChild(record)))
       this.children.clear()
       for (const info of this.liveAgents.values()) this.endAgent({ ...info, outcome: 'cancelled' })
