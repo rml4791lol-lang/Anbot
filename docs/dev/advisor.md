@@ -122,7 +122,8 @@ look's real usage and clears at local midnight.
   the module exists is never called.
 - A look that fails is the advisor's failure, never the Bot's: `review` catches it and
   returns `{ reviewed: false, reason: 'failed' }`.
-- A chat that condenses at the check line is looked at twice: once for the user's turn
-  and once for the turn the handoff opens in the new part. `limits.perTurn` counts per
-  Session and turn, so the second look is allowed, and the two opinions sit in two
+- The hold that allows one look per turn is keyed on `sessionId:turn`
+  (`src/features/advisor/host/advisor.js`), so `limits.perTurn` lets a second turn be
+  looked at: a handoff into a fresh part, a self-repair follow-up, or the next user
+  turn after a condense in place. Only the handoff puts the two opinions in two
   Sessions.
