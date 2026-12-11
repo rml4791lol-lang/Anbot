@@ -427,6 +427,12 @@ function PluginDetailView({ plugin, bots, managerAvailable, busyId, readOnly, on
       : null)
 }
 
+// The built-in catalog notice only holds while nothing else is published: no
+// official registry and no registry source the user named.
+function showsBuiltInCatalogNotice(view) {
+  return Boolean(view) && !view.officialRegistryUrl && (view.sources ?? []).length === 0
+}
+
 function AddCustomSection({ view, busy, readOnly, onBack, onSaveCustom, onInstallDirect, onSaveSource, onRemoveSource, Section, Row }) {
   const [kind, setKind] = useState('dsh')
   const [name, setName] = useState('')
@@ -584,8 +590,10 @@ function AddCustomSection({ view, busy, readOnly, onBack, onSaveCustom, onInstal
           h('button', { type: 'submit', className: 'bt-send bt-soft-sm bt-with-icon', disabled },
             h(PlusIcon), kind === 'dsh' && view?.managerAvailable ? t('Install') : t('Add'))))),
     h(Section, { title: t('Plugin registries') },
-      h(Row, { label: t('Official registry'), hint: view?.officialRegistryUrl ?? '' },
-        h('span', { className: 'bt-chip' }, t('Built-in'))),
+      view?.officialRegistryUrl ? h(Row, { label: t('Official registry'), hint: view.officialRegistryUrl },
+        h('span', { className: 'bt-chip' }, t('Built-in'))) : null,
+      showsBuiltInCatalogNotice(view) ? h('div', { className: 'bt-plg-banner', role: 'status' },
+        h('span', null, t('No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.'))) : null,
       ...(view?.sources ?? []).map(src => h(Row, { key: src.id, label: src.name, hint: src.url },
         h('button', {
           type: 'button',
@@ -755,6 +763,10 @@ export function PluginsPage({ roster, actions, Section, Row, initialFilter = nul
     || plugins.some(p => p.status === 'restart-required'),
   )
   const catalogErrors = (view?.catalog?.errors ?? []).filter(e => e.sourceId !== 'official' || !view?.catalog?.offline)
+  // No published market means the page shows the built-in catalog: say so, so the
+  // list is not read as the whole market. A registry source the user named counts
+  // as a market of its own, so the notice stays out of the way then.
+  const noOnlineMarket = showsBuiltInCatalogNotice(view)
 
   // Only show categories that actually have plugins (plus All and Browser).
   const availableCategories = useMemo(() => {
@@ -797,6 +809,10 @@ export function PluginsPage({ roster, actions, Section, Row, initialFilter = nul
     readOnly ? h('div', { key: 'ro', className: 'bt-plg-banner', 'data-tone': 'warn', role: 'status' },
       h('span', null, hostText(roster.readOnly))) : null,
     error ? h('div', { key: 'err', className: 'bt-error', role: 'alert' }, error) : null,
+    // The Add subview puts the same notice beside the registries list, where the
+    // user adds a source, so the strip does not repeat it there.
+    noOnlineMarket && subview !== 'add' ? h('div', { key: 'market', className: 'bt-plg-banner', role: 'status' },
+      h('span', null, t('No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.'))) : null,
     pendingApproval ? h('div', { key: 'approval', className: 'bt-plg-banner', 'data-tone': 'warn', role: 'alert' },
       h('span', null, t('Build scripts require approval for: {packages}', { packages: pendingApproval.packages.join(', ') })),
       h('div', { className: 'bt-plg-banner-actions' },

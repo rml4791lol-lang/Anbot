@@ -2754,6 +2754,7 @@ const ZH = {
   "Official registry": "官方收录仓库",
   "Registry name": "仓库名称",
   "Add source": "添加来源",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "在线插件市场尚未上线。这里显示的是内置清单；添加收录源即可看到更多插件。",
   "Copied command": "已复制命令",
   "Search plugins": "搜索插件",
   "Categories": "分类",

@@ -14,33 +14,40 @@ npm run lint
 ```
 
 From the worktree root, the full gate is `DSH_HARNESS="$PWD/ds-bot/dev/harness"
-sh scripts/gate.sh`. A change to `src/host/` also runs the smoke bench; the host tests
-exercise the real Session record and the channel endpoints, while the smoke bench proves
-the plugin loads with the advisor in `MODULES`.
+sh scripts/gate.sh`. A change to `index.js`, `src/host/` or `src/features/advisor/`
+also runs the smoke bench; the host tests exercise the real Session record and the
+channel endpoints. The smoke bench has its own advisor block at the end of
+`dev/smoke.mjs`: it turns the advisor on for the Chief Bot with a model target, sends
+one turn, and checks that the model was asked, that every ask is counted and leaves one
+opinion in the looked-at Session and one in the saved team, that no turn is looked at
+twice, and that a `tokensPerDay` limit equal to the spend stops the next look.
 
 ## How it is built
 
-- `src/host/advisor-config.js` — the cleaned `bot.advisor` record, its defaults, the
-  target in effect (a saved model or Bot, else `managers[0]`), and the local day key.
-  Anbot and the other Main Bots have no manager and must name a target themselves.
-- `src/host/advisor-prompt.js` — the English system prompt. It asks for one JSON object
-  with `items[]` (`must` / `suggest` / `optional`, each with a reason). `ADVISOR_MAX_ITEMS`
-  in `advisor.js` and the data contract say the same five; a test holds all three.
-- `src/host/advisor.js` — the host module: the five notices, the review, usage, the
-  opinion record, and the `advisor_adopt` tool. `src/shared/advisor-records.js` holds the
-  record names both the host and the trace import.
-- `src/shared/star-model.js` and `star-trace.js` — the digest and the trace. The host and
-  the star-map page read the same copy; a look's opinion and adoption fold into the turn
-  it looked at (`turn.opinions`), and a turn that began with advisor notes says so in the
-  digest instead of repeating the notes.
+- `src/features/advisor/host/advisor-config.js` — the cleaned `bot.advisor` record, its
+  defaults, the target in effect (a saved model or Bot, else `managers[0]`), and the
+  local day key. Anbot and the other Main Bots have no manager and must name a target
+  themselves.
+- `src/features/advisor/host/advisor-prompt.js` — the English system prompt. It asks for
+  one JSON object with `items[]` (`must` / `suggest` / `optional`, each with a reason).
+  `ADVISOR_MAX_ITEMS` in `advisor.js` and the data contract say the same five; a test
+  holds all three.
+- `src/features/advisor/host/advisor.js` — the host module: the five notices, the review,
+  usage, the opinion record, and the `advisor_adopt` tool. `src/shared/advisor-records.js`
+  holds the record names both the host and the trace import.
+- `src/shared/star-model.js` and `src/shared/star-trace.js` — the digest and the trace.
+  The host and the star-map page read the same copy; a look's opinion and adoption fold
+  into the turn it looked at (`turn.opinions`), and a turn that began with advisor notes
+  says so in the digest instead of repeating the notes.
 
 ### One look, one host-consumed call
 
 Every look is one documented `ctx.llm.stream()` call outside every agent loop, through
-the route of the chosen model or Bot (`assembleLlmStream`; `models.js` resolves the
-provider and model). Options: provider, model, system, messages, the route's maxTokens,
-reasoning effort `off` when offered, signal, `purpose: 'advisor'`, optional sessionId,
-and no tools. The host reads the JSON itself.
+the route of the chosen model or Bot (`assembleLlmStream`;
+`src/features/models/host/models.js` resolves the provider and model). Options: provider,
+model, system, messages, the route's maxTokens, reasoning effort `off` when offered,
+signal, `purpose: 'advisor'`, optional sessionId, and no tools. The host reads the JSON
+itself.
 
 A Bot target is asked the same way, on that Bot's own model route, with its instructions
 in the system prompt. The reply is consumed by the host: nothing is delivered to the
@@ -57,11 +64,11 @@ when `scope` allows it. The full Session text is never sent.
 
 | Trigger | Real event | Registered in |
 |---|---|---|
-| `plan` | a group Goal or lead Goal starts, or a checked delegation is sent | `goals.js`, `lead-goal.js`, `tools.js` |
-| `stage` | a group Goal or lead Goal passes a stage | `goals.js`, `lead-goal.js` |
-| `turnEnd` | `agent/turn-stopping` | `advisor.js` |
-| `failure` | `agent/error`, a work entering needs-review or stalling, an approval left open past `ADVISOR_APPROVAL_STUCK_MS` | `advisor.js`, `handoffs.js`, `approvals.js` listener |
-| `manual` | the `advisor-review` channel endpoint | `channel.js` |
+| `plan` | a group Goal or lead Goal starts, or a checked delegation is sent | `src/features/goals/host/goals.js`, `src/features/lead/host/lead-goal.js`, `src/host/tools.js` |
+| `stage` | a group Goal or lead Goal passes a stage | `src/features/goals/host/goals.js`, `src/features/lead/host/lead-goal.js` |
+| `turnEnd` | `agent/turn-stopping` | `src/features/advisor/host/advisor.js` |
+| `failure` | `agent/error`, a work entering needs-review or stalling, an approval left open past `ADVISOR_APPROVAL_STUCK_MS` | `src/features/advisor/host/advisor.js`, `src/features/dispatch/host/handoffs.js`, `src/features/approvals/host/approvals.js` listener |
+| `manual` | the `advisor-review` channel endpoint | `src/host/channel.js` |
 
 Each moment has its own switch in `triggers`; `skipReason` returns `disabled` before a
 call is made. `plan`, `stage`, `turnEnd` and `failure` share `limits.perTurn` per
@@ -109,8 +116,14 @@ look's real usage and clears at local midnight.
 - The digest must not carry the notes an advisor handed the turn or the notes the user
   adopted; `traceOf` marks both sources and the digest names them instead. An adoption
   may be recorded in a later turn than the opinion; the trace keeps opinions by id.
-- The stuck-approval watch is a listener on approvals, so `advisor.js` must be installed
-  after `approvals.js` in `MODULES`; a listener subscribed before the module exists is
-  never called.
+- The stuck-approval watch is a listener on approvals, so
+  `src/features/advisor/host/advisor.js` must be installed after
+  `src/features/approvals/host/approvals.js` in `MODULES`; a listener subscribed before
+  the module exists is never called.
 - A look that fails is the advisor's failure, never the Bot's: `review` catches it and
   returns `{ reviewed: false, reason: 'failed' }`.
+- The hold that allows one look per turn is keyed on `sessionId:turn`
+  (`src/features/advisor/host/advisor.js`), so `limits.perTurn` lets a second turn be
+  looked at: a handoff into a fresh part, a self-repair follow-up, or the next user
+  turn after a condense in place. Only the handoff puts the two opinions in two
+  Sessions.

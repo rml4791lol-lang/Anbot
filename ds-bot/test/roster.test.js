@@ -2273,6 +2273,57 @@ test('two changes to one Bot never run at the same time', async (t) => {
   assert.equal(rt.botOf(chief).role, 'Second', 'the later change is the one that stands')
 })
 
+// The flags of a conversation live on the same entry a Bot's own change writes. A flag
+// change that ran beside one would be undone by that change's restore, and its save
+// would write a half-finished Bot to the file (#009).
+test('a flag change waits for a Bot change in flight and survives its failure', async (t) => {
+  const { call, stop, home } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const save = rt.save
+  const reached = Promise.withResolvers()
+  const release = Promise.withResolvers()
+  let first = true
+  rt.save = async (options) => {
+    if (first) {
+      first = false
+      reached.resolve()
+      await release.promise
+      throw new Error('Disk write failed')
+    }
+    return save(options)
+  }
+  try {
+    const changing = rt.updateBot(chief, { role: 'Renamed' })
+    await reached.promise
+    let settled = false
+    const flagging = rt.setFlags(chief, { pinned: true }).then(() => { settled = true })
+    await settle()
+    assert.equal(settled, false, 'a flag change must not run beside a Bot change')
+    release.resolve()
+    await assert.rejects(changing, /Disk write failed/)
+    await flagging
+  } finally {
+    rt.save = save
+  }
+  assert.equal(rt.botOf(chief).pinned, true, 'the flag change stands')
+  assert.equal(rt.botOf(chief).role !== 'Renamed', true, 'the failed change left nothing behind')
+  const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief]
+  assert.equal(onDisk.pinned, true)
+  assert.notEqual(onDisk.role, 'Renamed')
+})
+
+test('a refused flag change leaves the conversation as it was', async (t) => {
+  const { call, stop, home } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const other = (await rt.createBot({ name: 'Helper' }, API_ACTOR)).id
+  const room = await rt.createRoom({ members: [chief, other], name: 'Original group' })
+  await assert.rejects(rt.setFlags(room.id, { pinned: true, archived: true }), /Only a Bot is archived/)
+  assert.equal(rt.roomOf(room.id).pinned, undefined, 'a refused flag change must not stay in memory')
+  assert.equal(JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).rooms[room.id].pinned, undefined)
+})
+
 test('a group whose save is refused keeps its name', async (t) => {
   const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
   t.after(stop)
