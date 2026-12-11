@@ -3923,7 +3923,6 @@ export const KO = {
 }
 
 export const HOST_ERRORS_KO = [
-  [/^This Anbot data was copied from (.+), so it must not work in the original's folders\. This session works in (.+), and it cannot be moved into this copy \(.+\)\. Nothing ran\. To go on, start Anbot with (.+)=1, ask the Bot in a turn to move to a folder inside .+, then remove the switch and start again\.$/, '이 Anbot 데이터는 $1에서 복사되었으므로 원본 설치의 폴더에서는 작업할 수 없습니다. 이 세션은 $2에서 작업하고 있으며 이 복사본으로 옮길 수 없습니다. 아무것도 실행하지 않았습니다. 계속하려면 $3=1로 Anbot을 시작하고, 대화 턴에서 Bot에게 이 복사본 안의 폴더로 옮기라고 한 뒤 이 스위치를 빼고 다시 시작하세요.'],
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, '메일 서버 $1에 연결할 수 없습니다. 서버 주소를 확인하세요.'],
   [/^Model (.+) is not available\. Available: (.*)$/, '모델 $1을(를) 사용할 수 없습니다. 사용 가능: $2'],
   [/^The API key for (.+) is set outside Anbot and cannot be changed here$/, '$1의 API 키는 Anbot 외부에서 설정되어 여기서 변경할 수 없습니다'],

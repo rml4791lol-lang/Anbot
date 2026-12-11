@@ -4016,7 +4016,6 @@ var JA = {
   "These lines are the record of what went wrong, and files older than 30 days are removed by the module itself. Nothing here deletes them.": "これらの行は問題があったことの記録です。30 日を過ぎたファイルはモジュール自身が削除します。ここから代わりに削除することはありません。"
 };
 var HOST_ERRORS_JA = [
-  [/^This Anbot data was copied from (.+), so it must not work in the original's folders\. This session works in (.+), and it cannot be moved into this copy \(.+\)\. Nothing ran\. To go on, start Anbot with (.+)=1, ask the Bot in a turn to move to a folder inside .+, then remove the switch and start again\.$/, "この Anbot のデータは $1 からコピーされたため、元のインストールのフォルダでは動作できません。このセッションは $2 で動作しており、このコピーへは移せません。何も実行していません。続けるには、$3=1 を付けて Anbot を起動し、会話のターンで Bot にこのコピー内のフォルダへ移るよう頼み、その後このスイッチを外して起動し直してください。"],
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "メールサーバー $1 に接続できませんでした。サーバーアドレスを確認してください。"],
   [/^Model (.+) is not available\. Available: (.*)$/, "モデル $1 は利用できません。利用可能: $2"],
   [/^The API key for (.+) is set outside Anbot and cannot be changed here$/, "$1 の API キーは Anbot の外部で設定されているため、ここでは変更できません"],
@@ -8661,7 +8660,6 @@ var KO = {
   "These lines are the record of what went wrong, and files older than 30 days are removed by the module itself. Nothing here deletes them.": "이 줄들은 문제가 무엇이었는지의 기록이며, 30일이 지난 파일은 모듈이 직접 삭제합니다. 여기서 대신 삭제하지 않습니다."
 };
 var HOST_ERRORS_KO = [
-  [/^This Anbot data was copied from (.+), so it must not work in the original's folders\. This session works in (.+), and it cannot be moved into this copy \(.+\)\. Nothing ran\. To go on, start Anbot with (.+)=1, ask the Bot in a turn to move to a folder inside .+, then remove the switch and start again\.$/, "이 Anbot 데이터는 $1에서 복사되었으므로 원본 설치의 폴더에서는 작업할 수 없습니다. 이 세션은 $2에서 작업하고 있으며 이 복사본으로 옮길 수 없습니다. 아무것도 실행하지 않았습니다. 계속하려면 $3=1로 Anbot을 시작하고, 대화 턴에서 Bot에게 이 복사본 안의 폴더로 옮기라고 한 뒤 이 스위치를 빼고 다시 시작하세요."],
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "메일 서버 $1에 연결할 수 없습니다. 서버 주소를 확인하세요."],
   [/^Model (.+) is not available\. Available: (.*)$/, "모델 $1을(를) 사용할 수 없습니다. 사용 가능: $2"],
   [/^The API key for (.+) is set outside Anbot and cannot be changed here$/, "$1의 API 키는 Anbot 외부에서 설정되어 여기서 변경할 수 없습니다"],
@@ -13307,7 +13305,6 @@ var ES = {
   "These lines are the record of what went wrong, and files older than 30 days are removed by the module itself. Nothing here deletes them.": "Estas líneas son el registro de lo que salió mal, y el propio módulo elimina los archivos de más de 30 días. Aquí no se borra nada."
 };
 var HOST_ERRORS_ES = [
-  [/^This Anbot data was copied from (.+), so it must not work in the original's folders\. This session works in (.+), and it cannot be moved into this copy \(.+\)\. Nothing ran\. To go on, start Anbot with (.+)=1, ask the Bot in a turn to move to a folder inside .+, then remove the switch and start again\.$/, "Estos datos de Anbot se copiaron desde $1, así que no pueden trabajar en las carpetas de la instalación original. Esta sesión trabaja en $2 y no se puede trasladar a esta copia. No se ejecutó nada. Para seguir, inicia Anbot con $3=1, pide al Bot en un turno que se mueva a una carpeta dentro de esta copia y luego quita el interruptor y vuelve a iniciar."],
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "No se pudo conectar con el servidor de correo en $1. Comprueba la dirección del servidor."],
   [/^Model (.+) is not available\. Available: (.*)$/, "El modelo $1 no está disponible. Disponibles: $2"],
   [/^The API key for (.+) is set outside Anbot and cannot be changed here$/, "La clave API de $1 está configurada fuera de Anbot y no se puede cambiar aquí"],
@@ -17909,7 +17906,6 @@ var FR = {
   "These lines are the record of what went wrong, and files older than 30 days are removed by the module itself. Nothing here deletes them.": "Ces lignes sont le registre de ce qui a mal tourné, et le module supprime lui-même les fichiers de plus de 30 jours. Rien n’est supprimé ici."
 };
 var HOST_ERRORS_FR = [
-  [/^This Anbot data was copied from (.+), so it must not work in the original's folders\. This session works in (.+), and it cannot be moved into this copy \(.+\)\. Nothing ran\. To go on, start Anbot with (.+)=1, ask the Bot in a turn to move to a folder inside .+, then remove the switch and start again\.$/, "Ces données d’Anbot ont été copiées depuis $1 : elles ne peuvent donc pas travailler dans les dossiers de l’installation d’origine. Cette session travaille dans $2 et ne peut pas être déplacée dans cette copie. Rien n’a été exécuté. Pour continuer, démarrez Anbot avec $3=1, demandez au Bot, dans un tour de conversation, de passer à un dossier de cette copie, puis retirez l’interrupteur et redémarrez."],
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Impossible de joindre le serveur de messagerie à l’adresse $1. Vérifiez l’adresse du serveur."],
   [/^Model (.+) is not available\. Available: (.*)$/, "Le modèle $1 n’est pas disponible. Disponibles : $2"],
   [/^The API key for (.+) is set outside Anbot and cannot be changed here$/, "La clé API de $1 est définie hors de Anbot et ne peut pas être modifiée ici"],
@@ -22554,7 +22550,6 @@ var DE = {
   "These lines are the record of what went wrong, and files older than 30 days are removed by the module itself. Nothing here deletes them.": "Diese Zeilen sind das Protokoll dessen, was schiefging; Dateien älter als 30 Tage entfernt das Modul selbst. Hier wird nichts gelöscht."
 };
 var HOST_ERRORS_DE = [
-  [/^This Anbot data was copied from (.+), so it must not work in the original's folders\. This session works in (.+), and it cannot be moved into this copy \(.+\)\. Nothing ran\. To go on, start Anbot with (.+)=1, ask the Bot in a turn to move to a folder inside .+, then remove the switch and start again\.$/, "Diese Anbot-Daten wurden von $1 kopiert und dürfen deshalb nicht in den Ordnern der ursprünglichen Installation arbeiten. Diese Sitzung arbeitet in $2 und lässt sich nicht in diese Kopie verschieben. Es wurde nichts ausgeführt. Um fortzufahren, starte Anbot mit $3=1, bitte den Bot in einem Zug, in einen Ordner innerhalb dieser Kopie zu wechseln, und entferne dann den Schalter und starte neu."],
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Mailserver unter $1 nicht erreichbar. Bitte prüfe die Serveradresse."],
   [/^Model (.+) is not available\. Available: (.*)$/, "Modell $1 ist nicht verfügbar. Verfügbar: $2"],
   [/^The API key for (.+) is set outside Anbot and cannot be changed here$/, "Der API-Schlüssel für $1 wurde außerhalb von Anbot gesetzt und kann hier nicht geändert werden"],
@@ -26616,7 +26611,6 @@ var ZH = {
   "Turns": "轮次"
 };
 var HOST_ERRORS = [
-  [/^This Anbot data was copied from (.+), so it must not work in the original's folders\. This session works in (.+), and it cannot be moved into this copy \(.+\)\. Nothing ran\. To go on, start Anbot with (.+)=1, ask the Bot in a turn to move to a folder inside .+, then remove the switch and start again\.$/, "这份 Anbot 数据是从 $1 复制来的，所以不能在原安装的文件夹里工作。这个会话在 $2 工作，但搬不进这份副本。所以什么都没运行。要继续，用 $3=1 启动 Anbot，在对话里让 Bot 把工作文件夹改到这份副本里面，然后去掉这个开关再启动。"],
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "连不上邮件服务器 $1，请检查服务器地址。"],
   [/^Model (.+) is not available\. Available: (.*)$/, "模型 $1 不可用。可用的：$2"],
   [/^The API key for (.+) is set outside Anbot and cannot be changed here$/, "$1 的 API key 是在 Anbot 之外设置的，这里改不了"],

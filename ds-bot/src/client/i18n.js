@@ -3350,7 +3350,6 @@ const ZH = {
 // Host errors stay English, since Bots read them too; they are translated where the
 // interface shows them. Static ones go through ZH, these carry names or numbers.
 const HOST_ERRORS = [
-  [/^This Anbot data was copied from (.+), so it must not work in the original's folders\. This session works in (.+), and it cannot be moved into this copy \(.+\)\. Nothing ran\. To go on, start Anbot with (.+)=1, ask the Bot in a turn to move to a folder inside .+, then remove the switch and start again\.$/, '这份 Anbot 数据是从 $1 复制来的，所以不能在原安装的文件夹里工作。这个会话在 $2 工作，但搬不进这份副本。所以什么都没运行。要继续，用 $3=1 启动 Anbot，在对话里让 Bot 把工作文件夹改到这份副本里面，然后去掉这个开关再启动。'],
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, '连不上邮件服务器 $1，请检查服务器地址。'],
   [/^Model (.+) is not available\. Available: (.*)$/, '模型 $1 不可用。可用的：$2'],
   [/^The API key for (.+) is set outside Anbot and cannot be changed here$/, '$1 的 API key 是在 Anbot 之外设置的，这里改不了'],

@@ -3894,7 +3894,6 @@ export const FR = {
 }
 
 export const HOST_ERRORS_FR = [
-  [/^This Anbot data was copied from (.+), so it must not work in the original's folders\. This session works in (.+), and it cannot be moved into this copy \(.+\)\. Nothing ran\. To go on, start Anbot with (.+)=1, ask the Bot in a turn to move to a folder inside .+, then remove the switch and start again\.$/, "Ces données d’Anbot ont été copiées depuis $1 : elles ne peuvent donc pas travailler dans les dossiers de l’installation d’origine. Cette session travaille dans $2 et ne peut pas être déplacée dans cette copie. Rien n’a été exécuté. Pour continuer, démarrez Anbot avec $3=1, demandez au Bot, dans un tour de conversation, de passer à un dossier de cette copie, puis retirez l’interrupteur et redémarrez."],
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Impossible de joindre le serveur de messagerie à l’adresse $1. Vérifiez l’adresse du serveur."],
   [/^Model (.+) is not available\. Available: (.*)$/, "Le modèle $1 n’est pas disponible. Disponibles : $2"],
   [/^The API key for (.+) is set outside Anbot and cannot be changed here$/, "La clé API de $1 est définie hors de Anbot et ne peut pas être modifiée ici"],

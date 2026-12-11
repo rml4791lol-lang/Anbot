@@ -3894,7 +3894,6 @@ export const JA = {
 }
 
 export const HOST_ERRORS_JA = [
-  [/^This Anbot data was copied from (.+), so it must not work in the original's folders\. This session works in (.+), and it cannot be moved into this copy \(.+\)\. Nothing ran\. To go on, start Anbot with (.+)=1, ask the Bot in a turn to move to a folder inside .+, then remove the switch and start again\.$/, "この Anbot のデータは $1 からコピーされたため、元のインストールのフォルダでは動作できません。このセッションは $2 で動作しており、このコピーへは移せません。何も実行していません。続けるには、$3=1 を付けて Anbot を起動し、会話のターンで Bot にこのコピー内のフォルダへ移るよう頼み、その後このスイッチを外して起動し直してください。"],
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "メールサーバー $1 に接続できませんでした。サーバーアドレスを確認してください。"],
   [/^Model (.+) is not available\. Available: (.*)$/, "モデル $1 は利用できません。利用可能: $2"],
   [/^The API key for (.+) is set outside Anbot and cannot be changed here$/, "$1 の API キーは Anbot の外部で設定されているため、ここでは変更できません"],

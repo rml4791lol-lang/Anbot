@@ -55,17 +55,27 @@ returns and the model is told the new one):
 - A Session whose mapped folder does not exist in the copy, or one that works **outside this
   copy's data**, is refused: the turn ends before the model runs, with a reason that names
   where the data was copied from, where the Session still points and how to go on. The refusal is
-  in the diagnostics log (Settings → Diagnostics) and in the host log.
+  in the diagnostics log (Settings → Diagnostics) and in the host log, in English: it is host text.
+  The chat card says the turn failed, and its Technical details name the code and the reason the
+  host kept.
 
 A copy works only inside its own data. The team workspace is no exception: the desktop app keeps
 it beside the data, so a copied desktop data inherits the original's workspace, and every Session
 that works there is refused with the team folder named in the reason.
 
-A Bot's folder changes only from a chat turn (`update_bot`): the interface has no control for it,
-and a copy refuses every turn. So the way on is the switch below, for one turn: start the copy
-with `ANBOT_ALLOW_COPIED_HOME=1`, ask the Bot in a turn to move to a folder inside the copy
-(`<copy data>/...`), then remove the switch and start again. The Bot's next part works in the
-copy, and the guard has nothing left to refuse.
+A refused Session of a Bot's own chat is given a folder inside the copy from the interface: Bot
+settings → Working folder, the details drawer's Working folder row, and the folder menu behind both (which also takes
+a typed path) all end in `update_bot` with a `workDir`, and the host then calls `followFolder`,
+which moves every part of the Bot's own chat to the new folder — a running turn at its next step.
+No chat turn is involved, so the guard, which reads a Session's folder only before the model runs,
+has nothing to refuse in that save.
+
+What a Bot's folder may be is a rule of its own: DSH's data, the team's data and any folder that
+holds them are closed to a Bot, since that is where the team's own files live. Inside a copy that
+leaves a folder in the copy's team workspace, and only while that workspace lies inside the copy:
+the bench keeps it there (`<bench>/bot/workspace`), so a copied bench has such a folder to pick.
+The desktop app keeps the workspace beside the data, so a copy of that layout has none, and the
+switch below is its way on.
 
 The folders are compared with the rules of the platform they belong to, so a Windows
 installation is guarded as well as a POSIX one: a drive letter and a backslash make a Windows
@@ -105,5 +115,4 @@ dev/bench.sh p6b 3497 9097 stop
 
 The bench keeps the team workspace inside the data (`<bench>/bot/workspace`), so a copied bench
 is moved into the copy. The desktop app keeps the workspace beside the data: a copy of that
-layout has no workspace of its own, so its Sessions are refused until it is given a folder
-inside its own data.
+layout has no workspace inside its own data, so its Sessions are refused.
