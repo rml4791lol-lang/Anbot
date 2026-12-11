@@ -4,7 +4,7 @@
 // a report written after a restart still has them. Every text is cleaned of saved keys,
 // credential-like strings and the home folder before it is kept and again before it is
 // shown, because the report is meant for a public issue.
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { appendFile, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { arch, homedir, platform, release } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -12,7 +12,11 @@ import { fileURLToPath } from 'node:url'
 import { format } from 'node:util'
 
 export const KEEP = 200
+// The shape of one entry. Lines written before it existed carry no `v`, `app` or `proc`.
+export const ENTRY_VERSION = 1
 const LOG_MAX_BYTES = 1 << 20
+// The same failure within this window is counted on one line instead of logged again.
+const DEDUPE_MS = 5 * 60 * 1000
 const STACK_LINES = 8
 const TEXT_MAX = 2000
 export const REPORT_ENTRIES = 20
@@ -38,6 +42,32 @@ const CREDENTIALS = [
   [/(["']?(?:api[_-]?key|authorization|x-api-key|password|secret)["']?\s*[:=]\s*["']?)[^\s"',}]{6,}/gi, '$1[hidden]'],
 ]
 
+// DSH names a stored Session's log with its absolute path, and the project folder in
+// that path folds the cwd into its name: the user's own folders. Only the log's own
+// name is kept, whichever entry point the path reaches. The leading path is bounded
+// and anchored behind a separator, so a long text is not rescanned from every offset.
+const SESSION_FILE = String.raw`session(?:\.v\d+)?\.jsonl(?:\.zstd)?`
+const SESSION_DIR = String.raw`[^\\/\s"'()<>]{1,255}`
+const SESSION_TAIL = String.raw`sessions[\\/]{1,2}(?:-{1,2}${SESSION_DIR}-{1,2}|_no-cwd)[\\/]{1,2}${SESSION_DIR}[\\/]{1,2}(${SESSION_FILE})`
+// An address keeps its own head: the host names no folder, the path behind it does.
+const URL_SESSION = new RegExp(String.raw`([A-Za-z][\w+.-]*:\/\/[^\s"'()<>]+?)\/${SESSION_TAIL}`, 'gu')
+const SESSION_PATH = new RegExp(String.raw`(?<=^|[\s"'(<=])(?:[A-Za-z]:)?(?:[^\s"'()<>]{0,512}[\\/]{1,2})?${SESSION_TAIL}`, 'gu')
+
+// One path segment as DSH stores it: safe code units stay, every other unit (and `~`)
+// becomes `~XXXX`. Follows encodeSegment in deepseek-harness
+// packages/session/session-persistence-jsonl/src/format.ts.
+function encodeSegment(raw) {
+  if (raw === '.') return '~002E'
+  if (raw === '..') return '~002E~002E'
+  let out = ''
+  for (let at = 0; at < raw.length; at += 1) {
+    const code = raw.charCodeAt(at)
+    const ch = String.fromCharCode(code)
+    out += ch !== '~' && /^[A-Za-z0-9._-]$/u.test(ch) ? ch : `~${code.toString(16).toUpperCase().padStart(4, '0')}`
+  }
+  return out
+}
+
 export function cleanText(text, { redact = value => value, home = homedir() } = {}) {
   let out = redact(String(text ?? ''))
   for (const [pattern, replacement] of CREDENTIALS) out = out.replace(pattern, replacement)
@@ -48,17 +78,113 @@ export function cleanText(text, { redact = value => value, home = homedir() } = 
     if (slashes !== home) out = out.replace(new RegExp(quote(slashes), 'g'), '~')
     const doubled = home.replace(/\\/g, '\\\\')
     if (doubled !== home) out = out.replace(new RegExp(quote(doubled), 'g'), '~')
+    // The same folder folded into one project name, as a filesystem names it. A space
+    // or a non-ASCII letter may be written as is or encoded the way a path segment is,
+    // so both spellings are tried, with and without a drive. A folded home sits behind
+    // a dash or a drive; a word that merely starts the same way (`root-owned`) does not.
+    const segments = home.split(/[\\/:]+/u).filter(Boolean)
+    const spellings = (parts) => {
+      const literal = parts.map(quote)
+      const encoded = parts.map(part => quote(encodeSegment(part)))
+      return literal.join('\u0000') === encoded.join('\u0000') ? [literal] : [literal, encoded]
+    }
+    const withDrive = /^[A-Za-z]$/u.test(segments[0] ?? '')
+    for (const parts of withDrive ? [segments.slice(1), segments] : [segments]) {
+      for (const spelling of spellings(parts)) {
+        if (spelling.length === 0) continue
+        // The dashes in front of the folded home stay, so a project key keeps its shape;
+        // a drive letter is part of the home and goes, and a match never starts inside a
+        // run of dashes (`C--Users-bob-` is one folded home, not two).
+        const folded = new RegExp(String.raw`(?<![A-Za-z0-9._~-])(?:[A-Za-z]:?)?(-{1,4})${spelling.join('-{1,2}')}-`, 'giu')
+        out = out.replace(folded, (_match, dashes) => `${dashes}~-`)
+      }
+    }
+  }
+  // After the home rules, which must still see a path with a space in it as it is.
+  // A text with no `sessions/` in it cannot hold one, and the rules are not run on it.
+  if (out.includes('sessions')) {
+    out = out.replace(URL_SESSION, (_match, head, file) => `${head}/${file}`)
+    out = out.replace(SESSION_PATH, '$1')
   }
   return out.length > TEXT_MAX ? `${out.slice(0, TEXT_MAX)}…` : out
+}
+
+// A canonical generation log name, as DSH writes one: `session.jsonl` for version zero,
+// `session.vN.jsonl` after it, either with the `.zstd` suffix of a compressed store.
+// Temporary, uppercase, leading-zero and `.v0` names are not canonical and name nothing.
+const GENERATION_LOG = /^session(?:\.v([1-9][0-9]*))?\.jsonl(\.zstd)?$/u
+
+// The highest generation of one encoding in a directory listing, or undefined.
+const highestGeneration = (files, compressed) => {
+  let best
+  for (const file of files) {
+    const match = GENERATION_LOG.exec(file)
+    if (match === null || (match[2] !== undefined) !== compressed) continue
+    const version = match[1] === undefined ? 0 : Number(match[1])
+    if (!Number.isSafeInteger(version)) continue
+    if (best === undefined || version > best.version) best = { file, version }
+  }
+  return best
+}
+
+// The log file a Session's stored history lies in, and its size, for a failure that names
+// the Session only. DSH keeps one Session directory per project folder, named as the id
+// encoded into one path segment, and reads the numerically highest canonical generation in
+// it. What it refuses to read is named by nothing: a directory that holds canonical names
+// of both encodings, and an id that lies in more than one project folder. Only the log's
+// own name is kept: the project folder above it folds the cwd into its name, which carries
+// the user's folders.
+export function sessionFileInfo(dshHome, sessionId, { readdir = readdirSync, statOf = statSync } = {}) {
+  if (typeof dshHome !== 'string' || dshHome === '' || typeof sessionId !== 'string' || sessionId === '') return undefined
+  let folders
+  try { folders = readdir(join(dshHome, 'sessions')) } catch { return undefined }
+  const name = encodeSegment(sessionId)
+  let found
+  for (const folder of folders) {
+    let files
+    try { files = readdir(join(dshHome, 'sessions', folder, name)) } catch { continue }
+    const plain = highestGeneration(files, false)
+    const compressed = highestGeneration(files, true)
+    if (plain !== undefined && compressed !== undefined) return undefined
+    const log = plain ?? compressed
+    if (log === undefined) continue
+    if (found !== undefined) return undefined
+    found = { folder, file: log.file }
+  }
+  if (found === undefined) return undefined
+  try {
+    return { sessionLog: found.file, sessionBytes: statOf(join(dshHome, 'sessions', found.folder, name, found.file)).size }
+  } catch {
+    return undefined
+  }
 }
 
 const errorText = error => `${error.name && error.name !== 'Error' ? `${error.name}: ` : ''}${error.message}`
 
 // One log line, as the downloaded log and the report show it.
+// The `{turns=2 tools=0 calls=1 outputTokens=0}` part of a line: only the keys it has.
+export function metricsText(entry) {
+  const metrics = entry?.metrics
+  if (metrics === null || typeof metrics !== 'object') return ''
+  const pairs = Object.entries(metrics).filter(([, value]) => Number.isFinite(value)).map(([key, value]) => `${key}=${value}`)
+  return pairs.length === 0 ? '' : ` {${pairs.join(' ')}}`
+}
+
+// The stored log an entry names and its size, as a line shows it: the facts a corrupt
+// Session leaves to act on. Only the keys it has.
+export function sessionText(entry) {
+  const parts = [
+    typeof entry?.sessionLog === 'string' && entry.sessionLog !== '' ? `log=${entry.sessionLog}` : undefined,
+    Number.isFinite(entry?.sessionBytes) ? `bytes=${entry.sessionBytes}` : undefined,
+  ].filter(Boolean)
+  return parts.length === 0 ? '' : ` {${parts.join(' ')}}`
+}
+
 export function entryLine(entry) {
   const where = [entry.bot, entry.where].filter(Boolean).join(' · ')
   const code = entry.code ? ` [${entry.code}${entry.status ? ` ${entry.status}` : ''}]` : ''
-  return `${new Date(entry.time).toISOString()} ${entry.level.toUpperCase()} ${entry.source}${where ? ` (${where})` : ''}${code} ${entry.text}`
+  const repeat = Number(entry.count) > 1 ? ` (×${entry.count})` : ''
+  return `${new Date(entry.time).toISOString()} ${entry.level.toUpperCase()} ${entry.source}${where ? ` (${where})` : ''}${code} ${entry.text}${metricsText(entry)}${sessionText(entry)}${repeat}`
 }
 
 // The Markdown block for an issue. `facts` come from this host, `client` from the
@@ -117,6 +243,11 @@ export function install(rt) {
   const { ctx, home, config } = rt
   const logPath = join(home, 'logs', 'diagnostics.jsonl')
   const toFile = config.diagnosticsFile !== false
+  // The app that runs this Host names its own version in the environment; a plain DSH has none.
+  const appVersion = typeof process.env.ANBOT_APP_VERSION === 'string' && process.env.ANBOT_APP_VERSION !== ''
+    ? process.env.ANBOT_APP_VERSION
+    : undefined
+  const dedupeWindowMs = Number(config.dedupeWindowMs) > 0 ? Number(config.dedupeWindowMs) : DEDUPE_MS
   let fresh = []
   let writing = Promise.resolve()
   let fileFailed = false
@@ -125,6 +256,9 @@ export function install(rt) {
   // The log is written in the background. A stop waits for what is queued and writes
   // nothing after it, so nothing changes in `home` once the plugin has stopped.
   ctx.effect(() => () => {
+    // A warning that is still counting its repeats gets its summary line before the
+    // host stops, so the count is not lost.
+    for (const kept of repeats.values()) closeRepeat(kept)
     stopped = true
     return writing
   }, 'anbot: diagnostics log')
@@ -146,11 +280,14 @@ export function install(rt) {
 
   const append = (entry) => {
     if (!toFile || stopped) return
+    // Serialized now, not when the queued write runs: the line is the entry as it
+    // was noted.
+    const line = `${JSON.stringify(entry)}\n`
     writing = writing.then(async () => {
       await mkdir(dirname(logPath), { recursive: true })
       const size = await stat(logPath).then(info => info.size, () => 0)
       if (size > LOG_MAX_BYTES) await rename(logPath, `${logPath}.1`)
-      await appendFile(logPath, `${JSON.stringify(entry)}\n`, 'utf8')
+      await appendFile(logPath, line, 'utf8')
     }).catch((error) => {
       if (fileFailed) return
       fileFailed = true
@@ -158,34 +295,92 @@ export function install(rt) {
     })
   }
 
-  // `fields`: source ('host', 'turn', 'api'), level, code, status, bot, where, sessionId, stack.
-  const note = ({ level = 'error', source = 'host', text, stack, ...fields }) => {
-    const entry = { time: Date.now(), level, source, text: clean(text) }
+  // One count per key that repeated inside its window: the first line was written
+  // already, and the rest is one summary line once the window closes.
+  let repeats = new Map()
+  const closeRepeat = (kept) => {
+    if (repeats.get(kept.key) !== kept) return
+    if (kept.timer !== undefined) { clearTimeout(kept.timer); kept.timer = undefined }
+    repeats.delete(kept.key)
+    if (kept.more <= 0) return
+    const summary = {
+      v: ENTRY_VERSION,
+      time: Date.now(),
+      level: kept.entry.level,
+      source: kept.entry.source,
+      proc: kept.entry.proc,
+      text: `${kept.entry.text} (repeated ${kept.more} more time${kept.more === 1 ? '' : 's'})`,
+      count: kept.more,
+      ...(appVersion !== undefined ? { app: appVersion } : {}),
+      ...(kept.entry.code ? { code: kept.entry.code } : {}),
+      ...(kept.entry.bot ? { bot: kept.entry.bot } : {}),
+      ...(kept.entry.where ? { where: kept.entry.where } : {}),
+      ...(kept.entry.sessionId ? { sessionId: kept.entry.sessionId } : {}),
+    }
+    fresh.push(summary)
+    if (fresh.length > KEEP) fresh = fresh.slice(-KEEP)
+    append(summary)
+  }
+  const arm = (kept) => {
+    kept.timer = setTimeout(() => {
+      kept.timer = undefined
+      if (repeats.get(kept.key) === kept) closeRepeat(kept)
+    }, dedupeWindowMs)
+    kept.timer.unref?.()
+  }
+
+  // `fields`: source ('host', 'turn', 'api'), level, code, status, bot, where, sessionId, detail, stack.
+  // `dedupe` names the key one line counts repeats of: within the window the same key only counts.
+  const note = ({ level = 'error', source = 'host', text, stack, dedupe, ...fields }) => {
+    const entry = { v: ENTRY_VERSION, time: Date.now(), level, source, proc: 'host', text: clean(text) }
+    if (appVersion !== undefined) entry.app = appVersion
     for (const [key, value] of Object.entries(fields)) {
       if (value !== undefined && value !== null && value !== '') entry[key] = typeof value === 'string' ? clean(value) : value
     }
     // Frames only: the first line repeats the message, which is already the text.
     const frames = typeof stack === 'string' ? stack.split('\n').filter(line => /^\s+at /.test(line)).slice(0, STACK_LINES).map(line => line.trim()) : []
     if (frames.length > 0) entry.stack = clean(frames.join('\n'))
+    if (typeof dedupe === 'string' && dedupe !== '') {
+      const now = Date.now()
+      const kept = repeats.get(dedupe)
+      if (kept !== undefined && now - kept.at < dedupeWindowMs && kept.timer !== undefined) {
+        kept.at = now
+        kept.more += 1
+        return kept.entry
+      }
+      if (kept !== undefined) closeRepeat(kept)
+      const opened = { key: dedupe, at: now, more: 0, entry, timer: undefined }
+      repeats.set(dedupe, opened)
+      arm(opened)
+    }
     fresh.push(entry)
     if (fresh.length > KEEP) fresh = fresh.slice(-KEEP)
     append(entry)
     return entry
   }
 
-  const warn = (template, ...args) => {
+  const warnNote = (key, template, args) => {
     const error = args.find(arg => arg instanceof Error)
     const line = clean(format(template, ...args.map(arg => (arg instanceof Error ? errorText(arg) : arg))))
     const frames = typeof error?.stack === 'string' ? error.stack.split('\n').filter(item => /^\s+at /.test(item)).slice(0, STACK_LINES).map(item => item.trim()) : []
     ctx.logger.warn('%s', line)
     console.error(`[anbot] ${line}${frames.length > 0 ? `\n${clean(frames.join('\n'))}` : ''}`)
-    note({
+    return note({
       level: 'warn',
       source: 'host',
       text: line.replace(/^anbot: /, ''),
       code: typeof error?.code === 'string' ? error.code : undefined,
       stack: error?.stack,
+      ...(key === undefined ? {} : { dedupe: key }),
     })
+  }
+  const warn = (template, ...args) => warnNote(undefined, template, args)
+  // A warning that repeats (a skill mask for every step of every Session) is counted
+  // once per Session, label and error code: two warnings of one Session stay apart.
+  const warnOnce = (sessionId, label, template, ...args) => {
+    const error = args.find(arg => arg instanceof Error)
+    const code = typeof error?.code === 'string' ? error.code : ''
+    warnNote(`${sessionId}\u0000${label}\u0000${code}`, template, args)
   }
 
   const entries = async () => {
@@ -223,7 +418,7 @@ export function install(rt) {
   }
   const sanitizeClientEntries = list => (Array.isArray(list) ? list : []).slice(-20).flatMap((item) => {
     if (typeof item?.text !== 'string' || typeof item.time !== 'number') return []
-    return [{ time: item.time, level: item.level === 'warn' ? 'warn' : 'error', source: 'browser', text: clean(item.text.slice(0, 500)), ...(typeof item.code === 'string' ? { code: clean(item.code.slice(0, 40)) } : {}) }]
+    return [{ time: item.time, level: item.level === 'warn' ? 'warn' : 'error', source: 'browser', text: clean(item.text.slice(0, 500)), ...(typeof item.code === 'string' ? { code: clean(item.code.slice(0, 40)) } : {}), v: Number.isInteger(item.v) ? item.v : ENTRY_VERSION, proc: 'browser' }]
   })
 
   async function report(body = {}) {
@@ -250,6 +445,9 @@ export function install(rt) {
   async function clear() {
     cleared = Date.now()
     fresh = []
+    // A cleared log counts nothing: the next occurrence of a key is a first one again.
+    for (const kept of repeats.values()) if (kept.timer !== undefined) clearTimeout(kept.timer)
+    repeats = new Map()
     if (!toFile || stopped) return
     writing = writing.then(() => writeFile(logPath, '', 'utf8')).catch(() => {})
     await writing
@@ -259,5 +457,5 @@ export function install(rt) {
     const { botVersion, dshVersion, os } = facts()
     return [botVersion && `Anbot: ${botVersion}`, dshVersion && `DSH: ${dshVersion}`, `OS: ${os}`].filter(Boolean).join('\n')
   }
-  Object.assign(rt, { warn, noteFailure: note, diagnostics: { report, logText, clear, entries, issueFacts } })
+  Object.assign(rt, { warn, warnOnce, noteFailure: note, diagnostics: { report, logText, clear, entries, issueFacts } })
 }

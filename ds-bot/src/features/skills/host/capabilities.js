@@ -78,6 +78,10 @@ const stringMap = (value, label) => {
 
 export function install(rt) {
   const { ctx, state } = rt
+  // A host without the diagnostics module counts nothing; the warning still goes.
+  const warnOnce = (sessionId, label, template, ...args) => (rt.warnOnce
+    ? rt.warnOnce(sessionId, label, template, ...args)
+    : rt.warn(template, ...args))
   const agents = new Map()
   // Mounted fibers live in each Agent's own context, so they outlive this plugin unless
   // its cleanup disposes them; a strong map keeps them reachable for that.
@@ -1104,7 +1108,7 @@ export function install(rt) {
       const firstFailure = !skillMaskUnavailable.has(agent)
       setSkillUnavailable(agent, true)
       if (firstFailure) {
-        rt.warn('anbot: skill mask for %s is unavailable; the skill loader is disabled: %s', agent.session.id, error)
+        warnOnce(agent.session.id, 'skill-mask', 'anbot: skill mask for %s is unavailable; the skill loader is disabled: %s', agent.session.id, error)
       }
     }
   }
@@ -1205,7 +1209,7 @@ export function install(rt) {
     try {
       agent = await rt.resolveAgent(sessionId)
     } catch (error) {
-      rt.warn('anbot: capability Agent for %s could not be resolved: %s', sessionId, rt.redactSecrets(String(error)))
+      warnOnce(sessionId, 'agent-resolve', 'anbot: capability Agent for %s could not be resolved: %s', sessionId, rt.redactSecrets(String(error)))
       // A stored log DSH cannot open must not leave the Bot parked on a part that can
       // never load: set it aside and go on in a fresh one now (parts.js recoverLostChat),
       // so the next resume or message finds a readable part instead of this failure.
@@ -1257,7 +1261,7 @@ export function install(rt) {
       try {
         trackAgent(await rt.resolveAgent(sessionId))
       } catch (error) {
-        rt.warn('anbot: capability Agent for %s could not be resolved: %s', sessionId, error)
+        warnOnce(sessionId, 'agent-resolve', 'anbot: capability Agent for %s could not be resolved: %s', sessionId, error)
       }
     }
   }

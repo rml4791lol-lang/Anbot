@@ -3,6 +3,8 @@
 import { t, language } from './i18n.js'
 
 const MAX = 30
+// The shape of one entry, the same fields the host's log carries.
+const ENTRY_VERSION = 1
 // The same failure again within this window bumps a count instead of a new line.
 const REPEAT_MS = 5 * 60 * 1000
 const entries = []
@@ -28,7 +30,7 @@ export function noteClientError(where, error) {
     last.count = (last.count ?? 1) + 1
     return
   }
-  entries.push({ time: now, level: 'error', text, ...(code ? { code } : {}) })
+  entries.push({ v: ENTRY_VERSION, time: now, level: 'error', proc: 'browser', text, ...(code ? { code } : {}) })
   if (entries.length > MAX) entries.splice(0, entries.length - MAX)
 }
 
@@ -72,6 +74,23 @@ const FAILURES = {
 
 // The short words for a known code, or undefined.
 export const knownFailure = code => (Object.hasOwn(FAILURES, code ?? '') ? t(FAILURES[code]) : undefined)
+
+// The `{turns=2 tools=0}` part of an entry, as the host's log writes it; only the keys it has.
+export function metricsText(entry) {
+  const metrics = entry?.metrics
+  if (metrics === null || typeof metrics !== 'object') return ''
+  const pairs = Object.entries(metrics).filter(([, value]) => Number.isFinite(value)).map(([key, value]) => `${key}=${value}`)
+  return pairs.length === 0 ? '' : ` {${pairs.join(' ')}}`
+}
+
+// The stored log an entry names and its size, as the host's log writes it; only the keys it has.
+export function sessionText(entry) {
+  const parts = [
+    typeof entry?.sessionLog === 'string' && entry.sessionLog !== '' ? `log=${entry.sessionLog}` : undefined,
+    Number.isFinite(entry?.sessionBytes) ? `bytes=${entry.sessionBytes}` : undefined,
+  ].filter(Boolean)
+  return parts.length === 0 ? '' : ` {${parts.join(' ')}}`
+}
 
 export function failureLabel(code, message) {
   return knownFailure(code) ?? (message || code || t('Unknown error'))

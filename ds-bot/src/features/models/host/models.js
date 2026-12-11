@@ -126,6 +126,10 @@ export async function assembleLlmStream(ctx, options, { signal, backoff, random 
 
 export function install(rt) {
   const { ctx, state } = rt
+  // A host without the diagnostics module counts nothing; the warning still goes.
+  const warnOnce = (sessionId, label, template, ...args) => (rt.warnOnce
+    ? rt.warnOnce(sessionId, label, template, ...args)
+    : rt.warn?.(template, ...args))
 
   const malformedRetries = new WeakMap()
   ctx.on?.('agent/request-error', async (payload, next) => {
@@ -484,7 +488,7 @@ export function install(rt) {
       const selection = cache.cachedSnapshot(record.header, ['modelSelection'])?.values?.modelSelection
       return selection?.next ?? selection?.lastUsed ?? undefined
     } catch (error) {
-      rt.warn?.('anbot: the model selection %s runs on was not read: %s', sessionId, error)
+      warnOnce(sessionId, 'model-selection', 'anbot: the model selection %s runs on was not read: %s', sessionId, error)
       return undefined
     }
   }

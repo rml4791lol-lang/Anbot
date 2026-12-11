@@ -27485,6 +27485,7 @@ function mdLabels() {
 
 // src/client/diagnostics.js
 var MAX = 30;
+var ENTRY_VERSION = 1;
 var REPEAT_MS = 5 * 60 * 1e3;
 var entries = [];
 var noted = /* @__PURE__ */ new WeakSet();
@@ -27507,7 +27508,7 @@ function noteClientError(where, error) {
     last.count = (last.count ?? 1) + 1;
     return;
   }
-  entries.push({ time: now, level: "error", text: text3, ...code2 ? { code: code2 } : {} });
+  entries.push({ v: ENTRY_VERSION, time: now, level: "error", proc: "browser", text: text3, ...code2 ? { code: code2 } : {} });
   if (entries.length > MAX) entries.splice(0, entries.length - MAX);
 }
 var quietly = (where) => (error) => noteClientError(where, error);
@@ -27544,6 +27545,19 @@ var FAILURES = {
   SESSION_RESET: "Its conversation could not open, so it starts a new one next time"
 };
 var knownFailure = (code2) => Object.hasOwn(FAILURES, code2 ?? "") ? t(FAILURES[code2]) : void 0;
+function metricsText(entry2) {
+  const metrics = entry2?.metrics;
+  if (metrics === null || typeof metrics !== "object") return "";
+  const pairs = Object.entries(metrics).filter(([, value]) => Number.isFinite(value)).map(([key, value]) => `${key}=${value}`);
+  return pairs.length === 0 ? "" : ` {${pairs.join(" ")}}`;
+}
+function sessionText(entry2) {
+  const parts = [
+    typeof entry2?.sessionLog === "string" && entry2.sessionLog !== "" ? `log=${entry2.sessionLog}` : void 0,
+    Number.isFinite(entry2?.sessionBytes) ? `bytes=${entry2.sessionBytes}` : void 0
+  ].filter(Boolean);
+  return parts.length === 0 ? "" : ` {${parts.join(" ")}}`;
+}
 function failureLabel(code2, message) {
   return knownFailure(code2) ?? (message || code2 || t("Unknown error"));
 }
@@ -64954,8 +64968,8 @@ function whenText(time) {
   return today ? clock5 : `${date.toLocaleDateString(dateLocale(), { month: "short", day: "numeric" })} ${clock5}`;
 }
 function entrySummary(entry2) {
-  if (entry2.source === "turn") return failureLabel(entry2.code, entry2.text);
-  return entry2.text;
+  const text3 = entry2.source === "turn" ? failureLabel(entry2.code, entry2.text) : entry2.text;
+  return `${text3}${metricsText(entry2)}${sessionText(entry2)}`;
 }
 var SOURCES2 = { turn: "Model call", host: "Anbot", api: "Anbot", browser: "This window" };
 var issueWindow = reserveWindow;

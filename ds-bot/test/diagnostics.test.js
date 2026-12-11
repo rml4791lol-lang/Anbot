@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { removeHome } from './tmp-home.mjs'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
 import { syncBuiltinESMExports } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { cleanText, install as installDiagnostics, reportMarkdown } from '../src/features/feedback/host/diagnostics.js'
+import { cleanText, install as installDiagnostics, metricsText, reportMarkdown, sessionFileInfo, sessionText } from '../src/features/feedback/host/diagnostics.js'
 import { BLOCKING_CODES, failureLine, install as installTurns, turnFailure } from '../src/host/turns.js'
 import { errorCode } from '../src/host/channel.js'
 import { SOURCE_KIND } from '../src/host/constants.js'
@@ -18,6 +18,163 @@ test('cleanText hides keys, tokens and the home folder', () => {
   assert.equal(out, 'key sk-[hidden] and Bearer [hidden] at http://h:1/?token=[hidden]&x=1 in ~/.dsh/bot, "api_key": "[hidden]", saved [secret:DEMO]')
   assert.equal(cleanText('C:\\Users\\Shared\\x and C:/Users/Shared/y', { home: 'C:\\Users\\Shared' }), '~\\x and ~/y')
   assert.ok(cleanText('x'.repeat(5000)).length < 2100)
+})
+
+test('cleanText hides the folded home folder DSH names a project after', () => {
+  // DSH folds the cwd into a project folder name: separators become '-'.
+  assert.equal(cleanText('sessions/--Users-casey-DS~0020Bot--/x', { home: '/Users/casey' }), 'sessions/--~-DS~0020Bot--/x')
+  assert.equal(cleanText('sessions/--users-CASEY-Code--/x', { home: '/Users/casey' }), 'sessions/--~-Code--/x')
+  // A Linux home and a Windows drive are the same folder in folded form.
+  assert.equal(cleanText('--home-casey-work--', { home: '/home/casey' }), '--~-work--')
+  assert.equal(cleanText('--C-Users-casey-Code--', { home: 'C:\\Users\\casey' }), '--~-Code--')
+  // A home with a space or non-ASCII letters: the encoded spelling, and the literal one
+  // that a CLI folding without DSH's escaping writes.
+  assert.equal(cleanText('--Users-Bob~0020Smith-Clients-Acme--', { home: '/Users/Bob Smith' }), '--~-Clients-Acme--')
+  assert.equal(cleanText('--Users-~5F20~4E09-work--', { home: '/Users/\u5F20\u4E09' }), '--~-work--')
+  assert.equal(cleanText('--Users-\u5F20\u4E09-Code--', { home: '/Users/\u5F20\u4E09' }), '--~-Code--')
+  // A drive right before the folded home, at the start of the text, goes too.
+  // The cut keeps the dashes in front; no part of the home is left.
+  const cut = cleanText('C--Users-bob-Clients', { home: 'C:\\Users\\bob' })
+  assert.doesNotMatch(cut, /Users|bob/i)
+  assert.match(cut, /Clients/)
+  // A word that merely starts like the home is not a folder and stays.
+  assert.equal(cleanText('--Users-another-x--', { home: '/Users/casey' }), '--Users-another-x--')
+  assert.equal(cleanText('the file is root-owned and root-writable', { home: '/root' }), 'the file is root-owned and root-writable')
+  assert.equal(cleanText('powerUsers-casey-x', { home: '/Users/casey' }), 'powerUsers-casey-x')
+})
+
+test('a Session path that DSH names in other shapes keeps only the log file name', () => {
+  const outside = ['', 'Volumes', 'Clients', 'Acme'].join('/')
+  // The v0 generation is `session.jsonl`.
+  assert.equal(cleanText(`(raw log: ${outside}/.dsh/sessions/--Volumes-Clients-Acme--/s1/session.jsonl)`, { home: '/home/runner' }), '(raw log: session.jsonl)')
+  // A Session without a cwd lives under `_no-cwd`.
+  assert.equal(cleanText(`(raw log: ${outside}/.dsh/sessions/_no-cwd/s1/session.v4.jsonl.zstd)`, { home: '/home/runner' }), '(raw log: session.v4.jsonl.zstd)')
+  // A Windows path inside JSON is escaped, so every separator is doubled.
+  const escaped = `${['C:', 'Volumes', 'Clients', 'Acme'].join('\\\\')}\\\\sessions\\\\--C-Volumes-Clients-Acme--\\\\s1\\\\session.v4.jsonl.zstd`
+  assert.equal(cleanText(`(raw log: ${escaped})`, { home: 'C:\\Users\\runner' }), '(raw log: session.v4.jsonl.zstd)')
+  // An address that carries the path keeps its own head.
+  assert.equal(cleanText('https://example.com/sessions/--proj--/s1/session.v1.jsonl?x=1', { home: '/home/runner' }), 'https://example.com/session.v1.jsonl?x=1')
+})
+
+test('a Session path in a message keeps only the log file name', () => {
+  // DSH's own failure names the raw log with its absolute path, project folder included.
+  // The path is built at run time so the leak scan does not read the made-up one as real.
+  const home = ['', 'Users', 'casey', '.dsh'].join('/')
+  assert.equal(
+    cleanText(`stored session "x" is corrupt (raw log: ${home}/sessions/--Users-casey-Clients-Acme--/session-4f06/session.v4.jsonl.zstd)`, { home: '/home/runner' }),
+    'stored session "x" is corrupt (raw log: session.v4.jsonl.zstd)',
+  )
+  // A cwd outside the home folder never matches the home rule; the path still goes.
+  // Built at run time for the same reason.
+  const outside = ['', 'Volumes', 'Clients', 'Acme'].join('/')
+  assert.equal(
+    cleanText(`(raw log: ${outside}/sessions/--Volumes-Clients-Acme--/session-9/session.v1.jsonl)`, { home: '/home/runner' }),
+    '(raw log: session.v1.jsonl)',
+  )
+  assert.equal(cleanText('C:\\data\\sessions\\--C-Clients-Acme--\\session-1\\session.v4.jsonl.zstd', { home: 'C:\\Users\\runner' }), 'session.v4.jsonl.zstd')
+})
+
+test('a corrupt Session log is found by its real directory name and named without the project folder', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'anbot-session-'))
+  t.after(() => removeHome(root))
+  // DSH names the directory after the session id itself, encoded as one path segment;
+  // a cwd with a space is encoded the same way (format.ts encodeSegment).
+  const id = 'session-4f06a8c1-2e57-4bd3-9a1e-7c2d5b3f9a10'
+  const dir = join(root, 'sessions', '--Users-casey-Clients-Acme--', id)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'session.v1.jsonl'), 'x'.repeat(2048))
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v1.jsonl', sessionBytes: 2048 })
+  assert.equal(sessionFileInfo(root, 'session-gone'), undefined)
+  assert.equal(sessionFileInfo(undefined, id), undefined)
+  assert.equal(sessionFileInfo('', id), undefined)
+  // A stat that fails leaves the entry without the file, never throws.
+  assert.equal(sessionFileInfo(root, id, { statOf: () => { throw new Error('EPERM') } }), undefined)
+})
+
+test('the log DSH reads is the highest canonical generation of the directory', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'anbot-session-'))
+  t.after(() => removeHome(root))
+  const id = 'session-4f06a8c1-2e57-4bd3-9a1e-7c2d5b3f9a10'
+  const dir = join(root, 'sessions', '--Users-casey--', id)
+  mkdirSync(dir, { recursive: true })
+  // A migration leaves the generation it read from beside the one it published, and the
+  // order readdir returns is not sorted: the older one comes first here.
+  writeFileSync(join(dir, 'session.v3.jsonl'), 'y'.repeat(11))
+  writeFileSync(join(dir, 'session.v4.jsonl'), 'x'.repeat(22))
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v4.jsonl', sessionBytes: 22 })
+  // Version zero keeps the original name, and a compressed store adds its suffix to it.
+  rmSync(join(dir, 'session.v3.jsonl'))
+  rmSync(join(dir, 'session.v4.jsonl'))
+  writeFileSync(join(dir, 'session.jsonl'), 'z'.repeat(33))
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.jsonl', sessionBytes: 33 })
+  // Canonical names of both encodings in one directory: DSH reads neither, so none is named.
+  writeFileSync(join(dir, 'session.jsonl.zstd'), 'w'.repeat(44))
+  assert.equal(sessionFileInfo(root, id), undefined)
+  rmSync(join(dir, 'session.jsonl'))
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.jsonl.zstd', sessionBytes: 44 })
+  // Names DSH does not accept as a generation name nothing, whatever they sort next to.
+  for (const name of ['session.v0.jsonl', 'session.v04.jsonl', 'session.V4.jsonl', 'session.v4.jsonl.tmp', 'session.v4.jsonl.zstd.tmp']) {
+    writeFileSync(join(dir, name), 'q'.repeat(5))
+  }
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.jsonl.zstd', sessionBytes: 44 })
+})
+
+test('an id that lies in two project folders names no file, as DSH reads none', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'anbot-session-'))
+  t.after(() => removeHome(root))
+  const id = 'session-4f06a8c1-2e57-4bd3-9a1e-7c2d5b3f9a10'
+  for (const [folder, bytes] of [['--a-old--', 11], ['--z-new--', 22]]) {
+    const dir = join(root, 'sessions', folder, id)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'session.v4.jsonl'), 'x'.repeat(bytes))
+  }
+  assert.equal(sessionFileInfo(root, id), undefined)
+  // With one of them gone, the other is the one DSH reads.
+  rmSync(join(root, 'sessions', '--a-old--'), { recursive: true, force: true })
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v4.jsonl', sessionBytes: 22 })
+})
+
+test('cleanText bounds a large input', () => {
+  // Plain text with no session path, and a minified JSON error body: both are cut to
+  // the same bound. No wall-clock limit is asserted here: it only makes the test
+  // flaky on a loaded machine, and the patterns are anchored and bounded.
+  const plain = cleanText('a'.repeat(200 * 1024), { home: '/home/runner' })
+  assert.ok(plain.length < 2100, `${plain.length}`)
+  const json = JSON.stringify({ error: { message: 'x', detail: 'y'.repeat(200) }, lines: Array.from({ length: 4000 }, (_, at) => `sessions and session-${at} path/fragment`) })
+  assert.ok(json.length > 100 * 1024, `${json.length}`)
+  const out = cleanText(json, { home: '/home/runner' })
+  assert.ok(out.length < 2100, `${out.length}`)
+  assert.ok(out.startsWith('{"error":{"message":"x"'), out.slice(0, 40))
+})
+
+test('a raw log path with a space in the home folder keeps no part of the user name', async (t) => {
+  const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE }
+  t.after(() => {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+  })
+  for (const home of ['/Users/Bob Smith', 'C:\\Users\\Bob Smith']) {
+    // The module reads the home it runs with, so the test runs with the same one.
+    process.env.HOME = home
+    process.env.USERPROFILE = home
+    const dir = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+    t.after(() => removeHome(dir))
+    const rt = host(dir)
+    const raw = `${home}/.dsh/sessions/--Users-Bob~0020Smith-Clients-Acme--/s1/session.v4.jsonl.zstd`
+    rt.noteFailure({ source: 'turn', code: 'SESSION_QUERY_CORRUPT_SESSION', text: `stored session "x" is corrupt (raw log: ${raw})` })
+    const [entry] = await rt.diagnostics.entries()
+    const text = await rt.diagnostics.logText()
+    const report = await rt.diagnostics.report()
+    // The stop waits for the queued write, so the file is whole when it is read.
+    await rt.stop()
+    const onDisk = readFileSync(join(dir, 'logs', 'diagnostics.jsonl'), 'utf8')
+    for (const shown of [entry.text, text, report.markdown, onDisk]) {
+      assert.doesNotMatch(shown, /Bob/, shown)
+      assert.match(shown, /raw log: session\.v4\.jsonl\.zstd/, shown)
+    }
+  }
 })
 
 test('cleanText hides standalone credentials it was never given', () => {
@@ -475,4 +632,324 @@ test('a browser error is noted once, repeats are counted, and clear empties the 
   assert.deepEqual(clientErrors().map(entry => entry.text), ['state: HTTP 502 (×2)'])
   clearClientErrors()
   assert.equal(clientErrors().length, 0)
+})
+
+test('a repeat never rewrites the log, and a summary line says how often it happened', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  t.mock.method(console, 'error', () => {})
+  mkdirSync(join(home, 'logs'), { recursive: true })
+  const log = join(home, 'logs', 'diagnostics.jsonl')
+  const old = Array.from({ length: 200 }, (_, at) => JSON.stringify({ time: at + 1, level: 'error', source: 'host', text: `old ${at}` })).join('\n') + '\n'
+  writeFileSync(log, old)
+  const rt = host(home, { config: { dedupeWindowMs: 40 } })
+  const error = Object.assign(new Error('the skill loader is disabled'), { code: 'EBUSY' })
+  for (let at = 0; at < 100; at += 1) rt.warnOnce('session-1', 'skill-mask', 'anbot: skill mask for %s is unavailable: %s', 'session-1', error)
+  // Another writer shares the DSH home and appends its own line while this one runs.
+  const foreign = JSON.stringify({ time: 500, level: 'error', source: 'host', text: 'from the other process' })
+  writeFileSync(log, `${readFileSync(log, 'utf8')}${foreign}\n`)
+  await rt.stop()
+  const lines = readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  const text = 'skill mask for session-1 is unavailable: the skill loader is disabled'
+  assert.equal(lines.filter(line => line.text === text).length, 1, 'the plain failure is written once')
+  assert.equal(lines.find(line => line.text === 'from the other process')?.time, 500, 'the other writer\'s line is kept')
+  // The 200 old lines, the first failure, the other writer's line, and one summary.
+  assert.equal(lines.length, 203, 'append-only: every line that was there stays')
+  const summary = lines.at(-1)
+  assert.equal(summary.count, 99)
+  assert.match(summary.text, /repeated 99 more times/)
+  assert.equal(lines.filter(line => line.text.startsWith('old ')).length, 200, 'old lines are never rewritten')
+})
+
+test('a counted burst reads as its real number in the entries, the log text and the report', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  t.mock.method(console, 'error', () => {})
+  const rt = host(home, { config: { dedupeWindowMs: 10_000 } })
+  const error = Object.assign(new Error('the skill loader is disabled'), { code: 'EBUSY' })
+  for (let at = 0; at < 100; at += 1) rt.warnOnce('session-1', 'skill-mask', 'anbot: skill mask for %s is unavailable: %s', 'session-1', error)
+  const text = 'skill mask for session-1 is unavailable: the skill loader is disabled'
+  // While the window is open, the first line stands for the one occurrence it was written for.
+  const [open] = (await rt.diagnostics.entries()).filter(entry => entry.text === text)
+  assert.equal(open.count, undefined)
+  await rt.stop()
+  const shown = (await rt.diagnostics.entries()).filter(entry => entry.text.startsWith(text))
+  assert.deepEqual(shown.map(entry => [entry.text, entry.count ?? 1]), [[text, 1], [`${text} (repeated 99 more times)`, 99]])
+  // The two lines together stand for the 100 occurrences, not for 199.
+  assert.equal(shown.reduce((sum, entry) => sum + (entry.count ?? 1), 0), 100)
+  for (const lines of [(await rt.diagnostics.logText()).split('\n'), (await rt.diagnostics.report()).markdown.split('\n')]) {
+    // Entry lines only: the report also names the text in its stack block.
+    const mine = lines.filter(line => /^\d{4}-\d{2}-\d{2}T/.test(line) && line.includes(text))
+    assert.equal(mine.length, 2, mine.join('\n'))
+    assert.doesNotMatch(mine[0], /×/, mine[0])
+    assert.match(mine[1], /\(repeated 99 more times\) \(×99\)$/, mine[1])
+  }
+})
+
+test('a single repeat reads in the singular', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  t.mock.method(console, 'error', () => {})
+  const rt = host(home, { config: { dedupeWindowMs: 10_000 } })
+  const error = Object.assign(new Error('busy'), { code: 'EBUSY' })
+  rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
+  rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
+  await rt.stop()
+  const [, summary] = (await rt.diagnostics.entries()).filter(entry => entry.text.startsWith('skill mask for s1'))
+  assert.equal(summary.text, 'skill mask for s1: busy (repeated 1 more time)')
+  assert.equal(summary.count, 1)
+})
+
+test('the summary line comes out when the window ends, once', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  t.mock.method(console, 'error', () => {})
+  const rt = host(home, { config: { dedupeWindowMs: 30 } })
+  const error = Object.assign(new Error('busy'), { code: 'EBUSY' })
+  for (let at = 0; at < 3; at += 1) rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
+  const file = join(home, 'logs', 'diagnostics.jsonl')
+  const count = () => (existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).length : 0)
+  const until = Date.now() + 2000
+  while (count() < 2 && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 10))
+  assert.equal(count(), 2, 'the first failure and one summary')
+  const lines = readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  assert.equal(lines[1].count, 2)
+  await rt.stop()
+  assert.equal(count(), 2, 'the stop adds nothing once the window has closed')
+})
+
+test('two different warnings on one Session are written as two lines', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  t.mock.method(console, 'error', () => {})
+  const rt = host(home)
+  const error = Object.assign(new Error('busy'), { code: 'EBUSY' })
+  rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s failed: %s', 's1', error)
+  rt.warnOnce('s1', 'model-selection', 'anbot: the model selection of %s was not read: %s', 's1', error)
+  await rt.stop()
+  const lines = readFileSync(join(home, 'logs', 'diagnostics.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  assert.equal(lines.length, 2, 'the label is part of the key')
+  assert.match(lines[0].text, /skill mask/)
+  assert.match(lines[1].text, /model selection/)
+})
+
+test('a cleared log stops counting the key it was counting', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  t.mock.method(console, 'error', () => {})
+  const rt = host(home, { config: { dedupeWindowMs: 10_000 } })
+  const error = Object.assign(new Error('busy'), { code: 'EBUSY' })
+  rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
+  rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
+  await rt.diagnostics.clear()
+  rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
+  await rt.stop()
+  const lines = readFileSync(join(home, 'logs', 'diagnostics.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line))
+  assert.equal(lines.length, 1, 'after the clear, the next occurrence is a first one again')
+  assert.equal(lines[0].count, undefined)
+})
+
+test('a no-op turn records the turn count, tool count and what the model spent', () => {
+  const { rt, emit, noted } = turnsHost()
+  emit('b', 'turn/start', { turn: 3 })
+  emit('b', 'user/message', { content: [{ type: 'text', text: 'routine' }], source: { kind: 'schedule' } })
+  emit('b', 'turn/end', { turn: 3, reason: { kind: 'completed' } })
+  const entry = noted.find(item => item.code === 'internalNoOp')
+  assert.ok(entry, 'the no-op is in the diagnostics')
+  assert.match(entry.text, /schedule turn completed with no output/)
+  assert.match(entry.detail, /turns: 3, toolCount: 0/)
+  assert.deepEqual(rt.state.exchangeTurns.b, [3])
+})
+
+test('a scheduled turn that only acknowledges is hidden, not logged as a no-op', () => {
+  const { rt, emit, noted } = turnsHost()
+  const run = (turn, tools) => {
+    emit('b', 'turn/start', { turn })
+    emit('b', 'user/message', { content: [{ type: 'text', text: 'routine' }], source: { kind: 'schedule' } })
+    for (let at = 0; at < tools; at += 1) emit('b', 'tool/call', { callId: `c${turn}-${at}`, name: 'read_file', arguments: '{}' })
+    emit('b', 'assistant/message', { message: { content: [{ type: 'text', text: '收到' }] } })
+    emit('b', 'turn/end', { turn, reason: { kind: 'completed' } })
+  }
+  run(4, 2)
+  run(5, 0)
+  // The turn wrote its text, and with tools it may still be handed on: nothing about
+  // it belongs in the log, where a routine acknowledgement is not a warning to read.
+  assert.deepEqual(noted.filter(item => item.code === 'internalNoOp'), [])
+  assert.deepEqual(rt.state.exchangeTurns.b, [4, 5])
+})
+
+test('a corrupt Session in a failed turn is logged with its log file and bytes, never the project folder', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-corrupt-'))
+  t.after(() => removeHome(home))
+  const sid = 'session-b2e4c1d9-70af-4e58-8f3c-1d6a2b9e4c07'
+  const dir = join(home, 'sessions', '--Users-casey-Clients-Acme--', sid)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'session.v4.jsonl.zstd'), 'x'.repeat(4096))
+  const { rt, emit, noted } = turnsHost()
+  rt.dshHome = home
+  const error = { code: 'SESSION_QUERY_CORRUPT_SESSION', message: `stored session "${sid}" is corrupt: tool/result is outside an open turn (${dir}/session.v4.jsonl.zstd)` }
+  emit(sid, 'turn/start', { turn: 1 })
+  emit(sid, 'turn/end', { turn: 1, reason: { kind: 'error', error } })
+  const entry = noted.find(item => item.code === 'SESSION_QUERY_CORRUPT_SESSION')
+  assert.equal(entry.sessionLog, 'session.v4.jsonl.zstd')
+  assert.equal(entry.sessionBytes, 4096)
+  assert.equal(entry.sessionId, sid)
+  assert.equal(JSON.stringify(entry).includes('Clients'), false, 'the project folder is never in the entry')
+  // An ordinary failure carries no Session file.
+  emit(sid, 'turn/start', { turn: 2 })
+  emit(sid, 'turn/end', { turn: 2, reason: failed })
+  assert.equal('sessionLog' in noted.find(item => item.code === 'SERVER'), false)
+})
+
+test('a corrupt Session whose only log is the version-zero one is logged with it', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-corrupt-'))
+  t.after(() => removeHome(home))
+  const sid = 'session-7c1f0a22-3b44-4d55-9e66-0f1a2b3c4d5e'
+  const dir = join(home, 'sessions', '--Users-casey--', sid)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'session.jsonl'), 'x'.repeat(512))
+  const { rt, emit, noted } = turnsHost()
+  rt.dshHome = home
+  // A migration that fails before it publishes a generation leaves the version-zero log
+  // as the only one there, and that is the corrupt case.
+  const error = { code: 'SESSION_QUERY_CORRUPT_SESSION', message: `stored session "${sid}" is corrupt: tool/result is outside an open turn (raw log: ${dir}/session.jsonl)` }
+  emit(sid, 'turn/start', { turn: 1 })
+  emit(sid, 'turn/end', { turn: 1, reason: { kind: 'error', error } })
+  const entry = noted.find(item => item.code === 'SESSION_QUERY_CORRUPT_SESSION')
+  assert.equal(entry.sessionLog, 'session.jsonl')
+  assert.equal(entry.sessionBytes, 512)
+})
+
+test('a corrupt Session whose log is not on disk is still logged, and another corrupt-sounding failure names no file', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-corrupt-'))
+  t.after(() => removeHome(home))
+  const { rt, emit, noted } = turnsHost()
+  rt.dshHome = home
+  const gone = 'session-0badc0de-1111-4222-8333-444455556666'
+  const error = { code: 'SESSION_QUERY_CORRUPT_SESSION', message: `stored session "${gone}" is corrupt (raw log: ${home}/sessions/--proj--/${gone}/session.v4.jsonl.zstd)` }
+  emit(gone, 'turn/start', { turn: 1 })
+  emit(gone, 'turn/end', { turn: 1, reason: { kind: 'error', error } })
+  const entry = noted.find(item => item.code === 'SESSION_QUERY_CORRUPT_SESSION')
+  assert.ok(entry, 'the failure is recorded even with no file to name')
+  assert.equal('sessionLog' in entry, false)
+  assert.equal(entry.status, undefined)
+  // A failure that is not a corrupt stored Session log names no file, even where one exists.
+  const other = 'session-1badc0de-2222-4333-9444-555566667777'
+  const dir = join(home, 'sessions', '--proj--', other)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'session.v4.jsonl.zstd'), 'x'.repeat(10))
+  emit(other, 'turn/start', { turn: 2 })
+  emit(other, 'turn/end', { turn: 2, reason: { kind: 'error', error: { code: 'RESUME_CORRUPT', message: 'The journal of run r1 does not verify' } } })
+  assert.equal('sessionLog' in noted.find(item => item.code === 'RESUME_CORRUPT'), false)
+})
+
+test('the metrics of an entry are only the numbers it has', () => {
+  assert.equal(metricsText({ metrics: { turns: 2, tools: 0, calls: 1, outputTokens: 0 } }), ' {turns=2 tools=0 calls=1 outputTokens=0}')
+  assert.equal(metricsText({ metrics: { turns: 1 } }), ' {turns=1}')
+  assert.equal(metricsText({}), '')
+  assert.equal(metricsText({ metrics: { turns: 1, note: 'x' } }), ' {turns=1}')
+  assert.equal(metricsText({ metrics: { turns: 'two' } }), '')
+})
+
+test('the stored log of an entry is only the facts it has', () => {
+  assert.equal(sessionText({ sessionLog: 'session.v4.jsonl.zstd', sessionBytes: 4096 }), ' {log=session.v4.jsonl.zstd bytes=4096}')
+  assert.equal(sessionText({ sessionLog: 'session.jsonl' }), ' {log=session.jsonl}')
+  assert.equal(sessionText({ sessionBytes: 0 }), ' {bytes=0}')
+  assert.equal(sessionText({}), '')
+  assert.equal(sessionText({ sessionLog: '', sessionBytes: 'many' }), '')
+  assert.equal(sessionText(undefined), '')
+})
+
+test('the numbers an entry carries reach the log text and the report', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  t.mock.method(console, 'error', () => {})
+  const rt = host(home)
+  rt.noteFailure({ source: 'turn', code: 'X', text: 'short', metrics: { turns: 2, tools: 0, calls: 1, outputTokens: 0 } })
+  assert.match(await rt.diagnostics.logText(), /short \{turns=2 tools=0 calls=1 outputTokens=0\}/)
+  assert.match((await rt.diagnostics.report()).markdown, /short \{turns=2 tools=0 calls=1 outputTokens=0\}/)
+  // Only the numbers that are there are shown.
+  rt.noteFailure({ source: 'turn', code: 'X', text: 'one', metrics: { turns: 1 } })
+  assert.match(await rt.diagnostics.logText(), /one \{turns=1\}/)
+  await rt.stop()
+})
+
+test('the stored log an entry names reaches the log text and the report', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  t.mock.method(console, 'error', () => {})
+  const rt = host(home)
+  rt.noteFailure({ source: 'turn', code: 'SESSION_QUERY_CORRUPT_SESSION', text: 'stored session is corrupt', sessionLog: 'session.v4.jsonl.zstd', sessionBytes: 4096 })
+  const line = 'stored session is corrupt {log=session.v4.jsonl.zstd bytes=4096}'
+  const text = await rt.diagnostics.logText()
+  assert.ok(text.includes(line), text)
+  assert.ok((await rt.diagnostics.report()).markdown.includes(line))
+  // An entry that names no stored log shows nothing of it.
+  rt.noteFailure({ source: 'turn', code: 'X', text: 'plain' })
+  assert.doesNotMatch(await rt.diagnostics.logText(), /plain \{/)
+  await rt.stop()
+})
+
+test('the browser shows the numbers an entry carries', async () => {
+  const { metricsText } = await import('../src/features/feedback/client/diagnostics.js')
+  assert.equal(metricsText({ metrics: { turns: 2, tools: 0, calls: 1, outputTokens: 0 } }), ' {turns=2 tools=0 calls=1 outputTokens=0}')
+  assert.equal(metricsText({ metrics: { turns: 1 } }), ' {turns=1}')
+  assert.equal(metricsText({}), '')
+  assert.equal(metricsText({ metrics: { turns: 1, note: 'x' } }), ' {turns=1}')
+})
+
+test('the browser shows the stored log an entry names', async () => {
+  const { sessionText: clientSessionText } = await import('../src/features/feedback/client/diagnostics.js')
+  assert.equal(clientSessionText({ sessionLog: 'session.v4.jsonl.zstd', sessionBytes: 4096 }), ' {log=session.v4.jsonl.zstd bytes=4096}')
+  assert.equal(clientSessionText({}), '')
+})
+
+test('every new entry carries the schema version, the app version and its process', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  t.mock.method(console, 'error', () => {})
+  const saved = process.env.ANBOT_APP_VERSION
+  t.after(() => {
+    if (saved === undefined) delete process.env.ANBOT_APP_VERSION
+    else process.env.ANBOT_APP_VERSION = saved
+  })
+  process.env.ANBOT_APP_VERSION = '9.8.7'
+  const rt = host(home)
+  rt.noteFailure({ source: 'turn', text: 'Rate limited', code: 'RATE_LIMIT' })
+  const [entry] = await rt.diagnostics.entries()
+  assert.equal(entry.v, 1)
+  assert.equal(entry.app, '9.8.7')
+  assert.equal(entry.proc, 'host')
+  await rt.stop()
+
+  // A plain DSH sets no app version: the entry still has its own fields, without `app`.
+  delete process.env.ANBOT_APP_VERSION
+  const plain = host(home)
+  plain.noteFailure({ text: 'no app version here' })
+  const [last] = (await plain.diagnostics.entries()).slice(-1)
+  assert.equal(last.v, 1)
+  assert.equal(last.proc, 'host')
+  assert.equal('app' in last, false)
+  await plain.stop()
+
+  const { noteClientError, clientErrors, clearClientErrors } = await import('../src/features/feedback/client/diagnostics.js')
+  clearClientErrors()
+  noteClientError('menu', new Error('HTTP 502'))
+  const [browser] = clientErrors()
+  assert.equal(browser.v, 1)
+  assert.equal(browser.proc, 'browser')
+  clearClientErrors()
+})
+
+test('a log written before the fields existed is still read', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  mkdirSync(join(home, 'logs'), { recursive: true })
+  writeFileSync(join(home, 'logs', 'diagnostics.jsonl'), `${JSON.stringify({ time: 1, level: 'error', source: 'host', text: 'old line' })}\n`)
+  const rt = host(home)
+  const entries = await rt.diagnostics.entries()
+  assert.deepEqual(entries.map(entry => entry.text), ['old line'])
+  assert.equal(entries[0].v, undefined)
+  assert.match(await rt.diagnostics.logText(), /old line/)
+  await rt.stop()
 })
