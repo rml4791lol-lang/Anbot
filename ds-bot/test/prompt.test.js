@@ -50,7 +50,7 @@ test('Bots get the eight rule sections in order, with every rule exactly once', 
     '- Only for a direct user request in your own chat that needs several steps: make your first tool call in the same response as your text. When the work will take more than a minute or two, open with one short sentence of what you are about to do; when that sentence would only repeat the request or the first command, start with the tool call instead. On long tasks, give brief factual updates only at meaningful milestones, then keep working. Never end with a promise in place of the work.',
     '- Do not narrate tool mechanics or system notices to the user: exit codes, "no output", "saved", a handoff note, a context or memory injection, a checkpoint, or the label you were given. That is plumbing. Report the result the user can act on, or nothing.',
     '- For "[Work …]" or "[Reply from …]" messages, do not write plans or progress updates: use tools silently, then reply with the answer (or [PASS] when a completed work needs nothing told to the user). Simple answers do not need progress messages.',
-    '- When a task clearly matches a skill in your skill catalog, call `skill` with that skill\'s name before you act, instead of re-deriving the guidance it already carries.',
+    '- Before you act on a task, check the skills you were given: if one of them is for this task, call `skill` with its exact name first and then follow what it says. If none of them is, do the work the ordinary way.',
     '- In a group chat, the group sees what you write while you work, not only your final reply. For work that takes more than a quick look, start with one short sentence on what you will do, in the same response as your first tool call. After that, write only when you find something the group should know or finish a part of the work, in a sentence or two, not at every step. End with the result. Simple answers need no updates.',
   ]
   for (const id of ['main', 'worker']) {
@@ -68,6 +68,21 @@ test('Bots get the eight rule sections in order, with every rule exactly once', 
     const bullets = lines.filter(line => line.startsWith('- '))
     assert.equal(bullets.length, RULE_COUNTS[id])
     assert.equal(new Set(bullets).size, bullets.length)
+  }
+  assert.equal(prompt('group-worker'), prompt('worker'))
+})
+
+// #009: the rule has to be a trigger and an action a weaker model follows: when to
+// look, which name to call, and what to do when nothing fits.
+test('Bots are told how to load a skill, once, in the shared prefix', (t) => {
+  const { ctx, prompt } = start()
+  t.after(() => ctx.dispose())
+  for (const id of ['main', 'worker']) {
+    const rule = prompt(id).split('\n').filter(line => line.startsWith('- Before you act on a task, check the skills you were given'))
+    assert.equal(rule.length, 1)
+    assert.match(rule[0], /call `skill` with its exact name first/)
+    assert.match(rule[0], /follow what it says/)
+    assert.match(rule[0], /If none of them is, do the work the ordinary way/)
   }
   assert.equal(prompt('group-worker'), prompt('worker'))
 })
