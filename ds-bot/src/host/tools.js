@@ -3417,7 +3417,7 @@ export function install(rt) {
   // tool by accident. The read does not write; the name leaves the saved list
   // with the next save of that Bot's switches.
   const warnedToolNames = new Set()
-  const warnDroppedTool = (botId, name) => {
+  const warnIgnoredTool = (botId, name) => {
     const key = `${botId}\0${name}`
     if (warnedToolNames.has(key)) return
     warnedToolNames.add(key)
@@ -3429,12 +3429,12 @@ export function install(rt) {
     const { bot, live, entries, known } = botToolEntries(botId)
     if (!bot) throw new Error('Unknown Bot')
     const off = new Set()
-    const dropped = []
+    const ignored = []
     for (const name of botToolsOffFor(botId)) {
       if (known.has(name)) off.add(name)
       else {
-        dropped.push(name)
-        warnDroppedTool(botId, name)
+        ignored.push(name)
+        warnIgnoredTool(botId, name)
       }
     }
     const features = rt.featureStatesFor?.(botId) ?? []
@@ -3473,9 +3473,18 @@ export function install(rt) {
       live,
       localAgent: rt.isLocalAgentRef?.(bot.model ?? bot.appliedModel) === true,
       groups,
-      dropped,
+      ignored,
     }
   }
+
+  // The switch writes on the Bot's own change chain, the one the roster uses for
+  // the other changes to that Bot: a change that fails puts back what it started
+  // from, and a switch that landed in the middle of it went with that rollback
+  // (#267). On that chain the switch lands before the other change's snapshot or
+  // after its rollback, never in between.
+  const writeBotToolsOff = (botId, write) => (typeof rt.botChange === 'function'
+    ? rt.botChange(botId, write)
+    : write())
 
   // The switch reads as the user left it: `enabled` is what the card shows.
   const setBotToolOff = async (botId, name, enabled) => {
@@ -3485,27 +3494,34 @@ export function install(rt) {
     if (tool === '') throw new Error('Which tool?')
     const { entries, known } = botToolEntries(botId)
     if (!entries.some(entry => entry.name === tool)) throw new Error(`No tool named ${tool}.`)
-    // A saved name that no longer exists is ignored, and this write drops it: the
-    // saved list keeps the names that still close a tool.
-    const current = new Set(botToolsOffFor(botId).filter(name => known.has(name)))
-    if (enabled === false) current.add(tool)
-    else current.delete(tool)
-    // The list is saved only while it holds something: a Bot that never touched
-    // the switch keeps the state file it had, so installing this switch does not
-    // rewrite every saved team.
-    if (current.size === 0) delete bot.toolsOff
-    else bot.toolsOff = [...current]
-    await rt.save()
-    rt.reapplyToolMasks?.()
+    await writeBotToolsOff(botId, async () => {
+      const entry = rt.botOf(botId)
+      if (!entry) throw new Error('Unknown Bot')
+      // A saved name that no longer exists is ignored, and this write drops it: the
+      // saved list keeps the names that still close a tool.
+      const current = new Set(botToolsOffFor(botId).filter(name => known.has(name)))
+      if (enabled === false) current.add(tool)
+      else current.delete(tool)
+      // The list is saved only while it holds something: a Bot that never touched
+      // the switch keeps the state file it had, so installing this switch does not
+      // rewrite every saved team.
+      if (current.size === 0) delete entry.toolsOff
+      else entry.toolsOff = [...current]
+      await rt.save()
+      rt.reapplyToolMasks?.()
+    })
     return botToolsView(botId)
   }
 
   const clearBotToolsOff = async (botId) => {
-    const bot = rt.botOf(botId)
-    if (!bot) throw new Error('Unknown Bot')
-    delete bot.toolsOff
-    await rt.save()
-    rt.reapplyToolMasks?.()
+    if (!rt.botOf(botId)) throw new Error('Unknown Bot')
+    await writeBotToolsOff(botId, async () => {
+      const entry = rt.botOf(botId)
+      if (!entry) throw new Error('Unknown Bot')
+      delete entry.toolsOff
+      await rt.save()
+      rt.reapplyToolMasks?.()
+    })
     return botToolsView(botId)
   }
 

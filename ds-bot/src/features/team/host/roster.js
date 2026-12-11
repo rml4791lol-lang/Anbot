@@ -732,6 +732,10 @@ export function install(rt) {
     })
     return next
   }
+  // A change to a Bot that the roster does not write itself (the tool switches)
+  // goes on that Bot's own chain: it cannot land between another change's
+  // snapshot and its rollback, and that rollback cannot drop it (#267).
+  const botChange = (id, run) => oneAtATime(`bot:${id}`, run)
   // JSON, not a structured clone: what a failed save leaves behind is what the file would
   // have held, so the snapshot matches the shape state.json stores.
   const snapshotOf = entry => JSON.parse(JSON.stringify(entry))
@@ -1728,7 +1732,7 @@ export function install(rt) {
   Object.assign(rt, {
     // Reverse install order (side before BTW) matches the old delete wrappers.
     onBotDelete: hook => { botDeleteHooks.unshift(hook) },
-    ensureWorkspace, keepTeamFolder, createSession, createBot, duplicateBot, updateBot, setFlags, agentPresetChoices,
+    ensureWorkspace, keepTeamFolder, createSession, createBot, duplicateBot, updateBot, setFlags, botChange, agentPresetChoices,
     canConfigureBot, botCategoryOf,
     saveSection, reorderSections, deleteSection,
     roomBusy, autoRoomName, retitleRoom, createRoom, updateRoom, deleteRoom,

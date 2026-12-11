@@ -201,7 +201,7 @@ test('a tool that lives in the Session stays in the card, so it can be turned ba
   assert.equal(off.ok, true)
   assert.equal(scope.scopes.get('bot-a').denied.has('bash'), true)
   assert.equal(toolOf(off.value, 'bash')?.on, false, 'the masked tool is still listed, as off')
-  assert.deepEqual(off.value.dropped, [], 'a masked tool is not dropped as gone')
+  assert.deepEqual(off.value.ignored, [], 'a masked tool is not ignored as gone')
 
   // And it can be turned back on.
   const back = await call('bot-tool-toggle', { botId: 'bot-a', name: 'bash', enabled: true })
@@ -260,7 +260,7 @@ test('a saved name that no longer exists is reported, and the read does not chan
 
   const res = await call('bot-tools', { botId: 'bot-a' })
   assert.equal(res.ok, true, 'the read does not fail on an unknown name')
-  assert.deepEqual(res.value.dropped, ['gone_tool'], 'the stale name is reported')
+  assert.deepEqual(res.value.ignored, ['gone_tool'], 'the stale name is reported')
   assert.equal(toolOf(res.value, 'bash').on, false, 'the known tool keeps its own switch')
   assert.equal(toolOf(res.value, 'delegate_work').on, true, 'no other tool is opened by the stale name')
   assert.equal(rt.hiddenSessionTools('bot-a').has('bash'), true)
@@ -290,7 +290,79 @@ test('the next save of that Bot\'s switches drops a name that no longer exists',
   assert.equal(off.ok, true)
   assert.deepEqual([...rt.state.bots['bot-a'].toolsOff].sort(), ['bash', 'delegate_work'], 'the stale name left with the save')
   assert.doesNotMatch(readFileSync(join(home, 'state.json'), 'utf8'), /gone_tool/, 'the file on disk has no stale name')
-  assert.deepEqual(off.value.dropped, [], 'the card has nothing stale left to report')
+  assert.deepEqual(off.value.ignored, [], 'the card has nothing stale left to report')
+})
+
+// A Bot edit that fails while a switch is in flight used to put the switch back:
+// the edit took its snapshot, the switch wrote the list, and the failed edit put
+// the snapshot back over it, so the tool was on again without a word. The switch
+// waits for the edit now (#267).
+test('a switch made while a Bot edit fails is not undone by that edit', async (t) => {
+  const scope = toolScope({ globalTools: [{ name: 'bash', description: 'Run a shell command.' }], sessions: ['bot-a'] })
+  const { ctx, rt, call, stop } = startRuntime({ state: TEAM, services: { agents: scope.agents } })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+
+  // The edit stops at the privacy check: after its snapshot, before its
+  // rollback. It fails when the test lets it.
+  let editing
+  const atSnapshot = new Promise(resolve => { editing = resolve })
+  let failing
+  const fail = new Promise(resolve => { failing = resolve })
+  const privacy = rt.checkPrivacyChange
+  rt.checkPrivacyChange = async () => { editing(); await fail; throw new Error('the edit failed') }
+  t.after(() => { rt.checkPrivacyChange = privacy })
+
+  const edit = rt.updateBot('bot-a', { name: 'Alpha II' }, undefined, undefined)
+  await atSnapshot
+
+  // The switch joins the Bot's change chain, and the test sees it wait there. A
+  // switch that does not wait shows up as the write that reaches the file.
+  let queued
+  const waiting = new Promise(resolve => { queued = resolve })
+  const botChange = rt.botChange
+  rt.botChange = (id, run) => { queued(); return botChange(id, run) }
+  let written
+  const saving = new Promise(resolve => { written = resolve })
+  const save = rt.save
+  rt.save = async (...args) => { written(); return save(...args) }
+  t.after(() => { rt.botChange = botChange; rt.save = save })
+
+  // The switch is made while the edit is in flight.
+  const switched = call('bot-tool-toggle', { botId: 'bot-a', name: 'delegate_work', enabled: false })
+  await Promise.race([waiting, saving])
+
+  // The edit fails now, and the switch lands after its rollback.
+  failing()
+  await assert.rejects(edit, /the edit failed/)
+  const res = await switched
+  assert.equal(res.ok, true)
+  assert.deepEqual(rt.state.bots['bot-a'].toolsOff, ['delegate_work'], 'the switch survives the failed edit')
+  assert.equal(rt.hiddenSessionTools('bot-a').has('delegate_work'), true, 'the tool stays off')
+})
+
+// The other side of the same race: a switch that is already saved when the edit
+// starts is in that edit's snapshot, so the failed edit puts it back.
+test('a switch made before a Bot edit fails survives that edit', async (t) => {
+  const scope = toolScope({ globalTools: [{ name: 'bash', description: 'Run a shell command.' }], sessions: ['bot-a'] })
+  const { ctx, rt, call, stop } = startRuntime({ state: TEAM, services: { agents: scope.agents } })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+
+  const off = await call('bot-tool-toggle', { botId: 'bot-a', name: 'delegate_work', enabled: false })
+  assert.equal(off.ok, true)
+
+  const privacy = rt.checkPrivacyChange
+  rt.checkPrivacyChange = async () => { throw new Error('the edit failed') }
+  t.after(() => { rt.checkPrivacyChange = privacy })
+
+  await assert.rejects(rt.updateBot('bot-a', { name: 'Alpha II' }, undefined, undefined), /the edit failed/)
+  assert.deepEqual(rt.state.bots['bot-a'].toolsOff, ['delegate_work'], 'the switch survives the failed edit')
+  assert.equal(rt.hiddenSessionTools('bot-a').has('delegate_work'), true, 'the tool stays off')
 })
 
 // The doc states when a stale name leaves the saved list, when the switch bites

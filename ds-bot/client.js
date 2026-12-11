@@ -14061,7 +14061,7 @@ var FR = {
   "Tools off: {count}": "Outils désactivés : {count}",
   "Anbot tools": "Outils Anbot",
   "DSH tools": "Outils DSH",
-  "A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.": "Un outil désactivé n’est pas proposé au modèle et un appel est refusé. La prise d’effet est au prochain appel, même dans un tour déjà en cours, et le modèle ne le propose plus à partir de la requête suivante. Un appel déjà en cours n’est pas interrompu.",
+  "A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.": "Un outil désactivé n’est pas proposé au modèle et un appel est refusé. La prise d’effet est au prochain appel, même dans un tour déjà en cours, et le modèle ne le reçoit plus à partir de la requête suivante. Un appel déjà en cours n’est pas interrompu.",
   "This Bot runs on a local agent, so its tools are the CLI's own. The switches here do not reach them.": "Ce Bot tourne sur un agent local : ses outils sont ceux du CLI. Les interrupteurs d’ici ne les touchent pas.",
   "This Bot has no live Session, so this list is the default tool set.": "Ce Bot n’a aucune session active : cette liste est l’ensemble d’outils par défaut.",
   "Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.": "Certains outils enregistrés n’existent plus et sont ignorés. Ils quittent la liste enregistrée la prochaine fois que vous changez un interrupteur ici.",
@@ -53216,7 +53216,7 @@ function BotToolsCard({ bot, Card: Card4 }) {
       { className: "bt-set-row" },
       (0, import_react56.createElement)("span", { className: "bt-set-hint" }, t("Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below."))
     ),
-    view.dropped.length > 0 ? (0, import_react56.createElement)(
+    view.ignored.length > 0 ? (0, import_react56.createElement)(
       "div",
       { className: "bt-set-row" },
       (0, import_react56.createElement)("span", { className: "bt-set-hint" }, t("Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here."))

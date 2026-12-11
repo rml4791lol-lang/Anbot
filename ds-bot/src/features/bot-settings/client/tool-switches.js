@@ -92,7 +92,7 @@ export function BotToolsCard({ bot, Card }) {
       : null,
     h('div', { className: 'bt-set-row' },
       h('span', { className: 'bt-set-hint' }, t('Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.'))),
-    view.dropped.length > 0
+    view.ignored.length > 0
       ? h('div', { className: 'bt-set-row' },
         h('span', { className: 'bt-set-hint' }, t('Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.')))
       : null,

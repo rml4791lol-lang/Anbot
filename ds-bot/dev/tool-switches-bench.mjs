@@ -132,7 +132,7 @@ if (dshTool !== undefined) await api('bot-tool-toggle', { botId: bot.id, name: d
 const afterOff = await api('bot-tools', { botId: bot.id })
 check(toolOf(afterOff, teamTool)?.on === false, `the card shows ${teamTool} as off`)
 check(dshTool === undefined || toolOf(afterOff, dshTool)?.on === false, `the card shows ${dshTool ?? 'the DSH tool'} as off`)
-check(afterOff.dropped.length === 0, `no saved tool is dropped (${JSON.stringify(afterOff.dropped)})`)
+check(afterOff.ignored.length === 0, `no saved tool is ignored (${JSON.stringify(afterOff.ignored)})`)
 before = mockLog().length
 await api('send', { sessionId: bot.id, text: `调用 ${teamTool} {"goal":"tool switch check"}` })
 await settle()

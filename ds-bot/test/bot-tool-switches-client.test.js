@@ -25,7 +25,7 @@ const VIEW = {
   botId: 'bot-a',
   live: true,
   localAgent: false,
-  dropped: [],
+  ignored: [],
   groups: [
     {
       id: 'anbot',
@@ -173,7 +173,7 @@ test('the Tools card turns every tool back on', async (t) => {
 })
 
 test('the card says a stale saved tool is ignored, and that the switch bites at the next call', async (t) => {
-  const { draw, restore } = mountCard({ view: { ...VIEW, dropped: ['gone_tool'] } })
+  const { draw, restore } = mountCard({ view: { ...VIEW, ignored: ['gone_tool'] } })
   t.after(restore)
   draw()
   await flush()
