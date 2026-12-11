@@ -558,11 +558,23 @@ function loadTeam(engine, mine) {
 
 // The Host was stopped for an install that then failed. A new engine starts and the team window
 // loads against it, so that the app goes on as the card says; a start that fails shows the
-// failure page, and the record stays for the next start.
-async function restartEngine() {
+// failure page, and the record stays for the next start. One restart at a time: a second call
+// while one is under way gets its answer instead of starting a second Host beside the first,
+// which would race it for the one port and leave one of them nothing can stop.
+let engineRestart
+function restartEngine() {
+  engineRestart ??= startEngineAgain().finally(() => { engineRestart = undefined })
+  return engineRestart
+}
+
+async function startEngineAgain() {
   const mine = (attempt += 1)
   forgetHost()
-  // The Host that stopped is gone and nothing is stopping: a quit from here on stops the new one.
+  // The Host the install stopped is gone. One that is still tracked and was never stopped goes
+  // first, so that no Host is left running that the app no longer tracks.
+  if (hostStop === undefined) await stopOld()
+  if (mine !== attempt) return false
+  // Nothing is stopping: a quit from here on stops the new one.
   stopping = false
   stopped = false
   hostStop = undefined

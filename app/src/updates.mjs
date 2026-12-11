@@ -335,7 +335,16 @@ export function watchUpdates({ updater, beforeInstall, ask, feed, journalDir, lo
     set({ phase: 'failed', version: holder.state().version, stage: 'install', reason, error: message })
     return false
   }
-  const install = async () => {
+  // One install at a time. The Host's shutdown takes seconds and the About row's button stays
+  // live through it: a second call would stop the Host twice, write the intent twice and run the
+  // installer twice, and two failures would each start an engine. It gets the answer of the one
+  // that is running.
+  let installing
+  const install = () => {
+    installing ??= runInstall().finally(() => { installing = undefined })
+    return installing
+  }
+  const runInstall = async () => {
     const version = holder.state().version
     try {
       await beforeInstall()

@@ -1001,6 +1001,32 @@ describe('the journal of an update that installs at the quit', () => {
     assert.equal(readUpdateJournal({ dir: other }).pending?.version, '0.1.9')
   })
 
+  test('a second install while one is in flight runs no second one', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const steps = []
+    let stopped
+    const updates = watchUpdates({
+      updater,
+      beforeInstall: async () => { steps.push('host stopping'); await new Promise((done) => { stopped = done }) },
+      journalDir: dir, log: quietLog(), autoUpdate: false,
+    })
+    t.after(updates.stop)
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    let asked = 0
+    updater.quitAndInstall = () => { asked += 1; throw new Error('the installer could not start') }
+    let failures = 0
+    updates.subscribe((state) => { if (state.phase === 'failed' && state.stage === 'install') failures += 1 })
+    // The About row's button twice, the second click while the first is still stopping the Host.
+    const first = updates.install()
+    const second = updates.install()
+    assert.deepEqual(steps, ['host stopping'], 'the Host is stopped once')
+    stopped()
+    assert.deepEqual(await Promise.all([first, second]), [false, false])
+    assert.equal(asked, 1, 'the installer is asked once')
+    assert.equal(failures, 1, 'one failure is told, so one engine comes back')
+  })
+
   test('a refused installer leaves the step it failed at for the next start', async (t) => {
     const dir = journalAt(t)
     const updater = new FakeUpdater()
