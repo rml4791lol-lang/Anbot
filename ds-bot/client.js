@@ -29835,6 +29835,7 @@ function stepMenuFocus(menu, event, trigger) {
 // src/client/frame-layout.js
 var MIN_CHAT = 420;
 var RAIL_WIDTH = 88;
+var MIN_WINDOW = RAIL_WIDTH + MIN_CHAT;
 var PANEL_MIN = { details: 320, browser: 360, side: 320, run: 360 };
 var DSH_NARROW = 1024;
 var trackRoom = ({ width, right }) => Math.max(0, Math.min(width, right));
@@ -29842,6 +29843,7 @@ var SIDEBAR_MIN = 264;
 var SIDEBAR_MAX = 420;
 var FALLBACK_SIDEBAR_WIDTH = 280;
 var RAIL_SNAP = (RAIL_WIDTH + SIDEBAR_MIN) / 2;
+var chatTrackRoom = ({ viewport, collapsedWidth }) => viewport < MIN_WINDOW ? 0 : Math.max(0, collapsedWidth ?? 0);
 var nextCollapsedWidth = ({ measured, collapsed, animating = false, last }) => {
   if (animating) return last;
   if (collapsed === null) return 0;
@@ -31741,6 +31743,14 @@ header[class*="_header"] .bt-head:has(.bt-learning-pending) .bt-island[data-open
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head),header[class*="_header"][data-dsh-mobile-header]:has(.bt-head){width:auto!important;margin:0!important;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px!important;background:var(--bt-main)!important;pointer-events:auto}
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head)::before,header[class*="_header"][data-dsh-mobile-header]:has(.bt-head)::before{content:none}
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head)>[class*="_headerLeading"],header[class*="_header"][data-dsh-mobile-header]:has(.bt-head)>[class*="_headerLeading"]{top:calc(10px + env(safe-area-inset-top,0px))}
+/* Below the app's own minimum width the rail and the chat no longer fit side by side:
+   the chat is narrower than it may be, and the floating header pill sits on the
+   conversation's first line. There the header takes its own space, the way the native
+   mobile bar does, so nothing of the transcript hides under it. */
+@media (max-width:${MIN_WINDOW - 1}px){
+header[class*="_header"]:has(.bt-head){position:static!important;background:var(--bt-main)!important}
+header[class*="_header"]:has(.bt-head)::before{content:none}
+}
 /* On macOS the shell's header row is the window's drag strip (data-window-drag
    becomes -webkit-app-region:drag). The floating header stays click-through, so
    the transcript under it still takes links and the wheel. Only the 40px .bt-head
@@ -41529,8 +41539,8 @@ function TeamSidebar(props) {
   const pushed = mode === "open" ? openWidth : mode === "hidden" ? 0 : RAIL_WIDTH;
   (0, import_react26.useLayoutEffect)(() => {
     if (typeof document === "undefined") return;
-    chatRoom.setLeft(Math.max(0, pushed - (frameSnap.collapsedWidth ?? 0)));
-  }, [pushed, frameSnap.collapsedWidth]);
+    chatRoom.setLeft(Math.max(0, pushed - chatTrackRoom(frameSnap)));
+  }, [pushed, frameSnap.collapsedWidth, frameSnap.viewport]);
   (0, import_react26.useEffect)(() => () => {
     if (typeof document !== "undefined") chatRoom.setLeft(null);
   }, []);

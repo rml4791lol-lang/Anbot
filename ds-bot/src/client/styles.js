@@ -2,7 +2,7 @@ import { INKS } from './inks.js'
 import { DEFAULT_MASK } from './marks/characters.js'
 import { MENTION_ORIGIN } from './text.js'
 import { SPRING_SHAPE, SPRING_TAP, SPRING_STRETCH, SPRING_POP, spring } from './motion.js'
-import { DSH_NARROW } from './frame-layout.js'
+import { DSH_NARROW, MIN_WINDOW } from './frame-layout.js'
 
 // The pill stretches for "Memory updated" on SPRING_STRETCH, and its icon pops on
 // SPRING_POP; it closes on SPRING_SHAPE.
@@ -1705,6 +1705,14 @@ header[class*="_header"] .bt-head:has(.bt-learning-pending) .bt-island[data-open
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head),header[class*="_header"][data-dsh-mobile-header]:has(.bt-head){width:auto!important;margin:0!important;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px!important;background:var(--bt-main)!important;pointer-events:auto}
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head)::before,header[class*="_header"][data-dsh-mobile-header]:has(.bt-head)::before{content:none}
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head)>[class*="_headerLeading"],header[class*="_header"][data-dsh-mobile-header]:has(.bt-head)>[class*="_headerLeading"]{top:calc(10px + env(safe-area-inset-top,0px))}
+/* Below the app's own minimum width the rail and the chat no longer fit side by side:
+   the chat is narrower than it may be, and the floating header pill sits on the
+   conversation's first line. There the header takes its own space, the way the native
+   mobile bar does, so nothing of the transcript hides under it. */
+@media (max-width:${MIN_WINDOW - 1}px){
+header[class*="_header"]:has(.bt-head){position:static!important;background:var(--bt-main)!important}
+header[class*="_header"]:has(.bt-head)::before{content:none}
+}
 /* On macOS the shell's header row is the window's drag strip (data-window-drag
    becomes -webkit-app-region:drag). The floating header stays click-through, so
    the transcript under it still takes links and the wheel. Only the 40px .bt-head

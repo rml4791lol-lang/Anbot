@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  RAIL_WIDTH, RAIL_SNAP, SIDEBAR_MIN, SIDEBAR_MAX, MIN_CHAT, FALLBACK_SIDEBAR_WIDTH,
-  frameLayout, dragColumn, toggledPref, trackRoom, nextCollapsedWidth, userSidebarToggle, readSidebar, writeSidebar,
+  RAIL_WIDTH, RAIL_SNAP, SIDEBAR_MIN, SIDEBAR_MAX, MIN_CHAT, MIN_WINDOW, FALLBACK_SIDEBAR_WIDTH,
+  frameLayout, dragColumn, toggledPref, trackRoom, nextCollapsedWidth, userSidebarToggle, readSidebar, writeSidebar, chatTrackRoom,
 } from '../src/client/frame-layout.js'
+import { CONVERSATION_CSS } from '../src/client/styles.js'
 import { createSource } from '../src/features/reply-view/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 
@@ -295,4 +296,27 @@ test('toggleDetails closes the details panel when toggled with another part of t
   actions.showDetails('chief')
   actions.toggleDetails('chief-p2', true)
   assert.equal(ui.getSnapshot().details, 'chief-p2')
+})
+
+// Below the app's own minimum width the rail and the chat cannot share the window:
+// the chat is narrower than it may be, so the conversation clears the whole rail and
+// the rail's icons never sit on its first line.
+test('the conversation clears the whole rail below the app\'s minimum width', () => {
+  assert.equal(MIN_WINDOW, RAIL_WIDTH + MIN_CHAT)
+  assert.equal(chatTrackRoom({ viewport: 420, collapsedWidth: 56 }), 0, 'the rail keeps its room')
+  assert.equal(chatTrackRoom({ viewport: 420, collapsedWidth: 0 }), 0)
+  // From the app's minimum width on, the shell's collapsed track still counts.
+  assert.equal(chatTrackRoom({ viewport: MIN_WINDOW, collapsedWidth: 56 }), 56, 'the layout at the minimum width is unchanged')
+  assert.equal(chatTrackRoom({ viewport: 1280, collapsedWidth: null }), 0)
+  assert.equal(chatTrackRoom({ viewport: 1280, collapsedWidth: 56 }), 56)
+})
+
+// The floating header pill sits on the conversation's first line; below the app's
+// own minimum width the header takes its own space instead, so nothing hides under it.
+test('below the app\'s minimum width the header stops floating over the transcript', () => {
+  const at = CONVERSATION_CSS.indexOf('@media (max-width:' + (MIN_WINDOW - 1) + 'px)')
+  assert.ok(at > 0, 'the narrow header rule exists')
+  const narrow = CONVERSATION_CSS.slice(at, CONVERSATION_CSS.indexOf('}', CONVERSATION_CSS.indexOf('position:static', at)) + 1)
+  assert.match(narrow, /header\[class\*="_header"\]:has\(\.bt-head\)\{position:static!important/)
+  assert.match(CONVERSATION_CSS.slice(at), /header\[class\*="_header"\]:has\(\.bt-head\)::before\{content:none\}/)
 })

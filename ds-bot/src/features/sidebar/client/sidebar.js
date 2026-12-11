@@ -18,7 +18,7 @@ import { hostText, t } from '../../../client/i18n.js'
 import { clientErrors } from '../../feedback/client.diagnostics.js'
 import { showsDshRow } from '../../updates/client.dsh-offer.js'
 import { quietly } from '../../feedback/client.diagnostics.js'
-import { frameLayout, dragColumn, RAIL_WIDTH, FALLBACK_SIDEBAR_WIDTH, userSidebarToggle } from '../../../client/frame-layout.js'
+import { frameLayout, dragColumn, chatTrackRoom, RAIL_WIDTH, FALLBACK_SIDEBAR_WIDTH, userSidebarToggle } from '../../../client/frame-layout.js'
 import { chatRoom, dshCollapsed } from '../../../client/frame-watch.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
 import { pyramidOf } from '../../../shared/left-column.js'
@@ -541,8 +541,8 @@ export function TeamSidebar(props) {
   const pushed = mode === 'open' ? openWidth : mode === 'hidden' ? 0 : RAIL_WIDTH
   useLayoutEffect(() => {
     if (typeof document === 'undefined') return
-    chatRoom.setLeft(Math.max(0, pushed - (frameSnap.collapsedWidth ?? 0)))
-  }, [pushed, frameSnap.collapsedWidth])
+    chatRoom.setLeft(Math.max(0, pushed - chatTrackRoom(frameSnap)))
+  }, [pushed, frameSnap.collapsedWidth, frameSnap.viewport])
   useEffect(() => () => { if (typeof document !== 'undefined') chatRoom.setLeft(null) }, [])
 
   // The edge drag: live while the pointer moves, the column's new state on release.
