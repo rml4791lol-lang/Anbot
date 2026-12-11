@@ -1825,7 +1825,7 @@ export function install(rt) {
       let pruned = false
       for (const [cardKey, entries] of Object.entries(data.cards)) {
         if (openCard(cardKey)) continue
-        const droppable = entries.length === 0 || entries.every(entry => entry.answer !== undefined
+        const droppable = entries.every(entry => entry.answer !== undefined
           && (entry.edited === true || entry.messageId === undefined || !editable || conn.chats?.[entry.chatKey] === undefined))
         const recentCode = entries.some(entry => entry.code !== undefined && Number(entry.code.slice(1)) > data.viewCodeSeq - RECENT_VIEW_CODES_KEEP)
         if (droppable && !recentCode) {
@@ -1973,8 +1973,9 @@ export function install(rt) {
         if (wants && !runners.has(conn.id)) await start(conn)
         else if (!wants && runners.has(conn.id)) await stop(conn.id)
       }
+      // oxlint-disable-next-line unicorn/no-useless-spread -- a runner stopped here may start another one; the snapshot keeps the sweep to the runners it began with.
       for (const id of [...runners.keys()]) if (conns[id] === undefined) await stop(id)
-      for (const id of [...statuses.keys()]) if (conns[id] === undefined) { statuses.delete(id); sendStatuses.delete(id) }
+      for (const id of statuses.keys()) if (conns[id] === undefined) { statuses.delete(id); sendStatuses.delete(id) }
       for (const conn of Object.values(conns)) {
         if (conn.enabled === false || !runners.has(conn.id)) {
           if (statuses.get(conn.id)?.state !== 'error') setStatus(conn.id, { state: 'off', at: Date.now() })

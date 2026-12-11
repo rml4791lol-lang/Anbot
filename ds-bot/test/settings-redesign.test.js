@@ -390,6 +390,7 @@ test('Settings search opens as a palette from the rail or ⌘K, finds settings, 
     const draw = () => harness.render(harness.React.createElement(SettingsDialog, {
       page: currentPage, id: currentId, roster: baseRoster, actions, useUpdate: sel => sel({}),
     }))
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a key handler may drop itself while the key is passed on.
     const fire = event => { for (const fn of [...listeners]) fn({ isComposing: false, preventDefault() {}, stopPropagation() {}, ...event }) }
     // ⌘K on a Mac, Ctrl+K elsewhere; the other one is left to the text fields.
     const mac = /mac|iphone|ipad/i.test(globalThis.navigator?.platform ?? globalThis.navigator?.userAgent ?? '')
@@ -544,6 +545,7 @@ test('SettingsTour auto-runs once on first open, catches Escape before Settings,
     assert.equal(tourLayer.props['data-tour-step'], 'provider-list')
 
     // Pressing Escape dismisses the walkthrough (priority 1) WITHOUT closing Settings and marks seen.
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a key handler may drop itself while the key is passed on.
     for (const fn of [...listeners]) fn({ key: 'Escape', isComposing: false, keyCode: 27, preventDefault() {}, stopPropagation() {} })
     assert.equal(closed, 0, 'Escape while tour is active must not close Settings')
     assert.equal(store.get(TOUR_SEEN_KEY), '1', 'dismissing full tour persists seen flag')
@@ -817,11 +819,14 @@ test('SettingsTour scrolls off-screen targets into view before clipping, tracks 
       assert.equal(clipped.top, 82)
 
       // ArrowRight with Ctrl/Meta or inside an INPUT must NOT advance step; plain ArrowRight DOES advance.
+      // oxlint-disable-next-line unicorn/no-useless-spread -- a key handler may drop itself while the key is passed on.
       for (const fn of [...listeners]) fn({ key: 'ArrowRight', ctrlKey: true, preventDefault() {} })
+      // oxlint-disable-next-line unicorn/no-useless-spread -- a key handler may drop itself while the key is passed on.
       for (const fn of [...listeners]) fn({ key: 'ArrowRight', target: { tagName: 'INPUT' }, preventDefault() {} })
       tree = renderTour()
       assert.equal(findAll(tree, n => n.props?.className === 'bt-tour-layer')[0].props['data-tour-step'], 'default-model')
 
+      // oxlint-disable-next-line unicorn/no-useless-spread -- a key handler may drop itself while the key is passed on.
       for (const fn of [...listeners]) fn({ key: 'ArrowRight', preventDefault() {} })
       tree = renderTour()
       assert.equal(findAll(tree, n => n.props?.className === 'bt-tour-layer')[0].props['data-tour-step'], 'locations')

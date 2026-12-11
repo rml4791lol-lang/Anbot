@@ -2404,6 +2404,7 @@ export const DE = {
   'Request': 'Anfrage',
   'Open the task log': 'Aufgabenprotokoll öffnen',
   'Back to work orders': 'Zurück zu den Arbeitsaufträgen',
+  'Back to my matters': 'Zurück zu meinen Angelegenheiten',
   'The request was not kept.': 'Die Anfrage wurde nicht aufbewahrt.',
   'No result was kept for this work order.': 'Für diesen Arbeitsauftrag wurde kein Ergebnis aufbewahrt.',
   'Only the start of the request is shown.': 'Nur der Anfang der Anfrage wird angezeigt.',

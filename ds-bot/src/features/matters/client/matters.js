@@ -8,6 +8,7 @@ import { BotAvatar } from '../../../client/mark.js'
 import { t } from '../../../client/i18n.js'
 import { relativeShort } from '../../../client/text.js'
 import { NewMatterForm } from '../../new-matter/client.new-matter-form.js'
+import { WorkOrderDetail } from '../../../client/work-orders.js'
 
 function GroupHead({ label, count }) {
   return h('div', { className: 'bt-my-group-head' },
@@ -15,8 +16,14 @@ function GroupHead({ label, count }) {
     h('span', { className: 'bt-my-group-count' }, '· ' + count))
 }
 
-function Card({ title, sentence, at, done, sessions = [], running = 0, roster, actions, onReload }) {
-  return h('article', { className: 'bt-my-card', 'data-done': done ? 'true' : undefined },
+function Card({ title, sentence, at, done, sessions = [], running = 0, roster, actions, onReload, onOpen }) {
+  // A card that opens something is a button; one that only lists its sessions is not.
+  const press = onOpen === undefined ? {} : {
+    role: 'button', tabIndex: 0, 'data-open': '',
+    onClick: () => onOpen(),
+    onKeyDown: event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onOpen() } },
+  }
+  return h('article', { className: 'bt-my-card', 'data-done': done ? 'true' : undefined, ...press },
     title ? h('div', { className: 'bt-my-card-head' },
       h('div', { className: 'bt-my-card-title' },
         done ? h('span', { className: 'bt-my-check', 'aria-hidden': true }, '✓') : null,
@@ -114,6 +121,7 @@ export function MattersView({ roster, actions, onModules, place = 'page', ownerI
   const [allFiles, setAllFiles] = useState(false)
   const [creating, setCreating] = useState(false)
   const [tick, setTick] = useState(0)
+  const [detail, setDetail] = useState(null)
   const reload = () => setTick(value => value + 1)
   const revision = roster?.revision
   useEffect(() => {
@@ -126,6 +134,19 @@ export function MattersView({ roster, actions, onModules, place = 'page', ownerI
     const timer = typeof globalThis.setInterval === 'function' ? globalThis.setInterval(load, 5000) : null
     return () => { stop = true; if (timer !== null) globalThis.clearInterval(timer) }
   }, [revision, tick, ownerId])
+  // An ended matter opens the work order the host kept for it: what was asked, what came
+  // back and how it ended, the same detail a Bot's drawer shows. The matter is the viewer's
+  // own hand-off, so its work order is asked of the Bot that gave it, and reads "Given to".
+  const openEnded = async (card) => {
+    const botId = card.fromId || card.toId
+    const kept = { id: card.id, title: card.title, at: card.at ?? undefined, role: 'given', from: { name: card.from }, to: { name: card.to } }
+    setDetail({ ...kept, loading: true })
+    let order
+    try {
+      order = typeof actions?.workOrder === 'function' && botId !== '' ? await actions.workOrder(botId, card.id) : undefined
+    } catch { order = undefined }
+    setDetail(current => (current?.id === card.id ? (order ?? kept) : current))
+  }
   const q = query.trim().toLowerCase()
   const hit = (...parts) => q === '' || parts.some(part => String(part ?? '').toLowerCase().includes(q))
   const cards = (data?.cards ?? []).filter(card => hit(card.title, card.sentence))
@@ -155,9 +176,9 @@ export function MattersView({ roster, actions, onModules, place = 'page', ownerI
       typeof actions?.openPlugins === 'function'
         ? h('button', { type: 'button', className: 'bt-matters-modules', onClick: () => actions.openPlugins() }, t('Plugins'))
         : null)
-  return h('div', { className: 'bt-matters bt-my' + (right ? ' bt-my-right' : ''), 'data-place': place },
-    head,
-    searching ? h('input', { className: 'bt-my-search', type: 'search', value: query, placeholder: '搜索事项、资料、问题', autoFocus: true, onChange: event => setQuery(event.target.value) }) : null,
+  // An ended matter's detail takes the lists' place, as it does in a Bot's drawer. The
+  // lists stay mounted and hidden, so an unfolded section is still unfolded on the way back.
+  const lists = h('div', { className: 'bt-my-lists', hidden: detail !== null },
     active.length === 0
       ? h('section', { className: 'bt-my-group' },
         h('div', { className: 'bt-my-section' }, '进行中'),
@@ -176,7 +197,7 @@ export function MattersView({ roster, actions, onModules, place = 'page', ownerI
         files.length > 3 ? h('button', { type: 'button', className: 'bt-my-all', onClick: () => setAllFiles(value => !value) }, allFiles ? '收起' : '全部') : null),
       h('div', { className: 'bt-my-thumbs' }, shownFiles.map(file => h(Thumb, { key: file.path, file })))),
     ended.length === 0 ? null : h(Folded, { label: '已结束', count: ended.length },
-      h('div', { className: 'bt-my-cards' }, ended.map(card => h(Card, { key: card.id, title: card.title, sentence: card.sentence, at: card.at, done: true, roster, actions })))),
+      h('div', { className: 'bt-my-cards' }, ended.map(card => h(Card, { key: card.id, title: card.title, sentence: card.sentence, at: card.at, done: true, roster, actions, onOpen: () => { void openEnded(card) } })))),
     problems.length === 0 ? null : h('section', { className: 'bt-my-group' },
       h(GroupHead, { label: 'Anbot 问题清单', count: problemsOpen.length }),
       h('ul', { className: 'bt-my-problems' }, problemsOpen.map(item => h('li', { key: item.id, className: 'bt-my-problem' },
@@ -184,6 +205,16 @@ export function MattersView({ roster, actions, onModules, place = 'page', ownerI
       problemsDone.length === 0 ? null : h(Folded, { label: '已解决', count: problemsDone.length },
         h('ul', { className: 'bt-my-problems' }, problemsDone.map(item => h('li', { key: item.id, className: 'bt-my-problem', 'data-done': 'true' },
           h('span', { className: 'bt-my-problem-title' }, item.plain ?? item.title)))))))
+  return h('div', { className: 'bt-matters bt-my' + (right ? ' bt-my-right' : ''), 'data-place': place },
+    head,
+    searching && detail === null ? h('input', { className: 'bt-my-search', type: 'search', value: query, placeholder: '搜索事项、资料、问题', autoFocus: true, onChange: event => setQuery(event.target.value) }) : null,
+    detail === null ? null : h(WorkOrderDetail, {
+      order: detail,
+      backLabel: t('Back to my matters'),
+      onBack: () => setDetail(null),
+      onOpenTask: order => actions?.openTask?.(roster?.byId?.[ownerId]?.sessionId ?? ownerId, order.to?.id, order.taskId),
+    }),
+    lists)
 }
 
 
@@ -201,6 +232,8 @@ function projectGroups(cards) {
 
 export const MATTERS_CSS = `
 .bt-my{display:flex;flex-direction:column;gap:6px}
+.bt-my-lists{display:contents}
+.bt-my-lists[hidden]{display:none}
 .bt-my-group{margin-top:10px}
 .bt-my-group-head{display:flex;align-items:baseline;gap:6px;margin:0 0 10px}
 .bt-my-group-head h2{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--bt-ink)}
@@ -208,6 +241,9 @@ export const MATTERS_CSS = `
 .bt-my-quiet{margin:0;padding:14px 16px;border-radius:12px;background:var(--bt-card);color:var(--bt-ink-3);font-size:13px}
 .bt-my-card{display:flex;flex-direction:column;gap:3px;margin:0 0 6px;padding:8px 10px;border-radius:10px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
 .bt-my-card[data-done]{opacity:.72}
+.bt-my-card[data-open]{cursor:pointer}
+.bt-my-card[data-open]:hover{box-shadow:inset 0 0 0 .5px var(--bt-line-2)}
+.bt-my-card[data-open]:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
 .bt-my-card-title{font-size:13px;line-height:18px;font-weight:600;color:var(--bt-ink)}
 .bt-my-card-line{display:flex;align-items:baseline;gap:12px}
 .bt-my-card-say{flex:1;min-width:0;margin:0;font-size:13px;line-height:19px;color:var(--bt-ink-2)}

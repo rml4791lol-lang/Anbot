@@ -361,6 +361,7 @@ test('the Bot status line needs the runStats action and then draws turns, speed,
     contextPressure: { pressureTokens: 41_000, contextWindow: 100_000 },
   }
   let asked
+  // oxlint-disable-next-line unicorn/no-thenable -- the fake stands in for a promise-returning action: the panel awaits what runStats hands back.
   const actions = { runStats: (id) => { asked = id; return { then: ok => { ok(values) } } } }
   // The first render starts the read; it has nothing to draw until the read lands.
   assert.equal(RunStats({ bot, part: 'a', running: false, actions }), null)
@@ -372,5 +373,6 @@ test('the Bot status line needs the runStats action and then draws turns, speed,
   assert.match(line, /Cache hit 90%/)
   assert.match(line, /Context 41%/)
   // Moving to another part clears the previous part's figures until the new read finishes.
+  // oxlint-disable-next-line unicorn/no-thenable -- the fake stands in for a promise-returning action: the panel awaits what runStats hands back.
   assert.equal(RunStats({ bot, part: 'a-2', running: false, actions: { runStats: () => ({ then() {} }) } }), null)
 })

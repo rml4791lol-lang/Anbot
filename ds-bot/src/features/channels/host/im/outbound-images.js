@@ -16,7 +16,7 @@ const isRemoteTarget = (target) => {
   if (value === '') return true
   // Windows drive path (C:\ or C:/) and file:// URLs are local; all other schemes are remote.
   if (/^[a-z]:[\\/]/i.test(value) || /^file:\/\//i.test(value)) return false
-  if (/^\/\//.test(value)) return true
+  if (value.startsWith('//')) return true
   return /^[a-z][a-z0-9+.-]*:/i.test(value)
 }
 
@@ -459,6 +459,7 @@ export function extractLocalMarkdownImages(markdown) {
 const safeFilename = (rawPath, mediaType, index) => {
   let cleaned = String(rawPath ?? '').split('#')[0].split('?')[0]
   try { cleaned = decodeURIComponent(cleaned) } catch { /* keep raw */ }
+  // oxlint-disable-next-line eslint/no-control-regex -- A NUL byte in a path has to go, so the control characters are matched on purpose.
   const base = basename(cleaned.replace(/\\/g, '/')).replace(/[\r\n\0/\\]/g, '')
   const ext = MIME_EXT[mediaType] ?? 'png'
   if (!base || base === '.' || base === '..') return `image-${index + 1}.${ext}`

@@ -21,7 +21,7 @@ function nameFromText(raw) {
   if (/[：:]\s*$/.test(s) && /只读|核对|只做这一件事/.test(s)) {
     const lines = body.split('\n')
     const rest = lines.slice(lines.indexOf(s) + 1).map(l => l.replace(/^\s*(?:\d+[)）.、]|[-*])\s*/, '').trim()).filter(Boolean)
-    const report = rest.find(l => /^回报/.test(l))
+    const report = rest.find(l => l.startsWith('回报'))
     s = report ?? rest.join(' ')
   }
   s = s.replace(/^回报(?:一句话|一个数)?[：:]?\s*/, '')
@@ -127,13 +127,13 @@ function plainProblem(title, status) {
   else if (/未核对/.test(st)) state = /代码已改/.test(st) ? '代码改好了，还没在屏幕上核对' : '还没核对'
   else if (/已合/.test(st)) state = '已合进本地测试线'
   else if (/代码已改/.test(st) && /屏幕已核对|屏幕已看到|屏幕已/.test(st)) state = '已改好，屏幕上核对过'
-  else if (/^代码已改/.test(st)) state = '代码改好了，还没在屏幕上核对'
+  else if (st.startsWith('代码已改')) state = '代码改好了，还没在屏幕上核对'
   else if (/已修好|跑通|已核对|看到已|屏幕已核对/.test(st)) state = '已修好，屏幕上核对过'
   else if (/未开始/.test(st)) state = '还没开始'
   else if (/新加/.test(st)) state = '新加的，还没开始'
   else if (/只定了做法/.test(st)) state = '只定了做法，还没做'
-  else if (/^未设/.test(st)) state = '还没设置'
-  else if (/^未/.test(st)) state = '还没做'
+  else if (st.startsWith('未设')) state = '还没设置'
+  else if (st.startsWith('未')) state = '还没做'
   else if (/看过主要界面/.test(st)) state = '看过一遍，还有几处要改'
   else if (/已做，并入/.test(st)) state = '已做，放在右边栏'
   else state = st.split(/[。；;]/)[0]
@@ -222,6 +222,9 @@ export function installMatters(rt) {
         project: text(work.project) || 'Anbot 项目',
         to: names.get(work.to) ?? '',
         from: names.get(work.from) ?? '',
+        // The ids of the two sides, so the card can open the work order the host keeps.
+        toId: work.to ?? '',
+        fromId: work.from ?? '',
         sentence: statusSentence(work, names, children),
         ended: !work.open,
         at: Number.isFinite(work.at) ? work.at : null,
@@ -269,6 +272,7 @@ function installMatterCreate(rt) {
     return (Array.isArray(bots) ? bots : Object.values(bots)).filter(bot => bot && typeof bot.id === 'string')
   }
   const mainIds = () => (Array.isArray(state.mainBotIds) && state.mainBotIds.length > 0 ? state.mainBotIds : (state.mainBotId ? [state.mainBotId] : []))
+  // oxlint-disable-next-line eslint/no-control-regex -- A folder name is sanitised here: the control characters are what is being removed.
   const safeFolder = value => String(value ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || '一件事'
   async function matterOptions() {
     const mains = mainIds()

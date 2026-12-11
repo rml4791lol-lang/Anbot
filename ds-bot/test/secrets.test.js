@@ -451,6 +451,7 @@ test('frozen arrays with custom prototypes are redacted fresh', async (t) => {
   await bench.call('secret-set', { name: 'TOKEN', value })
   const prototype = Object.create(Array.prototype)
   prototype[0] = Object.freeze({ type: 'text', text: 'clean' })
+  // oxlint-disable-next-line eslint/no-new-array -- A sparse array is the point of the test: the entry comes from the prototype, not from an own property.
   const content = Object.freeze(Object.setPrototypeOf(new Array(1), prototype))
   const message = Object.freeze({ role: 'user', content })
   assert.equal(redactRequest(bench, [message]).messages[0], message)
@@ -465,6 +466,7 @@ test('frozen sparse array proxies are redacted fresh', async (t) => {
   await bench.call('secret-set', { name: 'TOKEN', value })
   let text = 'clean'
   let reads = 0
+  // oxlint-disable-next-line eslint/no-new-array -- A sparse array is the point of the test: the entry comes from the prototype, not from an own property.
   const content = new Proxy(Object.freeze(new Array(1)), {
     has: (target, key) => key === '0' || Reflect.has(target, key),
     get: (target, key, receiver) => {

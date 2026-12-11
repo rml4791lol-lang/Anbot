@@ -2377,6 +2377,7 @@ export const FR = {
   "Request": "Demande",
   "Open the task log": "Ouvrir le journal de la tâche",
   "Back to work orders": "Retour aux bons de travail",
+  "Back to my matters": "Retour à mes sujets",
   "The request was not kept.": "La demande n'a pas été conservée.",
   "No result was kept for this work order.": "Aucun résultat n'a été conservé pour ce bon de travail.",
   "Only the start of the request is shown.": "Se n'affiche que le début de la demande.",

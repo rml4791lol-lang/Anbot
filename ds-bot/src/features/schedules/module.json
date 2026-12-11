@@ -1,0 +1,22 @@
+{
+  "id": "schedules",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:schedules",
+  "also": [],
+  "off": [
+    {
+      "file": "client/schedules.js",
+      "reads": "useFeature('anbot:schedules')",
+      "stops": "SchedulesPageInner"
+    },
+    {
+      "file": "client/schedules.js",
+      "reads": "useFeature('anbot:schedules')",
+      "stops": "BotSchedulesInner"
+    }
+  ],
+  "note": "Two surfaces read the switch in one file: the scheduled-task page and a Bot's own list."
+}

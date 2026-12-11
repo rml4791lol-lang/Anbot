@@ -1,0 +1,20 @@
+{
+  "id": "workbench",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:workbench",
+  "also": [
+    "anbot:insights",
+    "anbot:files"
+  ],
+  "off": [
+    {
+      "file": "client/workbench.js",
+      "reads": "useFeature('anbot:workbench')",
+      "stops": "WorkbenchPanelInner"
+    }
+  ],
+  "note": "Also reads anbot:insights and anbot:files, the switches of the pages it opens."
+}

@@ -429,6 +429,9 @@ export function install(rt) {
     }
     const kind = complaintKind(text)
     if (kind === undefined) return
+    // The switch stops the record as well as the repair: a complaint made while it is off
+    // is not written down, so nothing piles up to be dispatched when it is turned back on.
+    if (rt.featureEnabled?.('anbot:self-repair') === false) return
     const code = kind === 'route' ? 'QUOTA' : kind === 'turn' ? 'STUCK_TURN' : kind === 'side' ? 'SIDE_REQUEST' : 'COMPLAINT'
     rt.noteFailure?.({ level: 'warn', source: 'user', code, sessionId, text: String(text).slice(0, 300) })
   })

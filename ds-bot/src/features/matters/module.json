@@ -1,0 +1,19 @@
+{
+  "id": "matters",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:matters",
+  "also": [
+    "anbot:new-matter"
+  ],
+  "off": [
+    {
+      "file": "host/matters-view.js",
+      "reads": "rt.featureEnabled?.('anbot:matters')",
+      "stops": "async function mattersView(body = {})"
+    }
+  ],
+  "note": "Also reads anbot:new-matter, the new-matter switch."
+}

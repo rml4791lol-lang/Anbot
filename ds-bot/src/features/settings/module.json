@@ -1,0 +1,12 @@
+{
+  "id": "settings",
+  "entry": {
+    "client": "client.js"
+  },
+  "switch": null,
+  "also": [
+    "anbot:settings-tour-v1"
+  ],
+  "off": [],
+  "note": "Names a storage key for the settings tour, not a feature id."
+}
