@@ -3070,6 +3070,7 @@ export const KO = {
   "Official registry": "공식 레지스트리",
   "Registry name": "레지스트리 이름",
   "Add source": "소스 추가",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "온라인 플러그인 마켓은 아직 공개되지 않았습니다. 지금 보이는 목록은 내장 카탈로그입니다. 소스를 추가하면 플러그인을 더 볼 수 있습니다.",
   "Copied command": "명령이 복사되었습니다",
   "Search plugins": "플러그인 검색",
   "Categories": "카테고리",

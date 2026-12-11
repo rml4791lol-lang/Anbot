@@ -71,9 +71,8 @@ DSH_HARNESS="$PWD/dev/harness" node --import ./test/harness-resolve.mjs --import
   test/dsh-ui-text.test.js test/im-format.test.js test/layered-reply.test.js test/mock-llm.test.js test/prompt.test.js test/user-message.test.js
 ```
 
-The screenshot set is `docs/design/screenshots/layered-replies/`: the three cards in light and
-dark, plus the narrowest window. Read the card's position and size from the page, click a
-table row and an accordion, and check the console is quiet.
+The three cards in light and dark, plus the narrowest window. Read the card's position and
+size from the page, click a table row and an accordion, and check the console is quiet.
 
 ## Pitfalls
 

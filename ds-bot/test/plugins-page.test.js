@@ -156,7 +156,7 @@ const DEFAULT_ROSTER = { bots: [{ id: 'chief', name: 'Chief' }, { id: 'writer', 
 
 const SAMPLE_VIEW = {
   managerAvailable: true,
-  officialRegistryUrl: 'https://raw.githubusercontent.com/Fei-Craft/anbot-plugins/main/registry.json',
+  officialRegistryUrl: '',
   catalog: { fetchedAt: 1700000000000, offline: false, errors: [] },
   sources: [{ id: 'src-1', name: 'Team Registry', url: 'https://team.example.com/registry.json' }],
   slots: {
@@ -271,6 +271,56 @@ test('PluginsPage renders borderless tiles with switch knobs, switches browser s
   assert.equal(links[0].props.href, 'https://example.com/ego')
   assert.equal(links[0].props.rel, 'noopener noreferrer')
   assert.equal(links[1].props.href, 'https://github.com/example/ego')
+})
+
+// Anbot publishes no online plugin market: with no registry at all the page says
+// what the list is instead of pointing at a registry that was never published.
+test('PluginsPage names the built-in catalog when no registry is published at all', async () => {
+  const view = { ...SAMPLE_VIEW, officialRegistryUrl: '', sources: [] }
+  const { draw } = mountPluginsPage({ view })
+  draw()
+  await flush()
+  let tree = draw()
+  assert.match(textOf(tree), /No online plugin market is published yet/)
+  assert.equal(findAll(tree, n => n.type === 'div' && textOf(n).startsWith('Official registry')).length, 0)
+
+  // The Add plugin subview says it once, beside the registries list, and names no
+  // Official registry row to point at.
+  findAll(tree, n => n.type === 'button' && textOf(n) === 'Add plugin')[0].props.onClick()
+  tree = draw()
+  assert.match(textOf(tree), /No online plugin market is published yet/)
+  assert.equal(textOf(tree).match(/No online plugin market is published yet/g).length, 1, 'the notice is not repeated')
+  assert.equal(findAll(tree, n => n.type === 'div' && textOf(n).startsWith('Official registry')).length, 0)
+})
+
+// A registry the user named is a market of its own: the built-in notice would
+// contradict the list the page already shows.
+test('PluginsPage drops the built-in notice once a registry source is added', async () => {
+  const { draw } = mountPluginsPage() // SAMPLE_VIEW: no official registry, one source
+  draw()
+  await flush()
+  let tree = draw()
+  assert.doesNotMatch(textOf(tree), /No online plugin market is published yet/)
+
+  findAll(tree, n => n.type === 'button' && textOf(n) === 'Add plugin')[0].props.onClick()
+  tree = draw()
+  assert.doesNotMatch(textOf(tree), /No online plugin market is published yet/)
+})
+
+test('PluginsPage shows a named registry instead of the built-in notice', async () => {
+  const view = { ...SAMPLE_VIEW, officialRegistryUrl: 'https://registry.example.com/registry.json' }
+  const { draw } = mountPluginsPage({ view })
+  draw()
+  await flush()
+  let tree = draw()
+  assert.doesNotMatch(textOf(tree), /No online plugin market is published yet/)
+
+  findAll(tree, n => n.type === 'button' && textOf(n) === 'Add plugin')[0].props.onClick()
+  tree = draw()
+  assert.doesNotMatch(textOf(tree), /No online plugin market is published yet/)
+  const officialRow = findAll(tree, n => n.type === 'div' && textOf(n).startsWith('Official registry'))[0]
+  assert.ok(officialRow)
+  assert.match(textOf(officialRow), /https:\/\/registry\.example\.com\/registry\.json/)
 })
 
 test('PluginsPage handles pendingBuilds approval flow and retries with approvedBuilds', async () => {

@@ -6,8 +6,7 @@ the same in-progress count as the composer's task line. The module card wall is
 one step in from a Modules control: one card per module, each with its own
 miniature. A module that has a provider also has a page of its own. Modules never
 add entries to the column (design note §11,
-`docs/plans/2026-12-03-evolution-and-grades.md`; prototype
-`docs/design/desktop-prototype/src/workbench.js`; issue #219).
+`docs/plans/2026-12-03-evolution-and-grades.md`; issue #219).
 
 ## What exists
 
@@ -78,7 +77,6 @@ ds-bot/dev/mock-llm.mjs`, `DEEPSEEK_BASE_URL=http://127.0.0.1:3911/v1`,
 `DEEPSEEK_API_KEY=mock-key`, and drive the window over `--remote-debugging-port` the way
 `app/scripts/shot.mjs` does. The walk: workbench entry → sites card “Turn on” → “Open” →
 the sites view with both empty record blocks → crumb back → reload → sites still on.
-Screenshots are in `docs/design/screenshots/workbench/`.
 
 Host code changed, so also run the smoke bench in `ds-bot/` and stop it afterwards
 (`AGENTS.md`, Commands).

@@ -1,7 +1,7 @@
 // The file library: the folders the team already works in, as a tree. A file that is
 // not in one of those places is not invented here; the side stays empty until the
-// host can name one. The layout is the prototype's FilesTool
-// (docs/design/desktop-prototype/src/tools.js).
+// host can name one. The layout follows the prototype's FilesTool
+// (removed from the repository on 2026-12-10).
 import { createElement as h, useState } from 'react'
 import { useFeature, FeatureOff } from '../../../client/features.js'
 import { ChevronDownIcon, ChevronRightIcon, FolderIcon } from '../../../client/icons.js'

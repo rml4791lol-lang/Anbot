@@ -3040,6 +3040,7 @@ export const JA = {
   "Official registry": "公式レジストリ",
   "Registry name": "レジストリ名",
   "Add source": "ソースを追加",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "オンラインのプラグインマーケットはまだ公開されていません。表示されているのは組み込みカタログです。レジストリを追加すると、さらに多くのプラグインを表示できます。",
   "Copied command": "コマンドをコピーしました",
   "Search plugins": "プラグインを検索",
   "Categories": "カテゴリ",

@@ -3,9 +3,7 @@
 One main-area page for the whole team's memory (#158, with the injection check #42). It
 lists every Bot, every group chat and the team, what each conversation froze into its
 prompt, what it recalled last, and how much of each layer's character budget it takes.
-The prototype is the confirmed one at
-`anbot-evidence/day-20261206/prototypes/memory-library/`; screenshots of the implementation
-are in `docs/design/screenshots/memory-library/`.
+The prototype was confirmed on 2026-12-06; the implementation follows it.
 
 ## How it is built
 

@@ -1,5 +1,5 @@
-// The publishing desk: schedule, accounts and data. The prototype draws a full
-// calendar from invented posts (docs/design/desktop-prototype/desk-parts). This
+// The publishing desk: schedule, accounts and data. The prototype drew a full
+// calendar from invented posts (removed from the repository on 2026-12-10). This
 // page keeps that shape and shows only what the host has, which today is nothing
 // queued and no account connected.
 import { createElement as h, useState } from 'react'

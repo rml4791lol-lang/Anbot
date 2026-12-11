@@ -2766,6 +2766,7 @@ const ZH = {
   "Official registry": "官方收录仓库",
   "Registry name": "仓库名称",
   "Add source": "添加来源",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "在线插件市场尚未上线。这里显示的是内置清单；添加收录源即可看到更多插件。",
   "Copied command": "已复制命令",
   "Search plugins": "搜索插件",
   "Categories": "分类",
@@ -2904,7 +2905,7 @@ const ZH = {
   'No Bot matches': '没有符合条件的 Bot',
   'Change a filter, or clear them all.': '改一个筛选条件，或者全部清掉。',
   'Could not load this Bot.': '这个 Bot 的资料加载失败。',
-  // The workbench (workbench.js, docs/design/desktop-prototype/src/text-workbench.js)
+  // The workbench (workbench.js; its text came from the prototype, removed from the repository on 2026-12-10)
   Workbench: '工作台',
   '{on} on · {off} can be turned on': '{on} 个在用 · {off} 个可以启用',
   '{on} on · {off} can be turned on · {rest} not available yet': '{on} 个在用 · {off} 个可以启用 · {rest} 个还没有',
