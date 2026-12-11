@@ -79,15 +79,17 @@ what the page draws never disagree.
 | part | what it is |
 |---|---|
 | `starBriefOf(trace, { turns })` (`src/shared/star-summary.js`) | the text a person copies from the page, one block per turn. One read takes at most ten pages of the log; the oldest turns are the ones left out for length, and the brief says how many. |
-| `starSummaryOf(trace, { complete, events })` (`src/shared/star-summary.js`) | the same map as data, `version: 1`: `session` (id, title, model, createdAt, open), `stats` (turns, steps, places, majors, filesWritten, failed, calls), `read` (complete: whether the whole log was read, events: how many log records it read), `places` (id, name, kind, key, title, dir?, pages?, changed, state, visits, ok, failed, pending, firstStep, lastStep; kind is one of web, search, find, file, command, agent, user, plan, tool) and `turns` (n, start, end, state, request, advisor?, report, and steps of n, step, why, what, outcome, tone, places). The field names and the version are the contract. A log longer than the read bound is cut, and `read` says so. |
+| `starSummaryOf(trace, { complete, events })` (`src/shared/star-summary.js`) | the same map as data, `version: 1`: `session` (id, title, model, createdAt, open), `stats` (turns, steps, places, majors, filesWritten, failed, calls), `read` (complete: whether the whole log was read, events: how many log records it read), `places` (id, name, kind, key, title, dir?, pages?, changed, state, visits, ok, failed, pending, firstStep, lastStep; kind is one of web, search, find, file, command, agent, user, plan, tool) and `turns` (n, start, end, state, request, advisor?, report, and steps of n, step, why, what, outcome, tone, places). The field names and the version are the contract. A turn an advisor's note opened keeps the note's text out of `request`, as the brief does; `advisor` marks it. A log longer than the read bound is cut, and `read` says so; the last turn may then be unfinished. |
 | `readStarSummary(rt, sessionId, { botId, format, turns })` (`src/features/star-map/host/summary.js`) | one read: the pages of the log walked to the end under one snapshot, then the brief or the JSON. The tool `read_star_map` is its only caller. `botId` is the Bot that asks; a session it may not read is refused before a single event is read. |
 
 The tool takes `session_id` (left out, this conversation), `format` (`brief` by default, or `json`) and
 `turns` (brief only). It reads only what the asking Bot may read: its own conversation (including its
-earlier parts), a group it is in (any group when it is a Main Bot), or a DSH Agent Session the team
-adopted. Another Bot's own chat is closed to it, the same way `read_own_chat` closes it, and the refusal
-comes before a single event is read. The brief carries the agent's own reasoning and, for a tool it does
-not know, the first line of that tool's result. Nothing on this path calls a model.
+earlier parts), the sessions of a group it is in (the group's own session and its earlier parts, the
+sessions its members speak from, and the background tasks they run for the group; any group when it is
+a Main Bot), or a DSH Agent Session the team adopted. Another Bot's own chat is closed to it, the same
+way `read_own_chat` closes it, and the refusal comes before a single event is read. The brief carries
+the agent's own reasoning and, for a tool it does not know, the first line of that tool's result.
+Nothing on this path calls a model.
 `test/star-summary.test.js` holds the shape and the brief; `test/star-read-map.test.js` drives the tool
 through the host.
 
