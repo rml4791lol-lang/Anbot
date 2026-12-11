@@ -4,7 +4,7 @@
 // a report written after a restart still has them. Every text is cleaned of saved keys,
 // credential-like strings and the home folder before it is kept and again before it is
 // shown, because the report is meant for a public issue.
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { appendFile, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { arch, homedir, platform, release } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -109,6 +109,30 @@ export function cleanText(text, { redact = value => value, home = homedir() } = 
   return out.length > TEXT_MAX ? `${out.slice(0, TEXT_MAX)}…` : out
 }
 
+// The log file a Session's stored history lies in, and its size, for a failure that
+// names the Session only. A Session id already reads `session-<uuid>`, so its folder
+// is the encoded id itself. Only the log's own name is kept: the project folder above
+// it folds the cwd into its name, which carries the user's folders.
+export function sessionFileInfo(dshHome, sessionId, { readdir = readdirSync, statOf = statSync } = {}) {
+  if (typeof dshHome !== 'string' || typeof sessionId !== 'string' || sessionId === '') return undefined
+  let folders
+  try { folders = readdir(join(dshHome, 'sessions')) } catch { return undefined }
+  // Every folder is tried for the current name first: a newer log wins over an older
+  // one wherever the two sort.
+  for (const name of [encodeSegment(sessionId), `session-${sessionId}`]) {
+    for (const folder of folders) {
+      let files
+      try { files = readdir(join(dshHome, 'sessions', folder, name)) } catch { continue }
+      const log = files.find(file => /^session\.v\d+\.jsonl(?:\.zstd)?$/u.test(file))
+      if (log === undefined) continue
+      let bytes
+      try { bytes = statOf(join(dshHome, 'sessions', folder, name, log)).size } catch { return undefined }
+      return { sessionLog: log, sessionBytes: bytes }
+    }
+  }
+  return undefined
+}
+
 const errorText = error => `${error.name && error.name !== 'Error' ? `${error.name}: ` : ''}${error.message}`
 
 // One log line, as the downloaded log and the report show it.
@@ -198,8 +222,6 @@ export function install(rt) {
   ctx.effect(() => () => {
     // A warning that is still counting its repeats gets its summary line before the
     // host stops, so the count is not lost.
-    clearInterval(timer)
-    timer = undefined
     for (const kept of repeats.values()) closeRepeat(kept)
     stopped = true
     return writing
@@ -222,8 +244,8 @@ export function install(rt) {
 
   const append = (entry) => {
     if (!toFile || stopped) return
-    // Serialized now: a counted repeat changes the entry object, and the line already
-    // written must keep the count it had.
+    // Serialized now, not when the queued write runs: the line is the entry as it
+    // was noted.
     const line = `${JSON.stringify(entry)}\n`
     writing = writing.then(async () => {
       await mkdir(dirname(logPath), { recursive: true })
@@ -251,7 +273,7 @@ export function install(rt) {
       level: kept.entry.level,
       source: kept.entry.source,
       proc: kept.entry.proc,
-      text: `${kept.entry.text} (repeated ${kept.more} more times)`,
+      text: `${kept.entry.text} (repeated ${kept.more} more time${kept.more === 1 ? '' : 's'})`,
       count: kept.more,
       ...(appVersion !== undefined ? { app: appVersion } : {}),
       ...(kept.entry.code ? { code: kept.entry.code } : {}),
@@ -263,22 +285,12 @@ export function install(rt) {
     if (fresh.length > KEEP) fresh = fresh.slice(-KEEP)
     append(summary)
   }
-  const closeExpired = () => {
-    const now = Date.now()
-    for (const kept of repeats.values()) if (now - kept.at >= dedupeWindowMs) closeRepeat(kept)
-  }
-  let timer
   const arm = (kept) => {
     kept.timer = setTimeout(() => {
       kept.timer = undefined
       if (repeats.get(kept.key) === kept) closeRepeat(kept)
-      if (repeats.size === 0) { clearInterval(timer); timer = undefined }
     }, dedupeWindowMs)
     kept.timer.unref?.()
-    if (timer === undefined) {
-      timer = setInterval(closeExpired, dedupeWindowMs)
-      timer.unref?.()
-    }
   }
 
   // `fields`: source ('host', 'turn', 'api'), level, code, status, bot, where, sessionId, detail, stack.
@@ -298,7 +310,6 @@ export function install(rt) {
       if (kept !== undefined && now - kept.at < dedupeWindowMs && kept.timer !== undefined) {
         kept.at = now
         kept.more += 1
-        kept.entry.count = kept.more + 1
         return kept.entry
       }
       if (kept !== undefined) closeRepeat(kept)
@@ -401,8 +412,6 @@ export function install(rt) {
     // A cleared log counts nothing: the next occurrence of a key is a first one again.
     for (const kept of repeats.values()) if (kept.timer !== undefined) clearTimeout(kept.timer)
     repeats = new Map()
-    clearInterval(timer)
-    timer = undefined
     if (!toFile || stopped) return
     writing = writing.then(() => writeFile(logPath, '', 'utf8')).catch(() => {})
     await writing

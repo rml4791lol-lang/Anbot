@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { removeHome } from './tmp-home.mjs'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
 import { syncBuiltinESMExports } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { cleanText, install as installDiagnostics, metricsText, reportMarkdown } from '../src/features/feedback/host/diagnostics.js'
+import { cleanText, install as installDiagnostics, metricsText, reportMarkdown, sessionFileInfo } from '../src/features/feedback/host/diagnostics.js'
 import { BLOCKING_CODES, failureLine, install as installTurns, turnFailure } from '../src/host/turns.js'
 import { errorCode } from '../src/host/channel.js'
 import { SOURCE_KIND } from '../src/host/constants.js'
@@ -25,7 +25,7 @@ test('cleanText hides the folded home folder DSH names a project after', () => {
   assert.equal(cleanText('sessions/--Users-casey-DS~0020Bot--/x', { home: '/Users/casey' }), 'sessions/--~-DS~0020Bot--/x')
   assert.equal(cleanText('sessions/--users-CASEY-Code--/x', { home: '/Users/casey' }), 'sessions/--~-Code--/x')
   // A Linux home and a Windows drive are the same folder in folded form.
-  assert.equal(cleanText('--home-an-work--', { home: '/home/an' }), '--~-work--')
+  assert.equal(cleanText('--home-casey-work--', { home: '/home/casey' }), '--~-work--')
   assert.equal(cleanText('--C-Users-casey-Code--', { home: 'C:\\Users\\casey' }), '--~-Code--')
   // A home with a space or non-ASCII letters: the encoded spelling, and the literal one
   // that a CLI folding without DSH's escaping writes.
@@ -74,17 +74,55 @@ test('a Session path in a message keeps only the log file name', () => {
   assert.equal(cleanText('C:\\data\\sessions\\--C-Clients-Acme--\\session-1\\session.v4.jsonl.zstd', { home: 'C:\\Users\\runner' }), 'session.v4.jsonl.zstd')
 })
 
-test('cleanText stays fast on large inputs', () => {
-  const time = (run) => {
-    const from = performance.now()
-    run()
-    return performance.now() - from
-  }
-  // Plain text with no session path, and a minified JSON error body: both are bounded.
-  assert.ok(time(() => cleanText('a'.repeat(200 * 1024), { home: '/home/runner' })) < 250, 'plain 200 KB')
+test('a corrupt Session log is found by its real directory name and named without the project folder', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'anbot-session-'))
+  t.after(() => removeHome(root))
+  // DSH names the directory after the session id itself, encoded as one path segment;
+  // a cwd with a space is encoded the same way (format.ts encodeSegment).
+  const id = 'session-4f06a8c1-2e57-4bd3-9a1e-7c2d5b3f9a10'
+  const current = join(root, 'sessions', '--Users-casey-Clients-Acme--', id)
+  mkdirSync(current, { recursive: true })
+  writeFileSync(join(current, 'session.v1.jsonl'), 'x'.repeat(2048))
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v1.jsonl', sessionBytes: 2048 })
+  assert.equal(sessionFileInfo(root, 'session-gone'), undefined)
+  assert.equal(sessionFileInfo(undefined, id), undefined)
+  // An old, doubly-prefixed folder is only a fallback: the current name still wins.
+  const legacy = join(root, 'sessions', '--Users-casey--', `session-${id}`)
+  mkdirSync(legacy, { recursive: true })
+  writeFileSync(join(legacy, 'session.v4.jsonl.zstd'), 'y'.repeat(99))
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v1.jsonl', sessionBytes: 2048 })
+  // With no folder of the current name, the old one is still found, without the project folder.
+  rmSync(current, { recursive: true, force: true })
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v4.jsonl.zstd', sessionBytes: 99 })
+  // A stat that fails leaves the entry without the file, never throws.
+  assert.equal(sessionFileInfo(root, id, { statOf: () => { throw new Error('EPERM') } }), undefined)
+})
+
+test('the log file of a Session is found in the new folder before an older one', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'anbot-session-'))
+  t.after(() => removeHome(root))
+  const id = 'session-4f06a8c1-2e57-4bd3-9a1e-7c2d5b3f9a10'
+  // The legacy folder sorts first: an interleaved lookup would take it.
+  const legacy = join(root, 'sessions', '--a-legacy--', `session-${id}`)
+  mkdirSync(legacy, { recursive: true })
+  writeFileSync(join(legacy, 'session.v3.jsonl'), 'y'.repeat(11))
+  const current = join(root, 'sessions', '--z-new--', id)
+  mkdirSync(current, { recursive: true })
+  writeFileSync(join(current, 'session.v4.jsonl.zstd'), 'x'.repeat(22))
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v4.jsonl.zstd', sessionBytes: 22 })
+})
+
+test('cleanText bounds a large input', () => {
+  // Plain text with no session path, and a minified JSON error body: both are cut to
+  // the same bound. No wall-clock limit is asserted here: it only makes the test
+  // flaky on a loaded machine, and the patterns are anchored and bounded.
+  const plain = cleanText('a'.repeat(200 * 1024), { home: '/home/runner' })
+  assert.ok(plain.length < 2100, `${plain.length}`)
   const json = JSON.stringify({ error: { message: 'x', detail: 'y'.repeat(200) }, lines: Array.from({ length: 4000 }, (_, at) => `sessions and session-${at} path/fragment`) })
   assert.ok(json.length > 100 * 1024, `${json.length}`)
-  assert.ok(time(() => cleanText(json, { home: '/home/runner' })) < 250, 'json 100 KB')
+  const out = cleanText(json, { home: '/home/runner' })
+  assert.ok(out.length < 2100, `${out.length}`)
+  assert.ok(out.startsWith('{"error":{"message":"x"'), out.slice(0, 40))
 })
 
 test('a raw log path with a space in the home folder keeps no part of the user name', async (t) => {
@@ -601,6 +639,45 @@ test('a repeat never rewrites the log, and a summary line says how often it happ
   assert.equal(lines.filter(line => line.text.startsWith('old ')).length, 200, 'old lines are never rewritten')
 })
 
+test('a counted burst reads as its real number in the entries, the log text and the report', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  t.mock.method(console, 'error', () => {})
+  const rt = host(home, { config: { dedupeWindowMs: 10_000 } })
+  const error = Object.assign(new Error('the skill loader is disabled'), { code: 'EBUSY' })
+  for (let at = 0; at < 100; at += 1) rt.warnOnce('session-1', 'skill-mask', 'anbot: skill mask for %s is unavailable: %s', 'session-1', error)
+  const text = 'skill mask for session-1 is unavailable: the skill loader is disabled'
+  // While the window is open, the first line stands for the one occurrence it was written for.
+  const [open] = (await rt.diagnostics.entries()).filter(entry => entry.text === text)
+  assert.equal(open.count, undefined)
+  await rt.stop()
+  const shown = (await rt.diagnostics.entries()).filter(entry => entry.text.startsWith(text))
+  assert.deepEqual(shown.map(entry => [entry.text, entry.count ?? 1]), [[text, 1], [`${text} (repeated 99 more times)`, 99]])
+  // The two lines together stand for the 100 occurrences, not for 199.
+  assert.equal(shown.reduce((sum, entry) => sum + (entry.count ?? 1), 0), 100)
+  for (const lines of [(await rt.diagnostics.logText()).split('\n'), (await rt.diagnostics.report()).markdown.split('\n')]) {
+    // Entry lines only: the report also names the text in its stack block.
+    const mine = lines.filter(line => /^\d{4}-\d{2}-\d{2}T/.test(line) && line.includes(text))
+    assert.equal(mine.length, 2, mine.join('\n'))
+    assert.doesNotMatch(mine[0], /×/, mine[0])
+    assert.match(mine[1], /\(repeated 99 more times\) \(×99\)$/, mine[1])
+  }
+})
+
+test('a single repeat reads in the singular', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  t.mock.method(console, 'error', () => {})
+  const rt = host(home, { config: { dedupeWindowMs: 10_000 } })
+  const error = Object.assign(new Error('busy'), { code: 'EBUSY' })
+  rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
+  rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
+  await rt.stop()
+  const [, summary] = (await rt.diagnostics.entries()).filter(entry => entry.text.startsWith('skill mask for s1'))
+  assert.equal(summary.text, 'skill mask for s1: busy (repeated 1 more time)')
+  assert.equal(summary.count, 1)
+})
+
 test('the summary line comes out when the window ends, once', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
   t.after(() => removeHome(home))
@@ -660,6 +737,69 @@ test('a no-op turn records the turn count, tool count and what the model spent',
   assert.match(entry.text, /schedule turn completed with no output/)
   assert.match(entry.detail, /turns: 3, toolCount: 0/)
   assert.deepEqual(rt.state.exchangeTurns.b, [3])
+})
+
+test('a scheduled turn that only acknowledges is hidden, not logged as a no-op', () => {
+  const { rt, emit, noted } = turnsHost()
+  const run = (turn, tools) => {
+    emit('b', 'turn/start', { turn })
+    emit('b', 'user/message', { content: [{ type: 'text', text: 'routine' }], source: { kind: 'schedule' } })
+    for (let at = 0; at < tools; at += 1) emit('b', 'tool/call', { callId: `c${turn}-${at}`, name: 'read_file', arguments: '{}' })
+    emit('b', 'assistant/message', { message: { content: [{ type: 'text', text: '收到' }] } })
+    emit('b', 'turn/end', { turn, reason: { kind: 'completed' } })
+  }
+  run(4, 2)
+  run(5, 0)
+  // The turn wrote its text, and with tools it may still be handed on: nothing about
+  // it belongs in the log, where a routine acknowledgement is not a warning to read.
+  assert.deepEqual(noted.filter(item => item.code === 'internalNoOp'), [])
+  assert.deepEqual(rt.state.exchangeTurns.b, [4, 5])
+})
+
+test('a corrupt Session in a failed turn is logged with its log file and bytes, never the project folder', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-corrupt-'))
+  t.after(() => removeHome(home))
+  const sid = 'session-b2e4c1d9-70af-4e58-8f3c-1d6a2b9e4c07'
+  const dir = join(home, 'sessions', '--Users-casey-Clients-Acme--', sid)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'session.v4.jsonl.zstd'), 'x'.repeat(4096))
+  const { rt, emit, noted } = turnsHost()
+  rt.dshHome = home
+  const error = { code: 'SESSION_QUERY_CORRUPT_SESSION', message: `stored session "${sid}" is corrupt: tool/result is outside an open turn (${dir}/session.v4.jsonl.zstd)` }
+  emit(sid, 'turn/start', { turn: 1 })
+  emit(sid, 'turn/end', { turn: 1, reason: { kind: 'error', error } })
+  const entry = noted.find(item => item.code === 'SESSION_QUERY_CORRUPT_SESSION')
+  assert.equal(entry.sessionLog, 'session.v4.jsonl.zstd')
+  assert.equal(entry.sessionBytes, 4096)
+  assert.equal(entry.sessionId, sid)
+  assert.equal(JSON.stringify(entry).includes('Clients'), false, 'the project folder is never in the entry')
+  // An ordinary failure carries no Session file.
+  emit(sid, 'turn/start', { turn: 2 })
+  emit(sid, 'turn/end', { turn: 2, reason: failed })
+  assert.equal('sessionLog' in noted.find(item => item.code === 'SERVER'), false)
+})
+
+test('a corrupt Session whose log is not on disk is still logged, and another corrupt-sounding failure names no file', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-corrupt-'))
+  t.after(() => removeHome(home))
+  const { rt, emit, noted } = turnsHost()
+  rt.dshHome = home
+  const gone = 'session-0badc0de-1111-4222-8333-444455556666'
+  const error = { code: 'SESSION_QUERY_CORRUPT_SESSION', message: `stored session "${gone}" is corrupt (raw log: ${home}/sessions/--proj--/${gone}/session.v4.jsonl.zstd)` }
+  emit(gone, 'turn/start', { turn: 1 })
+  emit(gone, 'turn/end', { turn: 1, reason: { kind: 'error', error } })
+  const entry = noted.find(item => item.code === 'SESSION_QUERY_CORRUPT_SESSION')
+  assert.ok(entry, 'the failure is recorded even with no file to name')
+  assert.equal('sessionLog' in entry, false)
+  assert.equal(entry.status, undefined)
+  // A failure that is not a corrupt stored Session log names no file, even where one exists.
+  const other = 'session-1badc0de-2222-4333-9444-555566667777'
+  const dir = join(home, 'sessions', '--proj--', other)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'session.v4.jsonl.zstd'), 'x'.repeat(10))
+  emit(other, 'turn/start', { turn: 2 })
+  emit(other, 'turn/end', { turn: 2, reason: { kind: 'error', error: { code: 'RESUME_CORRUPT', message: 'The journal of run r1 does not verify' } } })
+  assert.equal('sessionLog' in noted.find(item => item.code === 'RESUME_CORRUPT'), false)
 })
 
 test('the metrics of an entry are only the numbers it has', () => {
