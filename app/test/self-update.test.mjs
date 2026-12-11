@@ -788,6 +788,40 @@ describe('installing at the next quit', () => {
   })
 })
 
+describe('a staging that failed', () => {
+  test('is staged again by the next attempt, not replayed', async (t) => {
+    const dir = tmp(t)
+    // The app's folder is not there yet: making the stage beside it fails, and nothing else does.
+    const target = join(dir, 'Applications', 'Anbot.app')
+    const { privateKey, base64 } = keys()
+    const body = Buffer.from('zip')
+    const signature = sign(null, Buffer.from(createHash('sha256').update(body).digest('hex')), privateKey).toString('base64')
+    const fetch = async (url) => {
+      if (String(url).includes('/releases')) return new Response(JSON.stringify([release('0.0.4', 'arm64')]), { status: 200 })
+      if (String(url).endsWith('.sig')) return new Response(signature, { status: 200 })
+      return new Response(body, { status: 200 })
+    }
+    const launched = []
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', feed: 'https://example.test/releases', target,
+      publicKey: publicKeyFromBase64(base64), dir: join(dir, 'downloads'), fetch, log: quiet,
+      beforeInstall: async () => {}, quit: () => {},
+      spawn: (command, args) => { launched.push([command, ...args]); return { unref() {} } },
+    })
+    t.after(() => watcher.stop())
+    await (await watcher.latest()).downloaded
+    assert.equal(await watcher.install(), false, 'the stage could not be made')
+    assert.equal(watcher.state().phase, 'failed')
+    assert.equal(watcher.state().stage, 'install')
+    assert.equal(watcher.state().reason, 'stage')
+    assert.deepEqual(launched, [])
+    // The cause has passed: the same session must be able to try again, without a restart.
+    mkdirSync(join(dir, 'Applications'), { recursive: true })
+    assert.equal(await watcher.install(), true)
+    assert.equal(launched.length, 1)
+  })
+})
+
 describe('a swap that gives up', { skip: process.platform !== 'darwin' && 'the swap extracts with macOS ditto' }, () => {
   const runSwap = ({ plan, script }) => spawnSync('/bin/bash', [script, plan], { encoding: 'utf8', timeout: 60_000 })
 

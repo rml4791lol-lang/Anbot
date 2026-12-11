@@ -434,7 +434,11 @@ export function watchSelfUpdate(options) {
       if (journalDir !== undefined) beginUpdate({ dir: journalDir, version: found.version, via: 'swap' })
       return made
     })()
-    plan = { zip, promise, launched: false }
+    const staged = { zip, promise, launched: false }
+    plan = staged
+    // A staging that failed is not kept: the next attempt stages anew, so that a cause which
+    // has passed (a file handle, a busy disk) does not need a restart of the app to be tried.
+    promise.catch(() => { if (plan === staged) plan = undefined })
     return promise
   }
   const stageInstall = async () => {
