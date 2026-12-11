@@ -1108,6 +1108,9 @@ describe('a swap that fails while the app is closed', { skip: process.platform !
 })
 
 describe('the stage the new app deletes', () => {
+  // Only macOS swaps a bundle, so every case but the one that checks the refusal names
+  // `platform: 'darwin'`: on another platform clearUpdateStage returns at its first line,
+  // and a case that expects `false` would pass without testing what it says it does.
   // An app in a folder of its own, and beside it the stage a swap left: the old bundle.
   const beside = (t, name = '.anbot-update-Ab3_x9') => {
     const dir = tmp(t)
@@ -1122,9 +1125,9 @@ describe('the stage the new app deletes', () => {
 
   test('goes when the journal names it, and one that is not there is gone already', async (t) => {
     const { target, stage, where } = beside(t)
-    assert.equal(await clearUpdateStage({ target, where }), true)
+    assert.equal(await clearUpdateStage({ target, where, platform: 'darwin' }), true)
     assert.equal(existsSync(stage), false)
-    assert.equal(await clearUpdateStage({ target, where }), true)
+    assert.equal(await clearUpdateStage({ target, where, platform: 'darwin' }), true)
   })
 
   test('is left alone when it is not what a swap of this app left', async (t) => {
@@ -1132,11 +1135,11 @@ describe('the stage the new app deletes', () => {
     // Only macOS swaps a bundle.
     assert.equal(await clearUpdateStage({ target, where, platform: 'linux' }), false)
     // A name that is not a stage's: the app itself, a path, a folder somewhere up the tree.
-    assert.equal(await clearUpdateStage({ target, where: 'Anbot.app' }), false)
+    assert.equal(await clearUpdateStage({ target, where: 'Anbot.app', platform: 'darwin' }), false)
     assert.equal(existsSync(join(target, 'Contents', 'MacOS')), true, 'the app that runs is still there')
-    assert.equal(await clearUpdateStage({ target, where: `../Applications/${where}` }), false)
-    assert.equal(await clearUpdateStage({ target, where: `${where}/previous.app` }), false)
-    assert.equal(await clearUpdateStage({ target: undefined, where }), false)
+    assert.equal(await clearUpdateStage({ target, where: `../Applications/${where}`, platform: 'darwin' }), false)
+    assert.equal(await clearUpdateStage({ target, where: `${where}/previous.app`, platform: 'darwin' }), false)
+    assert.equal(await clearUpdateStage({ target: undefined, where, platform: 'darwin' }), false)
     assert.equal(existsSync(stage), true)
   })
 
@@ -1146,14 +1149,14 @@ describe('the stage the new app deletes', () => {
     // and nothing else. It goes with the record, or both would stay for ever.
     rmSync(join(stage, 'previous.app'), { recursive: true, force: true })
     mkdirSync(join(stage, 'extract'))
-    assert.equal(await clearUpdateStage({ target, where }), true)
+    assert.equal(await clearUpdateStage({ target, where, platform: 'darwin' }), true)
     assert.equal(existsSync(stage), false)
   })
 
   test('is left alone when it holds the app that runs now', async (t) => {
     const { target, stage, where } = beside(t)
     const running = join(stage, 'previous.app', 'Contents', 'MacOS', 'Anbot')
-    assert.equal(await clearUpdateStage({ target, where, execPath: running }), false)
+    assert.equal(await clearUpdateStage({ target, where, execPath: running, platform: 'darwin' }), false)
     assert.equal(existsSync(join(stage, 'previous.app', 'old.txt')), true)
   })
 })
