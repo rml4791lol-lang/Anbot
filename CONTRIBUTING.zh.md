@@ -76,6 +76,8 @@
 3. 合并前在 Windows 真机上做一遍[发版前真机检查](docs/dev/release-checklist.md)，改动涉及 macOS 时在 macOS 上也做一遍，结果贴在这个 PR 里。用 merge commit 合并，在 `main` 上发布 GitHub Release `vX.Y.Z`，发布时不勾「Set as the latest release」：安装包、`SHA256SUMS.txt` 和下载表都传完后，工作流会自己把它标为最新。Release 工作流会检查 tag 与版本号一致、且在 `main` 上，跑完检查后构建插件包并把 `anbot-<版本>.tgz` 附到 GitHub Release，不发布到 npm。不要手动 `npm publish`。
 4. 热修：从 `main` 切 `fix/hot-<短名>`，向 `main` 提 Pull Request，发一个补丁版本。
 
+0.0.9 这一版按 [D-218](docs/agents/decisions.md) 由 AI Agent 执行发版；发版用的 Pull Request 和 tag 仍须独立评审。
+
 ## 搭建环境
 
 需要：

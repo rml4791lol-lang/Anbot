@@ -76,6 +76,8 @@ Keep one pull request to one issue. Split a large change into several pull reque
 3. Before you merge it, run the [release checklist](docs/dev/release-checklist.md) (in Chinese) on a real Windows machine, and on macOS when the change touches it, and post the result in the pull request. Merge it with a merge commit and publish a GitHub release `vX.Y.Z` on `main`, with "Set as the latest release" turned off: the workflow marks it latest itself once the installers, `SHA256SUMS.txt` and the download table are attached. The Release workflow checks that the tag matches the version and is on `main`, runs the checks, builds the plugin package and attaches the `anbot-<version>.tgz` to the GitHub Release; it does not publish to npm. Do not run `npm publish` by hand.
 4. For a hotfix, start `fix/hot-<name>` from `main`, open the pull request into `main`, release a patch version.
 
+For v0.0.9 an AI agent runs this release under [D-218](docs/agents/decisions.md); the release pull request and the tag still need independent review.
+
 ## Set up
 
 You need:

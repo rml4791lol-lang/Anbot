@@ -1,5 +1,7 @@
 # 发版前真机检查
 
+> **0.0.9 的范围**：这一版不做 Windows，按 [D-219](../agents/decisions.md) 跳过 Windows 一节；真机检查在 macOS 上做。
+
 CI 按改动范围运行单元测试、浏览器测试、桌面打包与更新检查、手机构建等自动检查（见 `.github/workflows/test.yml`）。窗口外框、输入法、高 DPI、安装方式、Desktop 和 Web 同时开仍需真机检查。每次发版前，维护者在 Windows 上做一遍；改动涉及 macOS 时，在 macOS 上也做一遍。
 
 每一项记「通过 / 不通过 / 备注」。不通过的截图，抄下错误原文，开 Issue。结果贴在 Release PR 的评论里。
