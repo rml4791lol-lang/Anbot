@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
+import { teamActivityOf } from '../src/client/tool-activity.js'
 import { isWorkTool } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
@@ -217,6 +218,12 @@ test('the tool says what is optional, what a cut read means, and what it may rea
   assert.match(closed, /not one you can read/)
   assert.match(closed, /earlier parts included/)
   assert.match(closed, /any group for a Main Bot/)
+})
+
+test('a star map read has an activity row', () => {
+  // While a Bot reads a map its status says so, as it does for the other reads; without a row
+  // the tool's name falls through to the generic phrase for a file read.
+  assert.deepEqual(teamActivityOf('read_star_map', () => undefined, () => undefined), { key: 'Looking back through the chat', params: {}, state: 'searching' })
 })
 
 test('reading a star map is not external work', () => {

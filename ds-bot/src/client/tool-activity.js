@@ -48,7 +48,8 @@ export function teamActivityOf(name, arg, findBot, self) {
     case 'read_group_chat': return arg('group')
       ? { key: 'Reading {name}', params: { name: arg('group') }, state: 'searching' }
       : { key: 'Reading a group chat', params: {}, state: 'searching' }
-    case 'read_own_chat': return { key: 'Looking back through the chat', params: {}, state: 'searching' }
+    case 'read_own_chat':
+    case 'read_star_map': return { key: 'Looking back through the chat', params: {}, state: 'searching' }
     case 'workflow':
     case 'workflow_run': return { key: 'Running a workflow', params: {}, state: 'working' }
     case 'workflow_resume': return { key: 'Resuming a workflow', params: {}, state: 'working' }
