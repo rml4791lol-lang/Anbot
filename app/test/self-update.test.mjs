@@ -1137,10 +1137,17 @@ describe('the stage the new app deletes', () => {
     assert.equal(await clearUpdateStage({ target, where: `../Applications/${where}` }), false)
     assert.equal(await clearUpdateStage({ target, where: `${where}/previous.app` }), false)
     assert.equal(await clearUpdateStage({ target: undefined, where }), false)
-    // A stage that does not hold the bundle the swap moved aside.
-    rmSync(join(stage, 'previous.app'), { recursive: true, force: true })
-    assert.equal(await clearUpdateStage({ target, where }), false)
     assert.equal(existsSync(stage), true)
+  })
+
+  test('goes when the swap had no old app to keep in it', async (t) => {
+    const { target, stage, where } = beside(t)
+    // The swap ran with no app at the target: the stage holds what the zip was unpacked into
+    // and nothing else. It goes with the record, or both would stay for ever.
+    rmSync(join(stage, 'previous.app'), { recursive: true, force: true })
+    mkdirSync(join(stage, 'extract'))
+    assert.equal(await clearUpdateStage({ target, where }), true)
+    assert.equal(existsSync(stage), false)
   })
 
   test('is left alone when it holds the app that runs now', async (t) => {
@@ -1148,5 +1155,12 @@ describe('the stage the new app deletes', () => {
     const running = join(stage, 'previous.app', 'Contents', 'MacOS', 'Anbot')
     assert.equal(await clearUpdateStage({ target, where, execPath: running }), false)
     assert.equal(existsSync(join(stage, 'previous.app', 'old.txt')), true)
+    // A stage without the old bundle goes, but not while the app that runs is in it.
+    rmSync(join(stage, 'previous.app'), { recursive: true, force: true })
+    const newer = join(stage, 'newer.app', 'Contents', 'MacOS', 'Anbot')
+    mkdirSync(dirname(newer), { recursive: true })
+    writeFileSync(newer, 'the app that runs')
+    assert.equal(await clearUpdateStage({ target, where, execPath: newer }), false)
+    assert.equal(existsSync(newer), true)
   })
 })

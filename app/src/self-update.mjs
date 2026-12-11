@@ -347,10 +347,10 @@ export async function clearFinishedSelfUpdate({ dir, version, target, stage: cle
 }
 
 /**
- * Delete the stage a swap that installed this build left beside the app: it holds the old
- * bundle, and the journal names it. Only what a swap of this app makes, so that a name in a file
- * cannot send a recursive delete anywhere: macOS only, a folder beside the bundle the app runs
- * from, named as prepareSwap names one, holding the bundle the swap moved aside, and not holding
+ * Delete the stage a swap that installed this build left beside the app: the old bundle when
+ * there was one, and what the zip was unpacked into. The journal names it. Only what a swap of
+ * this app makes, so that a name in a file cannot send a recursive delete anywhere: macOS only,
+ * a folder beside the bundle the app runs from, named as prepareSwap names one, and not holding
  * the app that runs now. A stage that is not there is gone already. Never throws.
  * @param {{ target?: string, where: string, execPath?: string, platform?: string }} options
  * @returns {Promise<boolean>} whether the stage is gone
@@ -360,7 +360,6 @@ export async function clearUpdateStage({ target, where, execPath = process.execP
   const stage = join(dirname(target), where)
   try {
     if (!existsSync(stage)) return true
-    if (!existsSync(join(stage, 'previous.app'))) return false
     if (typeof execPath === 'string' && execPath.startsWith(`${stage}/`)) return false
     await rm(stage, { recursive: true, force: true })
     return !existsSync(stage)
