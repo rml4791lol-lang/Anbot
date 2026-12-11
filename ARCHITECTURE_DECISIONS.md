@@ -374,6 +374,25 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - A later upgrade flow adds a write path and a real price source without changing the page's shape.
 - **Reopen condition:** The owner decides a tier, a price, a billing period, a limit, or the upgrade flow.
 
+## ADR-031 — A Bot the user asks for in words is created from Anbot's proposal card
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #98 asks for the Bot creation flow of design §12.3: the user says one sentence, Anbot's own model sorts out the six things and puts a draft card in Anbot's chat, and the Bot is created only when the user agrees. §12.4's other roads are still in the tree — a Main Bot's `create_bot` and the user's own create form — and #115's item 36 keeps both open until the owner retires them, so this ADR records which road a Bot asked for in words travels on without closing the others.
+- **Decision:**
+  - `propose_bot` and `revise_bot_proposal` are Anbot's tools and work only in Anbot's own chat with the user; `ds-bot/src/host/tools.js` hides them from every other Bot, group and background task. A draft is a proposal, never a Bot.
+  - The draft lives in `state.proposals`, keyed by its id. At most `PROPOSALS_MAX` (200) records are kept, and a draft still waiting for the user outlives a settled one, so agreeing never finds the draft gone.
+  - The card is drawn in the chat by `ds-bot/src/features/proposals/client/proposal-card.js`. Its two actions are user-channel calls and never a Bot tool: `proposal-agree` and `proposal-drop` (`ds-bot/src/host/channel.js`).
+  - Only `proposal-agree` creates a Bot, and it runs the existing create path with `createdBy` Anbot, `managers` the draft's leads and `createdVia: 'proposal'`. A dropped draft, a refusal and a name conflict create nothing; a conflict leaves the draft in the user's hands.
+  - The job contract is the `spec` with its seven fields (domain, notResponsible, inputs, deliverables, dod, escalation, stopRules); a draft without them is refused. A Bot with no model of its own runs on what its first lead runs on, unless that lead runs on a local agent — the local agent is the user's to decide, so the card asks.
+  - The other roads stay open: a Main Bot's `create_bot` and the user's own create form. #115 keeps both until the owner retires them.
+- **Consequences:**
+  - Nothing is on the roster before the user agrees; the draft is the only record of what was asked.
+  - The created Bot records `createdVia: 'proposal'`, so the two roads stay apart afterwards, and `isNewBot` reads that field: a Bot from a draft is new until a Goal gives it a task.
+  - Agreeing is also the user's approval of what the card asked for — a working folder of its own, a local agent.
+  - A revision changes the draft, not the Bot: the card shows what changed and the user still agrees.
+  - Nothing is taken from the user until the owner retires the old roads.
+- **Reopen condition:** The owner retires the create form or the Main Bot's `create_bot` road, changes the card's fields, or changes the rule that only the user agrees.
+
 ## ADR-034 — The intent reader runs before the turn, classifies itself, and is capped by day
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
