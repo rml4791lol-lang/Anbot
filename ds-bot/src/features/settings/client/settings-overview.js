@@ -16,6 +16,30 @@ import { t } from '../../../client/i18n.js'
 // Each card opens its page; a missing API key is fixed in place.
 
 const TEAM_SLOTS = 6
+// The Automation page polls the same way the team's task view does.
+const POLL_MS = 30_000
+
+// The Automation page counts the Host's own task catalog, so the tile reads the
+// same list: the two numbers cannot disagree. Without that list (DSH's
+// Automation tasks are off) the team's own tasks are the answer.
+function useScheduleCatalog(actions) {
+  const [catalog, setCatalog] = useState(null)
+  useEffect(() => {
+    let stopped = false
+    let timer
+    const load = () => {
+      Promise.resolve(actions.scheduleCatalog?.())
+        .then((next) => {
+          if (stopped) return
+          setCatalog(Array.isArray(next) ? next : null)
+          timer = setTimeout(load, POLL_MS)
+        }, () => { if (!stopped) timer = setTimeout(load, POLL_MS) })
+    }
+    void load()
+    return () => { stopped = true; clearTimeout(timer) }
+  }, [])
+  return catalog
+}
 
 // `loaded`: the first answer came, or failed; until then Overview cannot tell which bar a
 // keyless Bot needs.
@@ -133,6 +157,7 @@ const uniq = list => [...new Set(list.filter(Boolean))]
 function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
   const week = useWeek(actions, !narrow)
   const schedules = useSchedules(actions)
+  const catalog = useScheduleCatalog(actions)
   const prefs = roster.prefs ?? {}
   const models = roster.models ?? []
   const usable = models.filter(entry => entry.needsKey !== true && !isLocalRoute(entry.ref))
@@ -151,7 +176,7 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
   const capabilities = roster.capabilities ?? []
   const secrets = roster.secrets ?? []
 
-  const tasks = (schedules?.tasks ?? []).filter(task => task.status === 'active')
+  const tasks = (catalog ?? schedules?.tasks ?? []).filter(task => task.status === 'active')
   const soonest = [...tasks].sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))[0]
 
   const themes = allThemes()
@@ -182,7 +207,7 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
         key: at, className: 'bt-ov-bar', 'data-today': at === week.days.length - 1 || undefined, style: { height: `${Math.max(8, Math.round((day / peak) * 100))}%` },
       }))) : null,
     }, week ? t('Today {count}', { count: compact(week.days.at(-1) ?? 0) }) : null),
-    h(Tile, { icon: icons.schedules, title: t('Scheduled tasks'), onOpen: () => actions.openSettings('schedules'), value: tasks.length, unit: t('active') },
+    h(Tile, { icon: icons.schedules, title: t('Scheduled tasks'), onOpen: () => actions.openSettings('schedules'), value: tasks.length, unit: t('enabled') },
       soonest ? h('span', { className: 'bt-ov-meta' }, nextText(soonest)) : null),
     h(Tile, {
       icon: icons.appearance, title: t('Appearance'), onOpen: () => actions.openSettings('appearance'),

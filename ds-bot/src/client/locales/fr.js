@@ -2967,6 +2967,7 @@ export const FR = {
   "Today {count}": "Aujourd’hui {count}",
   "Used by {names}": "Utilisé par {names}",
   "active": "actives",
+  "enabled": "activées",
   "capabilities": "capacités",
   "Read-only Browser": "Navigateur en lecture seule",
   "Browser plugin": "Extension de navigateur",

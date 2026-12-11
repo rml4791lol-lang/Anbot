@@ -2691,6 +2691,7 @@ const ZH = {
   "Today {count}": "今天 {count}",
   "Used by {names}": "{names} 在用",
   "active": "个在跑",
+  "enabled": "个已开启",
   "capabilities": "项能力",
   // Bot plugins panel
   "Read-only Browser": "只读浏览器",

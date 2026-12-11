@@ -2996,6 +2996,7 @@ export const DE = {
   "Today {count}": "Heute {count}",
   "Used by {names}": "Genutzt von {names}",
   "active": "aktiv",
+  "enabled": "aktiviert",
   "capabilities": "Fähigkeiten",
   "Read-only Browser": "Schreibgeschützter Browser",
   "Browser plugin": "Browser-Plugin",

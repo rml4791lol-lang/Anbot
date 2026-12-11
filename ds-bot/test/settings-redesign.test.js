@@ -1065,7 +1065,7 @@ test('Overview fixes a missing API key in place, marks the Bots it stops, and su
     const value = at => textOf(findAll(tiles[at], n => n.props?.className === 'bt-ov-value')[0])
     assert.equal(value(0), '1models')
     assert.equal(value(3), '3.5Ktokens')
-    assert.equal(value(4), '1active')
+    assert.equal(value(4), '1enabled')
 
     // Bot models' offer lists only the Bots that would move, and none shows when none would.
     const offerOf = ref => {
@@ -1229,6 +1229,45 @@ test('the classic Agent mode entry says what it is, where the Bots are, and how 
     assert.ok(button)
     button.props.onClick()
     assert.deepEqual(surfaces, ['agent'])
+    harness.unmount()
+  })
+})
+
+test('the Overview counts the enabled tasks the Automation page counts', async () => {
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { SettingsDialog } = mod.exports
+    const actions = {
+      openSettings() {},
+      closeSettings() {},
+      setPrefs: () => Promise.resolve(),
+      providers: () => Promise.resolve({ available: true, providers: [], revision: 1 }),
+      usage: () => Promise.resolve({ now: '2026-11-21 10', scanning: false, rows: [] }),
+      // The team's own view knows nothing of the task the Automation page shows.
+      schedules: () => Promise.resolve({ available: true, tasks: [] }),
+      // The Automation page's own list, the source its "Enabled" tab counts.
+      scheduleCatalog: () => Promise.resolve([
+        { id: 't1', status: 'active', kind: 'daily', time: '09:00', scheduledAt: '2099-01-01T09:00:00Z' },
+        { id: 't2', status: 'paused', kind: 'daily', time: '09:00', scheduledAt: '2099-01-01T09:00:00Z' },
+        { id: 't3', status: 'ended', kind: 'daily', time: '09:00', scheduledAt: '2099-01-01T09:00:00Z' },
+      ]),
+    }
+    const draw = () => harness.render(harness.React.createElement(SettingsDialog, { page: 'overview', id: null, roster: baseRoster, actions, useUpdate: sel => sel({}) }))
+    draw()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    draw()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const tree = draw()
+    const tiles = findAll(tree, n => n.type === 'button' && n.props?.className === 'bt-ov-tile')
+    const scheduled = tiles.find(tile => textOf(tile).includes('Scheduled tasks'))
+    assert.ok(scheduled, 'Overview has a scheduled tasks tile')
+    assert.equal(textOf(findAll(scheduled, n => n.props?.className === 'bt-ov-value')[0]), '1enabled', 'the tile counts the enabled tasks the Automation page counts')
+    assert.match(textOf(scheduled), /enabled/, 'the tile says the tasks are enabled, not running')
     harness.unmount()
   })
 })

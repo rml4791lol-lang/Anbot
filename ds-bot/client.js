@@ -3092,6 +3092,7 @@ var JA = {
   "Today {count}": "今日 {count}",
   "Used by {names}": "{names} が使用中",
   "active": "件実行中",
+  "enabled": "件有効",
   "capabilities": "件の機能",
   "Read-only Browser": "読み取り専用ブラウザー",
   "Browser plugin": "ブラウザー プラグイン",
@@ -7737,6 +7738,7 @@ var KO = {
   "Today {count}": "오늘 {count}",
   "Used by {names}": "{names} 사용 중",
   "active": "개 실행 중",
+  "enabled": "개 켜짐",
   "capabilities": "개 기능",
   "Read-only Browser": "읽기 전용 브라우저",
   "Browser plugin": "브라우저 플러그인",
@@ -12382,6 +12384,7 @@ var ES = {
   "Today {count}": "Hoy {count}",
   "Used by {names}": "Lo usa {names}",
   "active": "activas",
+  "enabled": "activadas",
   "capabilities": "capacidades",
   "Read-only Browser": "Navegador de solo lectura",
   "Browser plugin": "Plugin de navegador",
@@ -16983,6 +16986,7 @@ var FR = {
   "Today {count}": "Aujourd’hui {count}",
   "Used by {names}": "Utilisé par {names}",
   "active": "actives",
+  "enabled": "activées",
   "capabilities": "capacités",
   "Read-only Browser": "Navigateur en lecture seule",
   "Browser plugin": "Extension de navigateur",
@@ -21627,6 +21631,7 @@ var DE = {
   "Today {count}": "Heute {count}",
   "Used by {names}": "Genutzt von {names}",
   "active": "aktiv",
+  "enabled": "aktiviert",
   "capabilities": "Fähigkeiten",
   "Read-only Browser": "Schreibgeschützter Browser",
   "Browser plugin": "Browser-Plugin",
@@ -25956,6 +25961,7 @@ var ZH = {
   "Today {count}": "今天 {count}",
   "Used by {names}": "{names} 在用",
   "active": "个在跑",
+  "enabled": "个已开启",
   "capabilities": "项能力",
   // Bot plugins panel
   "Read-only Browser": "只读浏览器",
@@ -67577,6 +67583,29 @@ var isMac = () => typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(na
 // src/features/settings/client/settings-overview.js
 var import_react93 = require("react");
 var TEAM_SLOTS = 6;
+var POLL_MS3 = 3e4;
+function useScheduleCatalog(actions) {
+  const [catalog, setCatalog] = (0, import_react93.useState)(null);
+  (0, import_react93.useEffect)(() => {
+    let stopped = false;
+    let timer;
+    const load = () => {
+      Promise.resolve(actions.scheduleCatalog?.()).then((next) => {
+        if (stopped) return;
+        setCatalog(Array.isArray(next) ? next : null);
+        timer = setTimeout(load, POLL_MS3);
+      }, () => {
+        if (!stopped) timer = setTimeout(load, POLL_MS3);
+      });
+    };
+    void load();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, []);
+  return catalog;
+}
 function useProviders(actions) {
   const [view, setView] = (0, import_react93.useState)(null);
   const [loaded, setLoaded] = (0, import_react93.useState)(actions.providers === void 0);
@@ -67724,6 +67753,7 @@ var uniq = (list3) => [...new Set(list3.filter(Boolean))];
 function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
   const week = useWeek(actions, !narrow);
   const schedules = useSchedules(actions);
+  const catalog = useScheduleCatalog(actions);
   const prefs = roster.prefs ?? {};
   const models = roster.models ?? [];
   const usable = models.filter((entry2) => entry2.needsKey !== true && !isLocalRoute(entry2.ref));
@@ -67739,7 +67769,7 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
   const connected = mail.length + apps.length + im.length + (phoneOnline ? 1 : 0);
   const capabilities = roster.capabilities ?? [];
   const secrets = roster.secrets ?? [];
-  const tasks = (schedules?.tasks ?? []).filter((task) => task.status === "active");
+  const tasks = (catalog ?? schedules?.tasks ?? []).filter((task) => task.status === "active");
   const soonest = [...tasks].sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))[0];
   const themes = allThemes();
   const theme = themes[prefs.theme] ?? themes.deepseek;
@@ -67785,7 +67815,7 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
     }, week ? t("Today {count}", { count: compact(week.days.at(-1) ?? 0) }) : null),
     (0, import_react93.createElement)(
       Tile,
-      { icon: icons.schedules, title: t("Scheduled tasks"), onOpen: () => actions.openSettings("schedules"), value: tasks.length, unit: t("active") },
+      { icon: icons.schedules, title: t("Scheduled tasks"), onOpen: () => actions.openSettings("schedules"), value: tasks.length, unit: t("enabled") },
       soonest ? (0, import_react93.createElement)("span", { className: "bt-ov-meta" }, nextText(soonest)) : null
     ),
     (0, import_react93.createElement)(Tile, {
@@ -93497,6 +93527,16 @@ function apply(ctx) {
   actions.hasPlugins = () => true;
   actions.openPlugins = (focus = null) => actions.openSettings("plugins", focus);
   actions.speech = () => ctx.get("remote.speech") ?? void 0;
+  actions.scheduleCatalog = async () => {
+    const remote = ctx.get("remote.schedule");
+    if (!remote || typeof remote.catalog !== "function") return void 0;
+    try {
+      const result = await remote.catalog();
+      return result?.ok === true ? result.value : void 0;
+    } catch {
+      return void 0;
+    }
+  };
   actions.openHarnessOnboarding = (id) => settingsShell?.openOnboarding(id);
   actions.voiceSetup = (providerId) => {
     const navigation = ctx.get("pluginNavigation");

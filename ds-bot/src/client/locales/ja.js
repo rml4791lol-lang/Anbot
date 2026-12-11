@@ -2966,6 +2966,7 @@ export const JA = {
   "Today {count}": "今日 {count}",
   "Used by {names}": "{names} が使用中",
   "active": "件実行中",
+  "enabled": "件有効",
   "capabilities": "件の機能",
   "Read-only Browser": "読み取り専用ブラウザー",
   "Browser plugin": "ブラウザー プラグイン",

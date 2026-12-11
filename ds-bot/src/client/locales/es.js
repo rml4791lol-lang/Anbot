@@ -2996,6 +2996,7 @@ export const ES = {
   "Today {count}": "Hoy {count}",
   "Used by {names}": "Lo usa {names}",
   "active": "activas",
+  "enabled": "activadas",
   "capabilities": "capacidades",
   "Read-only Browser": "Navegador de solo lectura",
   "Browser plugin": "Plugin de navegador",

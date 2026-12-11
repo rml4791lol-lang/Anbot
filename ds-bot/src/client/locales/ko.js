@@ -2996,6 +2996,7 @@ export const KO = {
   "Today {count}": "오늘 {count}",
   "Used by {names}": "{names} 사용 중",
   "active": "개 실행 중",
+  "enabled": "개 켜짐",
   "capabilities": "개 기능",
   "Read-only Browser": "읽기 전용 브라우저",
   "Browser plugin": "브라우저 플러그인",
