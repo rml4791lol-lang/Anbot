@@ -345,10 +345,13 @@ export function watchUpdates({ updater, beforeInstall, ask, feed, journalDir, lo
     }
   }
   // The update that installs itself at the quit (autoInstallOnAppQuit) never takes the path
-  // above; the quit calls this to leave the same record behind.
+  // above; the quit calls this to leave the same record behind. Only when this quit really
+  // installs: with auto-install off, or a download made while it was off (the updater's quit
+  // handler is not armed then), nothing runs, and a record would make the next start tell of an
+  // install that never began.
   const noteInstall = () => {
     const current = holder.state()
-    if (journalDir === undefined || current.phase !== 'downloaded' || typeof current.version !== 'string') return false
+    if (journalDir === undefined || current.phase !== 'downloaded' || current.autoInstall !== true || typeof current.version !== 'string') return false
     return beginUpdate({ dir: journalDir, version: current.version })
   }
   let asked

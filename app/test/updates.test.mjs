@@ -918,6 +918,36 @@ describe('the journal of an update that installs at the quit', () => {
     assert.equal(existsSync(other), false)
   })
 
+  test('a downloaded update that this quit will not install leaves nothing behind', async (t) => {
+    // Downloaded while auto-update was off: the updater's quit handler is never armed, so the
+    // quit installs nothing, also after auto-update is turned on again.
+    const off = journalAt(t)
+    const manual = new FakeUpdater()
+    const updates = watchUpdates({ updater: manual, beforeInstall: async () => {}, journalDir: off, log: quietLog(), autoUpdate: false })
+    t.after(updates.stop)
+    manual.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(updates.state().autoInstall, false)
+    assert.equal(updates.noteInstall(), false)
+    updates.setAutoUpdate(true)
+    assert.equal(updates.noteInstall(), false, 'the quit handler was never armed')
+    assert.equal(existsSync(off), false, 'the next start has no failed install to tell about')
+
+    // Downloaded with auto-update on, then turned off before the quit.
+    const on = journalAt(t)
+    const auto = new FakeUpdater()
+    const armed = watchUpdates({ updater: auto, beforeInstall: async () => {}, journalDir: on, log: quietLog() })
+    t.after(armed.stop)
+    auto.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(armed.state().autoInstall, true)
+    armed.setAutoUpdate(false)
+    assert.equal(armed.noteInstall(), false)
+    assert.equal(existsSync(on), false)
+    // Turned on again: the handler is armed and reads the flag at the quit, so this quit installs.
+    armed.setAutoUpdate(true)
+    assert.equal(armed.noteInstall(), true)
+    assert.equal(readUpdateJournal({ dir: on }).pending?.version, '0.1.9')
+  })
+
   test('install() writes the intent before the installer runs', async (t) => {
     const dir = journalAt(t)
     const updater = new FakeUpdater()
