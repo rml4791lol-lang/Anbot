@@ -37,6 +37,7 @@ The following projects were inspected as source-level references. **No code from
 | LiteLLM | `v1.109.1`; head `8d200a4f` | MIT outside `litellm/enterprise/`; separate enterprise license requiring commercial authorization | Optional external gateway, no copy |
 | MCP specification/SDK/servers | spec `2026-07-28`; SDK/servers `2.4.0` | Apache-2.0/MIT transition; docs CC-BY-4.0 | Official protocol/interface boundary; SDK already used |
 | OpenTelemetry JS | `v3.1.1`; head `5a78e6ae` | Apache-2.0 | Use through DSH `ctx.otel`, not as a direct Anbot dependency |
+| dsh-advisor | npm `0.7.5`; head `7e9c67df` | MIT | Design reference only; the advisor feature borrows the reviewer shape, no code copied |
 
 ## Notice rules for future adoption
 

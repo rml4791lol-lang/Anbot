@@ -13,7 +13,7 @@
 5. **组件**：[共用组件与变量](design/components.md)；[UI 设计标准](design/ui-standard.md) 是准绳。
 6. **开发说明**：[docs/dev/](dev/) 下每个功能一块怎么跑、怎么验、踩过什么坑。
 7. **坑**：[DSH 客户端外壳的坑](agents/client-shell-traps.md)；原型页面的坑在 [检查一个可点原型](agents/prototype-checks.md) 的「页面才会暴露的坑」。
-8. **确认界面**：[桌面端界面原型（2026-12-04）](design/desktop-prototype/README.md)，含可点 HTML、源码和三张总览截图。
+8. **确认界面**：桌面端可点原型（2026-12-04）确认过界面，原型和它的截图已不在仓库里（2026-12-10 清掉）；现行界面以 [UI 设计标准](design/ui-standard.md) 和各设计说明为准。
 
 ## 这份地图里每份文档做什么
 
@@ -94,7 +94,6 @@
 | [代码复用登记](reuse/README.md) | 外部代码的采纳证据和登记 |
 | [Issue tracker](agents/issue-tracker.md) · [Triage labels](agents/triage-labels.md) | issue 在哪里、标签怎么用 |
 | [DSH 客户端外壳的坑](agents/client-shell-traps.md) · [检查一个可点原型](agents/prototype-checks.md) | 外壳和原型检查的坑 |
-| [桌面端界面原型](design/desktop-prototype/README.md) | 已确认的可点原型、源码和截图 |
 
 ### 开发、发版与说明
 

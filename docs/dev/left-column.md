@@ -1,7 +1,6 @@
 # Left column
 
-Anbot's own left column, ported from the confirmed prototype in
-`docs/design/desktop-prototype/`. It follows `src/patches/sidebar.mjs`; the section UI
+Anbot's own left column, ported from the confirmed prototype of 2026-12-04. The section UI
 is gone.
 
 ## Run it
@@ -54,8 +53,8 @@ and the electron binary with `--remote-debugging-port`.
 - `test/account-sign-out.test.js`: sign-out confirm, sign-in row, classic mode, team
   activity, launcher seat.
 - `test/lead-line.test.js`: line counts.
-- Pictures: `docs/design/screenshots/left-column/` (`proto-*` and `app-*`: wide dark,
-  rail, light, English, account menu, account second level, lead open).
+- The column in its views: wide dark, rail, light, English, account menu, account second
+  level, lead open.
 ## Pitfalls met
 - **The prototype's type-to-search stand-in swallows the first key.** Reproduced there:
   its `openPalette` ignores the key. The real plugin already passes `event.key`; typing

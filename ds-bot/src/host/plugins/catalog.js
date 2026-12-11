@@ -781,8 +781,10 @@ export function createCatalogManager({ cachePath, fetchImpl = globalThis.fetch, 
 
   async function load({ sources = [], force = false, signal } = {}) {
     const officialUrl = defaultRegistryUrl(env)
+    // With no published market there is no official source to fetch: the catalog is
+    // the built-in one, and only the sources the user named are asked for.
     const activeSources = [
-      { id: 'official', name: 'Anbot Official Registry', url: officialUrl, enabled: true, official: true },
+      ...(officialUrl ? [{ id: 'official', name: 'Anbot Official Registry', url: officialUrl, enabled: true, official: true }] : []),
       ...sources.filter(s => s && s.enabled !== false && typeof s.url === 'string' && s.url.trim()),
     ]
     const sourceSignature = activeSources.map(s => `${s.id}:${s.url}`).join('|')

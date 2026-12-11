@@ -484,7 +484,11 @@ export function install(rt) {
       if (cache?.cachedSnapshot === undefined) return undefined
       const record = (await listedSessions())?.get(sessionId)
       if (record === undefined || !record.persisted || record.live) return undefined
-      if (ctx.sessions?.get?.(sessionId) !== undefined || ctx.agents?.get?.(sessionId) !== undefined) return undefined
+      // A cordis context throws when a service that is not injected is read, and
+      // optional chaining does not save it, so the two registries are read by name.
+      const sessions = serviceOf(ctx, 'sessions')
+      const agents = serviceOf(ctx, 'agents')
+      if (sessions?.get?.(sessionId) !== undefined || agents?.get?.(sessionId) !== undefined) return undefined
       const selection = cache.cachedSnapshot(record.header, ['modelSelection'])?.values?.modelSelection
       return selection?.next ?? selection?.lastUsed ?? undefined
     } catch (error) {

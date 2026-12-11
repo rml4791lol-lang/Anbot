@@ -74,13 +74,13 @@
 | 输入与选择 | 输入框、多行输入、下拉、色块 | `.bt-input`、`.bt-input-area`、`.bt-select`、`.bt-swatch` | `styles.js` |
 | 卡片 | 一组内容的平面容器；设置卡片、概览块、网页卡片各有自己的类 | `.bt-set-card`、`.bt-ov-tile`、`.bt-bcard` | `styles.js`；`browser-pane.js` |
 | 详情侧栏 | 右侧 320px 的详情面板，和浏览器面板共用右栏 | `.bt-panel`、`.bt-panel-view`、`.bt-drawer-*`；`DetailsDrawer` | `styles.js`；`details-drawer.js`；`right-panel.js` |
-| 表格 | 没有共用的表格组件；负责人页的步骤表是原型自己的 `.bt-steps`，随 #95 进插件 | `.bt-steps` | 原型 `docs/design/desktop-prototype/src/lead-view.js`；#95 |
+| 表格 | 没有共用的表格组件；负责人页的步骤表是原型自己的 `.bt-steps`，随 #95 进插件 | `.bt-steps` | 原型；#95 |
 | 菜单 | 浮在触发点上的项列表；`Esc` 关闭，键盘走 `stepMenuFocus`，退场走 `useLinger` | `.bt-menu`、`.bt-menu-up`、`.bt-menu-label`、`.bt-menu-sep` | `styles.js`；`context-menu.js`；`motion.js` |
 | 列表行 | 左栏和列表里的可点一行；窄栏用瓦片 | `.bt-row`、`.bt-row-body`、`.bt-row-name`、`.bt-row-preview`；`.bt-tile` | `styles.js`；`sidebar.js` |
 | 标签 | 一行里的短标签；小号用芯片 | `.bt-tag`、`.bt-chip` | `styles.js` |
 | 分区标题 | 一组内容上面的小标题 | `.bt-section-title`；设置页的 `h3` + `.bt-set-card` + `.bt-set-row`；左栏的 `.bt-sec-head` | `styles.js`；`settings.js`；`sidebar.js` |
 | 左栏（列） | 固定左栏：顶栏、列表、底栏；可拖宽、吸附窄栏 | `.bt-leftcol`、`.bt-side`、`.bt-side-top`、`.bt-list`、`.bt-leftcol-foot`、`.bt-leftcol-grip` | `styles.js`；`sidebar.js` |
-| 左栏的固定入口 | 原型硬编码四个固定入口（工作台、自动化、图鉴、插件，`docs/design/desktop-prototype/src/patches/sidebar.mjs`）；#94 把它们做成一张注册表：谁注册了主区页面谁出现 | `.bt-leftcol` 内的行 | #94；设计说明 §10.1、§11.2 |
+| 左栏的固定入口 | 原型硬编码四个固定入口（工作台、自动化、图鉴、插件）；#94 把它们做成一张注册表：谁注册了主区页面谁出现 | `.bt-leftcol` 内的行 | #94；设计说明 §10.1、§11.2 |
 | 顶部胶囊 | 会话头部的灵动岛；高 40，载当前会话、记忆更新、后台任务和待审批 | `.bt-pill`、`.bt-pill-name`、`.bt-pill-role` | `styles.js` |
 | 长回复阅读胶囊 | 长回复的阅读入口；高 28 | `.bt-reading` | `styles.js` |
 | 提示与空状态 | 行内错误、全局 Toast、空状态、说明文字 | `.bt-error`、`.bt-toast`、`.bt-empty`、`.bt-note` | `styles.js`；`feedback.js` |

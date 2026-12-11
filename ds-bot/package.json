@@ -57,6 +57,9 @@
     "README.md",
     "LICENSE"
   ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0-0"
+  },
   "scripts": {
     "build": "node scripts/build-client.mjs && node scripts/build-link.mjs && node scripts/build-workflow-guest.mjs && node scripts/build-knowledge.mjs",
     "test": "node --import ./test/harness-resolve.mjs --import ./test/drain.mjs --test --test-timeout=120000 \"test/*.test.js\"",

@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { gitRepository, linkedWorktree, observeGitWorktreeStatus, probeBotWorktree } from '../src/features/details/host/bot-worktree.js'
+import { botWorktreeView, gitRepository, linkedWorktree, observeGitWorktreeStatus, probeBotWorktree } from '../src/features/details/host/bot-worktree.js'
 import { checkpointWorktree, materializeCheckpoint, snapshotWorktree } from '../src/features/checkpoints/host/bot-checkpoint.js'
 import { createWorktreeHold } from '../src/features/checkpoints/host/worktree-hold.js'
 
@@ -47,11 +47,13 @@ test('Git and DSH independently prove worktree creation, attachment, and only th
     },
   }
   const expected = { root: realpathSync.native(worker), sessionId: 'current', revision: git('rev-parse', 'HEAD') }
+  // No live Session yet: the panel shows the Bot's saved folder.
   assert.deepEqual((await probeBotWorktree(rt, 'bot')).value, { ...expected, state: 'created' })
   live = { status: 'running', session: { id: 'current', inheritedEventCount: 1, snapshotEvents: () => events } }
-  assert.equal((await probeBotWorktree(rt, 'bot')).value.state, 'created')
+  // The Session runs in another worktree: the panel shows where it really is.
+  assert.deepEqual((await probeBotWorktree(rt, 'bot')).value, { ...expected, root: realpathSync.native(sibling), state: 'session-ready' })
   directory = undefined
-  assert.equal((await probeBotWorktree(rt, 'bot')).value.state, 'created')
+  assert.equal((await probeBotWorktree(rt, 'bot')).status, 'unavailable')
   directory = worker
   events.push({ type: 'turn/start', seq: 41, data: { turn: 1 } })
   assert.equal((await probeBotWorktree(rt, 'bot')).value.state, 'session-ready')
@@ -72,6 +74,60 @@ test('Git and DSH independently prove worktree creation, attachment, and only th
   events.push({ type: 'turn/start', seq: 48, data: { turn: 4 } })
   live.status = 'idle'
   assert.deepEqual((await probeBotWorktree(rt, 'bot')).value, { ...expected, state: 'session-ready' })
+})
+
+// The panel and the takeover must read the same folder. The Bot's saved folder and the
+// folder its Session runs in are often not the same place: a takeover acts on the
+// Session's own folder, so a panel that read the saved one could promise a takeover
+// the host refuses.
+test('the worktree panel offers a takeover only where the takeover would work', async t => {
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-worktree-gate-')))
+  t.after(() => removeHome(root))
+  const source = join(root, 'checkout')
+  const worker = join(root, 'worker')
+  mkdirSync(source)
+  const git = (...args) => execFileSync('git', ['-C', source, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
+  git('init', '--quiet')
+  git('-c', 'user.name=Anbot test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '--allow-empty', '-m', 'base')
+  git('worktree', 'add', '--quiet', '--detach', worker)
+
+  const bot = { id: 'b1', name: 'Worker' }
+  const agent = { status: 'idle', session: { id: 's1' }, inbox: { hasPending: false }, whenIdle: async () => {} }
+  const registry = { get: () => agent, list: () => [agent] }
+  let folder = source
+  const rt = {
+    ctx: { get: () => registry }, state: { bots: { b1: bot } },
+    botOf: id => (id === 'b1' ? bot : undefined), selfOf: () => 'b1', chatOf: () => 's1',
+    workDirOf: () => worker,
+    sessionFolder: () => folder,
+    real: async path => realpathSync.native(path),
+    hasSubagents: () => false, botWorkflowView: () => ({}),
+    engineOfBot: () => undefined, isLocalAgentRoute: () => false,
+    localAgentCanConfirmStop: () => true, localAgentHasUnsettledPrompt: () => false,
+    load: async () => {}, save: async () => {},
+  }
+  const ownership = createWorktreeHold(rt)
+  const view = () => botWorktreeView(rt, 'b1', { hold: ownership.view('b1'), executorCanTakeOver: ownership.executorOf('b1').canTakeOver })
+
+  // The Bot's saved folder is a linked worktree, but its Session runs in the primary
+  // checkout: the takeover refuses that folder, so the panel must not offer it.
+  const refused = await view()
+  assert.equal(refused.canTakeOver, false)
+  assert.match(refused.takeoverReason, /primary checkout/u)
+  assert.equal(refused.status, 'unavailable')
+  assert.equal(refused.savedFolder, worker)
+  assert.equal(refused.sessionFolder, source)
+  await assert.rejects(ownership.change('b1', true), /primary checkout/u)
+
+  // Both in a linked worktree: the panel offers exactly what the takeover does.
+  folder = worker
+  const ready = await view()
+  assert.equal(ready.canTakeOver, true)
+  assert.equal(ready.takeoverReason, undefined)
+  assert.equal(ready.value.root, realpathSync.native(worker))
+  assert.equal(ready.value.state, 'session-ready')
+  const held = await ownership.change('b1', true)
+  assert.equal(held.status, 'held')
 })
 
 test('the live Git worktree status reports its branch and working changes without altering the index', async t => {

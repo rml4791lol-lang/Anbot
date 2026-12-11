@@ -31,7 +31,7 @@ DSH session log has.
    otherwise. There is no model call anywhere.
 
 The trace, the model and the digest live in `src/shared/` because two readers use the same code:
-this page in the client and the advisor in the host (`src/host/advisor.js`). The digest's Chinese
+this page in the client and the advisor in the host (`src/features/advisor/host/advisor.js`). The digest's Chinese
 words are in `src/shared/star-zh.js`; the client keeps its full dictionary in `src/client/i18n.js`,
 and a test keeps every shared word equal to the dictionary's.
 3. `star-view.js` — the canvas. The trunk runs left to right, the bands sit above and below it, the

@@ -61,7 +61,7 @@ The throwaway home creates the default Chief. Pick a model in its first chat, th
 `跑评审工作流`; the mock starts `REVIEW` (five phases, 26 subagents, about nine seconds). The
 review card appears first; press `开始运行`, then drive the window over CDP
 (`Emulation.setDeviceMetricsOverride`) at 800, 430 and 375 CSS px. Blur the focused element before
-each screenshot. The four checked-in images are in `docs/design/screenshots/workflow-run/`.
+each screenshot.
 
 ## Pitfalls
 
