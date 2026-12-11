@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { readUpdateJournal, updateJournalDir } from '../src/update-journal.mjs'
+import { readUpdateJournal, updateJournalDir, updateVerdict } from '../src/update-journal.mjs'
 import { isNewer, RELEASE_PAGE, RELEASES_URL, releasePageFor, watchReleases, watchUpdates } from '../src/updates.mjs'
 
 // electron-updater's AppUpdater, as far as the app uses it. `found` makes the answer of a
@@ -1001,6 +1001,21 @@ describe('the journal of an update that installs at the quit', () => {
     assert.equal(readUpdateJournal({ dir: other }).pending?.version, '0.1.9')
   })
 
+  test('a refused installer leaves the step it failed at for the next start', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const updates = watchUpdates({ updater, beforeInstall: async () => {}, journalDir: dir, log: quietLog(), autoUpdate: false })
+    t.after(updates.stop)
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    updater.quitAndInstall = () => { throw new Error('the installer could not start') }
+    assert.equal(await updates.install(), false)
+    // No card may be shown now: the next start still names the step that failed.
+    assert.deepEqual(readUpdateJournal({ dir }).result, { outcome: 'failed', reason: 'installer' })
+    assert.deepEqual(updateVerdict({ dir, version: '0.1.7' }), { outcome: 'failed', version: '0.1.9', reason: 'installer' })
+    // The version that was to install is the one running: the attempt took, whatever was written.
+    assert.deepEqual(updateVerdict({ dir, version: '0.1.9' }), { outcome: 'installed', version: '0.1.9' })
+  })
+
   test('an installer that electron-updater reports as an error is the installer step too', async (t) => {
     const dir = journalAt(t)
     const updater = new FakeUpdater()
@@ -1013,6 +1028,7 @@ describe('the journal of an update that installs at the quit', () => {
     assert.equal(await updates.install(), false)
     assert.equal(updates.state().phase, 'failed')
     assert.equal(updates.state().reason, 'installer')
+    assert.deepEqual(readUpdateJournal({ dir }).result, { outcome: 'failed', reason: 'installer' })
     assert.equal(updater.listenerCount('error'), 1, 'the call leaves no listener of its own behind')
     // An error that comes after the call returned is not the install's: a downloaded update stays ready.
     const ready = new FakeUpdater()
