@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { digestOf } from '../src/shared/star-model.js'
+import { ADVISOR_SOURCE_KIND } from '../src/shared/advisor-records.js'
+import { DIGEST_ZH, digestOf } from '../src/shared/star-model.js'
 import { STAR_BRIEF_LIMIT, STAR_SUMMARY_VERSION, starBriefOf, starSummaryOf } from '../src/shared/star-summary.js'
 import { traceOf } from '../src/shared/star-trace.js'
 
@@ -108,4 +109,30 @@ test('a long session keeps the brief under the read bound', () => {
   assert.ok(brief.length <= STAR_BRIEF_LIMIT + 200, 'kept under the bound')
   assert.match(brief, /^\(only the last \d+ turns are shown; \d+ earlier turns are omitted\)/)
   assert.match(brief, /第 400 轮/)
+})
+
+test('a turn an advisor note opened keeps the note out of the structured form', () => {
+  // The host hands the model an advisor's notes as a user message when the Bot is idle, so the
+  // note opens a turn; the user adopting notes from a card opens one the same way.
+  const note = '[Advisor notes · turn ended]\nOpinion id: op-7\n0. must: the retry budget is wrong (src/retry.js)'
+  const adopted = 'The user adopted 2 of 3 advisor notes (after turn ended). Act on them, then tell the user what you did.\nOpinion id: op-7\n0. must: the retry budget is wrong (src/retry.js)\n1. should: the README is stale'
+  const advised = traceOf([
+    { type: 'session', data: { id: 's1', createdAt: 1 } },
+    { type: 'turn/start', seq: 0, time: 1, data: { turn: 1 } },
+    { type: 'user/message', seq: 1, time: 1, data: { content: [{ type: 'text', text: note }], source: { kind: ADVISOR_SOURCE_KIND, opinionId: 'op-7' } } },
+    { type: 'turn/end', seq: 2, time: 2, data: { turn: 1, reason: { kind: 'completed' } } },
+    { type: 'turn/start', seq: 3, time: 3, data: { turn: 2 } },
+    { type: 'user/message', seq: 4, time: 3, data: { content: [{ type: 'text', text: adopted }], source: { advisor: { opinionId: 'op-7', itemIndexes: [0, 1] } } } },
+    { type: 'turn/end', seq: 5, time: 4, data: { turn: 2, reason: { kind: 'completed' } } },
+  ])
+  const summary = starSummaryOf(advised)
+  // The marker stays, and the request says what the brief says: that an advisor spoke, not its words.
+  assert.equal(summary.turns[0].advisor, 'opinion')
+  assert.equal(summary.turns[1].advisor, 'adopted')
+  assert.equal(summary.turns[0].request, DIGEST_ZH.opinionRequest)
+  assert.equal(summary.turns[1].request, DIGEST_ZH.adoptedRequest.replace('{n}', '2'))
+  const brief = starBriefOf(advised)
+  for (const turn of summary.turns) assert.ok(brief.includes(turn.request), 'the brief shows the same request')
+  // The note text is nowhere in the data.
+  assert.doesNotMatch(JSON.stringify(summary), /Opinion id|retry budget|README is stale/)
 })
