@@ -93,9 +93,12 @@ switch back on gives the tool back.
 
 The switch reaches a Session that runs work for that Bot as well. A workflow child is a
 DSH subagent Session, composed from the starting Bot's preset, so without this it would
-carry the very tools the Bot closed (#267). The system prompt no longer teaches a
-switched-off tool there and a call to it is refused, as it is for a child of that child.
-A subagent the Bot did not start keeps its own tools.
+carry the very tools the Bot closed (#267). This DSH composes a request's tool
+declarations after the prompt waterfall, and the child's own scope is not masked, so the
+tool is still declared in a child's request and the model can still see it. What holds is
+the other two: the `tool:<name>` guidance section is dropped, and the host refuses a call
+to it — the same refusal a Bot's own Session gets, and the same for a child of that
+child. A subagent the Bot did not start keeps its own tools.
 
 ```js
 // one tool of one Bot

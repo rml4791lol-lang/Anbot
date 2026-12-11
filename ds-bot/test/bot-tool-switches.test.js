@@ -15,7 +15,9 @@ import { BROWSER_ALLOWED } from '../src/shared/browser-endpoints.js'
 // does not have them, and restrict() masks them.
 // `parentSessions` makes a Session a DSH subagent child: its header carries
 // `origin: 'subagent'` and the Session that started it, as a workflow child does.
-function toolScope({ globalTools = [], sessionTools = {}, sessions = [], parentSessions = {} } = {}) {
+// `forks` makes a Session a plain fork of another: its header names the Session it was
+// forked from and carries no subagent origin.
+function toolScope({ globalTools = [], sessionTools = {}, sessions = [], parentSessions = {}, forks = {} } = {}) {
   const globalNames = new Set(globalTools.map(tool => tool.name))
   const agents = []
   const scopes = new Map()
@@ -24,11 +26,13 @@ function toolScope({ globalTools = [], sessionTools = {}, sessions = [], parentS
     const denied = new Set()
     const inherited = new Set((sessionTools[sessionId] ?? []).map(tool => tool.name))
     const parent = parentSessions[sessionId]
+    const forked = forks[sessionId]
+    const header = parent !== undefined
+      ? { id: sessionId, parentSession: parent, origin: 'subagent' }
+      : forked === undefined ? undefined : { id: sessionId, parentSession: forked }
     const agent = {
       id: `agent-${sessionId}`,
-      session: parent === undefined
-        ? { id: sessionId }
-        : { id: sessionId, header: { id: sessionId, parentSession: parent, origin: 'subagent' } },
+      session: header === undefined ? { id: sessionId } : { id: sessionId, header },
       ctx: {
         tools: {
           register(tool) {
@@ -455,7 +459,10 @@ test('a tool a Bot turned off is closed to the workflow children it starts', asy
   const off = await call('bot-tool-toggle', { botId: 'bot-a', name: 'bash', enabled: false })
   assert.equal(off.ok, true)
 
-  // The child, and the child it starts, are no longer offered it, and a call is refused.
+  // The child, and the child it starts, follow the switch here: this hook drops the
+  // tool and its guidance, and a call is refused. What is dropped is what the hook
+  // returns, not the request: DSH composes the request's tool declarations after the
+  // prompt waterfall, so the tool is still declared to the model — the refusal holds.
   for (const id of ['bot-a-child', 'bot-a-grandchild']) {
     assert.equal(rt.hiddenSessionTools(id).has('bash'), true, id + ' has the switch')
     const assembled = await assemblyFor(id)
@@ -473,6 +480,41 @@ test('a tool a Bot turned off is closed to the workflow children it starts', asy
   assert.equal(back.ok, true)
   assert.equal((await offered('bot-a-child')).includes('bash'), true)
   assert.equal(guard({ agent: { id: 'bot-a-child' }, name: 'bash', arguments: {} }), undefined)
+})
+
+// A Session that carries a parent but no subagent origin is a plain fork, not a
+// workflow child, so it is not the Bot's Session and the switch stops at it. Without
+// the origin check the walk climbs to the Bot and closes its tools in the fork too.
+test('a plain fork of a Bot Session does not inherit its tool switches', async (t) => {
+  const scope = toolScope({
+    globalTools: [{ name: 'bash', description: 'Run a shell command.' }],
+    sessions: ['bot-a', 'bot-a-fork'],
+    forks: { 'bot-a-fork': 'bot-a' },
+  })
+  const { ctx, rt, call, stop } = startRuntime({ state: TEAM, services: { agents: scope.agents } })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+
+  const guard = ctx.guards[0]
+  const assemble = ctx.listeners.get('system-prompt/assemble').find(listener => listener.name === 'scopeTeamTools')
+  const offered = async (id) => {
+    const assembled = { tools: [{ name: 'bash' }, { name: 'read' }], sections: [{ name: 'tool:bash' }, { name: 'tool:read' }] }
+    return (await assemble({}, { agent: scope.agents.get(id) }, async () => assembled)).tools.map(tool => tool.name)
+  }
+
+  const off = await call('bot-tool-toggle', { botId: 'bot-a', name: 'bash', enabled: false })
+  assert.equal(off.ok, true)
+  // The Bot's own Session follows the switch.
+  assert.equal(rt.hiddenSessionTools('bot-a').has('bash'), true)
+  assert.match(guard({ agent: { id: 'bot-a' }, name: 'bash', arguments: {} }), /tool switches/i)
+
+  // The fork does not: its hidden list is unchanged, it is still offered the tool, and
+  // a call goes through.
+  assert.equal(rt.hiddenSessionTools('bot-a-fork').has('bash'), false, 'the fork does not inherit the switch')
+  assert.equal((await offered('bot-a-fork')).includes('bash'), true, 'the fork is still offered the tool')
+  assert.equal(guard({ agent: { id: 'bot-a-fork' }, name: 'bash', arguments: {} }), undefined, 'the fork may still call it')
 })
 
 // The switch writes only a name the card lists. A name that is not a tool, a
