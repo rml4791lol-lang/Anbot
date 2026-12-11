@@ -109,28 +109,54 @@ export function cleanText(text, { redact = value => value, home = homedir() } = 
   return out.length > TEXT_MAX ? `${out.slice(0, TEXT_MAX)}…` : out
 }
 
-// The log file a Session's stored history lies in, and its size, for a failure that
-// names the Session only. A Session id already reads `session-<uuid>`, so its folder
-// is the encoded id itself. Only the log's own name is kept: the project folder above
-// it folds the cwd into its name, which carries the user's folders.
+// A canonical generation log name, as DSH writes one: `session.jsonl` for version zero,
+// `session.vN.jsonl` after it, either with the `.zstd` suffix of a compressed store.
+// Temporary, uppercase, leading-zero and `.v0` names are not canonical and name nothing.
+const GENERATION_LOG = /^session(?:\.v([1-9][0-9]*))?\.jsonl(\.zstd)?$/u
+
+// The highest generation of one encoding in a directory listing, or undefined.
+const highestGeneration = (files, compressed) => {
+  let best
+  for (const file of files) {
+    const match = GENERATION_LOG.exec(file)
+    if (match === null || (match[2] !== undefined) !== compressed) continue
+    const version = match[1] === undefined ? 0 : Number(match[1])
+    if (!Number.isSafeInteger(version)) continue
+    if (best === undefined || version > best.version) best = { file, version }
+  }
+  return best
+}
+
+// The log file a Session's stored history lies in, and its size, for a failure that names
+// the Session only. DSH keeps one Session directory per project folder, named as the id
+// encoded into one path segment, and reads the numerically highest canonical generation in
+// it. What it refuses to read is named by nothing: a directory that holds canonical names
+// of both encodings, and an id that lies in more than one project folder. Only the log's
+// own name is kept: the project folder above it folds the cwd into its name, which carries
+// the user's folders.
 export function sessionFileInfo(dshHome, sessionId, { readdir = readdirSync, statOf = statSync } = {}) {
-  if (typeof dshHome !== 'string' || typeof sessionId !== 'string' || sessionId === '') return undefined
+  if (typeof dshHome !== 'string' || dshHome === '' || typeof sessionId !== 'string' || sessionId === '') return undefined
   let folders
   try { folders = readdir(join(dshHome, 'sessions')) } catch { return undefined }
-  // Every folder is tried for the current name first: a newer log wins over an older
-  // one wherever the two sort.
-  for (const name of [encodeSegment(sessionId), `session-${sessionId}`]) {
-    for (const folder of folders) {
-      let files
-      try { files = readdir(join(dshHome, 'sessions', folder, name)) } catch { continue }
-      const log = files.find(file => /^session\.v\d+\.jsonl(?:\.zstd)?$/u.test(file))
-      if (log === undefined) continue
-      let bytes
-      try { bytes = statOf(join(dshHome, 'sessions', folder, name, log)).size } catch { return undefined }
-      return { sessionLog: log, sessionBytes: bytes }
-    }
+  const name = encodeSegment(sessionId)
+  let found
+  for (const folder of folders) {
+    let files
+    try { files = readdir(join(dshHome, 'sessions', folder, name)) } catch { continue }
+    const plain = highestGeneration(files, false)
+    const compressed = highestGeneration(files, true)
+    if (plain !== undefined && compressed !== undefined) return undefined
+    const log = plain ?? compressed
+    if (log === undefined) continue
+    if (found !== undefined) return undefined
+    found = { folder, file: log.file }
   }
-  return undefined
+  if (found === undefined) return undefined
+  try {
+    return { sessionLog: found.file, sessionBytes: statOf(join(dshHome, 'sessions', found.folder, name, found.file)).size }
+  } catch {
+    return undefined
+  }
 }
 
 const errorText = error => `${error.name && error.name !== 'Error' ? `${error.name}: ` : ''}${error.message}`
@@ -144,11 +170,21 @@ export function metricsText(entry) {
   return pairs.length === 0 ? '' : ` {${pairs.join(' ')}}`
 }
 
+// The stored log an entry names and its size, as a line shows it: the facts a corrupt
+// Session leaves to act on. Only the keys it has.
+export function sessionText(entry) {
+  const parts = [
+    typeof entry?.sessionLog === 'string' && entry.sessionLog !== '' ? `log=${entry.sessionLog}` : undefined,
+    Number.isFinite(entry?.sessionBytes) ? `bytes=${entry.sessionBytes}` : undefined,
+  ].filter(Boolean)
+  return parts.length === 0 ? '' : ` {${parts.join(' ')}}`
+}
+
 export function entryLine(entry) {
   const where = [entry.bot, entry.where].filter(Boolean).join(' · ')
   const code = entry.code ? ` [${entry.code}${entry.status ? ` ${entry.status}` : ''}]` : ''
   const repeat = Number(entry.count) > 1 ? ` (×${entry.count})` : ''
-  return `${new Date(entry.time).toISOString()} ${entry.level.toUpperCase()} ${entry.source}${where ? ` (${where})` : ''}${code} ${entry.text}${metricsText(entry)}${repeat}`
+  return `${new Date(entry.time).toISOString()} ${entry.level.toUpperCase()} ${entry.source}${where ? ` (${where})` : ''}${code} ${entry.text}${metricsText(entry)}${sessionText(entry)}${repeat}`
 }
 
 // The Markdown block for an issue. `facts` come from this host, `client` from the

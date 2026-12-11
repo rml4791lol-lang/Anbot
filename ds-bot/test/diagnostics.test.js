@@ -6,7 +6,7 @@ import { syncBuiltinESMExports } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { cleanText, install as installDiagnostics, metricsText, reportMarkdown, sessionFileInfo } from '../src/features/feedback/host/diagnostics.js'
+import { cleanText, install as installDiagnostics, metricsText, reportMarkdown, sessionFileInfo, sessionText } from '../src/features/feedback/host/diagnostics.js'
 import { BLOCKING_CODES, failureLine, install as installTurns, turnFailure } from '../src/host/turns.js'
 import { errorCode } from '../src/host/channel.js'
 import { SOURCE_KIND } from '../src/host/constants.js'
@@ -80,36 +80,58 @@ test('a corrupt Session log is found by its real directory name and named withou
   // DSH names the directory after the session id itself, encoded as one path segment;
   // a cwd with a space is encoded the same way (format.ts encodeSegment).
   const id = 'session-4f06a8c1-2e57-4bd3-9a1e-7c2d5b3f9a10'
-  const current = join(root, 'sessions', '--Users-casey-Clients-Acme--', id)
-  mkdirSync(current, { recursive: true })
-  writeFileSync(join(current, 'session.v1.jsonl'), 'x'.repeat(2048))
+  const dir = join(root, 'sessions', '--Users-casey-Clients-Acme--', id)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'session.v1.jsonl'), 'x'.repeat(2048))
   assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v1.jsonl', sessionBytes: 2048 })
   assert.equal(sessionFileInfo(root, 'session-gone'), undefined)
   assert.equal(sessionFileInfo(undefined, id), undefined)
-  // An old, doubly-prefixed folder is only a fallback: the current name still wins.
-  const legacy = join(root, 'sessions', '--Users-casey--', `session-${id}`)
-  mkdirSync(legacy, { recursive: true })
-  writeFileSync(join(legacy, 'session.v4.jsonl.zstd'), 'y'.repeat(99))
-  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v1.jsonl', sessionBytes: 2048 })
-  // With no folder of the current name, the old one is still found, without the project folder.
-  rmSync(current, { recursive: true, force: true })
-  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v4.jsonl.zstd', sessionBytes: 99 })
+  assert.equal(sessionFileInfo('', id), undefined)
   // A stat that fails leaves the entry without the file, never throws.
   assert.equal(sessionFileInfo(root, id, { statOf: () => { throw new Error('EPERM') } }), undefined)
 })
 
-test('the log file of a Session is found in the new folder before an older one', async (t) => {
+test('the log DSH reads is the highest canonical generation of the directory', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'anbot-session-'))
   t.after(() => removeHome(root))
   const id = 'session-4f06a8c1-2e57-4bd3-9a1e-7c2d5b3f9a10'
-  // The legacy folder sorts first: an interleaved lookup would take it.
-  const legacy = join(root, 'sessions', '--a-legacy--', `session-${id}`)
-  mkdirSync(legacy, { recursive: true })
-  writeFileSync(join(legacy, 'session.v3.jsonl'), 'y'.repeat(11))
-  const current = join(root, 'sessions', '--z-new--', id)
-  mkdirSync(current, { recursive: true })
-  writeFileSync(join(current, 'session.v4.jsonl.zstd'), 'x'.repeat(22))
-  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v4.jsonl.zstd', sessionBytes: 22 })
+  const dir = join(root, 'sessions', '--Users-casey--', id)
+  mkdirSync(dir, { recursive: true })
+  // A migration leaves the generation it read from beside the one it published, and the
+  // order readdir returns is not sorted: the older one comes first here.
+  writeFileSync(join(dir, 'session.v3.jsonl'), 'y'.repeat(11))
+  writeFileSync(join(dir, 'session.v4.jsonl'), 'x'.repeat(22))
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v4.jsonl', sessionBytes: 22 })
+  // Version zero keeps the original name, and a compressed store adds its suffix to it.
+  rmSync(join(dir, 'session.v3.jsonl'))
+  rmSync(join(dir, 'session.v4.jsonl'))
+  writeFileSync(join(dir, 'session.jsonl'), 'z'.repeat(33))
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.jsonl', sessionBytes: 33 })
+  // Canonical names of both encodings in one directory: DSH reads neither, so none is named.
+  writeFileSync(join(dir, 'session.jsonl.zstd'), 'w'.repeat(44))
+  assert.equal(sessionFileInfo(root, id), undefined)
+  rmSync(join(dir, 'session.jsonl'))
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.jsonl.zstd', sessionBytes: 44 })
+  // Names DSH does not accept as a generation name nothing, whatever they sort next to.
+  for (const name of ['session.v0.jsonl', 'session.v04.jsonl', 'session.V4.jsonl', 'session.v4.jsonl.tmp', 'session.v4.jsonl.zstd.tmp']) {
+    writeFileSync(join(dir, name), 'q'.repeat(5))
+  }
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.jsonl.zstd', sessionBytes: 44 })
+})
+
+test('an id that lies in two project folders names no file, as DSH reads none', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'anbot-session-'))
+  t.after(() => removeHome(root))
+  const id = 'session-4f06a8c1-2e57-4bd3-9a1e-7c2d5b3f9a10'
+  for (const [folder, bytes] of [['--a-old--', 11], ['--z-new--', 22]]) {
+    const dir = join(root, 'sessions', folder, id)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'session.v4.jsonl'), 'x'.repeat(bytes))
+  }
+  assert.equal(sessionFileInfo(root, id), undefined)
+  // With one of them gone, the other is the one DSH reads.
+  rmSync(join(root, 'sessions', '--a-old--'), { recursive: true, force: true })
+  assert.deepEqual(sessionFileInfo(root, id), { sessionLog: 'session.v4.jsonl', sessionBytes: 22 })
 })
 
 test('cleanText bounds a large input', () => {
@@ -779,6 +801,25 @@ test('a corrupt Session in a failed turn is logged with its log file and bytes, 
   assert.equal('sessionLog' in noted.find(item => item.code === 'SERVER'), false)
 })
 
+test('a corrupt Session whose only log is the version-zero one is logged with it', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-corrupt-'))
+  t.after(() => removeHome(home))
+  const sid = 'session-7c1f0a22-3b44-4d55-9e66-0f1a2b3c4d5e'
+  const dir = join(home, 'sessions', '--Users-casey--', sid)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'session.jsonl'), 'x'.repeat(512))
+  const { rt, emit, noted } = turnsHost()
+  rt.dshHome = home
+  // A migration that fails before it publishes a generation leaves the version-zero log
+  // as the only one there, and that is the corrupt case.
+  const error = { code: 'SESSION_QUERY_CORRUPT_SESSION', message: `stored session "${sid}" is corrupt: tool/result is outside an open turn (raw log: ${dir}/session.jsonl)` }
+  emit(sid, 'turn/start', { turn: 1 })
+  emit(sid, 'turn/end', { turn: 1, reason: { kind: 'error', error } })
+  const entry = noted.find(item => item.code === 'SESSION_QUERY_CORRUPT_SESSION')
+  assert.equal(entry.sessionLog, 'session.jsonl')
+  assert.equal(entry.sessionBytes, 512)
+})
+
 test('a corrupt Session whose log is not on disk is still logged, and another corrupt-sounding failure names no file', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'anbot-corrupt-'))
   t.after(() => removeHome(home))
@@ -810,6 +851,15 @@ test('the metrics of an entry are only the numbers it has', () => {
   assert.equal(metricsText({ metrics: { turns: 'two' } }), '')
 })
 
+test('the stored log of an entry is only the facts it has', () => {
+  assert.equal(sessionText({ sessionLog: 'session.v4.jsonl.zstd', sessionBytes: 4096 }), ' {log=session.v4.jsonl.zstd bytes=4096}')
+  assert.equal(sessionText({ sessionLog: 'session.jsonl' }), ' {log=session.jsonl}')
+  assert.equal(sessionText({ sessionBytes: 0 }), ' {bytes=0}')
+  assert.equal(sessionText({}), '')
+  assert.equal(sessionText({ sessionLog: '', sessionBytes: 'many' }), '')
+  assert.equal(sessionText(undefined), '')
+})
+
 test('the numbers an entry carries reach the log text and the report', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
   t.after(() => removeHome(home))
@@ -824,12 +874,34 @@ test('the numbers an entry carries reach the log text and the report', async (t)
   await rt.stop()
 })
 
+test('the stored log an entry names reaches the log text and the report', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  t.mock.method(console, 'error', () => {})
+  const rt = host(home)
+  rt.noteFailure({ source: 'turn', code: 'SESSION_QUERY_CORRUPT_SESSION', text: 'stored session is corrupt', sessionLog: 'session.v4.jsonl.zstd', sessionBytes: 4096 })
+  const line = 'stored session is corrupt {log=session.v4.jsonl.zstd bytes=4096}'
+  const text = await rt.diagnostics.logText()
+  assert.ok(text.includes(line), text)
+  assert.ok((await rt.diagnostics.report()).markdown.includes(line))
+  // An entry that names no stored log shows nothing of it.
+  rt.noteFailure({ source: 'turn', code: 'X', text: 'plain' })
+  assert.doesNotMatch(await rt.diagnostics.logText(), /plain \{/)
+  await rt.stop()
+})
+
 test('the browser shows the numbers an entry carries', async () => {
   const { metricsText } = await import('../src/features/feedback/client/diagnostics.js')
   assert.equal(metricsText({ metrics: { turns: 2, tools: 0, calls: 1, outputTokens: 0 } }), ' {turns=2 tools=0 calls=1 outputTokens=0}')
   assert.equal(metricsText({ metrics: { turns: 1 } }), ' {turns=1}')
   assert.equal(metricsText({}), '')
   assert.equal(metricsText({ metrics: { turns: 1, note: 'x' } }), ' {turns=1}')
+})
+
+test('the browser shows the stored log an entry names', async () => {
+  const { sessionText: clientSessionText } = await import('../src/features/feedback/client/diagnostics.js')
+  assert.equal(clientSessionText({ sessionLog: 'session.v4.jsonl.zstd', sessionBytes: 4096 }), ' {log=session.v4.jsonl.zstd bytes=4096}')
+  assert.equal(clientSessionText({}), '')
 })
 
 test('every new entry carries the schema version, the app version and its process', async (t) => {

@@ -27551,6 +27551,13 @@ function metricsText(entry2) {
   const pairs = Object.entries(metrics).filter(([, value]) => Number.isFinite(value)).map(([key, value]) => `${key}=${value}`);
   return pairs.length === 0 ? "" : ` {${pairs.join(" ")}}`;
 }
+function sessionText(entry2) {
+  const parts = [
+    typeof entry2?.sessionLog === "string" && entry2.sessionLog !== "" ? `log=${entry2.sessionLog}` : void 0,
+    Number.isFinite(entry2?.sessionBytes) ? `bytes=${entry2.sessionBytes}` : void 0
+  ].filter(Boolean);
+  return parts.length === 0 ? "" : ` {${parts.join(" ")}}`;
+}
 function failureLabel(code2, message) {
   return knownFailure(code2) ?? (message || code2 || t("Unknown error"));
 }
@@ -64962,7 +64969,7 @@ function whenText(time) {
 }
 function entrySummary(entry2) {
   const text3 = entry2.source === "turn" ? failureLabel(entry2.code, entry2.text) : entry2.text;
-  return `${text3}${metricsText(entry2)}`;
+  return `${text3}${metricsText(entry2)}${sessionText(entry2)}`;
 }
 var SOURCES2 = { turn: "Model call", host: "Anbot", api: "Anbot", browser: "This window" };
 var issueWindow = reserveWindow;

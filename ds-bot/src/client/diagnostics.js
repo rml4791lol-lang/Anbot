@@ -83,6 +83,15 @@ export function metricsText(entry) {
   return pairs.length === 0 ? '' : ` {${pairs.join(' ')}}`
 }
 
+// The stored log an entry names and its size, as the host's log writes it; only the keys it has.
+export function sessionText(entry) {
+  const parts = [
+    typeof entry?.sessionLog === 'string' && entry.sessionLog !== '' ? `log=${entry.sessionLog}` : undefined,
+    Number.isFinite(entry?.sessionBytes) ? `bytes=${entry.sessionBytes}` : undefined,
+  ].filter(Boolean)
+  return parts.length === 0 ? '' : ` {${parts.join(' ')}}`
+}
+
 export function failureLabel(code, message) {
   return knownFailure(code) ?? (message || code || t('Unknown error'))
 }
