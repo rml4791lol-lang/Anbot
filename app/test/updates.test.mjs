@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { isNewer, RELEASE_PAGE, RELEASES_URL, watchReleases, watchUpdates } from '../src/updates.mjs'
+import { readUpdateJournal, updateJournalDir, updateVerdict } from '../src/update-journal.mjs'
+import { isNewer, RELEASE_PAGE, RELEASES_URL, releasePageFor, watchReleases, watchUpdates } from '../src/updates.mjs'
 
 // electron-updater's AppUpdater, as far as the app uses it. `found` makes the answer of a
 // check that finds a version, with the download that autoDownload starts.
@@ -886,5 +890,184 @@ describe('watchUpdates', () => {
     assert.deepEqual(updates.state(), { phase: 'checking', autoUpdate: true })
     await updates.latest()
     assert.deepEqual(updates.state(), { phase: 'current', autoUpdate: true })
+  })
+})
+
+// The installer runs after the app is gone, so the attempt has to be written down first: the
+// next start reads it to tell a failed install from a silent one (issue #36).
+describe('the journal of an update that installs at the quit', () => {
+  const journalAt = (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'ds-bot-update-journal-'))
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    return updateJournalDir(dir)
+  }
+
+  test('a downloaded update leaves its intent when the quit installs it', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const updates = watchUpdates({ updater, beforeInstall: async () => {}, journalDir: dir, log: quietLog() })
+    t.after(updates.stop)
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(updates.noteInstall(), true)
+    assert.deepEqual(readUpdateJournal({ dir }).pending?.version, '0.1.9')
+    // A quit without a downloaded update writes nothing: there is no install to explain.
+    const other = journalAt(t)
+    const idle = watchUpdates({ updater, beforeInstall: async () => {}, journalDir: other, log: quietLog() })
+    t.after(idle.stop)
+    assert.equal(idle.noteInstall(), false)
+    assert.equal(existsSync(other), false)
+  })
+
+  test('a downloaded update that this quit will not install leaves nothing behind', async (t) => {
+    // Downloaded while auto-update was off: the updater's quit handler is never armed, so the
+    // quit installs nothing, also after auto-update is turned on again.
+    const off = journalAt(t)
+    const manual = new FakeUpdater()
+    const updates = watchUpdates({ updater: manual, beforeInstall: async () => {}, journalDir: off, log: quietLog(), autoUpdate: false })
+    t.after(updates.stop)
+    manual.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(updates.state().autoInstall, false)
+    assert.equal(updates.noteInstall(), false)
+    updates.setAutoUpdate(true)
+    assert.equal(updates.noteInstall(), false, 'the quit handler was never armed')
+    assert.equal(existsSync(off), false, 'the next start has no failed install to tell about')
+
+    // Downloaded with auto-update on, then turned off before the quit.
+    const on = journalAt(t)
+    const auto = new FakeUpdater()
+    const armed = watchUpdates({ updater: auto, beforeInstall: async () => {}, journalDir: on, log: quietLog() })
+    t.after(armed.stop)
+    auto.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(armed.state().autoInstall, true)
+    armed.setAutoUpdate(false)
+    assert.equal(armed.noteInstall(), false)
+    assert.equal(existsSync(on), false)
+    // Turned on again: the handler is armed and reads the flag at the quit, so this quit installs.
+    armed.setAutoUpdate(true)
+    assert.equal(armed.noteInstall(), true)
+    assert.equal(readUpdateJournal({ dir: on }).pending?.version, '0.1.9')
+  })
+
+  test('install() writes the intent before the installer runs', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const steps = []
+    const updates = watchUpdates({ updater, beforeInstall: async () => { steps.push('host stopped') }, journalDir: dir, log: quietLog(), autoUpdate: false })
+    t.after(updates.stop)
+    await updates.latest()
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(await updates.install(), true)
+    assert.deepEqual(steps, ['host stopped'])
+    assert.deepEqual(updater.installs, [[true, true]])
+    assert.deepEqual(readUpdateJournal({ dir }).pending?.version, '0.1.9')
+  })
+
+  test('an install that cannot stop the Host says so and keeps the app running', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const updates = watchUpdates({ updater, beforeInstall: async () => { throw new Error('the Host did not stop') }, journalDir: dir, log: quietLog(), autoUpdate: false })
+    t.after(updates.stop)
+    await updates.latest()
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(await updates.install(), false)
+    assert.deepEqual(updater.installs, [], 'the installer does not run')
+    assert.equal(updates.state().phase, 'failed')
+    assert.equal(updates.state().stage, 'install')
+    assert.equal(updates.state().version, '0.1.9')
+    assert.equal(existsSync(dir), false, 'nothing is left that would tell the next start about an install that never began')
+  })
+
+  test('the step that failed names itself: the files, or the installer', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const updates = watchUpdates({ updater, beforeInstall: async () => { throw new Error('the Host did not stop') }, journalDir: dir, log: quietLog(), autoUpdate: false })
+    t.after(updates.stop)
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(await updates.install(), false)
+    assert.equal(updates.state().reason, 'stage', 'the files for the install could not be prepared')
+    assert.deepEqual(updater.installs, [], 'the installer does not run')
+
+    const other = journalAt(t)
+    const refusing = new FakeUpdater()
+    const stopped = watchUpdates({ updater: refusing, beforeInstall: async () => {}, journalDir: other, log: quietLog(), autoUpdate: false })
+    t.after(stopped.stop)
+    refusing.emit('update-downloaded', { version: '0.1.9' })
+    refusing.quitAndInstall = () => { throw new Error('the installer could not start') }
+    assert.equal(await stopped.install(), false)
+    assert.equal(stopped.state().reason, 'installer', 'the installer itself refused')
+    assert.equal(stopped.state().stage, 'install')
+    assert.equal(stopped.state().version, '0.1.9')
+    // The attempt is on record: the intent was written before the installer was asked.
+    assert.equal(readUpdateJournal({ dir: other }).pending?.version, '0.1.9')
+  })
+
+  test('a second install while one is in flight runs no second one', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const steps = []
+    let stopped
+    const updates = watchUpdates({
+      updater,
+      beforeInstall: async () => { steps.push('host stopping'); await new Promise((done) => { stopped = done }) },
+      journalDir: dir, log: quietLog(), autoUpdate: false,
+    })
+    t.after(updates.stop)
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    let asked = 0
+    updater.quitAndInstall = () => { asked += 1; throw new Error('the installer could not start') }
+    let failures = 0
+    updates.subscribe((state) => { if (state.phase === 'failed' && state.stage === 'install') failures += 1 })
+    // The About row's button twice, the second click while the first is still stopping the Host.
+    const first = updates.install()
+    const second = updates.install()
+    assert.deepEqual(steps, ['host stopping'], 'the Host is stopped once')
+    stopped()
+    assert.deepEqual(await Promise.all([first, second]), [false, false])
+    assert.equal(asked, 1, 'the installer is asked once')
+    assert.equal(failures, 1, 'one failure is told, so one engine comes back')
+  })
+
+  test('a refused installer leaves the step it failed at for the next start', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const updates = watchUpdates({ updater, beforeInstall: async () => {}, journalDir: dir, log: quietLog(), autoUpdate: false })
+    t.after(updates.stop)
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    updater.quitAndInstall = () => { throw new Error('the installer could not start') }
+    assert.equal(await updates.install(), false)
+    // No card may be shown now: the next start still names the step that failed.
+    assert.deepEqual(readUpdateJournal({ dir }).result, { outcome: 'failed', reason: 'installer' })
+    assert.deepEqual(updateVerdict({ dir, version: '0.1.7' }), { outcome: 'failed', version: '0.1.9', reason: 'installer' })
+    // The version that was to install is the one running: the attempt took, whatever was written.
+    assert.deepEqual(updateVerdict({ dir, version: '0.1.9' }), { outcome: 'installed', version: '0.1.9' })
+  })
+
+  test('an installer that electron-updater reports as an error is the installer step too', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const updates = watchUpdates({ updater, beforeInstall: async () => {}, journalDir: dir, log: quietLog(), autoUpdate: false })
+    t.after(updates.stop)
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    // electron-updater's quitAndInstall catches what its install step throws, emits `error` and
+    // returns; the app must not read that as an install that went through.
+    updater.quitAndInstall = () => { updater.emit('error', new Error('the installer could not start')) }
+    assert.equal(await updates.install(), false)
+    assert.equal(updates.state().phase, 'failed')
+    assert.equal(updates.state().reason, 'installer')
+    assert.deepEqual(readUpdateJournal({ dir }).result, { outcome: 'failed', reason: 'installer' })
+    assert.equal(updater.listenerCount('error'), 1, 'the call leaves no listener of its own behind')
+    // An error that comes after the call returned is not the install's: a downloaded update stays ready.
+    const ready = new FakeUpdater()
+    const other = watchUpdates({ updater: ready, beforeInstall: async () => {}, journalDir: journalAt(t), log: quietLog(), autoUpdate: false })
+    t.after(other.stop)
+    ready.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(await other.install(), true)
+    ready.emit('error', new Error('a check that failed'))
+    assert.equal(other.state().phase, 'downloaded')
+  })
+
+  test('the release page of a version is the way back to it', () => {
+    assert.equal(releasePageFor('0.0.6'), 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.6')
+    assert.equal(releasePageFor('v0.0.6'), 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.6')
   })
 })

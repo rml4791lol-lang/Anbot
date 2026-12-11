@@ -1,6 +1,7 @@
 // Windows and a Linux AppImage download and install updates; macOS and a Linux deb ask before
 // opening the release page. main.mjs asks the questions, in the dialog.update.* copy of
 // start/text.mjs.
+import { beginUpdate, recordUpdateResult } from './update-journal.mjs'
 
 const CHECK_EVERY_MS = 4 * 60 * 60_000
 export const PRODUCT_NAME = 'Anbot'
@@ -10,6 +11,12 @@ export const RELEASES_URL = `https://api.github.com/repos/${RELEASES_REPOSITORY}
 export const RELEASE_PAGE = `https://github.com/${RELEASES_REPOSITORY}/releases/latest`
 const MB = 1024 * 1024
 const LATEST_RELEASE_PAGE = RELEASE_PAGE
+
+/** The release page of one version: the way back to the build the user already has. */
+export const releasePageFor = (version) => {
+  const tag = String(version).replace(/^v/u, '')
+  return `https://github.com/${RELEASES_REPOSITORY}/releases/tag/v${encodeURIComponent(tag)}`
+}
 
 /** The public update override. The DS_BOT name remains for existing installations and scripts. */
 export const updateFeedFromEnv = (env = process.env) => env.ANBOT_UPDATE_URL || env.DS_BOT_UPDATE_URL || undefined
@@ -274,9 +281,12 @@ export function watchReleases({ current, arch, fetch = globalThis.fetch, ask, op
  *   feed?: string,
  *   log?: Pick<Console, 'info' | 'error'>,
  *   autoUpdate?: boolean,
+ *   journalDir?: string,
  * }} options `ask` answers whether to restart now; without it the update waits for the next
  *   quit. `beforeInstall` stops the Host, which runs from the files the installer replaces.
- *   `feed` is a folder URL with a latest.yml, in place of the GitHub releases.
+ *   `feed` is a folder URL with a latest.yml, in place of the GitHub releases. `journalDir` is
+ *   where an install intent is written, so that an installer failing after the app quit reaches
+ *   the next start (update-journal.mjs).
  * @returns {{
  *   stop: () => void,
  *   latest: () => Promise<{ version: string, downloaded: Promise<boolean> } | null>,
@@ -292,7 +302,7 @@ export function watchReleases({ current, arch, fetch = globalThis.fetch, ask, op
  *   `check` runs the same check the timer does and does nothing while a check, a download or a
  *   ready install is on.
  */
-export function watchUpdates({ updater, beforeInstall, ask, feed, log = console, autoUpdate = true }) {
+export function watchUpdates({ updater, beforeInstall, ask, feed, journalDir, log = console, autoUpdate = true }) {
   let auto = autoUpdate !== false
   let timer = null
   let activeCancel = null
@@ -313,9 +323,65 @@ export function watchUpdates({ updater, beforeInstall, ask, feed, log = console,
     }
     try { cancel?.cancel?.() } catch { /* ignore */ }
   }
-  const install = async () => {
-    await beforeInstall()
-    updater.quitAndInstall(true, true)
+  // An install step that fails leaves the app running on the old version: the failed state says
+  // so, with the step it failed at, instead of the click doing nothing (issue #36). `reason` is
+  // the token the card and the failure page name it by: the files (`stage`) or the installer.
+  const installFailed = (error, reason, noted = false) => {
+    const message = error instanceof Error ? error.message : String(error)
+    log.error(`${PRODUCT_NAME}: update not installed: ${message}`)
+    // The intent is on record, and so is the step that failed: the next start names it when no
+    // card could be shown here.
+    if (noted) recordUpdateResult({ dir: journalDir, outcome: 'failed', reason })
+    set({ phase: 'failed', version: holder.state().version, stage: 'install', reason, error: message })
+    return false
+  }
+  // One install at a time. The Host's shutdown takes seconds and the About row's button stays
+  // live through it: a second call would stop the Host twice, write the intent twice and run the
+  // installer twice, and two failures would each start an engine. It gets the answer of the one
+  // that is running.
+  let installing
+  const install = () => {
+    installing ??= runInstall().finally(() => { installing = undefined })
+    return installing
+  }
+  const runInstall = async () => {
+    const version = holder.state().version
+    try {
+      await beforeInstall()
+    } catch (error) {
+      return installFailed(error, 'stage')
+    }
+    // The installer runs after this process is gone: the next start reads the intent to know
+    // whether the version it runs is the one that was installed (update-journal.mjs).
+    const noted = journalDir !== undefined && typeof version === 'string'
+    if (noted) beginUpdate({ dir: journalDir, version })
+    // electron-updater reports an install step that cannot start through an `error` event and
+    // not by throwing: its install() catches what the step throws, emits `error` and returns.
+    // Only an error emitted while quitAndInstall runs is caught here; one that arrives later (an
+    // installer the system could not spawn) comes after electron-updater has asked the app to
+    // quit, and is the next start's to tell.
+    let refusal
+    const refused = (error) => { refusal = error }
+    updater.on('error', refused)
+    try {
+      updater.quitAndInstall(true, true)
+    } catch (error) {
+      return installFailed(error, 'installer', noted)
+    } finally {
+      updater.off('error', refused)
+    }
+    if (refusal !== undefined) return installFailed(refusal, 'installer', noted)
+    return true
+  }
+  // The update that installs itself at the quit (autoInstallOnAppQuit) never takes the path
+  // above; the quit calls this to leave the same record behind. Only when this quit really
+  // installs: with auto-install off, or a download made while it was off (the updater's quit
+  // handler is not armed then), nothing runs, and a record would make the next start tell of an
+  // install that never began.
+  const noteInstall = () => {
+    const current = holder.state()
+    if (journalDir === undefined || current.phase !== 'downloaded' || current.autoInstall !== true || typeof current.version !== 'string') return false
+    return beginUpdate({ dir: journalDir, version: current.version })
   }
   let asked
   updater.on('checking-for-update', () => {
@@ -471,5 +537,5 @@ export function watchUpdates({ updater, beforeInstall, ask, feed, log = console,
     run()
     startTimer()
   }
-  return { stop: stopTimer, latest: () => latest, install, download, state: holder.state, subscribe: holder.subscribe, check, setAutoUpdate }
+  return { stop: stopTimer, latest: () => latest, install, noteInstall, download, state: holder.state, subscribe: holder.subscribe, check, setAutoUpdate }
 }

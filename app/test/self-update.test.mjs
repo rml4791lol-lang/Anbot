@@ -8,9 +8,10 @@ import { basename, dirname, join } from 'node:path'
 import { describe, test } from 'node:test'
 
 import {
-  clearFinishedSelfUpdate, clearSelfUpdate, downloadSelfUpdate, findSelfUpdate, markInstalled, prepareSwap,
+  clearFinishedSelfUpdate, clearSelfUpdate, clearUpdateStage, downloadSelfUpdate, findSelfUpdate, markInstalled, prepareSwap,
   publicKeyFromBase64, readPublicKey, readPublicKeySync, selfUpdateAsset, selfUpdateDir, watchSelfUpdate,
 } from '../src/self-update.mjs'
+import { beginUpdate, readUpdateJournal } from '../src/update-journal.mjs'
 import { RELEASE_PAGE, RELEASES_URL, watchReleases } from '../src/updates.mjs'
 
 const quiet = { info() {}, error() {} }
@@ -697,6 +698,23 @@ describe('the update marker', () => {
     await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.4', target: join(appDir, 'Anbot.app') })
     assert.equal(existsSync(stage), false)
   })
+
+  test('leaves the stage for the journal to name', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Applications')
+    mkdirSync(appDir, { recursive: true })
+    const downloads = join(dir, 'downloads')
+    const zip = join(downloads, 'Anbot-0.0.4-mac-arm64.zip')
+    mkdirSync(downloads, { recursive: true })
+    writeFileSync(zip, 'zip')
+    const { stage } = await prepareSwap({ dir: downloads, target: join(appDir, 'Anbot.app'), zip, sha256: 'a'.repeat(64) })
+    await markInstalled({ dir: downloads, version: '0.0.4', stage })
+    // The journal names the stage when the swap kept it: the app deletes it there, with the
+    // guards of clearUpdateStage.
+    assert.equal(await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.4', target: join(appDir, 'Anbot.app'), stage: false }), true)
+    assert.equal(existsSync(downloads), false, 'the download folder is gone')
+    assert.equal(existsSync(stage), true, 'the stage stays for clearUpdateStage')
+  })
 })
 
 describe('the swap script', () => {
@@ -767,6 +785,40 @@ describe('installing at the next quit', () => {
     await watcher.latest()
     assert.equal(await watcher.installAtQuit(), false)
     assert.deepEqual(launched, [])
+  })
+})
+
+describe('a staging that failed', () => {
+  test('is staged again by the next attempt, not replayed', async (t) => {
+    const dir = tmp(t)
+    // The app's folder is not there yet: making the stage beside it fails, and nothing else does.
+    const target = join(dir, 'Applications', 'Anbot.app')
+    const { privateKey, base64 } = keys()
+    const body = Buffer.from('zip')
+    const signature = sign(null, Buffer.from(createHash('sha256').update(body).digest('hex')), privateKey).toString('base64')
+    const fetch = async (url) => {
+      if (String(url).includes('/releases')) return new Response(JSON.stringify([release('0.0.4', 'arm64')]), { status: 200 })
+      if (String(url).endsWith('.sig')) return new Response(signature, { status: 200 })
+      return new Response(body, { status: 200 })
+    }
+    const launched = []
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', feed: 'https://example.test/releases', target,
+      publicKey: publicKeyFromBase64(base64), dir: join(dir, 'downloads'), fetch, log: quiet,
+      beforeInstall: async () => {}, quit: () => {},
+      spawn: (command, args) => { launched.push([command, ...args]); return { unref() {} } },
+    })
+    t.after(() => watcher.stop())
+    await (await watcher.latest()).downloaded
+    assert.equal(await watcher.install(), false, 'the stage could not be made')
+    assert.equal(watcher.state().phase, 'failed')
+    assert.equal(watcher.state().stage, 'install')
+    assert.equal(watcher.state().reason, 'stage')
+    assert.deepEqual(launched, [])
+    // The cause has passed: the same session must be able to try again, without a restart.
+    mkdirSync(join(dir, 'Applications'), { recursive: true })
+    assert.equal(await watcher.install(), true)
+    assert.equal(launched.length, 1)
   })
 })
 
@@ -932,5 +984,181 @@ describe('an update is swapped in once', () => {
     assert.equal(await watcher.installAtQuit(), true)
     assert.equal(launched.length, 2)
     assert.equal(stages().length, 1, 'only the newest stage is left beside the app')
+  })
+})
+
+describe('a swap that fails while the app is closed', { skip: process.platform !== 'darwin' && 'the swap extracts with macOS ditto' }, () => {
+  const runSwap = ({ plan, script }) => spawnSync('/bin/bash', [script, plan], { encoding: 'utf8', timeout: 60_000 })
+
+  const deadPid = () => {
+    const done = spawnSync(process.execPath, ['-e', ''], { stdio: 'ignore' })
+    return done.pid
+  }
+
+  // An app folder that is the old build, a zip that unzips to a bundle, and the plan of a swap
+  // that runs against them. The journal is beside the download, as the app keeps it.
+  const stageSwap = async (t, { appName = 'Anbot.app' } = {}) => {
+    const dir = tmp(t)
+    const applications = join(dir, 'Applications')
+    const target = join(applications, appName)
+    mkdirSync(target, { recursive: true })
+    writeFileSync(join(target, 'old.txt'), 'the old version')
+    const downloads = join(dir, 'downloads')
+    const zip = join(downloads, 'Anbot-0.0.4-mac-arm64.zip')
+    mkdirSync(join(downloads, 'pkgs', 'Anbot.app', 'Contents', 'MacOS'), { recursive: true })
+    writeFileSync(join(downloads, 'pkgs', 'Anbot.app', 'Contents', 'MacOS', 'Anbot'), '#!/bin/sh\n', { mode: 0o755 })
+    execFileSync('/usr/bin/ditto', ['-c', '-k', join(downloads, 'pkgs'), zip])
+    const journal = join(dir, 'journal')
+    const sha256 = createHash('sha256').update(readFileSync(zip)).digest('hex')
+    // The app writes the intent before it quits; the script writes the outcome beside it.
+    beginUpdate({ dir: journal, version: '0.0.4', via: 'swap' })
+    const made = await prepareSwap({ dir: downloads, target, zip, sha256, journal, pid: deadPid() })
+    return { dir, target, downloads, zip, journal, ...made, run: (script = made.script) => runSwap({ plan: made.plan, script }) }
+  }
+
+  const journalOf = (dir) => readUpdateJournal({ dir })
+
+  test('a zip without the app touches nothing and says why', async (t) => {
+    const setup = await stageSwap(t)
+    // The zip holds a bundle that is not called Anbot.app: the check before the move finds it.
+    const other = join(setup.dir, 'other')
+    mkdirSync(join(other, 'Other.app'), { recursive: true })
+    execFileSync('/usr/bin/ditto', ['-c', '-k', other, setup.zip])
+    const ran = setup.run()
+    assert.notEqual(ran.status, 0)
+    assert.equal(readFileSync(join(setup.target, 'old.txt'), 'utf8'), 'the old version', 'the old app is untouched')
+    assert.deepEqual(journalOf(setup.journal).result, { outcome: 'failed', reason: 'zip' })
+  })
+
+  test('a new build that does not open puts the old one back', async (t) => {
+    const setup = await stageSwap(t)
+    // A bundle that passes the signature check and then refuses to open: the swap must undo
+    // itself rather than leave the user with an app that does not start.
+    const forced = readFileSync(setup.script, 'utf8')
+      .replace('/usr/bin/codesign --verify --deep --strict "$new" 2>"$stage/codesign.txt" || fail 7 signature "$(/bin/cat "$stage/codesign.txt" 2>/dev/null)"', 'true')
+      .replace('if ! /usr/bin/open "$target"; then', 'if true; then')
+    writeFileSync(setup.script, forced)
+    const ran = setup.run()
+    assert.equal(ran.status, 9, 'the exit code names the step that failed')
+    assert.equal(readFileSync(join(setup.target, 'old.txt'), 'utf8'), 'the old version', 'the old app is back in place')
+    assert.deepEqual(journalOf(setup.journal).result?.outcome, 'failed')
+    assert.equal(journalOf(setup.journal).result?.reason, 'open')
+    assert.equal(existsSync(setup.stage), false, 'nothing is left beside the app')
+  })
+
+  test('an old app that cannot be put back keeps the stage that holds it', async (t) => {
+    const setup = await stageSwap(t)
+    // Both moves fail: the second puts the new bundle in place and the restore cannot bring the
+    // old one back. The stage is then the only copy of the old app and must stay.
+    const forced = readFileSync(setup.script, 'utf8')
+      .replace('/usr/bin/codesign --verify --deep --strict "$new" 2>"$stage/codesign.txt" || fail 7 signature "$(/bin/cat "$stage/codesign.txt" 2>/dev/null)"', 'true')
+      .replace('if ! /bin/mv "$new" "$target"; then', 'if ! /bin/false; then')
+      .replaceAll('/bin/mv "$old" "$target" 2>/dev/null || fail 10 restore', '/bin/false || fail 10 restore')
+    writeFileSync(setup.script, forced)
+    const ran = setup.run()
+    assert.equal(ran.status, 10)
+    assert.equal(existsSync(join(setup.stage, 'previous.app', 'old.txt')), true, 'the old app is kept in the stage')
+    assert.deepEqual(journalOf(setup.journal).result, { outcome: 'failed', reason: 'restore', where: basename(setup.stage) })
+  })
+
+  // The signature check of a bundle the test makes is not what the next two are about.
+  const signatureCheck = '/usr/bin/codesign --verify --deep --strict "$new" 2>"$stage/codesign.txt" || fail 7 signature "$(/bin/cat "$stage/codesign.txt" 2>/dev/null)"'
+
+  test('a swap that took leaves the old app in the stage, and writes nothing once the new app has started', async (t) => {
+    const setup = await stageSwap(t)
+    // The new app's first start, in place of the open: it copies what the journal holds and then
+    // clears the journal, as the app does when it finds its own version.
+    const helper = join(setup.dir, 'new-app.sh')
+    const snapshot = join(setup.dir, 'snapshot')
+    writeFileSync(helper, '#!/bin/bash\n/bin/cp -R "$1" "$2"\n/bin/rm -rf "$1"\n')
+    const forced = readFileSync(setup.script, 'utf8')
+      .replace(signatureCheck, 'true')
+      .replace('if ! /usr/bin/open "$target"; then', `if ! /bin/bash '${helper}' "$journal" '${snapshot}'; then`)
+    writeFileSync(setup.script, forced)
+    const ran = setup.run()
+    assert.equal(ran.status, 0)
+    // What the script wrote before it opened anything: the outcome, and the stage's name only.
+    assert.deepEqual(journalOf(snapshot).result, { outcome: 'installed', reason: 'ok', where: basename(setup.stage) })
+    assert.equal(existsSync(setup.journal), false, 'nothing is written after the new app has started')
+    assert.equal(existsSync(join(setup.stage, 'previous.app', 'old.txt')), true, 'the old app is still in the stage for the new app to delete')
+    assert.equal(existsSync(join(setup.target, 'Contents', 'MacOS', 'Anbot')), true, 'the new app is in place')
+    // What the new app then does at its own start, once its engine is up.
+    assert.equal(await clearUpdateStage({ target: setup.target, where: basename(setup.stage) }), true)
+    assert.equal(existsSync(setup.stage), false)
+  })
+
+  test('the old app that opens after a failed open reads why, not nothing', async (t) => {
+    const setup = await stageSwap(t)
+    // The old app's first start, in place of the open that brings it back: it reads the reason.
+    const helper = join(setup.dir, 'old-app.sh')
+    const seen = join(setup.dir, 'seen')
+    writeFileSync(helper, `#!/bin/bash\n/bin/cat "$1/reason" > '${seen}'\n`)
+    const forced = readFileSync(setup.script, 'utf8')
+      .replace(signatureCheck, 'true')
+      .replace('if ! /usr/bin/open "$target"; then', 'if true; then')
+      .replace('/usr/bin/open "$target" >/dev/null 2>&1 || true', `/bin/bash '${helper}' "$journal"`)
+    writeFileSync(setup.script, forced)
+    const ran = setup.run()
+    assert.equal(ran.status, 9)
+    assert.equal(readFileSync(seen, 'utf8').trim(), 'open', 'the reason was written before the old app opened')
+    assert.deepEqual(journalOf(setup.journal).result, { outcome: 'failed', reason: 'open' })
+    assert.deepEqual(readdirSync(setup.journal).sort(), ['pending.json', 'reason', 'result'], 'the name of a stage that is gone is left behind')
+    assert.equal(existsSync(setup.stage), false, 'nothing of the old app is left beside the app')
+  })
+})
+
+describe('the stage the new app deletes', () => {
+  // Only macOS swaps a bundle, so every case but the one that checks the refusal names
+  // `platform: 'darwin'`: on another platform clearUpdateStage returns at its first line,
+  // and a case that expects `false` would pass without testing what it says it does.
+  // An app in a folder of its own, and beside it the stage a swap left: the old bundle.
+  const beside = (t, name = '.anbot-update-Ab3_x9') => {
+    const dir = tmp(t)
+    const applications = join(dir, 'Applications')
+    const target = join(applications, 'Anbot.app')
+    const stage = join(applications, name)
+    mkdirSync(join(target, 'Contents', 'MacOS'), { recursive: true })
+    mkdirSync(join(stage, 'previous.app', 'Contents', 'MacOS'), { recursive: true })
+    writeFileSync(join(stage, 'previous.app', 'old.txt'), 'the old version')
+    return { applications, target, stage, where: name }
+  }
+
+  test('goes when the journal names it, and one that is not there is gone already', async (t) => {
+    const { target, stage, where } = beside(t)
+    assert.equal(await clearUpdateStage({ target, where, platform: 'darwin' }), true)
+    assert.equal(existsSync(stage), false)
+    assert.equal(await clearUpdateStage({ target, where, platform: 'darwin' }), true)
+  })
+
+  test('is left alone when it is not what a swap of this app left', async (t) => {
+    const { target, stage, where } = beside(t)
+    // Only macOS swaps a bundle.
+    assert.equal(await clearUpdateStage({ target, where, platform: 'linux' }), false)
+    // A name that is not a stage's: the app itself, a path, a folder somewhere up the tree.
+    assert.equal(await clearUpdateStage({ target, where: 'Anbot.app', platform: 'darwin' }), false)
+    assert.equal(existsSync(join(target, 'Contents', 'MacOS')), true, 'the app that runs is still there')
+    assert.equal(await clearUpdateStage({ target, where: `../Applications/${where}`, platform: 'darwin' }), false)
+    assert.equal(await clearUpdateStage({ target, where: `${where}/previous.app`, platform: 'darwin' }), false)
+    assert.equal(await clearUpdateStage({ target: undefined, where, platform: 'darwin' }), false)
+    assert.equal(existsSync(stage), true)
+  })
+
+  test('goes when the swap had no old app to keep in it', async (t) => {
+    const { target, stage, where } = beside(t)
+    // The swap ran with no app at the target: the stage holds what the zip was unpacked into
+    // and nothing else. It goes with the record, or both would stay for ever.
+    rmSync(join(stage, 'previous.app'), { recursive: true, force: true })
+    mkdirSync(join(stage, 'extract'))
+    assert.equal(await clearUpdateStage({ target, where, platform: 'darwin' }), true)
+    assert.equal(existsSync(stage), false)
+  })
+
+  // The guard compares POSIX separators, and a stage is only ever cleared on macOS: on Windows
+  // the path a running app reports uses backslashes, which that guard would not match.
+  test('is left alone when it holds the app that runs now', { skip: process.platform === 'win32' && 'the guard compares POSIX separators' }, async (t) => {
+    const { target, stage, where } = beside(t)
+    const running = join(stage, 'previous.app', 'Contents', 'MacOS', 'Anbot')
+    assert.equal(await clearUpdateStage({ target, where, execPath: running, platform: 'darwin' }), false)
+    assert.equal(existsSync(join(stage, 'previous.app', 'old.txt')), true)
   })
 })

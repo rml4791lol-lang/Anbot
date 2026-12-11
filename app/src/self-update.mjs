@@ -6,11 +6,12 @@
 // bundle the way app/scripts/install-local.sh does, and puts the old one back on any failure.
 import { createHash, createPublicKey, verify as verifySignature } from 'node:crypto'
 import { spawn } from 'node:child_process'
-import { createWriteStream, readFileSync } from 'node:fs'
+import { createWriteStream, existsSync, readFileSync } from 'node:fs'
 import { chmod, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 
+import { beginUpdate, recordUpdateResult, STAGE_NAME } from './update-journal.mjs'
 import { isNewer, releaseFromPage, RELEASES_URL } from './updates.mjs'
 
 /**
@@ -169,12 +170,37 @@ export const selfUpdateDir = userData => join(userData, 'self-update')
 // bundle held. The plan is a shell file it sources: JSON would need an interpreter macOS does
 // not ship.
 const SWAP_SCRIPT = `#!/bin/bash
-set -euo pipefail
+# The update that installs this build: it runs after the app quits, detached, so nothing here may
+# depend on the running bundle. The plan is sourced: target, stage, zip, sha256, pid, journal.
+set -uo pipefail
 . "$1"
-# Whatever way this ends, the staged copy goes: a wait that gave up, a zip without the app, a
-# changed digest. Before the old app is touched the stage only holds a copy, so nothing restores.
-/bin/rm -rf "$stage" 2>/dev/null || true
-trap '/bin/rm -rf "$stage" 2>/dev/null || true' EXIT
+
+# The journal the next start reads. A build without one (an older plan, a test) loses only the
+# notice that a failed install would have shown.
+note() {
+  [ -n "\${journal:-}" ] || return 0
+  /bin/mkdir -p "$journal" 2>/dev/null || true
+  printf '%s\n' "$1" > "$journal/result" 2>/dev/null || true
+  printf '%s\n' "\${2:-unknown}" > "$journal/reason" 2>/dev/null || true
+  # The stage's folder name and nothing else of it; an end that keeps no stage leaves none.
+  if [ -n "\${3:-}" ]; then printf '%s\n' "$3" > "$journal/where" 2>/dev/null || true; else /bin/rm -f "$journal/where" 2>/dev/null || true; fi
+  return 0
+}
+
+# A failure that leaves the old app in the stage keeps that stage: it is then the only copy the
+# user has, and the journal names its folder for the next start to show. Any other end of this
+# script takes the stage away, before the old app is touched (nothing to restore) or after the
+# new one is in place.
+previous=""
+settled=""
+fail() {
+  printf '%s\n' "$3" >&2
+  if [ -n "\${previous:-}" ] && [ -e "$previous" ]; then note failed "$2" "\${stage##*/}"; else note failed "$2" ""; fi
+  settled=1
+  if [ -z "\${previous:-}" ] || [ ! -e "$previous" ]; then /bin/rm -rf "$stage" 2>/dev/null || true; fi
+  exit "$1"
+}
+
 # The old app may still be running its last steps: the swap waits for its pid to go, for at most
 # 30 seconds, and leaves everything as it was when it does not.
 for _ in $(/usr/bin/seq 1 60); do
@@ -182,39 +208,74 @@ for _ in $(/usr/bin/seq 1 60); do
   /bin/sleep 0.5
 done
 if /bin/kill -0 "$pid" 2>/dev/null; then
-  echo 'the old app is still running after 30 s; the update waits for the next start' >&2
-  exit 6
+  fail 6 busy 'the old app is still running after 30 s; the update waits for the next start'
 fi
-old="$stage/previous.app"
-restore() {
-  if [[ -e "$old" && ! -e "$target" ]]; then /bin/mv "$old" "$target"; fi
+
+tidy() {
+  # A step that failed has already said what it left; this only covers a kill between the moves.
+  [ -z "\${settled:-}" ] || return 0
+  if [ -n "$previous" ] && [ -e "$previous" ] && [ ! -e "$target" ]; then
+    /bin/mv "$previous" "$target" 2>/dev/null || true
+  fi
+  if [ -z "$previous" ] || [ ! -e "$previous" ]; then /bin/rm -rf "$stage" 2>/dev/null || true; fi
 }
-trap restore ERR
+trap tidy EXIT
+
+# What the zip holds is unpacked and checked before the app is touched, and the digest is checked
+# again here: the download that was verified is the one that installs.
 /bin/rm -rf "$stage"
-/bin/mkdir -p "$stage/extract"
-/usr/bin/ditto -x -k "$zip" "$stage/extract"
+/bin/mkdir -p "$stage/extract" || fail 1 stage "the stage could not be made"
+/usr/bin/ditto -x -k "$zip" "$stage/extract" || fail 4 zip 'the zip did not extract'
 new="$stage/extract/Anbot.app"
-[[ -d "$new" ]] || { echo 'the zip holds no Anbot.app' >&2; exit 4; }
+[ -d "$new" ] || fail 4 zip 'the zip holds no Anbot.app'
 actual=$(/usr/bin/shasum -a 256 "$zip" | /usr/bin/awk '{print $1}')
-[[ "$actual" == "$sha256" ]] || { echo 'the zip changed after the check' >&2; exit 5; }
-/usr/bin/codesign --verify --deep --strict "$new"
-/bin/chmod 755 "$stage"
-if [[ -e "$target" ]]; then /bin/mv "$target" "$old"; fi
-/bin/mv "$new" "$target"
-trap - ERR
-/bin/rm -rf "$stage"
-/usr/bin/open "$target"
+[ "$actual" = "$sha256" ] || fail 5 digest 'the zip changed after the check'
+/usr/bin/codesign --verify --deep --strict "$new" 2>"$stage/codesign.txt" || fail 7 signature "$(/bin/cat "$stage/codesign.txt" 2>/dev/null)"
+/bin/chmod 755 "$stage" || fail 1 stage "the stage is not writable"
+
+old="$stage/previous.app"
+if [ -e "$target" ]; then
+  /bin/mv "$target" "$old" || fail 8 move "the app at $target could not be moved aside"
+  previous="$old"
+fi
+if ! /bin/mv "$new" "$target"; then
+  if [ -n "$previous" ]; then
+    /bin/mv "$old" "$target" 2>/dev/null || fail 10 restore "the old app is left at $old; the new one did not go in"
+    previous=""
+  fi
+  fail 8 move 'the new app could not be moved in'
+fi
+# What the outcome is goes in before the new build opens: the new app reads it as soon as it
+# starts, and nothing is written after that, for the new app clears the journal at its first
+# start. The stage that holds the old app stays until then: open only says that LaunchServices
+# took the request, and a build that starts and then dies must still have the old one to go to.
+note installed ok "\${stage##*/}"
+settled=1
+# A new build that does not open is no better than no update: it goes, the old one comes back and
+# opens, and the next start says why.
+if ! /usr/bin/open "$target"; then
+  # Written before the old app opens, so that a fast old app reads why and not nothing.
+  note failed open ""
+  /bin/mv "$target" "$stage/newer.app" 2>/dev/null || true
+  if [ -n "$previous" ]; then
+    /bin/mv "$old" "$target" 2>/dev/null || fail 10 restore "the old app is left at $old; the new one did not open"
+    previous=""
+  fi
+  /usr/bin/open "$target" >/dev/null 2>&1 || true
+  fail 9 open 'the new app did not open'
+fi
 `
 
 const shellQuote = value => `'${String(value).replaceAll("'", `'\\''`)}'`
 
 /**
  * Write the plan and the swap script. The stage is created beside the app because a rename
- * cannot cross file systems, and the swap keeps the install path from being empty.
- * @param {{ dir: string, target: string, zip: string, sha256: string }} options
+ * cannot cross file systems, and the swap keeps the install path from being empty. `journal` is
+ * where the script writes its outcome, for the next start to read (update-journal.mjs).
+ * @param {{ dir: string, target: string, zip: string, sha256: string, journal?: string }} options
  * @returns {Promise<{ script: string, plan: string, stage: string }>}
  */
-export async function prepareSwap({ dir, target, zip, sha256, pid = process.pid }) {
+export async function prepareSwap({ dir, target, zip, sha256, journal, pid = process.pid }) {
   await mkdir(dir, { recursive: true })
   const stage = await mkdtemp(join(dirname(target), '.anbot-update-'))
   const plan = join(dir, 'plan.sh')
@@ -223,6 +284,7 @@ export async function prepareSwap({ dir, target, zip, sha256, pid = process.pid 
     `stage=${shellQuote(stage)}`,
     `zip=${shellQuote(zip)}`,
     `sha256=${shellQuote(sha256)}`,
+    `journal=${shellQuote(journal ?? '')}`,
     `pid=${shellQuote(String(pid))}`,
     '',
   ].join('\n'))
@@ -255,10 +317,12 @@ export async function markInstalled({ dir, version, stage }) {
  * The marker's paths are not trusted blindly: the stage is deleted only when it sits beside
  * `target` and its name begins `.anbot-update-`, which is what prepareSwap makes. Anything else
  * is left alone, so a corrupted or edited marker cannot direct a recursive delete elsewhere.
- * @param {{ dir: string, version: string, target?: string }} options
+ * `stage: false` leaves the stage to clearUpdateStage, which the app calls when the journal
+ * names the stage the swap kept.
+ * @param {{ dir: string, version: string, target?: string, stage?: boolean }} options
  * @returns {Promise<boolean>} whether the leftovers were cleared
  */
-export async function clearFinishedSelfUpdate({ dir, version, target }) {
+export async function clearFinishedSelfUpdate({ dir, version, target, stage: clearStage = true }) {
   const text = await readFile(join(dir, INSTALLED), 'utf8').catch(() => undefined)
   if (text === undefined) return false
   let marker
@@ -273,9 +337,37 @@ export async function clearFinishedSelfUpdate({ dir, version, target }) {
     && dirname(stage) === dirname(target)
     && stage.slice(dirname(target).length + 1).startsWith('.anbot-update-'))
   await rm(dir, { recursive: true, force: true })
-  if (safe && stage !== '') await rm(stage, { recursive: true, force: true })
-  if (!safe) console.error(`Anbot: the update marker names a stage outside the app's own beside ${String(target)}; left ${stage} alone`)
+  if (stage === '' || !clearStage) return true
+  if (!safe) {
+    console.error(`Anbot: the update marker names a stage outside the app's own beside ${String(target)}; left ${stage} alone`)
+    return true
+  }
+  await rm(stage, { recursive: true, force: true })
   return true
+}
+
+/**
+ * Delete the stage a swap that installed this build left beside the app: the old bundle when
+ * there was one, and what the zip was unpacked into. The journal names it. Only what a swap of
+ * this app makes, so that a name in a file cannot send a recursive delete anywhere: macOS only,
+ * a folder beside the bundle the app runs from, named as prepareSwap names one, and not holding
+ * the app that runs now. A stage that is not there is gone already. Never throws.
+ * @param {{ target?: string, where: string, execPath?: string, platform?: string }} options
+ * @returns {Promise<boolean>} whether the stage is gone
+ */
+export async function clearUpdateStage({ target, where, execPath = process.execPath, platform = process.platform }) {
+  if (platform !== 'darwin' || typeof target !== 'string' || typeof where !== 'string' || !STAGE_NAME.test(where)) return false
+  const stage = join(dirname(target), where)
+  try {
+    if (!existsSync(stage)) return true
+    if (typeof execPath === 'string' && execPath.startsWith(`${stage}/`)) return false
+    await rm(stage, { recursive: true, force: true })
+    return !existsSync(stage)
+  } catch (error) {
+    // The message of a failed delete carries the path; its code does not.
+    console.error(`Anbot: the update stage could not be deleted (${typeof error?.code === 'string' ? error.code : 'unknown error'})`)
+    return false
+  }
 }
 
 const CHECK_EVERY_MS = 4 * 60 * 60_000
@@ -286,16 +378,17 @@ const UPDATE_BUSY = new Set(['checking', 'downloading', 'downloaded'])
  * on demand, a download, and an install that quits the app into the swap script.
  * @param {{
  *   current: string, arch: string, feed: string, target: string, publicKey: import('node:crypto').KeyObject,
- *   dir: string, beforeInstall: () => Promise<void>, quit: () => void,
+ *   dir: string, journalDir?: string, beforeInstall: () => Promise<void>, quit: () => void,
  *   ask?: (version: string) => Promise<boolean>, autoUpdate?: boolean,
  *   fetch?: typeof fetch, log?: Console,
  * }} options `ask` answers whether to restart now; without it the update installs at the next
  *   quit through `install`. `beforeInstall` stops the Host, which runs from the files the swap
- *   replaces, and `quit` ends the app.
+ *   replaces, and `quit` ends the app. `journalDir` is where the attempt is written so that a
+ *   swap failing while the app is closed reaches the next start (update-journal.mjs).
  */
 export function watchSelfUpdate(options) {
   const {
-    current, arch, feed = RELEASES_URL, target, publicKey, dir, beforeInstall, quit,
+    current, arch, feed = RELEASES_URL, target, publicKey, dir, journalDir, beforeInstall, quit,
     ask, fetch = globalThis.fetch, log = console, spawn: spawnImpl = spawn,
   } = options
   let auto = options.autoUpdate !== false
@@ -332,12 +425,19 @@ export function watchSelfUpdate(options) {
         if (old !== undefined) await rm(old.stage, { recursive: true, force: true }).catch(() => {})
       }
       const { zip: file, sha256 } = found
-      const made = await prepareSwap({ dir, target, zip: file, sha256 })
+      const made = await prepareSwap({ dir, target, zip: file, sha256, journal: journalDir })
       // The new build reads this on its first start and clears the zip and the stage.
       await markInstalled({ dir, version: found.version, stage: made.stage })
+      // The swap runs while the app is closed: a failure there is only visible to the next
+      // start, which reads this intent first and the outcome the script writes (update-journal).
+      if (journalDir !== undefined) beginUpdate({ dir: journalDir, version: found.version, via: 'swap' })
       return made
     })()
-    plan = { zip, promise, launched: false }
+    const staged = { zip, promise, launched: false }
+    plan = staged
+    // A staging that failed is not kept: the next attempt stages anew, so that a cause which
+    // has passed (a file handle, a busy disk) does not need a restart of the app to be tried.
+    promise.catch(() => { if (plan === staged) plan = undefined })
     return promise
   }
   const stageInstall = async () => {
@@ -356,12 +456,26 @@ export function watchSelfUpdate(options) {
     child.unref()
     return true
   }
+  // A staging step that fails leaves the app running on the old version: the failed state says
+  // so, with the step it failed at, instead of the click doing nothing (issue #36).
+  const installFailed = (error) => {
+    const message = error instanceof Error ? error.message : String(error)
+    log.error(`Anbot: update ${String(found?.version)} not installed: ${message}`)
+    set({ phase: 'failed', version: found?.version, stage: 'install', reason: 'stage', error: message })
+    return false
+  }
   const install = async () => {
-    const staged = await stageInstall()
-    if (staged === undefined) return
-    await beforeInstall()
+    let staged
+    try {
+      staged = await stageInstall()
+      if (staged === undefined) return false
+      await beforeInstall()
+    } catch (error) {
+      return installFailed(error)
+    }
     launch(staged)
     quit()
+    return true
   }
   // Called as the app quits, after the Host is down: the swap then runs while the last window
   // closes, and the new build opens when it is done.
@@ -371,7 +485,13 @@ export function watchSelfUpdate(options) {
       if (staged === undefined) return false
       return launch(staged)
     } catch (error) {
-      log.error(`Anbot: update ${String(found?.version)} not installed: ${error instanceof Error ? error.message : String(error)}`)
+      const message = error instanceof Error ? error.message : String(error)
+      log.error(`Anbot: update ${String(found?.version)} not installed: ${message}`)
+      // The app is already leaving: nothing can be shown now, so the next start is told.
+      if (journalDir !== undefined && found !== undefined) {
+        beginUpdate({ dir: journalDir, version: found.version, via: 'swap' })
+        recordUpdateResult({ dir: journalDir, outcome: 'failed', reason: 'stage' })
+      }
       return false
     }
   }

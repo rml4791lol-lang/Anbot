@@ -398,6 +398,14 @@ test('each layer ends its lines as its rule says', () => {
   }
 })
 
+// {why} in a card is a whole sentence (reason.update.*) and brings its own full stop: the line
+// that sets it in adds none of its own, or the card reads two.
+test('a line that sets a reason in adds no full stop after it', () => {
+  for (const [lang, table] of Object.entries(TEXT)) {
+    assert.doesNotMatch(table['card.update.installFailed'], /\{why\}[。.]/u, lang)
+  }
+})
+
 // Counted after the placeholders are removed, a run of Latin letters or digits (a name such as
 // DeepSeek, a unit) as one character.
 test('the zh lines stay within their layer’s length', () => {
