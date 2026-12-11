@@ -14,12 +14,13 @@ const cacheOf = rt => {
 
 export const sessionNotFound = () => Object.assign(new Error('This session is not available'), { code: 'bot/not-found' })
 
-// The group a session belongs to: the group's own session and its earlier parts, or the
-// session a member speaks from inside the group.
+// The group a session belongs to: the group's own session and its earlier parts, the session
+// a member speaks from inside the group, or a background task a member runs for it, still
+// running or settled.
 function roomOfSession(rt, sessionId) {
   const room = rt.roomOf?.(sessionId)
   if (room !== undefined) return room
-  const roomId = rt.pastOwners?.get(sessionId)?.roomId ?? rt.groupOwners?.get(sessionId)?.roomId
+  const roomId = rt.pastOwners?.get(sessionId)?.roomId ?? rt.groupOwners?.get(sessionId)?.roomId ?? rt.taskOwners?.get(sessionId)?.roomId
   if (roomId === undefined) return undefined
   return rt.roomOf?.(roomId) ?? rt.findRooms?.(roomId)?.find(entry => entry.id === roomId)
 }

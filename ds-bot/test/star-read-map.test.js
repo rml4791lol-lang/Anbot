@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
+import { teamActivityOf } from '../src/client/tool-activity.js'
+import { isWorkTool } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 
@@ -36,6 +38,26 @@ const TEAM_TWO = {
   rooms: {
     r1: { id: 'r1', sessionId: 'r1', name: 'Launch', named: true, members: ['m1', 'm2'], admin: 'm1', mode: 'admin', createdAt: 4, sessions: { m1: 'g1', m2: 'g2' } },
   },
+  exchanges: [],
+  exchangeTurns: {},
+  questions: {},
+}
+
+// The same team with what a long conversation leaves behind: a Bot's earlier part, a room's
+// earlier part, and a DSH Agent Session the team adopted. No Main Bot is in this group.
+const TEAM_PARTS = {
+  version: 1,
+  mainBotIds: ['m1'],
+  revision: 1,
+  bots: {
+    m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief of Staff', instructions: '', createdAt: 1 },
+    m2: { id: 'm2', sessionId: 'm2', name: 'Writer', role: 'Writer', instructions: '', createdAt: 2, segments: [{ sessionId: 'm2-part1', endedAt: 5 }] },
+    m3: { id: 'm3', sessionId: 'm3', name: 'Outside', role: 'Outside', instructions: '', createdAt: 3 },
+  },
+  rooms: {
+    r1: { id: 'r1', sessionId: 'r1', name: 'Launch', named: true, members: ['m2', 'm3'], admin: 'm2', mode: 'admin', createdAt: 4, sessions: { m2: 'g2', m3: 'g3' }, parts: [{ sessionId: 'r1-part1', endedAt: 6 }] },
+  },
+  agents: { a1: { id: 'a1', name: 'DSH Agent', sessions: ['agent-1'], createdAt: 7 } },
   exchanges: [],
   exchangeTurns: {},
   questions: {},
@@ -131,6 +153,37 @@ test('a Bot reads only its own sessions, the groups it is in, and what the team 
   assert.match(await call({ session_id: 'g1' }, 'm3'), /not one you can read/)
 })
 
+test('a Main Bot reads any group, a member reads a room and its own earlier parts, and an adopted DSH Agent Session is open', async t => {
+  const { call } = setup(t, { team: TEAM_PARTS })
+  // A Main Bot reads a group it is not in.
+  assert.match(await call({ session_id: 'r1' }, 'm1'), /第 1 轮/)
+  // A Bot's own earlier part is its own conversation.
+  assert.match(await call({ session_id: 'm2-part1' }, 'm2'), /第 1 轮/)
+  // A room's earlier part belongs to the group, for a member of it.
+  assert.match(await call({ session_id: 'r1-part1' }, 'm2'), /第 1 轮/)
+  // A DSH Agent Session the team adopted is open to the team.
+  assert.match(await call({ session_id: 'agent-1' }, 'm3'), /第 1 轮/)
+})
+
+test("a member reads another member's background task in the group, running or settled", async t => {
+  const { call, rt } = setup(t, { team: TEAM_PARTS })
+  await rt.load()
+  // What the store indexes for a Bot's tasks: a running one under chatOwners and taskOwners, a
+  // settled one under pastOwners, each with the group it ran for. (A running task in state.json
+  // would be settled by the restart reconcile before the read.)
+  rt.chatOwners.set('t2-room-running', 'm2')
+  rt.taskOwners.set('t2-room-running', { botId: 'm2', taskId: 'k1', roomId: 'r1' })
+  rt.pastOwners.set('t3-room-settled', { botId: 'm3', roomId: 'r1' })
+  rt.chatOwners.set('t2-own-running', 'm2')
+  rt.taskOwners.set('t2-own-running', { botId: 'm2', taskId: 'k2' })
+  // What a member's background task does in a group is in the group log read_group_chat reads,
+  // so the session it runs in belongs to the group, running or settled.
+  assert.match(await call({ session_id: 't2-room-running' }, 'm3'), /第 1 轮/)
+  assert.match(await call({ session_id: 't3-room-settled' }, 'm2'), /第 1 轮/)
+  // A task outside any group is that Bot's own conversation, closed to the others.
+  assert.match(await call({ session_id: 't2-own-running' }, 'm3'), /not one you can read/)
+})
+
 test('the structured form says how much of the log it read', async t => {
   const { call } = setup(t)
   const summary = JSON.parse(await call({ format: 'json' }))
@@ -150,6 +203,35 @@ test('the structured form says how much of the log it read', async t => {
   assert.equal(cut.read.events, 10 * 2000)
   // The brief says the same in words.
   assert.match(await readLong({}), /\(This session is longer than the read bound: only the first 20000 records were read\.\)/)
+})
+
+test('the tool says what is optional, what a cut read means, and what it may read', async t => {
+  const { tool, call } = setup(t, { team: TEAM_TWO })
+  assert.match(tool.description, /dir and pages only when the place has them/)
+  assert.match(tool.description, /advisor only when the request carried one/)
+  assert.match(tool.description, /complete: false means the map is cut/)
+  assert.match(tool.description, /events: log records read/)
+  assert.match(tool.description, /earlier parts included/)
+  assert.match(tool.description, /any group for a Main Bot/)
+  // The refusal states the same scope.
+  const closed = await call({ session_id: 'm2' }, 'm1')
+  assert.match(closed, /not one you can read/)
+  assert.match(closed, /earlier parts included/)
+  assert.match(closed, /any group for a Main Bot/)
+})
+
+test('a star map read has an activity row', () => {
+  // While a Bot reads a map its status says so, as it does for the other reads; without a row
+  // the tool's name falls through to the generic phrase for a file read.
+  assert.deepEqual(teamActivityOf('read_star_map', () => undefined, () => undefined), { key: 'Looking back through the chat', params: {}, state: 'searching' })
+})
+
+test('reading a star map is not external work', () => {
+  // A read of the team's own conversation must not clear a room's idle or zero-work streaks,
+  // nor mark a delegated work item as worked, the way the other inspection reads do not.
+  assert.equal(isWorkTool('read_star_map'), false)
+  assert.equal(isWorkTool('read_group_chat'), false)
+  assert.equal(isWorkTool('read_browser'), true)
 })
 
 test('a session this Bot cannot read says so, and nothing is invented', async t => {

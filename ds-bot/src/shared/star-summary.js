@@ -3,7 +3,7 @@
 // counts, one entry per place the agent went, and every turn with its steps. The field names and
 // the version are the contract; a reader may rely on them staying put. Pure, like its inputs:
 // no model call, no DOM, no clock.
-import { digestOf, mapOf, outcomeOfStep, whatOfStep, whyOf } from './star-model.js'
+import { DIGEST_ZH, digestOf, mapOf, outcomeOfStep, whatOfStep, whyOf } from './star-model.js'
 
 export const STAR_SUMMARY_VERSION = 1
 // One brief stops at this many characters, so asking about a long session cannot walk a whole
@@ -11,6 +11,15 @@ export const STAR_SUMMARY_VERSION = 1
 export const STAR_BRIEF_LIMIT = 20_000
 
 const clone = value => (typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value)))
+
+// What a turn was asked, as the brief shows it. An advisor's note is named, not repeated, so the
+// data never carries note text the text form leaves out (the digest's own requestOf).
+const requestOf = (turn) => {
+  const prompt = turn.prompt
+  if (prompt?.advisor === 'adopted') return DIGEST_ZH.adoptedRequest.replace('{n}', String(prompt.advisorCount ?? 1))
+  if (prompt?.advisor === 'opinion') return DIGEST_ZH.opinionRequest
+  return prompt?.text ?? null
+}
 
 // The map as data. Places keep the order they were first reached in, steps keep the session's own
 // order, and nothing here depends on the interface language: names are English source words.
@@ -40,7 +49,7 @@ export function starSummaryOf(trace, { complete = true, events = null } = {}) {
     start: turn.start,
     end: turn.end,
     state: turn.state,
-    request: turn.prompt?.text ?? null,
+    request: requestOf(turn),
     ...(turn.prompt?.advisor === undefined ? {} : { advisor: turn.prompt.advisor }),
     report: turn.report || null,
     steps: turn.steps.map(step => {
