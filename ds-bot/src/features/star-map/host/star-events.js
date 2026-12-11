@@ -21,7 +21,7 @@ function roomOfSession(rt, sessionId) {
   if (room !== undefined) return room
   const roomId = rt.pastOwners?.get(sessionId)?.roomId ?? rt.groupOwners?.get(sessionId)?.roomId
   if (roomId === undefined) return undefined
-  return rt.findRooms?.(roomId)?.find(entry => entry.id === roomId)
+  return rt.roomOf?.(roomId) ?? rt.findRooms?.(roomId)?.find(entry => entry.id === roomId)
 }
 
 // The team knows a session: a Bot's own session (also an earlier part), a group's session,
