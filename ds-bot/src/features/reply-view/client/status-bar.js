@@ -91,7 +91,13 @@ const unitsOf = text => [...String(text)].reduce((units, char) => units + (char.
 function brief(text, fallback) {
   return typeof text === 'string' && unitsOf(text) <= BRIEF_UNITS ? text : fallback()
 }
-const briefOf = row => brief(plainOf(row.say), () => plainOf(categoryOf(row)))
+// A closed question card has nothing left to wait for, so the folded line says it is closed
+// rather than repeating "Waiting for your answer" over a card the chat already settled.
+// A closed question card has nothing left to wait for, so the folded line says it is closed
+// rather than repeating "Waiting for your answer" over a card the chat already settled.
+const briefOf = row => row.closed !== undefined
+  ? t(closedWord(row.closed))
+  : brief(plainOf(row.say), () => plainOf(categoryOf(row)))
 
 export const STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min-width:0;transition:opacity .16s ease}
 .bt-members[data-leaving]{opacity:0;pointer-events:none}

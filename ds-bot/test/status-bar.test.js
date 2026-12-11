@@ -422,6 +422,32 @@ test('a question card that is closed stops the bar from waiting, and is not repe
   }
 })
 
+test('a closed card does not leave the folded line waiting while the turn still runs', async () => {
+  const off = installLocale(localeOf('zh'))
+  try {
+    // The card is closed and the turn is still going: the folded line is the one the owner
+    // reads without opening anything, so it must not say the answer is still awaited.
+    // The question is the last row the turn left: the owner's case, where the card closed
+    // and the turn goes on.
+    const events = [
+      ...started(),
+      ...call('c9', 'ask_user', { question: '三份坏日志要现在修吗？原件已备份' }, 1000),
+      ...result('c9', 'The card is on screen; the user\'s answer arrives as their next message.', 1020),
+      ev('step/end', { turn: 9, step: 1 }, 1025),
+    ]
+    const roster = { byId: { s1: bot }, roomsById: {}, exchangeTurns: {}, prefs: {}, closedCards: { s1: { c9: 'answered' } } }
+    const { view, source } = await openBar(events.slice(0, -1), roster)
+    source.emit(events.slice(-1))
+    await view.draw()
+    assert.ok(await view.waitFor(() => fold() === '1'), 'the card starts folded')
+    assert.notEqual(nowText(), '等你回答')
+    assert.match(nowText(), /已回答|已关闭/, nowText())
+    await view.unmount()
+  } finally {
+    off()
+  }
+})
+
 test('the turn\'s own numbers read on a line of their own', async () => {
   const off = installLocale(localeOf('zh'))
   try {
