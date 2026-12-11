@@ -3,8 +3,7 @@
 The lead page is the main-area page for one lead (`负责人`): its routes (`路径`, goals) as a star
 map (flat, 3D or the lead's own session), the same stages as a table below, and one stage's card
 beside it. It opens from the lead's row in the left column and has its own main-panel key,
-`lead:<id>`. The design is `docs/plans/2026-12-03-evolution-and-grades.md` §10.3; the prototype
-is `docs/design/desktop-prototype/src/lead-view.js` and `routes.js`.
+`lead:<id>`. The design is `docs/plans/2026-12-03-evolution-and-grades.md` §10.3.
 
 ## Run it
 ```sh
@@ -51,9 +50,8 @@ The dev app loads `app/node_modules/ds-bot`; after every build refresh it with
   place, and that leaving the 3D form cancels its frame and
   observer while the session reader unsubscribes.
 - `test/star-page.test.js` still covers the moved session reader.
-- Pictures in `docs/design/screenshots/lead-page/`: `app-lead-flat-dark.png`, `-3d-dark`,
-  `-card-dark`, `-session-dark`, `-light`, `-en`, `-empty-dark`, plus `proto-lead-flat.png`
-  and `proto-lead-3d.png` rendered from the prototype.
+- Pictures of the page: the flat and the 3D form, a stage's card, the session form, the light
+  theme, the English labels and the empty state.
 
 The pictures came from a throwaway home (`ANBOT_HOME`/`ANBOT_SHELL_DATA` under `/tmp`) with the
 mock model. `厨师` was made through `create-bot` and `set-main`; `工程师` came from its chat with

@@ -127,10 +127,10 @@ The client half shows the three scopes, the mounts and the start that waits.
 ### Run and verify
 
 `npm run build`, `npm test` and `npm run lint` as above. `test/workflow-by-name-client.test.js`
-covers the list, the mount card, the confirmation card and the run-detail facts. The screenshots
-under `docs/design/screenshots/workflow-by-name/` were taken in the dev app on throwaway
-`ANBOT_HOME`/`ANBOT_SHELL_DATA` with the mock model: a Bot whose record carries `preset` `review`,
-one product recipe mounted always plus a second one whose file moved after mounting (catalog,
+covers the list, the mount card, the confirmation card and the run-detail facts. The screens
+were taken in the dev app on throwaway `ANBOT_HOME`/`ANBOT_SHELL_DATA` with the mock model: a Bot
+whose record carries `preset` `review`, one product recipe mounted always plus a second one whose
+file moved after mounting (catalog,
 current hash, File changed), the project one catalog, the global file changed after mounting; a
 `workflow_run` starts from the confirmation card, and its Definition tab shows the saved list,
 including the row whose required parameter has no default and therefore has no Run button. The

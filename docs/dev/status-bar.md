@@ -99,7 +99,7 @@ sh dev/bench.sh g1 3307 9307 reset
 #   bash {"command":"npm test","description":"Run the tests again"}
 # Read the page's own text and sizes (data-say, data-outcome, the .bt-status sizes), not a picture.
 # Check the open card, the folded line after the turn, the error turn, the narrow chat and both
-# themes. Screenshots go to docs/design/screenshots/status-bar/.
+# themes.
 sh dev/bench.sh g1 3307 9307 stop
 ```
 

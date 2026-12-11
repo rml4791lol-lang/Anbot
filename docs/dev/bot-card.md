@@ -3,8 +3,7 @@
 The main-area page for one professional Bot: its tasks from the team's Goals, the
 evidence those tasks left, its skill names, the last line of its own chat, and its
 settings. The row in the left column opens it. Design:
-`docs/plans/2026-12-03-evolution-and-grades.md` (the professional Bot card entry); prototype:
-`docs/design/desktop-prototype/src/bot-card.js`.
+`docs/plans/2026-12-03-evolution-and-grades.md` (the professional Bot card entry).
 
 ## Run it
 ```sh
@@ -91,10 +90,8 @@ use another free local port.
 - `test/context-menu-abandon.test.js`: the way out of a wait, and an archived Bot not
   offered to be made a Main Bot.
 - `test/sidebar-pyramid.test.js`: a professional Bot's row opens its card.
-- Pictures in `docs/design/screenshots/bot-card/`: `app-card-working-dark.png`,
-  `app-card-settings-dark.png`, `app-card-archived-dark.png`, `app-card-light.png`,
-  `app-card-en.png`, `app-card-empty-dark.png`, and `proto-card-working.png`,
-  `proto-card-archived.png` from the prototype.
+- Pictures of the card: a Bot at work, its settings, an archived Bot, the light theme, the
+  English labels and an empty card.
 
 Seeded through the product's own API on a throwaway home with the mock model: two
 leads, a storyboard Bot managed by both, a research Bot with no task, a group whose

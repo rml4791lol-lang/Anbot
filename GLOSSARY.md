@@ -6,6 +6,8 @@
 
 本表是产品词表，不是代码符号表：`在哪里` 给代码标识符、数据位置或设计说明的节；字段的完整形状在 [docs/design/data-contract.md](docs/design/data-contract.md)。
 
+表里「原型 `docs/design/desktop-prototype/…`」指 2026-12-04 负责人确认的那份可点原型；它连同截图在 2026-12-10 从仓库清掉（`805c3e7ce`），这些路径只留在 Git 历史里。
+
 | English name | 中文名 | 一句定义 | 在哪里（代码标识符、数据位置、设计说明的节） |
 |---|---|---|---|
 | Anbot | Anbot | 人唯一的入口；名册里的第一个主 Bot | `state.mainBotIds[0]`（`ds-bot/src/host/store.js`）；`docs/plans/2026-12-03-evolution-and-grades.md` §10.1；原型 `docs/design/desktop-prototype/src/data.js` 的 `bot-anbot` |

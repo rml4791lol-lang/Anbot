@@ -2,8 +2,8 @@
 // module as one live card, and each module's page — is one step in from there.
 // A module is a whole visual tool a person acts in while Bots work on it
 // (docs/plans/2026-12-03-evolution-and-grades.md §11); the column never grows
-// with them. The cards and the page are the prototype's
-// (docs/design/desktop-prototype/src/workbench.js).
+// with them. The cards and the page follow the prototype, which was removed
+// from the repository on 2026-12-10.
 import { createElement as h, Fragment, useEffect, useState } from 'react'
 import { useFeature, FeatureOff } from '../../../client/features.js'
 import { ChevronRightIcon } from '../../../client/icons.js'

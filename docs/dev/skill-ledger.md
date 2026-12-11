@@ -106,7 +106,7 @@ proficiency states (number, not enough samples, not judged yet), the detail, the
 empty states, the Bot picker, and the reads being cancelled when the page closes.
 
 The bench checks every state in light and dark at 1320×860 and at the narrowest
-width; screenshots are in `docs/design/screenshots/skill-ledger/`. Read the page's
+width. Read the page's
 own geometry (`.bt-sl`, `.bt-sl-head`, `.bt-sl-body`, `.bt-sl-row`) rather than
 guessing from the screenshot.
 
