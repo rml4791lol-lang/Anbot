@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { removeHome } from './tmp-home.mjs'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -239,9 +239,39 @@ test('turning a tool back on gives it back, and turning all on clears the list',
   assert.equal(scope.scopes.get('bot-a').denied.has('bash'), false)
 })
 
-test('a saved name that no longer exists is dropped, and no other tool is opened', async (t) => {
+test('a saved name that no longer exists is reported, and the read does not change the saved list', async (t) => {
   const scope = toolScope({ globalTools: [{ name: 'bash', description: 'Run a shell command.' }], sessions: ['bot-a'] })
-  const { ctx, rt, call, stop } = startRuntime({
+  const { ctx, rt, call, stop, home } = startRuntime({
+    state: {
+      ...TEAM,
+      bots: {
+        ...TEAM.bots,
+        'bot-a': { ...TEAM.bots['bot-a'], toolsOff: ['gone_tool', 'bash'] },
+      },
+    },
+    services: { agents: scope.agents },
+  })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+  const file = join(home, 'state.json')
+  const before = readFileSync(file, 'utf8')
+
+  const res = await call('bot-tools', { botId: 'bot-a' })
+  assert.equal(res.ok, true, 'the read does not fail on an unknown name')
+  assert.deepEqual(res.value.dropped, ['gone_tool'], 'the stale name is reported')
+  assert.equal(toolOf(res.value, 'bash').on, false, 'the known tool keeps its own switch')
+  assert.equal(toolOf(res.value, 'delegate_work').on, true, 'no other tool is opened by the stale name')
+  assert.equal(rt.hiddenSessionTools('bot-a').has('bash'), true)
+  // The read only reports it: the list and the file stay as they were.
+  assert.deepEqual(rt.state.bots['bot-a'].toolsOff, ['gone_tool', 'bash'])
+  assert.equal(readFileSync(file, 'utf8'), before, 'the read does not write the state file')
+})
+
+test('the next save of that Bot\'s switches drops a name that no longer exists', async (t) => {
+  const scope = toolScope({ globalTools: [{ name: 'bash', description: 'Run a shell command.' }], sessions: ['bot-a'] })
+  const { ctx, rt, call, stop, home } = startRuntime({
     state: {
       ...TEAM,
       bots: {
@@ -256,12 +286,26 @@ test('a saved name that no longer exists is dropped, and no other tool is opened
   await rt.load()
   rt.syncScopedTools()
 
-  const res = await call('bot-tools', { botId: 'bot-a' })
-  assert.equal(res.ok, true, 'the read does not fail on an unknown name')
-  assert.deepEqual(res.value.dropped, ['gone_tool'])
-  assert.equal(toolOf(res.value, 'bash').on, false, 'the known tool keeps its own switch')
-  assert.equal(toolOf(res.value, 'delegate_work').on, true, 'no other tool is opened by the drop')
-  assert.equal(rt.hiddenSessionTools('bot-a').has('bash'), true)
+  const off = await call('bot-tool-toggle', { botId: 'bot-a', name: 'delegate_work', enabled: false })
+  assert.equal(off.ok, true)
+  assert.deepEqual([...rt.state.bots['bot-a'].toolsOff].sort(), ['bash', 'delegate_work'], 'the stale name left with the save')
+  assert.doesNotMatch(readFileSync(join(home, 'state.json'), 'utf8'), /gone_tool/, 'the file on disk has no stale name')
+  assert.deepEqual(off.value.dropped, [], 'the card has nothing stale left to report')
+})
+
+// The doc states when a stale name leaves the saved list, when the switch bites
+// and what the list is. The code above holds those three, so the doc must not
+// say the read drops the name, that the token API is a separate route, that the
+// switch waits for the next turn, or that the list is what a turn is offered.
+test('the feature-flags doc says what the switch does, and the code does that', () => {
+  const doc = readFileSync(new URL('../../docs/dev/feature-flags.md', import.meta.url), 'utf8')
+  assert.doesNotMatch(doc, /Dropped when the list is read/, 'the read does not drop the name')
+  assert.match(doc, /it leaves the saved list the next time that Bot's switches are saved/, 'the doc says when the name leaves the list')
+  assert.doesNotMatch(doc, /the external API has its own routes/, 'the token API is not a route around the switch')
+  assert.match(doc, /the token API rejects the field/, 'the doc says what the token API does')
+  assert.doesNotMatch(doc, /The next step of the next turn/, 'the switch bites at the next call')
+  assert.match(doc, /At the next call, even in a turn that is already running/, 'the doc says when the switch takes effect')
+  assert.match(doc, /the whole registered set, not what one turn is/, 'the doc says what the list is')
 })
 
 test('only the user changes a Bot\'s tool switches', async (t) => {

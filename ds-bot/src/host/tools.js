@@ -3330,8 +3330,9 @@ export function install(rt) {
   // --- Per-Bot tool switches ------------------------------------------------
   // Each Bot keeps a blacklist of the tool names it must not use (`bot.toolsOff`).
   // An empty list means every tool is on, like the other per-Bot switches. The
-  // list is a name list, not a rule set: a name that no longer exists is dropped
-  // when the list is read and logged once, the way MiniMax Code drops unknown ids.
+  // list is a name list, not a rule set: a name that no longer exists is ignored
+  // and logged once, the way MiniMax Code drops unknown ids, and it leaves the
+  // saved list with the next save of that Bot's switches.
   const botToolsOffFor = (botId) => {
     const saved = rt.botOf(botId)?.toolsOff
     if (!Array.isArray(saved)) return []
@@ -3352,10 +3353,10 @@ export function install(rt) {
     return new Set([...(held.pluginDenied ?? []), ...(held.taskGlobalDenied ?? [])])
   }
 
-  // The tools a Bot may use, as the runtime really has them. A Bot with a live
-  // Agent lists what that Agent sees; an idle Bot lists the runtime team tools
-  // and DSH's own global tools, which is the default configuration, not a
-  // measurement of this Bot.
+  // The tools the runtime registers, which is more than one turn is offered: a
+  // Bot with a live Agent lists what that Agent sees; an idle Bot lists the
+  // runtime team tools and DSH's own global tools, which is the default
+  // configuration and not a measurement of this Bot.
   const botToolEntries = (botId) => {
     const bot = rt.botOf(botId)
     const chatId = rt.chatOf(botId)
@@ -3411,15 +3412,16 @@ export function install(rt) {
     return { bot, live, entries, known }
   }
 
-  // A name the user turned off that no longer exists: dropped from the list and
+  // A name the user turned off that no longer exists: reported by the read and
   // logged once, so one stale name cannot fail the whole read or open another
-  // tool by accident.
+  // tool by accident. The read does not write; the name leaves the saved list
+  // with the next save of that Bot's switches.
   const warnedToolNames = new Set()
   const warnDroppedTool = (botId, name) => {
     const key = `${botId}\0${name}`
     if (warnedToolNames.has(key)) return
     warnedToolNames.add(key)
-    rt.warn('anbot: the tool switch of %s names %s, which no longer exists; it was dropped.', botId, name)
+    rt.warn('anbot: the tool switch of %s names %s, which no longer exists; it is ignored.', botId, name)
   }
 
   // The Bot's tool list, grouped by the feature that owns each tool.
@@ -3481,9 +3483,11 @@ export function install(rt) {
     if (!bot) throw new Error('Unknown Bot')
     const tool = String(name ?? '').trim()
     if (tool === '') throw new Error('Which tool?')
-    const { entries } = botToolEntries(botId)
+    const { entries, known } = botToolEntries(botId)
     if (!entries.some(entry => entry.name === tool)) throw new Error(`No tool named ${tool}.`)
-    const current = new Set(botToolsOffFor(botId))
+    // A saved name that no longer exists is ignored, and this write drops it: the
+    // saved list keeps the names that still close a tool.
+    const current = new Set(botToolsOffFor(botId).filter(name => known.has(name)))
     if (enabled === false) current.add(tool)
     else current.delete(tool)
     // The list is saved only while it holds something: a Bot that never touched

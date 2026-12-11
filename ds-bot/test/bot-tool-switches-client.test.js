@@ -135,6 +135,9 @@ test('the Tools card lists every tool with a switch, and a flip asks the host to
   await flush()
   const tree = draw()
 
+  // Nothing is stale in this view, so the card says nothing about it.
+  assert.doesNotMatch(textOf(tree), /no longer exist/)
+
   const labels = findAll(tree, node => node.props?.className === 'bt-bs-label').map(node => textOf(node))
   assert.ok(labels.includes('delegate_work'), 'the team tool is listed')
   assert.ok(labels.includes('bash'), 'the DSH tool is listed')
@@ -167,6 +170,20 @@ test('the Tools card turns every tool back on', async (t) => {
   const reset = calls.find(call => call.endpoint === 'bot-tools-reset')
   assert.ok(reset, 'the button asks the host')
   assert.deepEqual(reset.payload, { botId: 'bot-a' })
+})
+
+test('the card says a stale saved tool is ignored, and that the switch bites at the next call', async (t) => {
+  const { draw, restore } = mountCard({ view: { ...VIEW, dropped: ['gone_tool'] } })
+  t.after(restore)
+  draw()
+  await flush()
+  const tree = draw()
+  const text = textOf(tree)
+  // The stale name is ignored, and it leaves the saved list with the next save.
+  assert.match(text, /Some saved tools no longer exist and are ignored\./)
+  assert.match(text, /They leave the saved list the next time you change a switch here\./)
+  // The switch bites at the next call, also in a turn that is already running.
+  assert.match(text, /It takes effect at the next call, even in a turn that is already running/)
 })
 
 test('a Bot on a local agent says so instead of showing switches that do nothing', async (t) => {

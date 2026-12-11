@@ -1,6 +1,6 @@
 // The Bot's own tool switches: which tools this Bot may use. The host owns the
-// list (the tools the runtime really has) and the switch; this card reads it and
-// flips one switch at a time.
+// list (every tool the runtime registers, which is more than one turn is
+// offered) and the switch; this card reads it and flips one switch at a time.
 import { createElement as h, useEffect, useState } from 'react'
 import { call } from '../../../client/api.js'
 import { t, language } from '../../../client/i18n.js'
@@ -85,7 +85,7 @@ export function BotToolsCard({ bot, Card }) {
 
   return h(Card, { title: t('Tools') },
     h('div', { className: 'bt-set-row' },
-      h('span', { className: 'bt-set-hint' }, t('A tool that is off is not offered to the model and a call to it is refused. It takes effect from the next turn; a call that is already running is not interrupted.'))),
+      h('span', { className: 'bt-set-hint' }, t('A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.'))),
     view.live === false
       ? h('div', { className: 'bt-set-row' },
         h('span', { className: 'bt-set-hint' }, t('This Bot has no live Session, so this list is the default tool set.')))
@@ -94,7 +94,7 @@ export function BotToolsCard({ bot, Card }) {
       h('span', { className: 'bt-set-hint' }, t('Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.'))),
     view.dropped.length > 0
       ? h('div', { className: 'bt-set-row' },
-        h('span', { className: 'bt-set-hint' }, t('Some saved tools no longer exist and were dropped.')))
+        h('span', { className: 'bt-set-hint' }, t('Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.')))
       : null,
     h('div', { className: 'bt-set-row bt-bs-row' },
       h('span', { className: 'bt-set-copy' },

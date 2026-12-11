@@ -72,17 +72,18 @@ await call('plugins-bot-toggle', { id: 'anbot:notify', botId: 'chief', enabled: 
 
 The per-Bot feature switch is coarse: it takes a whole feature's tools away. The per-Bot
 **tool switch** is the fine one. The owner opens a Bot's own settings page and the
-**Tools** card lists the tools that Bot may use, one switch each, grouped by the feature
-that owns them.
+**Tools** card lists the tools the runtime registers, one switch each, grouped by the
+feature that owns them. That list is the whole registered set, not what one turn is
+offered: a turn offers the tools that Bot's Session holds at that moment.
 
 | | |
 |---|---|
-| Scope | Anbot's own team tools (the ones the runtime really registers) and DSH's own tools, one tool at a time |
+| Scope | Anbot's own team tools (the ones the runtime registers) and DSH's own tools, one tool at a time |
 | Default | Every tool is on |
 | Saved | `bot.toolsOff`, the tool names this Bot must not use — a blacklist, like the other per-Bot switches. The list is written only while it holds a name, so a team that never touched the switch keeps its saved file as it was |
-| Who may change it | The user only. The endpoints hang on the `POST /api/bot` channel, no Bot has a tool for them and the external API has its own routes, so a Main Bot cannot change another Bot's tool switches |
-| When it takes effect | The next step of the next turn. A tool call that is already running is not interrupted |
-| A name that no longer exists | Dropped when the list is read, and logged once. The read does not fail and no other tool is opened by the drop |
+| Who may change it | The user only. The endpoints hang on the `POST /api/bot` channel and no Bot has a tool for them, and the token API rejects the field. The Remote method and the paired phone forward to the same channel behind DSH's own authentication, so they add no route around the switch: a Main Bot cannot change another Bot's tool switches |
+| When it takes effect | At the next call, even in a turn that is already running, and the model is not offered the tool from the next request on. A tool call that is already running is not interrupted |
+| A name that no longer exists | It names no tool, so it is ignored: it closes nothing, the read does not fail and no other tool is opened. It is logged once, and it leaves the saved list the next time that Bot's switches are saved |
 
 Turning a tool off takes it away in three places at once: the model is not offered it in
 the request, the system prompt no longer teaches it, and a call to it is refused with the
@@ -129,7 +130,8 @@ and a description, a per-Bot feature names at least one tool prefix, and a switc
 hides exactly those tools. `test/memory-auto.test.js` holds the off default and the mask that
 goes with the routing. `test/bot-tool-switches.test.js` holds the tool switch: a tool that is
 off is hidden from the model and refused, turning it back on gives it back, another Bot keeps
-it, and a name that no longer exists is dropped. `test/bot-tool-switches-client.test.js` holds
-the card. At the bench (`dev/bench.sh`), 设置 › 插件 is where a switch is flipped and
-the surface it belongs to is reopened to see the 「已关闭」 line; the Bot's own settings page is
-where one of its tools is switched off and on again.
+it, and a name that no longer exists is reported by the read and dropped when that Bot's
+switches are saved. `test/bot-tool-switches-client.test.js` holds the card. At the bench
+(`dev/bench.sh`), 设置 › 插件 is where a switch is flipped and the surface it belongs to is
+reopened to see the 「已关闭」 line; the Bot's own settings page is where one of its tools is
+switched off and on again.
