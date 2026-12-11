@@ -2275,6 +2275,12 @@ export function install(rt) {
       for (const name of TASK_HIDDEN_GLOBAL_TOOLS) hidden.add(name)
     }
     if (workflowInGroup(id)) hidden.add('workflow')
+    // The Bot's own tool switches: a tool the user turned off for this Bot is
+    // not offered to the model, whichever layer it lives in.
+    const self = rt.selfOf(id)
+    if (self !== undefined) {
+      for (const name of rt.botToolsOffFor?.(self) ?? []) hidden.add(name)
+    }
     return hidden
   }
 
@@ -2848,6 +2854,11 @@ export function install(rt) {
     // A professional Bot has no tool that asks the user, so the hint at ask_user is not for it.
     if ((exec.name === BLOCKING_QUESTION_TOOL || exec.name === 'ask_user') && rt.isProfessionalBot?.(botId)) return PROFESSIONAL_ASK_REFUSAL
     if (exec.name === BLOCKING_QUESTION_TOOL) return `Bots cannot use ${BLOCKING_QUESTION_TOOL}. Ask with ask_user in your own chat, or ask in your reply.`
+    // The Bot's own tool switches come before the plugin rules, so the reason names
+    // the switch the user flipped and not the plugin configuration.
+    if (botId && (rt.botToolsOffFor?.(botId) ?? []).includes(exec.name)) {
+      return `Tool "${exec.name}" is turned off for this Bot by its tool switches.`
+    }
     if (botId && rt.isPluginToolBlockedForBot?.(botId, exec.name)) {
       return `Tool "${exec.name}" is disabled for this Bot by the current plugin configuration.`
     }
@@ -3316,5 +3327,187 @@ export function install(rt) {
     },
   }))
 
-  Object.assign(rt, { pickRoom, hideBotUnusedTools, syncScopedTools, syncScopedToolsIfChanged, syncScopedSession, hiddenTeamToolsFor, hiddenSessionTools, addTeamTool, removeTeamTool, reapplyToolMasks, resumePausedWork, cancelWorkByUser, abortWorkExecution })
+  // --- Per-Bot tool switches ------------------------------------------------
+  // Each Bot keeps a blacklist of the tool names it must not use (`bot.toolsOff`).
+  // An empty list means every tool is on, like the other per-Bot switches. The
+  // list is a name list, not a rule set: a name that no longer exists is ignored
+  // and logged once, the way MiniMax Code drops unknown ids, and it leaves the
+  // saved list with the next save of that Bot's switches.
+  const botToolsOffFor = (botId) => {
+    const saved = rt.botOf(botId)?.toolsOff
+    if (!Array.isArray(saved)) return []
+    return saved.filter(name => typeof name === 'string' && name !== '')
+  }
+  rt.botToolsOffFor = botToolsOffFor
+
+  // Connector and capability tools keep their own switches (the Bot details'
+  // Connectors, and the Capabilities card on this page), so this card does not
+  // repeat them.
+  const connectorToolName = name => name.startsWith('mcp__') || name.startsWith('mail_')
+
+  // The tools the runtime hides from this Bot right now: the ones it masked with
+  // restrict(), because this Bot's own switches or a plugin closed them.
+  const maskedToolNames = (chatId) => {
+    const held = chatId === undefined ? undefined : scoped.get(chatId)
+    if (held === undefined) return new Set()
+    return new Set([...(held.pluginDenied ?? []), ...(held.taskGlobalDenied ?? [])])
+  }
+
+  // The tools the runtime registers, which is more than one turn is offered: a
+  // Bot with a live Agent lists what that Agent sees; an idle Bot lists the
+  // runtime team tools and DSH's own global tools, which is the default
+  // configuration and not a measurement of this Bot.
+  const botToolEntries = (botId) => {
+    const bot = rt.botOf(botId)
+    const chatId = rt.chatOf(botId)
+    const agent = chatId === undefined ? undefined : ctx.get?.('agents')?.get?.(chatId)
+    const live = agent !== undefined
+    const served = typeof ctx.tools?.schemas === 'function'
+      ? (live ? ctx.tools.schemas(agent) : ctx.tools.schemas())
+      : []
+    // The global view is not masked by this Bot's own switches, so it still says
+    // which tools exist when this Bot cannot see one of them right now.
+    const globals = typeof ctx.tools?.schemas === 'function' ? ctx.tools.schemas() : []
+    const pluginOwned = rt.pluginDeniedRules?.(botId)?.activeOwnedTools ?? new Set()
+    const teamNames = new Set(rt.teamTools.map(tool => tool?.name).filter(Boolean))
+    const known = new Set(teamNames)
+    const entries = []
+    const listed = new Set()
+    for (const tool of rt.teamTools) {
+      const name = tool?.name
+      if (!name || pluginOwned.has(name) || connectorToolName(name)) continue
+      entries.push({ name, description: String(tool.description ?? ''), team: true })
+      listed.add(name)
+    }
+    const add = (schema) => {
+      const name = schema?.name
+      if (!name || teamNames.has(name) || pluginOwned.has(name) || connectorToolName(name)) return
+      known.add(name)
+      if (listed.has(name)) return
+      listed.add(name)
+      entries.push({ name, description: String(schema.description ?? ''), team: false })
+    }
+    for (const schema of served) add(schema)
+    // A tool this Bot has turned off is not served any more, so it is added back
+    // from the global view: the switch has to show it to be turned on again.
+    const saved = new Set(botToolsOffFor(botId))
+    for (const schema of globals) {
+      if (saved.has(schema?.name)) add(schema)
+    }
+    for (const schema of globals) known.add(schema?.name)
+    // A masked tool leaves the tool views: the runtime's own tools live in the
+    // Session, so the global view does not have them either. The card has to show
+    // the tool the user turned off, or the switch cannot be put back on. A Bot
+    // without a live Session has no Session tools to look at, so nothing is
+    // judged to be gone there.
+    const masked = maskedToolNames(chatId)
+    for (const name of saved) {
+      if (known.has(name) || listed.has(name)) continue
+      if (live && !masked.has(name)) continue
+      known.add(name)
+      listed.add(name)
+      entries.push({ name, description: '', team: teamNames.has(name) })
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name))
+    return { bot, live, entries, known }
+  }
+
+  // A name the user turned off that no longer exists: reported by the read and
+  // logged once, so one stale name cannot fail the whole read or open another
+  // tool by accident. The read does not write; the name leaves the saved list
+  // with the next save of that Bot's switches.
+  const warnedToolNames = new Set()
+  const warnDroppedTool = (botId, name) => {
+    const key = `${botId}\0${name}`
+    if (warnedToolNames.has(key)) return
+    warnedToolNames.add(key)
+    rt.warn('anbot: the tool switch of %s names %s, which no longer exists; it is ignored.', botId, name)
+  }
+
+  // The Bot's tool list, grouped by the feature that owns each tool.
+  const botToolsView = (botId) => {
+    const { bot, live, entries, known } = botToolEntries(botId)
+    if (!bot) throw new Error('Unknown Bot')
+    const off = new Set()
+    const dropped = []
+    for (const name of botToolsOffFor(botId)) {
+      if (known.has(name)) off.add(name)
+      else {
+        dropped.push(name)
+        warnDroppedTool(botId, name)
+      }
+    }
+    const features = rt.featureStatesFor?.(botId) ?? []
+    const ownerOf = name => features.find(feature => feature.tools.some(prefix => name === prefix || name.startsWith(prefix)))
+    const groups = []
+    const byId = new Map()
+    const push = (id, label, locales, tool) => {
+      let group = byId.get(id)
+      if (group === undefined) {
+        group = { id, label, tools: [] }
+        if (locales !== undefined) group.locales = locales
+        byId.set(id, group)
+        groups.push(group)
+      }
+      group.tools.push(tool)
+    }
+    for (const entry of entries) {
+      const owner = ownerOf(entry.name)
+      // A feature that is off for this Bot takes its tools with it, so its own
+      // switch is greyed out and says which feature closed it.
+      const blocker = features.find(feature => feature.on !== true
+        && feature.tools.some(prefix => entry.name === prefix || entry.name.startsWith(prefix)))
+      const tool = {
+        name: entry.name,
+        description: entry.description,
+        on: !off.has(entry.name),
+        blocked: blocker !== undefined,
+        blockedBy: blocker?.id ?? null,
+      }
+      if (owner !== undefined) push(owner.id, owner.name, owner.locales, tool)
+      else if (entry.team) push('anbot', 'Anbot tools', undefined, tool)
+      else push('dsh', 'DSH tools', undefined, tool)
+    }
+    return {
+      botId,
+      live,
+      localAgent: rt.isLocalAgentRef?.(bot.model ?? bot.appliedModel) === true,
+      groups,
+      dropped,
+    }
+  }
+
+  // The switch reads as the user left it: `enabled` is what the card shows.
+  const setBotToolOff = async (botId, name, enabled) => {
+    const bot = rt.botOf(botId)
+    if (!bot) throw new Error('Unknown Bot')
+    const tool = String(name ?? '').trim()
+    if (tool === '') throw new Error('Which tool?')
+    const { entries, known } = botToolEntries(botId)
+    if (!entries.some(entry => entry.name === tool)) throw new Error(`No tool named ${tool}.`)
+    // A saved name that no longer exists is ignored, and this write drops it: the
+    // saved list keeps the names that still close a tool.
+    const current = new Set(botToolsOffFor(botId).filter(name => known.has(name)))
+    if (enabled === false) current.add(tool)
+    else current.delete(tool)
+    // The list is saved only while it holds something: a Bot that never touched
+    // the switch keeps the state file it had, so installing this switch does not
+    // rewrite every saved team.
+    if (current.size === 0) delete bot.toolsOff
+    else bot.toolsOff = [...current]
+    await rt.save()
+    rt.reapplyToolMasks?.()
+    return botToolsView(botId)
+  }
+
+  const clearBotToolsOff = async (botId) => {
+    const bot = rt.botOf(botId)
+    if (!bot) throw new Error('Unknown Bot')
+    delete bot.toolsOff
+    await rt.save()
+    rt.reapplyToolMasks?.()
+    return botToolsView(botId)
+  }
+
+  Object.assign(rt, { pickRoom, hideBotUnusedTools, syncScopedTools, syncScopedToolsIfChanged, syncScopedSession, hiddenTeamToolsFor, hiddenSessionTools, addTeamTool, removeTeamTool, botToolsView, setBotToolOff, clearBotToolsOff, reapplyToolMasks, resumePausedWork, cancelWorkByUser, abortWorkExecution })
 }

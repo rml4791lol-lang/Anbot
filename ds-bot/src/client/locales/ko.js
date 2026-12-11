@@ -1,6 +1,18 @@
 // Korean (ko) localization for Anbot client and DSH settings namespaces.
 
 export const KO = {
+  // Per-Bot tool switches (features/bot-settings/client/tool-switches.js)
+  'Turn all on': '모두 켜기',
+  'Every tool is on.': '모든 도구가 켜져 있습니다.',
+  'Tools off: {count}': '꺼진 도구: {count}',
+  'Anbot tools': 'Anbot 도구',
+  'DSH tools': 'DSH 도구',
+  'A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.': '꺼진 도구는 모델에 제공되지 않고 호출도 거부됩니다. 다음 호출부터 적용되며, 이미 진행 중인 턴에서도 마찬가지입니다. 모델에는 다음 요청부터 그 도구가 제공되지 않습니다. 실행 중인 도구 호출은 중단되지 않습니다.',
+  'This Bot runs on a local agent, so its tools are the CLI\'s own. The switches here do not reach them.': '이 Bot은 로컬 에이전트에서 실행되므로 도구는 CLI 자체의 것입니다. 여기서 켜고 끄는 스위치는 영향을 주지 않습니다.',
+  'This Bot has no live Session, so this list is the default tool set.': '이 Bot은 실행 중인 세션이 없어 이 목록은 기본 도구 세트입니다.',
+  'Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.': '저장했던 일부 도구는 더 이상 존재하지 않아 무시됩니다. 여기서 스위치를 바꾸면 저장된 목록에서 빠집니다.',
+  'Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.': '“{name}” 기능과 함께 꺼져 있습니다. 설정 → 플러그인 → Bot 접근에서 기능을 다시 켜세요.',
+  'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': '커넥터 도구는 Bot 상세의 커넥터에, 기능 도구는 아래의 기능에 있습니다.',
   Interrupted: '중단됨',
   'Workflow': '워크플로',
   'Workflow running': '워크플로 실행 중',
@@ -3063,6 +3075,7 @@ export const KO = {
   "Official registry": "공식 레지스트리",
   "Registry name": "레지스트리 이름",
   "Add source": "소스 추가",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "온라인 플러그인 마켓은 아직 공개되지 않았습니다. 지금 보이는 목록은 내장 카탈로그입니다. 소스를 추가하면 플러그인을 더 볼 수 있습니다.",
   "Copied command": "명령이 복사되었습니다",
   "Search plugins": "플러그인 검색",
   "Categories": "카테고리",

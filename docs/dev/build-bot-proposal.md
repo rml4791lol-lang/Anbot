@@ -36,10 +36,9 @@ make a second Main Bot with the old form and the settings' "Make Main Bot" actio
 `set-main` on the Bot). This slice does not create a new lead; design §12.5 keeps that
 as its own request.
 
-Screenshots live in `docs/design/screenshots/build-bot/`: light, dark, narrow
-(760 px), the detail layer, a revision, the created line, and a dropped draft. Measure
-the card and the slot in the running page; the narrow card is one column and the page
-does not scroll sideways.
+The card in light, dark and narrow (760 px), the detail layer, a revision, the created line,
+and a dropped draft. Measure the card and the slot in the running page; the narrow card is
+one column and the page does not scroll sideways.
 
 ## How it is built
 

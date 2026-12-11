@@ -189,19 +189,14 @@ own chat and approved the one workflow tool request; that run is evidence with n
 fit dimension has no samples and the page says `没有适用的样本`. The walk then changed the remark
 to `发布检查跑得稳` and clicked Chief in the column to return to the conversation. The column's
 rings come from the same host grade: `工程师` shows E; Chief has no evidence, so it shows none.
-Pictures in `docs/design/screenshots/dex/`: `app-dex-dark.png` (cards, Engineer detail, the E ring
-in the column, dark), `app-dex-light.png` (the same in light), `app-dex-en.png` (English labels,
-dark), `app-dex-evidence.png` (the evidence list with one record expanded), `app-dex-roster.png`
-(the roster layout), `app-dex-empty-dim.png` (宇航员 with completion samples and `没有适用的样本`
-on fit), `proto-dex.png` (the confirmed prototype rendered from
-`docs/design/desktop-prototype/desktop-prototype.html#page=dex`).
+The pictures of the page: the cards, the Engineer detail and the E ring in the column, in dark
+and in light; the English labels; the evidence list with one record expanded; the roster layout;
+and 宇航员 with completion samples and `没有适用的样本` on fit.
 
 The #157 detail pictures were taken on the mock bench (`dev/bench.sh g5 3301 9301`) with the same
-roster: 1320×860 light and dark, the detail scrolled to the record (`-dark-record.png`, quotes and
-entry), and 508×860 for the desktop's minimum width (`-narrow.png`). The quote is 工程师's newest
-own-chat answer; the entry is built from its role, grade and three evidence rows.
-`app-dex-detail-empty.png` is 画师 (zero samples), `app-dex-detail-flagship.png` Chief's family line,
-and `app-dex-detail-capped.png` / `-capped-evidence.png` 宇航员, whose fit bound caps the grade at
-E. Measured on the bench: at 1320 the detail column is 320px and the page has no horizontal
-overflow; at 508 the head wraps to two rows and `.bt-dex`, the body and the document all have the
+roster: 1320×860 light and dark, the detail scrolled to the record (the quotes and the entry),
+and 508×860 for the desktop's minimum width. The quote is 工程师's newest own-chat answer; the
+entry is built from its role, grade and three evidence rows. 画师 is the detail with zero samples,
+Chief's family line is the flagship one, and 宇航员's fit bound caps the grade at E. Measured on
+the bench: at 1320 the detail column is 320px and the page has no horizontal overflow; at 508 the head wraps to two rows and `.bt-dex`, the body and the document all have the
 same scroll width as their width.

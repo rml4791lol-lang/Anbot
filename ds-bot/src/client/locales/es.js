@@ -1,6 +1,18 @@
 // Spanish (es) localization for Anbot client and DSH settings namespaces.
 
 export const ES = {
+  // Per-Bot tool switches (features/bot-settings/client/tool-switches.js)
+  'Turn all on': 'Activar todo',
+  'Every tool is on.': 'Todas las herramientas están encendidas.',
+  'Tools off: {count}': 'Herramientas apagadas: {count}',
+  'Anbot tools': 'Herramientas de Anbot',
+  'DSH tools': 'Herramientas de DSH',
+  'A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.': 'Una herramienta apagada no se ofrece al modelo y llamarla se rechaza. Se aplica desde la siguiente llamada, incluso en un turno que ya está en marcha, y el modelo no la recibe desde la siguiente petición. Una llamada que ya está en marcha no se interrumpe.',
+  'This Bot runs on a local agent, so its tools are the CLI\'s own. The switches here do not reach them.': 'Este Bot se ejecuta en un agente local, así que sus herramientas son las del propio CLI. Los interruptores de aquí no las alcanzan.',
+  'This Bot has no live Session, so this list is the default tool set.': 'Este Bot no tiene ninguna sesión activa, así que esta lista es el conjunto de herramientas predeterminado.',
+  'Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.': 'Algunas herramientas guardadas ya no existen y se ignoran. Salen de la lista guardada la próxima vez que cambies un interruptor aquí.',
+  'Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.': 'Apagada junto con la función {name}. Vuelve a encender la función en Ajustes → Complementos → Acceso del Bot.',
+  'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': 'Las herramientas de conectores están en los Conectores del detalle del Bot, y las de capacidades en Capacidades más abajo.',
   Interrupted: 'Interrumpido',
   'Workflow': 'Flujo de trabajo',
   'Workflow running': 'Flujo de trabajo en ejecución',
@@ -3063,6 +3075,7 @@ export const ES = {
   "Official registry": "Registro oficial",
   "Registry name": "Nombre del registro",
   "Add source": "Añadir origen",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "El mercado de plugins en línea aún no está publicado. La lista es el catálogo integrado; añade una fuente para ver más plugins.",
   "Copied command": "Comando copiado",
   "Search plugins": "Buscar plugins",
   "Categories": "Categorías",

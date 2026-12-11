@@ -1,6 +1,18 @@
 // French (fr) localization for Anbot client and DSH settings namespaces.
 
 export const FR = {
+  // Per-Bot tool switches (features/bot-settings/client/tool-switches.js)
+  'Turn all on': 'Tout activer',
+  'Every tool is on.': 'Tous les outils sont activés.',
+  'Tools off: {count}': 'Outils désactivés : {count}',
+  'Anbot tools': 'Outils Anbot',
+  'DSH tools': 'Outils DSH',
+  'A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.': 'Un outil désactivé n’est pas proposé au modèle et un appel est refusé. La prise d’effet est au prochain appel, même dans un tour déjà en cours, et le modèle ne le propose plus à partir de la requête suivante. Un appel déjà en cours n’est pas interrompu.',
+  'This Bot runs on a local agent, so its tools are the CLI\'s own. The switches here do not reach them.': 'Ce Bot tourne sur un agent local : ses outils sont ceux du CLI. Les interrupteurs d’ici ne les touchent pas.',
+  'This Bot has no live Session, so this list is the default tool set.': 'Ce Bot n’a aucune session active : cette liste est l’ensemble d’outils par défaut.',
+  'Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.': 'Certains outils enregistrés n’existent plus et sont ignorés. Ils quittent la liste enregistrée la prochaine fois que vous changez un interrupteur ici.',
+  'Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.': 'Désactivée avec la fonctionnalité {name}. Réactivez la fonctionnalité dans Paramètres → Extensions → Accès du Bot.',
+  'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': 'Les outils de connecteurs sont dans les Connecteurs du détail du Bot, et les outils de capacités dans Capacités ci-dessous.',
   Interrupted: 'Interrompu',
   'Workflow': 'Flux de travail',
   "Handed a task to {name}": "Tâche confiée à {name}",
@@ -3034,6 +3046,7 @@ export const FR = {
   "Official registry": "Registre officiel",
   "Registry name": "Nom du registre",
   "Add source": "Ajouter une source",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "La place de marché des extensions en ligne n’est pas encore publiée. La liste est le catalogue intégré ; ajoutez une source pour voir plus d’extensions.",
   "Copied command": "Commande copiée",
   "Search plugins": "Rechercher des extensions",
   "Categories": "Catégories",

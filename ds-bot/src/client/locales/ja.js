@@ -1,6 +1,18 @@
 // Japanese (ja) localization for Anbot client and DSH settings namespaces.
 
 export const JA = {
+  // Per-Bot tool switches (features/bot-settings/client/tool-switches.js)
+  'Turn all on': 'すべてオン',
+  'Every tool is on.': 'すべてのツールがオンです。',
+  'Tools off: {count}': 'オフのツール: {count}',
+  'Anbot tools': 'Anbot のツール',
+  'DSH tools': 'DSH のツール',
+  'A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.': 'オフのツールはモデルに提示されず、呼び出すと拒否されます。次の呼び出しから反映され、実行中のターンでも同様です。モデルには次のリクエストからそのツールが提示されません。実行中のツール呼び出しは中断されません。',
+  'This Bot runs on a local agent, so its tools are the CLI\'s own. The switches here do not reach them.': 'この Bot はローカルエージェントで動作するため、ツールは CLI 自身のもので、このスイッチでは変更できません。',
+  'This Bot has no live Session, so this list is the default tool set.': 'この Bot は実行中のセッションがないため、この一覧は既定のツールセットです。',
+  'Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.': '保存されていたツールの一部は存在しなくなったため無視されます。ここでスイッチを変更すると、保存された一覧から取り除かれます。',
+  'Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.': '「{name}」機能とともにオフです。設定 → プラグイン → Bot アクセス で機能をオンに戻してください。',
+  'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': 'コネクタのツールは Bot の詳細の「コネクタ」に、機能のツールは下の「機能」にあります。',
   Interrupted: '中断',
   'Workflow': 'ワークフロー',
   'Handed a task to {name}': '{name}に依頼を渡しました',
@@ -3033,6 +3045,7 @@ export const JA = {
   "Official registry": "公式レジストリ",
   "Registry name": "レジストリ名",
   "Add source": "ソースを追加",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "オンラインのプラグインマーケットはまだ公開されていません。表示されているのは組み込みカタログです。レジストリを追加すると、さらに多くのプラグインを表示できます。",
   "Copied command": "コマンドをコピーしました",
   "Search plugins": "プラグインを検索",
   "Categories": "カテゴリ",

@@ -4,7 +4,7 @@ import { memo } from '../../../client/memo.js'
 import { FishLogo } from '../../../client/dsh-primitives.js'
 import { isMainOf } from '../../reply-view/client.sources.js'
 import { currentPart, previewOf, relativeShort } from '../../../client/text.js'
-import { PlusIcon, SearchIcon, SidebarIcon, GearIcon, PinMarkIcon, PhoneIcon, PlugIcon, SwitchIcon, CloudDownloadIcon } from '../../../client/icons.js'
+import { PlusIcon, SearchIcon, SidebarIcon, GearIcon, PinMarkIcon, PhoneIcon, PlugIcon, SwitchIcon, CloudDownloadIcon, ChevronRightIcon } from '../../../client/icons.js'
 import { MAIN_LOOK } from '../../avatars/client.characters.js'
 import { ANBOT_MARKS } from '../../../client/marks/anbot-assets.js'
 import { botState, BotAvatar, RoomAvatar } from '../../../client/mark.js'
@@ -23,6 +23,7 @@ import { chatRoom, dshCollapsed } from '../../../client/frame-watch.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
 import { pyramidOf } from '../../../shared/left-column.js'
 import { SideEntries } from './side-entries.js'
+import { useCollapsedTiers } from './tier-collapse.js'
 import { AccountSeat, AccountMenu } from '../../account/client.account-menu.js'
 import { useLeadNotes } from '../../lead/client.lead-line.js'
 
@@ -457,8 +458,15 @@ function BootFailed({ actions }) {
       : null)
 }
 
-function TierLabel({ children, count }) {
-  return h('div', { className: 'bt-tier-label' }, h('span', null, children), count === undefined ? null : h('span', { className: 'bt-tier-count' }, count))
+// A group's title row. It is a button, so the whole row folds the group; the arrow
+// points down while the group is open and to the right while it is closed.
+function TierLabel({ children, count, expanded = true, onToggle }) {
+  return h('button', {
+    type: 'button', className: 'bt-tier-label', 'aria-expanded': expanded, onClick: onToggle,
+  },
+    h('span', { className: 'bt-tier-chev', 'aria-hidden': true }, h(ChevronRightIcon)),
+    h('span', null, children),
+    count === undefined ? null : h('span', { className: 'bt-tier-count' }, count))
 }
 
 // A lead's row with the professional Bots it manages indented under it (t209). A Bot
@@ -478,6 +486,9 @@ export function LeadBlock({ lead, pros = [], rowProps, markedUnread, note, onOpe
 export function TeamSidebar(props) {
   const { wide, useRoster, useUi, useSessions, actions } = props
   const listRef = useRef(null)
+  // The groups the user closed: a closed group keeps its title row and drops its rows.
+  const [closedTiers, toggleTier] = useCollapsedTiers(props.storage)
+  const folded = new Set(closedTiers)
   const roster = useRoster(value => value)
   const usePanelInfo = props.usePanelInfo ?? (() => null)
   const activePanel = usePanelInfo(info => info?.activePanelId ?? null)
@@ -823,16 +834,16 @@ export function TeamSidebar(props) {
     h('div', { ref: listRef, className: 'bt-list', role: 'region', 'aria-label': t('Bot list') },
       wideContent
         ? h(Fragment, null,
-          h(TierLabel, { count: leads.length }, t('Leads')),
-          leadRows,
-          direct.length > 0 ? h(TierLabel, { count: direct.length }, t('Pro Bot')) : null,
-          directRows,
-          rooms.length > 0 ? h(TierLabel, { count: rooms.length }, t('Group chats')) : null,
-          roomRows,
-          agents.length > 0 ? h(TierLabel, { count: agents.length }, t('DSH Agents')) : null,
-          agentRows,
-          archived.length > 0 ? h(TierLabel, { count: archived.length }, t('Archived')) : null,
-          archivedRows)
+          h(TierLabel, { count: leads.length, expanded: !folded.has('leads'), onToggle: () => toggleTier('leads') }, t('Leads')),
+          folded.has('leads') ? null : leadRows,
+          direct.length > 0 ? h(TierLabel, { count: direct.length, expanded: !folded.has('pro'), onToggle: () => toggleTier('pro') }, t('Pro Bot')) : null,
+          folded.has('pro') ? null : directRows,
+          rooms.length > 0 ? h(TierLabel, { count: rooms.length, expanded: !folded.has('rooms'), onToggle: () => toggleTier('rooms') }, t('Group chats')) : null,
+          folded.has('rooms') ? null : roomRows,
+          agents.length > 0 ? h(TierLabel, { count: agents.length, expanded: !folded.has('agents'), onToggle: () => toggleTier('agents') }, t('DSH Agents')) : null,
+          folded.has('agents') ? null : agentRows,
+          archived.length > 0 ? h(TierLabel, { count: archived.length, expanded: !folded.has('archived'), onToggle: () => toggleTier('archived') }, t('Archived')) : null,
+          folded.has('archived') ? null : archivedRows)
         : h(Fragment, null, railLeadRows, directRows, roomRows, agentRows)),
     foot)
   return h(Fragment, null,
@@ -1214,7 +1225,12 @@ export const SIDEBAR_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-agent-sub{transition:none}.bt-agent-sub .bt-agent-sub-row{animation:none}}
 
 /* The pyramid column: tier labels, a lead's fold, compact rows, and the foot's account seat. */
-.bt-tier-label{display:flex;align-items:center;gap:8px;height:26px;margin-top:4px;padding:0 10px 0 8px;color:var(--bt-ink-2);font-size:12px;line-height:16px;font-weight:500;letter-spacing:.01em}
+.bt-tier-label{display:flex;align-items:center;gap:6px;width:100%;height:26px;margin-top:4px;padding:0 10px 0 6px;border:0;border-radius:8px;background:transparent;color:var(--bt-ink-2);font-family:inherit;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.01em;text-align:left;cursor:pointer}
+.bt-tier-label:hover{color:var(--bt-ink)}
+.bt-tier-label:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-tier-chev{flex:none;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:var(--bt-ink-3)}
+.bt-tier-chev svg{width:12px;height:12px;transform:rotate(0deg);transition:transform .18s cubic-bezier(.2,0,0,1)}
+.bt-tier-label[aria-expanded=true] .bt-tier-chev svg{transform:rotate(90deg)}
 .bt-tier-label .bt-tier-count{margin-left:auto}
 .bt-tier-count{color:var(--bt-ink-2);font-size:11px;line-height:14px;font-variant-numeric:tabular-nums}
 .bt-side-lead{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
@@ -1255,7 +1271,7 @@ export const SIDEBAR_CSS = `
 .bt-side-entry.rail[aria-current=page]{background:var(--bt-active)}
 .bt-side-entry.rail .bt-side-entry-ic{width:auto;height:auto;background:none;color:inherit}
 .bt-side-entry.rail .bt-side-entry-ic svg{width:18px;height:18px}
-@media (prefers-reduced-motion:reduce){.bt-side-kids,.bt-side-lead-chev svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.bt-side-kids,.bt-side-lead-chev svg,.bt-tier-chev svg{transition:none}}
 
 /* Menu bits other menus still use. */
 .bt-menu-sub-head{padding:4px 8px 2px;font-size:11px;line-height:16px;font-weight:600;color:var(--bt-ink-3);user-select:none}

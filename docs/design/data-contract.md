@@ -6,7 +6,7 @@
 - 字段名和 [GLOSSARY.md](../../GLOSSARY.md) 一致；一个概念一个名字。
 - 设计说明给了类型的字段照设计说明；没给的照代码的惯例：记录自己的时间戳（`createdAt`、`endedAt`、`at` 这一类）是 Unix 毫秒的 `number`；按 DSH 的定时任务服务原样透传的字段（`scheduledAt`、`time`）是 `string`。
 - 名册通过 `useRoster` 读（`ds-bot/src/client/index.js` 的 `face().hooks.roster`，索引在 `ds-bot/src/features/reply-view/client/sources.js` 的 `indexRoster`）；工作流、定义和定时任务走 `POST /api/bot`（`ds-bot/src/host/channel.js`）。
-- 原型里的演示数据只用于看界面，不是来源。图鉴第一版在 PR #108 的演示数据源上，不按它合；见 ADR-024。
+- 原型里的演示数据只用于看界面，不是来源。图鉴第一版在 PR #108 的演示数据源上，不按它合；见 ADR-024。原型（`docs/design/desktop-prototype/`）2026-12-10 已从仓库清掉，文中「原型」指那份确认过的可点原型，路径不再有效。
 
 ## Bot（名册条目）
 
@@ -49,7 +49,7 @@
 | `managers` | `string[]?` | 设计说明 §10.1；第一个是所属负责人 | 这次做（#94） |
 | `dexNo` | `number?` | 设计说明 §6；创建顺序，不回收 | 已有（`roster.js` 建 Bot 时写；`store.js` 给旧名册补号）（#93） |
 | `remark` | `string?` | 设计说明 §6；用户唯一能改的字段 | 已有（`growth-dex.js` 的 `dex-remark`；`store.js` 丢弃非字符串）（#93） |
-| `archived` | `boolean?` | 设计说明「左栏的顺序」；原型 `docs/design/desktop-prototype/src/data.js` 的 `archived` | 这次做（#96） |
+| `archived` | `boolean?` | 设计说明「左栏的顺序」；原型里 Bot 记录的 `archived` | 这次做（#96） |
 
 品级不在 Bot 上：原型里的 `bot.grade` 是演示值，页面读下面的 Grade 记录。负责人没有单独的记录，就是 `mainBotIds` 里的一个 Bot 条目。
 
@@ -401,7 +401,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 | `bots` | `{ id, name, avatar?, color? }[]` | `state.modules[id].bots` 里的 Bot id，用名册补全名字和头像；没有记录就是空 | 这次做（#97） |
 | `line` | `{ kind: 'sites', online: number } \| { kind: 'knowledge', count: number } \| null` | 提供者从宿主已有的数据算；`null` 是现在没有话说。`sites` 来自 `siteDirectoryView`，`knowledge` 是 `dataSource.list('anbot', { type: 'knowledge' })` 的条数（`ds-bot/src/features/workbench/host/modules.js`） | 已有（#97、#160） |
 
-模块的显示文字不在宿主：名字、一句话和「它会有」列表由客户端按 id 查 `MODULE_TEXT`（`ds-bot/src/features/workbench/client/workbench.js`），英文是源，中文和其他语言在 `i18n.js` 与 `locales/`。`line` 的句子也由客户端按 `kind` 格式化，例如 `{n} sites online` / `{n} 个站在线`、`{n} notes` / `{n} 条笔记`。原型 `data.js` 的 `name`、`what`、`by`、`line` 是演示数据，不是宿主字段；`page` 也不存在。模块页的「Bot 做了什么」和「设置记录」两组行（`[when, botId, text, ok]`、`[when, who, text, ok|null]`）只有原型演示数据（`docs/design/desktop-prototype/src/workbench.js`），没有真实来源，还没接。
+模块的显示文字不在宿主：名字、一句话和「它会有」列表由客户端按 id 查 `MODULE_TEXT`（`ds-bot/src/features/workbench/client/workbench.js`），英文是源，中文和其他语言在 `i18n.js` 与 `locales/`。`line` 的句子也由客户端按 `kind` 格式化，例如 `{n} sites online` / `{n} 个站在线`、`{n} notes` / `{n} 条笔记`。原型里的 `name`、`what`、`by`、`line` 是演示数据，不是宿主字段；`page` 也不存在。模块页的「Bot 做了什么」和「设置记录」两组行（`[when, botId, text, ok]`、`[when, who, text, ok|null]`）只有原型演示数据，没有真实来源，还没接。
 
 ## Knowledge record（知识记录）
 
@@ -687,7 +687,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 - `counts.scheduledTasks`：`schedulesView().tasks.length`（`ds-bot/src/features/schedules/host/schedules.js`）；服务不在时是 0。
 - `counts.workFolders`：Bot 记录上的 `workDir` 与 `extraDirs` 去重后的条数（`planCounts`，`plan.js`）。
 
-价格、计费周期和额度没有真实来源：页面在价格处写 Not connected yet（还没接），其它档的数值写 Not decided yet（还没定）；这一版没有写入路径，套餐不限制任何东西。原型 `docs/design/desktop-prototype/src/pages.js` 的 `PLANS[].price`、`per`、`includes` 是占位，不是契约（#115、#103）。
+价格、计费周期和额度没有真实来源：页面在价格处写 Not connected yet（还没接），其它档的数值写 Not decided yet（还没定）；这一版没有写入路径，套餐不限制任何东西。原型里套餐的 `PLANS[].price`、`per`、`includes` 是占位，不是契约（#115、#103）。
 
 ## Scheduled task（定时任务）
 
@@ -709,7 +709,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 | `roomId` | `string?` | `ownerOf` 的 `roomId` | 已有（`schedules.js`） |
 | `state` | `'scheduled' \| 'overdue' \| 'paused' \| 'finished'` | `schedulesView` 推 | 已有（`schedules.js`） |
 | `workflow` | `{ name: string, args?: object }?` | `state.scheduleWorkflows[task.id].workflow`；`schedulesView` 附上 | 这次做（#72） |
-| `by` | `string` | 原型 `docs/design/desktop-prototype/src/data.js` 的 `SCHEDULES[].by` 是原型自己的字段 | 还没接 |
+| `by` | `string` | 原型里定时任务的 `SCHEDULES[].by` 是原型自己的字段 | 还没接 |
 
 `workflow` 只在设置表单建的绑定任务上有；绑定记录另存 `botId`、`definitionId`、`source`、`preset?`、`hash`、`savedAt`。DSH 任务删了或结束，记录跟着删；带绑定的任务 Bot 不能改也不能删。
 

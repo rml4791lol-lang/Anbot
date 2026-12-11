@@ -1,6 +1,18 @@
 // German (de) localization for Anbot client and DSH settings namespaces.
 
 export const DE = {
+  // Per-Bot tool switches (features/bot-settings/client/tool-switches.js)
+  'Turn all on': 'Alle einschalten',
+  'Every tool is on.': 'Alle Werkzeuge sind eingeschaltet.',
+  'Tools off: {count}': 'Ausgeschaltete Werkzeuge: {count}',
+  'Anbot tools': 'Anbot-Werkzeuge',
+  'DSH tools': 'DSH-Werkzeuge',
+  'A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.': 'Ein ausgeschaltetes Werkzeug wird dem Modell nicht angeboten und ein Aufruf wird abgelehnt. Es gilt ab dem nächsten Aufruf, auch in einer bereits laufenden Runde, und das Modell erhält es ab der nächsten Anfrage nicht mehr. Ein laufender Werkzeugaufruf wird nicht unterbrochen.',
+  'This Bot runs on a local agent, so its tools are the CLI\'s own. The switches here do not reach them.': 'Dieser Bot läuft auf einem lokalen Agenten, seine Werkzeuge sind die des CLI. Die Schalter hier erreichen sie nicht.',
+  'This Bot has no live Session, so this list is the default tool set.': 'Dieser Bot hat keine laufende Sitzung, diese Liste ist also der Standard-Werkzeugsatz.',
+  'Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.': 'Einige gespeicherte Werkzeuge gibt es nicht mehr und werden ignoriert. Beim nächsten Ändern eines Schalters hier verschwinden sie aus der gespeicherten Liste.',
+  'Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.': 'Mit der Funktion „{name}“ ausgeschaltet. Schalte die Funktion unter Einstellungen → Plugins → Bot-Zugriff wieder ein.',
+  'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': 'Connector-Werkzeuge stehen bei den Connectors in den Bot-Details, Fähigkeits-Werkzeuge bei den Fähigkeiten unten.',
   Interrupted: 'Unterbrochen',
   'Workflow': 'Workflow',
   'Workflow running': 'Workflow läuft',
@@ -3063,6 +3075,7 @@ export const DE = {
   "Official registry": "Offizielles Register",
   "Registry name": "Registername",
   "Add source": "Quelle hinzufügen",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "Der Online-Plugin-Markt ist noch nicht veröffentlicht. Die Liste ist der integrierte Katalog; füge eine Quelle hinzu, um weitere Plugins zu sehen.",
   "Copied command": "Befehl kopiert",
   "Search plugins": "Plugins durchsuchen",
   "Categories": "Kategorien",
