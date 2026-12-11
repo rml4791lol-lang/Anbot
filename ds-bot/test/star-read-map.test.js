@@ -164,6 +164,25 @@ test('a Main Bot reads any group, a member reads a room and its own earlier part
   assert.match(await call({ session_id: 'agent-1' }, 'm3'), /第 1 轮/)
 })
 
+test("a member reads another member's background task in the group, running or settled", async t => {
+  const { call, rt } = setup(t, { team: TEAM_PARTS })
+  await rt.load()
+  // What the store indexes for a Bot's tasks: a running one under chatOwners and taskOwners, a
+  // settled one under pastOwners, each with the group it ran for. (A running task in state.json
+  // would be settled by the restart reconcile before the read.)
+  rt.chatOwners.set('t2-room-running', 'm2')
+  rt.taskOwners.set('t2-room-running', { botId: 'm2', taskId: 'k1', roomId: 'r1' })
+  rt.pastOwners.set('t3-room-settled', { botId: 'm3', roomId: 'r1' })
+  rt.chatOwners.set('t2-own-running', 'm2')
+  rt.taskOwners.set('t2-own-running', { botId: 'm2', taskId: 'k2' })
+  // What a member's background task does in a group is in the group log read_group_chat reads,
+  // so the session it runs in belongs to the group, running or settled.
+  assert.match(await call({ session_id: 't2-room-running' }, 'm3'), /第 1 轮/)
+  assert.match(await call({ session_id: 't3-room-settled' }, 'm2'), /第 1 轮/)
+  // A task outside any group is that Bot's own conversation, closed to the others.
+  assert.match(await call({ session_id: 't2-own-running' }, 'm3'), /not one you can read/)
+})
+
 test('the structured form says how much of the log it read', async t => {
   const { call } = setup(t)
   const summary = JSON.parse(await call({ format: 'json' }))
