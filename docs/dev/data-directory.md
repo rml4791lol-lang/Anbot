@@ -64,18 +64,18 @@ it beside the data, so a copied desktop data inherits the original's workspace, 
 that works there is refused with the team folder named in the reason.
 
 A refused Session of a Bot's own chat is given a folder inside the copy from the interface: Bot
-settings → Working folder, the details drawer's Working folder row, and the folder menu behind both (which also takes
-a typed path) all end in `update_bot` with a `workDir`, and the host then calls `followFolder`,
-which moves every part of the Bot's own chat to the new folder — a running turn at its next step.
-No chat turn is involved, so the guard, which reads a Session's folder only before the model runs,
-has nothing to refuse in that save.
+settings → Working folder, the details drawer's Working folder row, and the folder menu behind
+both (which also takes a typed path) all end in `update_bot` with a `workDir`, and the host then
+calls `followFolder`, which moves every part of the Bot's own chat to the new folder — a running
+turn at its next step. No chat turn is involved, so the guard, which reads a Session's folder only
+before the model runs, has nothing to refuse in that save.
 
 What a Bot's folder may be is a rule of its own: DSH's data, the team's data and any folder that
-holds them are closed to a Bot, since that is where the team's own files live. Inside a copy that
-leaves a folder in the copy's team workspace, and only while that workspace lies inside the copy:
-the bench keeps it there (`<bench>/bot/workspace`), so a copied bench has such a folder to pick.
-The desktop app keeps the workspace beside the data, so a copy of that layout has none, and the
-switch below is its way on.
+holds them are closed to a Bot, which could change its own permissions or the team from there.
+Inside a copy that leaves a folder in the copy's team workspace, and only while that workspace
+lies inside the copy: the bench keeps it there (`<bench>/bot/workspace`), so a copied bench has
+such a folder to pick. The desktop app keeps the workspace beside the data, so a copy of that
+layout has none, and the switch below is its way on.
 
 The folders are compared with the rules of the platform they belong to, so a Windows
 installation is guarded as well as a POSIX one: a drive letter and a backslash make a Windows
