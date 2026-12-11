@@ -1031,8 +1031,15 @@ export function install(rt) {
     })
   }
 
-  async function setFlags(id, { pinned, hidden, sectionId, archived }) {
-    const entry = rt.botOf(id) ?? rt.roomOf(id) ?? rt.own(state.agents, id)
+  // The flags of a conversation live on the same entry a Bot's or a group's own change
+  // writes, so a flag change joins their chain: one change to one conversation at a
+  // time, and a change that fails puts back exactly what it started from (#009, #211).
+  const flagsEntry = id => rt.botOf(id) ?? rt.roomOf(id) ?? rt.own(state.agents, id)
+  const flagsKey = id => (rt.botOf(id) !== undefined ? `bot:${id}`
+    : rt.roomOf(id) !== undefined ? `room:${id}` : `agent:${id}`)
+
+  async function setFlagsNow(id, { pinned, hidden, sectionId, archived }) {
+    const entry = flagsEntry(id)
     if (entry === undefined) throw userError('Unknown conversation')
     if (typeof pinned === 'boolean') entry.pinned = pinned
     if (typeof hidden === 'boolean') entry.hidden = hidden
@@ -1057,6 +1064,22 @@ export function install(rt) {
     }
     await rt.save()
     return entry
+  }
+
+  async function setFlags(id, flags) {
+    if (flagsEntry(id) === undefined) throw userError('Unknown conversation')
+    return oneAtATime(flagsKey(id), async () => {
+      const entry = flagsEntry(id)
+      if (entry === undefined) throw userError('Unknown conversation')
+      const snapshot = snapshotOf(entry)
+      try {
+        return await setFlagsNow(id, flags)
+      } catch (error) {
+        const current = flagsEntry(id)
+        if (current !== undefined) restoreEntry(current, snapshot)
+        throw error
+      }
+    })
   }
 
   async function saveSection({ id, name, collapsed, color, items, add, remove } = {}) {
