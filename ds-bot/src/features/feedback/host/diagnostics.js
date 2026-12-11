@@ -15,6 +15,8 @@ export const KEEP = 200
 // The shape of one entry. Lines written before it existed carry no `v`, `app` or `proc`.
 export const ENTRY_VERSION = 1
 const LOG_MAX_BYTES = 1 << 20
+// The same failure within this window is counted on one line instead of logged again.
+const DEDUPE_MS = 5 * 60 * 1000
 const STACK_LINES = 8
 const TEXT_MAX = 2000
 export const REPORT_ENTRIES = 20
@@ -60,6 +62,7 @@ const errorText = error => `${error.name && error.name !== 'Error' ? `${error.na
 export function entryLine(entry) {
   const where = [entry.bot, entry.where].filter(Boolean).join(' · ')
   const code = entry.code ? ` [${entry.code}${entry.status ? ` ${entry.status}` : ''}]` : ''
+  const repeat = Number(entry.count) > 1 ? ` (${entry.count})` : ''
   return `${new Date(entry.time).toISOString()} ${entry.level.toUpperCase()} ${entry.source}${where ? ` (${where})` : ''}${code} ${entry.text}`
 }
 
@@ -123,6 +126,7 @@ export function install(rt) {
   const appVersion = typeof process.env.ANBOT_APP_VERSION === 'string' && process.env.ANBOT_APP_VERSION !== ''
     ? process.env.ANBOT_APP_VERSION
     : undefined
+  const dedupeWindowMs = Number(config.dedupeWindowMs) > 0 ? Number(config.dedupeWindowMs) : DEDUPE_MS
   let fresh = []
   let writing = Promise.resolve()
   let fileFailed = false
@@ -131,6 +135,11 @@ export function install(rt) {
   // The log is written in the background. A stop waits for what is queued and writes
   // nothing after it, so nothing changes in `home` once the plugin has stopped.
   ctx.effect(() => () => {
+    // A warning that is still counting its repeats gets its summary line before the
+    // host stops, so the count is not lost.
+    clearInterval(timer)
+    timer = undefined
+    for (const kept of [...repeats.values()]) closeRepeat(kept)
     stopped = true
     return writing
   }, 'anbot: diagnostics log')
@@ -152,11 +161,14 @@ export function install(rt) {
 
   const append = (entry) => {
     if (!toFile || stopped) return
+    // Serialized now: a counted repeat changes the entry object, and the line already
+    // written must keep the count it had.
+    const line = `${JSON.stringify(entry)}\n`
     writing = writing.then(async () => {
       await mkdir(dirname(logPath), { recursive: true })
       const size = await stat(logPath).then(info => info.size, () => 0)
       if (size > LOG_MAX_BYTES) await rename(logPath, `${logPath}.1`)
-      await appendFile(logPath, `${JSON.stringify(entry)}\n`, 'utf8')
+      await appendFile(logPath, line, 'utf8')
     }).catch((error) => {
       if (fileFailed) return
       fileFailed = true
@@ -164,8 +176,53 @@ export function install(rt) {
     })
   }
 
-  // `fields`: source ('host', 'turn', 'api'), level, code, status, bot, where, sessionId, stack.
-  const note = ({ level = 'error', source = 'host', text, stack, ...fields }) => {
+  // One count per key that repeated inside its window: the first line was written
+  // already, and the rest is one summary line once the window closes.
+  let repeats = new Map()
+  const closeRepeat = (kept) => {
+    if (repeats.get(kept.key) !== kept) return
+    if (kept.timer !== undefined) { clearTimeout(kept.timer); kept.timer = undefined }
+    repeats.delete(kept.key)
+    if (kept.more <= 0) return
+    const summary = {
+      v: ENTRY_VERSION,
+      time: Date.now(),
+      level: kept.entry.level,
+      source: kept.entry.source,
+      proc: kept.entry.proc,
+      text: `${kept.entry.text} (repeated ${kept.more} more times)`,
+      count: kept.more,
+      ...(appVersion !== undefined ? { app: appVersion } : {}),
+      ...(kept.entry.code ? { code: kept.entry.code } : {}),
+      ...(kept.entry.bot ? { bot: kept.entry.bot } : {}),
+      ...(kept.entry.where ? { where: kept.entry.where } : {}),
+      ...(kept.entry.sessionId ? { sessionId: kept.entry.sessionId } : {}),
+    }
+    fresh.push(summary)
+    if (fresh.length > KEEP) fresh = fresh.slice(-KEEP)
+    append(summary)
+  }
+  const closeExpired = () => {
+    const now = Date.now()
+    for (const kept of [...repeats.values()]) if (now - kept.at >= dedupeWindowMs) closeRepeat(kept)
+  }
+  let timer
+  const arm = (kept) => {
+    kept.timer = setTimeout(() => {
+      kept.timer = undefined
+      if (repeats.get(kept.key) === kept) closeRepeat(kept)
+      if (repeats.size === 0) { clearInterval(timer); timer = undefined }
+    }, dedupeWindowMs)
+    kept.timer.unref?.()
+    if (timer === undefined) {
+      timer = setInterval(closeExpired, dedupeWindowMs)
+      timer.unref?.()
+    }
+  }
+
+  // `fields`: source ('host', 'turn', 'api'), level, code, status, bot, where, sessionId, detail, stack.
+  // `dedupe` names the key one line counts repeats of: within the window the same key only counts.
+  const note = ({ level = 'error', source = 'host', text, stack, dedupe, ...fields }) => {
     const entry = { v: ENTRY_VERSION, time: Date.now(), level, source, proc: 'host', text: clean(text) }
     if (appVersion !== undefined) entry.app = appVersion
     for (const [key, value] of Object.entries(fields)) {
@@ -174,25 +231,48 @@ export function install(rt) {
     // Frames only: the first line repeats the message, which is already the text.
     const frames = typeof stack === 'string' ? stack.split('\n').filter(line => /^\s+at /.test(line)).slice(0, STACK_LINES).map(line => line.trim()) : []
     if (frames.length > 0) entry.stack = clean(frames.join('\n'))
+    if (typeof dedupe === 'string' && dedupe !== '') {
+      const now = Date.now()
+      const kept = repeats.get(dedupe)
+      if (kept !== undefined && now - kept.at < dedupeWindowMs && kept.timer !== undefined) {
+        kept.at = now
+        kept.more += 1
+        kept.entry.count = kept.more + 1
+        return kept.entry
+      }
+      if (kept !== undefined) closeRepeat(kept)
+      const opened = { key: dedupe, at: now, more: 0, entry, timer: undefined }
+      repeats.set(dedupe, opened)
+      arm(opened)
+    }
     fresh.push(entry)
     if (fresh.length > KEEP) fresh = fresh.slice(-KEEP)
     append(entry)
     return entry
   }
 
-  const warn = (template, ...args) => {
+  const warnNote = (key, template, args) => {
     const error = args.find(arg => arg instanceof Error)
     const line = clean(format(template, ...args.map(arg => (arg instanceof Error ? errorText(arg) : arg))))
     const frames = typeof error?.stack === 'string' ? error.stack.split('\n').filter(item => /^\s+at /.test(item)).slice(0, STACK_LINES).map(item => item.trim()) : []
     ctx.logger.warn('%s', line)
     console.error(`[anbot] ${line}${frames.length > 0 ? `\n${clean(frames.join('\n'))}` : ''}`)
-    note({
+    return note({
       level: 'warn',
       source: 'host',
       text: line.replace(/^anbot: /, ''),
       code: typeof error?.code === 'string' ? error.code : undefined,
       stack: error?.stack,
+      ...(key === undefined ? {} : { dedupe: key }),
     })
+  }
+  const warn = (template, ...args) => warnNote(undefined, template, args)
+  // A warning that repeats (a skill mask for every step of every Session) is counted
+  // once per Session, label and error code: two warnings of one Session stay apart.
+  const warnOnce = (sessionId, label, template, ...args) => {
+    const error = args.find(arg => arg instanceof Error)
+    const code = typeof error?.code === 'string' ? error.code : ''
+    warnNote(`${sessionId}\u0000${label}\u0000${code}`, template, args)
   }
 
   const entries = async () => {
@@ -257,6 +337,11 @@ export function install(rt) {
   async function clear() {
     cleared = Date.now()
     fresh = []
+    // A cleared log counts nothing: the next occurrence of a key is a first one again.
+    for (const kept of repeats.values()) if (kept.timer !== undefined) clearTimeout(kept.timer)
+    repeats = new Map()
+    clearInterval(timer)
+    timer = undefined
     if (!toFile || stopped) return
     writing = writing.then(() => writeFile(logPath, '', 'utf8')).catch(() => {})
     await writing
@@ -266,5 +351,5 @@ export function install(rt) {
     const { botVersion, dshVersion, os } = facts()
     return [botVersion && `Anbot: ${botVersion}`, dshVersion && `DSH: ${dshVersion}`, `OS: ${os}`].filter(Boolean).join('\n')
   }
-  Object.assign(rt, { warn, noteFailure: note, diagnostics: { report, logText, clear, entries, issueFacts } })
+  Object.assign(rt, { warn, warnOnce, noteFailure: note, diagnostics: { report, logText, clear, entries, issueFacts } })
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { removeHome } from './tmp-home.mjs'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
 import { syncBuiltinESMExports } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
@@ -475,6 +475,82 @@ test('a browser error is noted once, repeats are counted, and clear empties the 
   assert.deepEqual(clientErrors().map(entry => entry.text), ['state: HTTP 502 (×2)'])
   clearClientErrors()
   assert.equal(clientErrors().length, 0)
+})
+
+test('a repeat never rewrites the log, and a summary line says how often it happened', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  const quiet = t.mock.method(console, 'error', () => {})
+  mkdirSync(join(home, 'logs'), { recursive: true })
+  const log = join(home, 'logs', 'diagnostics.jsonl')
+  const old = Array.from({ length: 200 }, (_, at) => JSON.stringify({ time: at + 1, level: 'error', source: 'host', text: `old ${at}` })).join('\n') + '\n'
+  writeFileSync(log, old)
+  const rt = host(home, { config: { dedupeWindowMs: 40 } })
+  const error = Object.assign(new Error('the skill loader is disabled'), { code: 'EBUSY' })
+  for (let at = 0; at < 100; at += 1) rt.warnOnce('session-1', 'skill-mask', 'anbot: skill mask for %s is unavailable: %s', 'session-1', error)
+  // Another writer shares the DSH home and appends its own line while this one runs.
+  const foreign = JSON.stringify({ time: 500, level: 'error', source: 'host', text: 'from the other process' })
+  writeFileSync(log, `${readFileSync(log, 'utf8')}${foreign}\n`)
+  await rt.stop()
+  const lines = readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  const text = 'skill mask for session-1 is unavailable: the skill loader is disabled'
+  assert.equal(lines.filter(line => line.text === text).length, 1, 'the plain failure is written once')
+  assert.equal(lines.find(line => line.text === 'from the other process')?.time, 500, 'the other writer\'s line is kept')
+  // The 200 old lines, the first failure, the other writer's line, and one summary.
+  assert.equal(lines.length, 203, 'append-only: every line that was there stays')
+  const summary = lines.at(-1)
+  assert.equal(summary.count, 99)
+  assert.match(summary.text, /repeated 99 more times/)
+  assert.equal(lines.filter(line => line.text.startsWith('old ')).length, 200, 'old lines are never rewritten')
+})
+
+test('the summary line comes out when the window ends, once', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  const quiet = t.mock.method(console, 'error', () => {})
+  const rt = host(home, { config: { dedupeWindowMs: 30 } })
+  const error = Object.assign(new Error('busy'), { code: 'EBUSY' })
+  for (let at = 0; at < 3; at += 1) rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
+  const file = join(home, 'logs', 'diagnostics.jsonl')
+  const count = () => (existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).length : 0)
+  const until = Date.now() + 2000
+  while (count() < 2 && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 10))
+  assert.equal(count(), 2, 'the first failure and one summary')
+  const lines = readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  assert.equal(lines[1].count, 2)
+  await rt.stop()
+  assert.equal(count(), 2, 'the stop adds nothing once the window has closed')
+})
+
+test('two different warnings on one Session are written as two lines', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  const quiet = t.mock.method(console, 'error', () => {})
+  const rt = host(home)
+  const error = Object.assign(new Error('busy'), { code: 'EBUSY' })
+  rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s failed: %s', 's1', error)
+  rt.warnOnce('s1', 'model-selection', 'anbot: the model selection of %s was not read: %s', 's1', error)
+  await rt.stop()
+  const lines = readFileSync(join(home, 'logs', 'diagnostics.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  assert.equal(lines.length, 2, 'the label is part of the key')
+  assert.match(lines[0].text, /skill mask/)
+  assert.match(lines[1].text, /model selection/)
+})
+
+test('a cleared log stops counting the key it was counting', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  const quiet = t.mock.method(console, 'error', () => {})
+  const rt = host(home, { config: { dedupeWindowMs: 10_000 } })
+  const error = Object.assign(new Error('busy'), { code: 'EBUSY' })
+  rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
+  rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
+  await rt.diagnostics.clear()
+  rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
+  await rt.stop()
+  const lines = readFileSync(join(home, 'logs', 'diagnostics.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line))
+  assert.equal(lines.length, 1, 'after the clear, the next occurrence is a first one again')
+  assert.equal(lines[0].count, undefined)
 })
 
 test('every new entry carries the schema version, the app version and its process', async (t) => {
