@@ -12,20 +12,44 @@ const cacheOf = rt => {
   return map
 }
 
-const notFound = () => Object.assign(new Error('This session is not available'), { code: 'bot/not-found' })
+export const sessionNotFound = () => Object.assign(new Error('This session is not available'), { code: 'bot/not-found' })
 
-// The same ownership the neighbouring read routes use: a Bot's own session (also an earlier
-// part), a group's session, or a DSH Agent Session the team has adopted.
+// The group a session belongs to: the group's own session and its earlier parts, the session
+// a member speaks from inside the group, or a background task a member runs for it, still
+// running or settled.
+function roomOfSession(rt, sessionId) {
+  const room = rt.roomOf?.(sessionId)
+  if (room !== undefined) return room
+  const roomId = rt.pastOwners?.get(sessionId)?.roomId ?? rt.groupOwners?.get(sessionId)?.roomId ?? rt.taskOwners?.get(sessionId)?.roomId
+  if (roomId === undefined) return undefined
+  return rt.roomOf?.(roomId) ?? rt.findRooms?.(roomId)?.find(entry => entry.id === roomId)
+}
+
+// The team knows a session: a Bot's own session (also an earlier part), a group's session,
+// or a DSH Agent Session the team has adopted.
 function ownsSession(rt, sessionId) {
   const botId = rt.selfOf?.(sessionId)
   const bot = botId === undefined ? undefined : rt.botOf?.(botId)
-  const room = rt.roomOf?.(sessionId) ?? rt.roomOf?.(rt.pastOwners?.get(sessionId)?.roomId)
+  const room = roomOfSession(rt, sessionId)
   const agent = rt.agentOf?.(sessionId)
   return bot !== undefined || room !== undefined || agent !== undefined
 }
 
+// What one Bot may read of the team's sessions, the scope the neighbouring read routes use:
+// its own conversation (its chat, the session it speaks from in a group, a background task,
+// current or an earlier part), a group's sessions when it is in that group (any group for a
+// Main Bot), or a DSH Agent Session the team adopted. Another Bot's own chat is closed to it,
+// the same way read_own_chat closes it.
+export function mayReadSession(rt, sessionId, botId) {
+  if (typeof sessionId !== 'string' || sessionId === '' || botId === undefined) return false
+  if (rt.selfOf?.(sessionId) === botId) return true
+  const room = roomOfSession(rt, sessionId)
+  if (room !== undefined) return rt.isMain?.(botId) === true || room.members?.includes(botId) === true
+  return rt.agentOf?.(sessionId) !== undefined
+}
+
 export async function readSessionEvents(rt, sessionId, cursor = 0) {
-  if (typeof sessionId !== 'string' || sessionId === '' || !ownsSession(rt, sessionId)) throw notFound()
+  if (typeof sessionId !== 'string' || sessionId === '' || !ownsSession(rt, sessionId)) throw sessionNotFound()
   const ctx = rt.ctx
   const cache = cacheOf(rt)
   const cached = Number.isInteger(cursor) && cursor > 0 ? cache.get(sessionId) : undefined
@@ -42,7 +66,7 @@ export async function readSessionEvents(rt, sessionId, cursor = 0) {
       events = [...(snapshot.events ?? [])]
     } else {
       const session = ctx.get?.('sessions')?.get?.(sessionId)
-      if (typeof session?.snapshotEvents !== 'function') throw notFound()
+      if (typeof session?.snapshotEvents !== 'function') throw sessionNotFound()
       events = session.snapshotEvents() ?? []
     }
     cache.set(sessionId, { header, events, at: Date.now() })

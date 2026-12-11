@@ -32975,6 +32975,7 @@ function teamActivityOf(name, arg, findBot, self) {
     case "read_group_chat":
       return arg("group") ? { key: "Reading {name}", params: { name: arg("group") }, state: "searching" } : { key: "Reading a group chat", params: {}, state: "searching" };
     case "read_own_chat":
+    case "read_star_map":
       return { key: "Looking back through the chat", params: {}, state: "searching" };
     case "workflow":
     case "workflow_run":
@@ -76384,7 +76385,8 @@ var HOW = [
 var STATE = { done: "Done", working: "Working", failed: "Failed", mixed: "Mixed", open: "Working" };
 var FLAG = { ok: "Succeeded", bad: "Failed", wait: "Working", none: "" };
 var MONO2 = /* @__PURE__ */ new Set(["file", "command", "web"]);
-var hueVar = (kind) => `--bt-k-${kind === "user" ? "agent" : kind}`;
+var HUE_VAR = { web: "web", search: "find", find: "find", file: "file", command: "command", agent: "agent", user: "agent", plan: "plan", tool: "plan" };
+var hueVar = (kind) => `--bt-k-${HUE_VAR[kind] ?? "plan"}`;
 var plural = (count3, one2, many) => t(count3 === 1 ? one2 : many, { count: count3 });
 var head3 = (text3, max) => {
   const value = String(text3 ?? "").trim();
