@@ -233,6 +233,27 @@ test('the switch lets a copied data work in the original folders on purpose', as
   rmSync(copy, { recursive: true, force: true })
 })
 
+test('the switch says so when the copy is left alone', async () => {
+  const root = data('allowed-notice')
+  const first = harness({ home: join(root, 'bot'), dshHome: root })
+  await first.run(join(root, 'bot', 'workspace'))
+
+  const copy = mk('allowed-notice-copy')
+  cpSync(root, copy, { recursive: true })
+  process.env[ALLOW_ENV] = '1'
+  const second = harness({ home: join(copy, 'bot'), dshHome: copy })
+  try {
+    await second.run(join(root, 'bot', 'workspace'))
+  } finally {
+    delete process.env[ALLOW_ENV]
+  }
+
+  assert.equal(second.calls.warns.length, 1)
+  assert.match(second.calls.warns[0].join(' '), new RegExp(ALLOW_ENV))
+  rmSync(root, { recursive: true, force: true })
+  rmSync(copy, { recursive: true, force: true })
+})
+
 test('the data directory of an installation is the folder that holds the Bot home', () => {
   assert.equal(dataRootOf('/data/bot', '/data'), '/data')
   assert.equal(dataRootOf('/data/bot', '/other'), '/data/bot')

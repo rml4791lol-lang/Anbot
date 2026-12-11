@@ -98,7 +98,11 @@ export function install(rt) {
       return home
     }
     setHome({ state: HOME_STATE.COPIED, root, original: marked })
-    rt.warn?.('anbot: this data was copied from %s, which is still there; the Sessions that still work there are kept out of it', marked)
+    if (allowedByEnv()) {
+      rt.warn?.('anbot: this data was copied from %s, which is still there; %s is set, so the Sessions that still work there are left alone', marked, ALLOW_ENV)
+    } else {
+      rt.warn?.('anbot: this data was copied from %s, which is still there; the Sessions that still work there are kept out of it', marked)
+    }
     return home
   }
 
