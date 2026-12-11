@@ -1825,7 +1825,8 @@ test('#246 a part whose end-of-turn check lost to the next turn still condenses,
     assert.equal(calls.filter(c => c.kind === 'checkpoint').length, 1, 'and asks for a checkpoint there')
     assert.match(spoken(), /\[Checkpoint 1\]/, 'the checkpoint shadows the older messages for good')
     const now = rt.sessionTokens(agent.session)
-    assert.ok(now !== undefined && now < 24_000, `the part made room below its check line (${now})`)
+    // The backend lands within a token of the line it is given, so room is made at or below it.
+    assert.ok(now !== undefined && now <= 24_000, `the part made room to its check line (${now})`)
     assert.ok(now !== undefined && now <= before - 1_000, 'the room is the condense, not a recount')
     assert.equal(rt.chatOf('m1'), part, 'the part makes room and stays')
     assert.equal(rt.isSwitchingPart(part), false, 'nothing moves the part on mid-turn')

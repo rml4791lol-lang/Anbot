@@ -583,9 +583,12 @@ export function installCompaction(host) {
   // turn past the hard line, retains a balanced recent verbatim tail (~16% of the usable
   // window, capped below the check line) via compactRegion and only falls back to
   // context-overflow when still at or above the hard line; otherwise runs as an idle
-  // maintenance pass targeting below the check line, whose checkpoint carries recent
-  // verbatim exchanges and tool activity. True when the part ended up below its target
-  // line, false when it did not (it then moves on), undefined when a turn got in first.
+  // maintenance pass whose checkpoint carries recent verbatim exchanges and tool activity.
+  // True when the part ended up at or below its target line, false when it did not (it then
+  // moves on), undefined when a turn got in first. The backend's own pass lands within a
+  // token of the line it is given, so a part that has just made room counts as having made
+  // it: sitting on the line it is not checked again until it grew by a quarter of the line
+  // (parts.js `grown`), and switching it then would throw away the room it just made.
   async function condense(agent, lines, { inTurn, signal, outcome }) {
     // Nothing condenses in place while the feature is off; false means the caller moves on.
     if (!enabled()) return false
@@ -648,7 +651,7 @@ export function installCompaction(host) {
     const after = tokensOf(agent.session) ?? before
     partBase.set(agent.id, after)
     ctx.logger.info('anbot: %s condensed from %d to %d tokens (check line %d, hard line %d)', agent.id, before ?? -1, after ?? -1, lines.check, lines.hard)
-    return after < target
+    return after <= target
   }
 
   // A part on a local agent CLI condenses through the CLI's own compaction. Undefined
@@ -682,7 +685,7 @@ export function installCompaction(host) {
     partBase.set(agent.id, after ?? 0)
     if (after === undefined) condensedUnmeasured.add(agent.id)
     ctx.logger.info('anbot: %s condensed by its local agent from %d to %d tokens (check line %d, hard line %d)', agent.id, before ?? -1, after ?? -1, lines.check, lines.hard)
-    return after === undefined || after < lines.check
+    return after === undefined || after <= lines.check
   }
 
   // The part owes this check to the turn that has already started: that turn's next step
