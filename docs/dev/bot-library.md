@@ -40,8 +40,8 @@ kind the library lacks; and the user entries staying after their Bots are delete
   persistence, the no-chat/no-folder rule, deletion of only user entries, and the
   `bot-library` endpoints.
 - `node scripts/build-client.mjs --check` and `npm run lint`.
-- Screenshots: `docs/design/screenshots/bot-library/` (light, dark, narrow) from the
-  Create Bot form in Settings → 团队 → 新 Bot → 这个 Bot 做什么.
+- The Create Bot form in Settings → 团队 → 新 Bot → 这个 Bot 做什么, in light, dark and
+  narrow.
 
 ## Traps
 

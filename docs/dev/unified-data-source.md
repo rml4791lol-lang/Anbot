@@ -43,11 +43,10 @@ Design: `docs/plans/2026-12-05-unified-data-source.md` §1–§5; record format 
 - `ds-bot/scripts/build-knowledge.mjs`: copies the `docs/dev` notes the package ships
   (named in `NOTES`) into `ds-bot/knowledge/`; `npm run build` runs it and
   `node scripts/build-knowledge.mjs --check` fails when a copy is stale.
-- `ds-bot/src/features/workbench/client/knowledge.js`: the knowledge page, the prototype's `NotesTool`
-  (`docs/design/desktop-prototype/src/tools.js`): a rail of kinds, the search field, one
-  row per note with a dot, title and date, and the note's Markdown under its row while it
-  is open. Read-only, `anbot` scope only. `workbench.js` registers `module:notes` and
-  `MODULE_PAGE_IDS`; the notes card shows `1 note` / `{n} notes`.
+- `ds-bot/src/features/workbench/client/knowledge.js`: the knowledge page: a rail of kinds, the
+  search field, one row per note with a dot, title and date, and the note's Markdown under
+  its row while it is open. Read-only, `anbot` scope only. `workbench.js` registers
+  `module:notes` and `MODULE_PAGE_IDS`; the notes card shows `1 note` / `{n} notes`.
 - `read_knowledge` (through the DSH tool registry): no arguments lists, `query` searches,
   `id` reads one whole and `from` continues a long note. `knowledge-list`,
   `knowledge-search` and `knowledge-read` are the page's three reads on the Bot channel;
@@ -70,8 +69,8 @@ npm run lint
 
 For a page check, start a freshly reset bench with the mock model (a free web port), log
 in from `web.log`, open Workbench, turn the knowledge base on, open its page, search a
-word and expand a note. Screenshots belong in `docs/design/screenshots/knowledge/`.
-Host changes also need the smoke bench; stop every bench afterwards.
+word and expand a note. Host changes also need the smoke bench; stop every bench
+afterwards.
 
 ## Pitfalls
 
