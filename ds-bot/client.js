@@ -29877,7 +29877,7 @@ function writeSidebar(value, storage = globalThis.localStorage) {
 // package.json
 var package_default = {
   name: "ds-bot",
-  version: "0.0.7",
+  version: "0.0.8",
   description: "Anbot: a team of long-lived Bots for DeepSeek Harness, with Main Bots, Bot-to-Bot messages and group chats",
   keywords: [
     "dsh-plugin",
