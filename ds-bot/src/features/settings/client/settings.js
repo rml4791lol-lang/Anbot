@@ -386,7 +386,8 @@ function GeneralPage({ roster, actions, run, dsh, openAdvanced = 0 }) {
         h(SetRow, { key: 'bg', label: t('Background commands after (seconds)') },
           h(SecondsField, { label: t('Background commands after (seconds)'), value: prefs.backgroundAfterSec ?? BACKGROUND_AFTER_SEC, save: backgroundAfterSec => run(actions.setPrefs({ backgroundAfterSec })) })),
         actions.setSurface && !inAgentMode
-          ? h(SetRow, { key: 'classic', label: t('Classic Agent mode') }, h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.setSurface('agent') }, t('Switch')))
+          ? h(SetRow, { key: 'classic', label: t('Classic Agent mode'), hint: t('Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.') },
+            h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.setSurface('agent') }, t('Switch')))
           : null,
         ...more.map(id => dshItem(dsh, id)),
       ] : null),

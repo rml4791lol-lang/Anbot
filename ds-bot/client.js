@@ -430,6 +430,9 @@ var JA = {
   "You control this worktree": "このワークツリーを操作中です",
   "Waiting for the Bot to stop": "Bot の停止を待っています",
   "Takeover is unavailable for this local Agent.": "このローカル Agent は操作の引き継ぎに対応していません。",
+  "Open the Bot Session before taking control of its workspace.": "ワークスペースを引き継ぐ前に、この Bot のセッションを開いてください。",
+  "Workspace takeover is not ready for this local Agent.": "このローカル Agent ではワークスペースの引き継ぎを利用できません。",
+  "This Session runs in {session}, not in the Bot's saved folder {saved}.": "このセッションは {session} で実行されており、Bot の保存済みフォルダー {saved} ではありません。",
   "Return worktree": "ワークツリーを返す",
   "Take over worktree": "ワークツリーを引き継ぐ",
   "Worktree found": "ワークツリーを検出",
@@ -1018,6 +1021,7 @@ var JA = {
   "This DSH cannot load connectors": "この DSH ではコネクタを読み込めません",
   "No such connector": "該当するコネクタがありません",
   "Classic Agent mode": "クラシック Agent モード",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "Bot チームのない DSH：Anbot モードに戻すと Bot とチームに戻れます。",
   "Switch to classic Agent mode": "クラシック Agent モードに切り替え",
   "Bot mode": "Bot モード",
   "Switch": "切り替え",
@@ -3104,6 +3108,7 @@ var JA = {
   "Today {count}": "今日 {count}",
   "Used by {names}": "{names} が使用中",
   "active": "件実行中",
+  "enabled": "件有効",
   "capabilities": "件の機能",
   "Read-only Browser": "読み取り専用ブラウザー",
   "Browser plugin": "ブラウザー プラグイン",
@@ -5038,6 +5043,9 @@ var KO = {
   "You control this worktree": "이 작업 트리를 제어 중입니다",
   "Waiting for the Bot to stop": "Bot이 중지되기를 기다리는 중",
   "Takeover is unavailable for this local Agent.": "이 로컬 Agent에서는 제어권을 넘겨받을 수 없습니다.",
+  "Open the Bot Session before taking control of its workspace.": "작업 공간의 제어권을 넘겨받으려면 먼저 이 Bot의 세션을 여세요.",
+  "Workspace takeover is not ready for this local Agent.": "이 로컬 Agent에서는 작업 공간 제어권 넘겨받기를 사용할 수 없습니다.",
+  "This Session runs in {session}, not in the Bot's saved folder {saved}.": "이 세션은 {session}에서 실행되며, Bot의 저장된 폴더 {saved}가 아닙니다.",
   "Return worktree": "작업 트리 반환",
   "Take over worktree": "작업 트리 제어권 받기",
   "Worktree found": "작업 트리 발견",
@@ -5627,6 +5635,7 @@ var KO = {
   "This DSH cannot load connectors": "이 DSH에서는 커넥터를 불러올 수 없습니다",
   "No such connector": "해당 커넥터가 없습니다",
   "Classic Agent mode": "클래식 Agent 모드",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "Bot 팀이 없는 일반 DSH: Anbot 모드로 돌아가면 Bot과 팀이 다시 나타납니다.",
   "Switch to classic Agent mode": "클래식 Agent 모드로 전환",
   "Bot mode": "Bot 모드",
   "Switch": "전환",
@@ -7762,6 +7771,7 @@ var KO = {
   "Today {count}": "오늘 {count}",
   "Used by {names}": "{names} 사용 중",
   "active": "개 실행 중",
+  "enabled": "개 켜짐",
   "capabilities": "개 기능",
   "Read-only Browser": "읽기 전용 브라우저",
   "Browser plugin": "브라우저 플러그인",
@@ -9696,6 +9706,9 @@ var ES = {
   "You control this worktree": "Controlas este árbol de trabajo",
   "Waiting for the Bot to stop": "Esperando a que el Bot se detenga",
   "Takeover is unavailable for this local Agent.": "Este Agent local no admite la toma de control.",
+  "Open the Bot Session before taking control of its workspace.": "Abrir la sesión del Bot antes de tomar el control de su espacio de trabajo.",
+  "Workspace takeover is not ready for this local Agent.": "La toma de control del espacio de trabajo no está lista para este Agent local.",
+  "This Session runs in {session}, not in the Bot's saved folder {saved}.": "Esta sesión se ejecuta en {session}, no en la carpeta guardada del Bot {saved}.",
   "Return worktree": "Devolver el árbol de trabajo",
   "Take over worktree": "Tomar el control del árbol de trabajo",
   "Worktree found": "Árbol de trabajo encontrado",
@@ -10285,6 +10298,7 @@ var ES = {
   "This DSH cannot load connectors": "Este DSH no puede cargar conectores",
   "No such connector": "No existe ese conector",
   "Classic Agent mode": "Modo Agente clásico",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "DSH puro sin el equipo de Bots: vuelve al modo Anbot para recuperar tus Bots y el equipo.",
   "Switch to classic Agent mode": "Cambiar al modo Agente clásico",
   "Bot mode": "Modo Bot",
   "Switch": "Cambiar",
@@ -12420,6 +12434,7 @@ var ES = {
   "Today {count}": "Hoy {count}",
   "Used by {names}": "Lo usa {names}",
   "active": "activas",
+  "enabled": "activadas",
   "capabilities": "capacidades",
   "Read-only Browser": "Navegador de solo lectura",
   "Browser plugin": "Plugin de navegador",
@@ -14360,6 +14375,9 @@ var FR = {
   "You control this worktree": "Vous contrôlez ce worktree",
   "Waiting for the Bot to stop": "En attente de l’arrêt du Bot",
   "Takeover is unavailable for this local Agent.": "Cet Agent local ne permet pas la prise de contrôle.",
+  "Open the Bot Session before taking control of its workspace.": "Ouvrir la session du Bot avant de prendre le contrôle de son espace de travail.",
+  "Workspace takeover is not ready for this local Agent.": "La prise de contrôle de l'espace de travail n'est pas prête pour cet Agent local.",
+  "This Session runs in {session}, not in the Bot's saved folder {saved}.": "Cette session s'exécute dans {session}, et non dans le dossier enregistré du Bot {saved}.",
   "Return worktree": "Rendre le worktree",
   "Take over worktree": "Prendre le contrôle du worktree",
   "Worktree found": "Worktree trouvé",
@@ -14949,6 +14967,7 @@ var FR = {
   "This DSH cannot load connectors": "Ce DSH ne peut pas charger les connecteurs",
   "No such connector": "Connecteur introuvable",
   "Classic Agent mode": "Mode Agent classique",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "DSH simple, sans équipe de Bots : le mode Anbot retrouve vos Bots et votre équipe.",
   "Switch to classic Agent mode": "Passer au mode Agent classique",
   "Bot mode": "Mode Bot",
   "Switch": "Basculer",
@@ -17034,6 +17053,7 @@ var FR = {
   "Today {count}": "Aujourd’hui {count}",
   "Used by {names}": "Utilisé par {names}",
   "active": "actives",
+  "enabled": "activées",
   "capabilities": "capacités",
   "Read-only Browser": "Navigateur en lecture seule",
   "Browser plugin": "Extension de navigateur",
@@ -18967,6 +18987,9 @@ var DE = {
   "You control this worktree": "Du steuerst diesen Worktree",
   "Waiting for the Bot to stop": "Warten, bis der Bot anhält",
   "Takeover is unavailable for this local Agent.": "Für diesen lokalen Agent ist keine Übernahme verfügbar.",
+  "Open the Bot Session before taking control of its workspace.": "Vor dem Übernehmen des Arbeitsbereichs die Sitzung des Bots öffnen.",
+  "Workspace takeover is not ready for this local Agent.": "Die Übernahme des Arbeitsbereichs ist für diesen lokalen Agent nicht bereit.",
+  "This Session runs in {session}, not in the Bot's saved folder {saved}.": "Diese Sitzung läuft in {session}, nicht im gespeicherten Ordner des Bots {saved}.",
   "Return worktree": "Worktree zurückgeben",
   "Take over worktree": "Worktree übernehmen",
   "Worktree found": "Worktree gefunden",
@@ -19558,6 +19581,7 @@ var DE = {
   "This DSH cannot load connectors": "Dieses DSH kann keine Konnektoren laden",
   "No such connector": "Konnektor nicht gefunden",
   "Classic Agent mode": "Klassischer Agent-Modus",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "Reines DSH ohne Bot-Team: Im Anbot-Modus finden sich die Bots und das Team wieder.",
   "Switch to classic Agent mode": "Zum klassischen Agent-Modus wechseln",
   "Bot mode": "Bot-Modus",
   "Switch": "Wechseln",
@@ -21691,6 +21715,7 @@ var DE = {
   "Today {count}": "Heute {count}",
   "Used by {names}": "Genutzt von {names}",
   "active": "aktiv",
+  "enabled": "aktiviert",
   "capabilities": "Fähigkeiten",
   "Read-only Browser": "Schreibgeschützter Browser",
   "Browser plugin": "Browser-Plugin",
@@ -24005,6 +24030,7 @@ var ZH = {
   "This DSH cannot load connectors": "这个 DSH 不能加载连接器",
   "No such connector": "没有这个连接器",
   "Classic Agent mode": "经典 Agent 模式",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "原生 DSH，没有 Bot 团队：切回 Anbot 模式就能看到 Bot 和团队。",
   "Switch to classic Agent mode": "切换到经典 Agent 模式",
   "Bot mode": "Bot 模式",
   "Switch": "切换",
@@ -24321,6 +24347,9 @@ var ZH = {
   "You control this worktree": "你正在控制此 worktree",
   "Waiting for the Bot to stop": "正在等待 Bot 停止",
   "Takeover is unavailable for this local Agent.": "此本地 Agent 暂不支持接管。",
+  "Open the Bot Session before taking control of its workspace.": "先打开这个 Bot 的会话，才能接管它的工作区。",
+  "Workspace takeover is not ready for this local Agent.": "这个本地 Agent 的工作区接管还没就绪。",
+  "This Session runs in {session}, not in the Bot's saved folder {saved}.": "这个会话运行在 {session}，不是 Bot 保存的目录 {saved}。",
   "Return worktree": "交回 worktree",
   "Take over worktree": "接管工作区",
   "Worktree found": "已找到 worktree",
@@ -26033,6 +26062,7 @@ var ZH = {
   "Today {count}": "今天 {count}",
   "Used by {names}": "{names} 在用",
   "active": "个在跑",
+  "enabled": "个已开启",
   "capabilities": "项能力",
   // Bot plugins panel
   "Read-only Browser": "只读浏览器",
@@ -29914,6 +29944,7 @@ function stepMenuFocus(menu, event, trigger) {
 // src/client/frame-layout.js
 var MIN_CHAT = 420;
 var RAIL_WIDTH = 88;
+var MIN_WINDOW = RAIL_WIDTH + MIN_CHAT;
 var PANEL_MIN = { details: 320, browser: 360, side: 320, run: 360 };
 var DSH_NARROW = 1024;
 var trackRoom = ({ width, right }) => Math.max(0, Math.min(width, right));
@@ -29921,6 +29952,7 @@ var SIDEBAR_MIN = 264;
 var SIDEBAR_MAX = 420;
 var FALLBACK_SIDEBAR_WIDTH = 280;
 var RAIL_SNAP = (RAIL_WIDTH + SIDEBAR_MIN) / 2;
+var chatTrackRoom = ({ collapsedWidth }) => Math.max(0, collapsedWidth ?? 0);
 var nextCollapsedWidth = ({ measured, collapsed, animating = false, last }) => {
   if (animating) return last;
   if (collapsed === null) return 0;
@@ -31823,6 +31855,14 @@ header[class*="_header"] .bt-head:has(.bt-learning-pending) .bt-island[data-open
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head),header[class*="_header"][data-dsh-mobile-header]:has(.bt-head){width:auto!important;margin:0!important;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px!important;background:var(--bt-main)!important;pointer-events:auto}
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head)::before,header[class*="_header"][data-dsh-mobile-header]:has(.bt-head)::before{content:none}
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head)>[class*="_headerLeading"],header[class*="_header"][data-dsh-mobile-header]:has(.bt-head)>[class*="_headerLeading"]{top:calc(10px + env(safe-area-inset-top,0px))}
+/* Below the app's own minimum width the rail and the chat no longer fit side by side:
+   the chat is narrower than it may be, and the floating header pill sits on the
+   conversation's first line. There the header takes its own space, the way the native
+   mobile bar does, so nothing of the transcript hides under it. */
+@media (max-width:${MIN_WINDOW - 1}px){
+header[class*="_header"]:has(.bt-head){position:static!important;background:var(--bt-main)!important}
+header[class*="_header"]:has(.bt-head)::before{content:none}
+}
 /* On macOS the shell's header row is the window's drag strip (data-window-drag
    becomes -webkit-app-region:drag). The floating header stays click-through, so
    the transcript under it still takes links and the wheel. Only the 40px .bt-head
@@ -41715,7 +41755,7 @@ function TeamSidebar(props) {
   const pushed = mode === "open" ? openWidth : mode === "hidden" ? 0 : RAIL_WIDTH;
   (0, import_react27.useLayoutEffect)(() => {
     if (typeof document === "undefined") return;
-    chatRoom.setLeft(Math.max(0, pushed - (frameSnap.collapsedWidth ?? 0)));
+    chatRoom.setLeft(Math.max(0, pushed - chatTrackRoom(frameSnap)));
   }, [pushed, frameSnap.collapsedWidth]);
   (0, import_react27.useEffect)(() => () => {
     if (typeof document !== "undefined") chatRoom.setLeft(null);
@@ -67155,7 +67195,7 @@ function measureSpotlight(dialogEl, targetKey) {
     dialogH: Math.round(dialogRect.height)
   };
 }
-function placeCard(spot, cardW, cardH) {
+function placeCard(spot, cardW, cardH, railW = 0) {
   if (!spot) return null;
   const { left, top, width, height, dialogW, dialogH } = spot;
   const right = left + width;
@@ -67166,7 +67206,14 @@ function placeCard(spot, cardW, cardH) {
   }
   const maxLeft = Math.max(EDGE, dialogW - cardW - EDGE);
   const maxTop = Math.max(EDGE, dialogH - cardH - EDGE);
-  if (left < 220 && right + GAP + cardW <= dialogW - EDGE) {
+  const railEdge = railW > 0 ? railW : 220;
+  if (left < railEdge && railW > 0) {
+    const cardLeft = Math.round(Math.max(EDGE, left + PAD));
+    const cardWidth2 = Math.min(cardW, Math.max(140, railW - cardLeft - EDGE));
+    if (bottom + GAP + cardH <= dialogH - EDGE) return { left: cardLeft, top: Math.round(bottom + GAP), width: cardWidth2 };
+    return { left: cardLeft, top: Math.round(clamp2(top, EDGE, maxTop)), width: cardWidth2 };
+  }
+  if (left < railEdge && right + GAP + cardW <= dialogW - EDGE) {
     return { left: Math.round(right + GAP), top: Math.round(clamp2(top, EDGE, maxTop)) };
   }
   if (bottom + GAP + cardH <= dialogH - EDGE) {
@@ -67192,6 +67239,7 @@ function SettingsTour({ tour, currentPage, dialogRef, hasProviders, hasAdvancedM
   const [spot, setSpot] = (0, import_react92.useState)(null);
   const [resolvedStep, setResolvedStep] = (0, import_react92.useState)(null);
   const [cardSize, setCardSize] = (0, import_react92.useState)({ width: 304, height: 140 });
+  const [railWidth, setRailWidth] = (0, import_react92.useState)(0);
   const layerRef = (0, import_react92.useRef)(null);
   const cardRef = (0, import_react92.useRef)(null);
   const scrolledRef = (0, import_react92.useRef)("");
@@ -67316,6 +67364,9 @@ function SettingsTour({ tour, currentPage, dialogRef, hasProviders, hasAdvancedM
       setSpot(null);
       return void 0;
     }
+    const rail = typeof dialogEl.querySelector === "function" ? dialogEl.querySelector(".bt-settings-rail") : null;
+    const railPx = rail && typeof rail.getBoundingClientRect === "function" ? Math.round(rail.getBoundingClientRect().width) : 0;
+    setRailWidth((prev2) => prev2 === railPx ? prev2 : railPx);
     let raf2 = 0;
     const stepKey2 = `${tourKey}:${index}`;
     const sync = () => {
@@ -67369,7 +67420,7 @@ function SettingsTour({ tour, currentPage, dialogRef, hasProviders, hasAdvancedM
   const activeSpot = step.page && step.page !== currentPage ? null : spot;
   const narrowViewport = typeof window !== "undefined" && typeof window.innerWidth === "number" && window.innerWidth <= 640;
   const fallbackStyle = narrowViewport ? { left: 12, right: 12, bottom: 12 } : { right: 20, bottom: 20 };
-  const cardStyle = placeCard(activeSpot, cardSize.width, cardSize.height) ?? fallbackStyle;
+  const cardStyle = placeCard(activeSpot, cardSize.width, cardSize.height, railWidth) ?? fallbackStyle;
   const backdropStyle = activeSpot ? {
     clipPath: `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${activeSpot.left}px ${activeSpot.top}px, ${activeSpot.left}px ${activeSpot.top + activeSpot.height}px, ${activeSpot.left + activeSpot.width}px ${activeSpot.top + activeSpot.height}px, ${activeSpot.left + activeSpot.width}px ${activeSpot.top}px, ${activeSpot.left}px ${activeSpot.top}px, 0 0)`
   } : void 0;
@@ -67934,6 +67985,38 @@ var isMac = () => typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(na
 // src/features/settings/client/settings-overview.js
 var import_react95 = require("react");
 var TEAM_SLOTS = 6;
+var POLL_MS3 = 3e4;
+function useScheduleCatalog(actions) {
+  const [catalog, setCatalog] = (0, import_react95.useState)(null);
+  (0, import_react95.useEffect)(() => {
+    let stopped = false;
+    let timer;
+    const schedule = () => {
+      clearTimeout(timer);
+      if (stopped || typeof document !== "undefined" && document.hidden) return;
+      timer = setTimeout(load, POLL_MS3);
+    };
+    const load = () => {
+      if (stopped || typeof document !== "undefined" && document.hidden) return;
+      Promise.resolve(actions.scheduleCatalog?.()).then((next) => {
+        if (!stopped) setCatalog(Array.isArray(next) ? next : null);
+      }).catch(() => {
+      }).finally(schedule);
+    };
+    const onVisibility2 = () => {
+      if (document.hidden) clearTimeout(timer);
+      else if (!stopped) load();
+    };
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility2);
+    load();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility2);
+    };
+  }, []);
+  return catalog;
+}
 function useProviders(actions) {
   const [view, setView] = (0, import_react95.useState)(null);
   const [loaded, setLoaded] = (0, import_react95.useState)(actions.providers === void 0);
@@ -68081,6 +68164,7 @@ var uniq = (list3) => [...new Set(list3.filter(Boolean))];
 function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
   const week = useWeek(actions, !narrow);
   const schedules = useSchedules(actions);
+  const catalog = useScheduleCatalog(actions);
   const prefs = roster.prefs ?? {};
   const models = roster.models ?? [];
   const usable = models.filter((entry2) => entry2.needsKey !== true && !isLocalRoute(entry2.ref));
@@ -68096,7 +68180,8 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
   const connected = mail.length + apps.length + im.length + (phoneOnline ? 1 : 0);
   const capabilities = roster.capabilities ?? [];
   const secrets = roster.secrets ?? [];
-  const tasks = (schedules?.tasks ?? []).filter((task) => task.status === "active");
+  const automation = actions.hasAutomation?.() === true && catalog !== null;
+  const tasks = ((automation ? catalog : schedules?.tasks) ?? []).filter((task) => task.status === "active");
   const soonest = [...tasks].sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))[0];
   const themes = allThemes();
   const theme = themes[prefs.theme] ?? themes.deepseek;
@@ -68142,7 +68227,10 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
     }, week ? t("Today {count}", { count: compact(week.days.at(-1) ?? 0) }) : null),
     (0, import_react95.createElement)(
       Tile,
-      { icon: icons.schedules, title: t("Scheduled tasks"), onOpen: () => actions.openSettings("schedules"), value: tasks.length, unit: t("active") },
+      { icon: icons.schedules, title: t("Scheduled tasks"), onOpen: () => {
+        if (automation) actions.openAutomation?.();
+        else actions.openSettings("schedules");
+      }, value: tasks.length, unit: t("enabled") },
       soonest ? (0, import_react95.createElement)("span", { className: "bt-ov-meta" }, nextText(soonest)) : null
     ),
     (0, import_react95.createElement)(Tile, {
@@ -68646,7 +68734,11 @@ function GeneralPage({ roster, actions, run: run2, dsh, openAdvanced = 0 }) {
           { key: "bg", label: t("Background commands after (seconds)") },
           (0, import_react96.createElement)(SecondsField, { label: t("Background commands after (seconds)"), value: prefs.backgroundAfterSec ?? BACKGROUND_AFTER_SEC, save: (backgroundAfterSec) => run2(actions.setPrefs({ backgroundAfterSec })) })
         ),
-        actions.setSurface && !inAgentMode ? (0, import_react96.createElement)(SetRow, { key: "classic", label: t("Classic Agent mode") }, (0, import_react96.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.setSurface("agent") }, t("Switch"))) : null,
+        actions.setSurface && !inAgentMode ? (0, import_react96.createElement)(
+          SetRow,
+          { key: "classic", label: t("Classic Agent mode"), hint: t("Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.") },
+          (0, import_react96.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.setSurface("agent") }, t("Switch"))
+        ) : null,
         ...more.map((id) => dshItem(dsh, id))
       ] : null
     )
@@ -82554,8 +82646,9 @@ function BotWorktree({ botId, sessionId, readOnly, openSession, followRestore })
   const observed = view?.value;
   const hold = view?.hold;
   const ready = observed?.sessionId === sessionId && ["session-ready", "turn-started"].includes(observed?.state);
-  const detail3 = hold ? t(hold.status === "held" ? "You control this worktree" : "Waiting for the Bot to stop") : view?.canTakeOver === false ? t("Takeover is unavailable for this local Agent.") : observed ? t(STATES3[observed.state]) : view?.reason ? hostText(view.reason) : view?.reason;
+  const detail3 = hold ? t(hold.status === "held" ? "You control this worktree" : "Waiting for the Bot to stop") : view?.canTakeOver === false ? view.takeoverReason ? hostText(view.takeoverReason) : t("Takeover is unavailable for this local Agent.") : observed ? t(STATES3[observed.state]) : view?.reason ? hostText(view.reason) : view?.reason;
   const root = hold?.root ?? observed?.root;
+  const folders = view?.sessionFolder && view?.savedFolder && view.sessionFolder !== view.savedFolder ? t("This Session runs in {session}, not in the Bot's saved folder {saved}.", { session: view.sessionFolder, saved: view.savedFolder }) : null;
   const held = hold?.status === "held" && hold.sessionId === sessionId;
   const stopping = hold?.status === "stopping" && hold.sessionId === sessionId;
   const facts2 = [
@@ -82573,6 +82666,7 @@ function BotWorktree({ botId, sessionId, readOnly, openSession, followRestore })
     (0, import_react135.createElement)("div", { className: "bt-section-title" }, t("Worktree control")),
     (0, import_react135.createElement)("div", { className: "bt-note", role: "status" }, detail3 ?? ""),
     root ? (0, import_react135.createElement)("p", { className: "bt-note", style: { overflowWrap: "anywhere" } }, root) : null,
+    folders ? (0, import_react135.createElement)("p", { className: "bt-note", style: { overflowWrap: "anywhere" } }, folders) : null,
     root && facts2.length ? (0, import_react135.createElement)("dl", null, facts2.map(([label2, value]) => (0, import_react135.createElement)("div", { key: label2, className: "bt-kv" }, (0, import_react135.createElement)("dt", null, label2), (0, import_react135.createElement)("dd", { style: { overflowWrap: "anywhere" } }, value)))) : null,
     error ? (0, import_react135.createElement)("p", { className: "bt-error", role: "alert" }, error) : null,
     hold ? (0, import_react135.createElement)("button", {
@@ -93578,6 +93672,20 @@ function apply(ctx) {
     selectPanel: (id) => {
       ctx.layout.selectPanel(id);
     },
+    // The Automation page is DSH's own task manager. It is there only while DSH's
+    // Automation tasks are on, so a caller asks before it counts or opens it.
+    hasAutomation: () => panelRegistered(ctx, "schedules"),
+    // Open the Automation page. The Settings dialog closes before it opens, so the
+    // page is not left under the dialog; without the page the team's own task list
+    // takes its place.
+    openAutomation: () => {
+      if (!panelRegistered(ctx, "schedules")) {
+        actions.openSettings("schedules");
+        return;
+      }
+      actions.closeSettings?.();
+      ctx.layout.selectPanel("schedules");
+    },
     // The session star map is a page of the main area, opened from the session header.
     openStarMap: (sessionId) => {
       const entry2 = ctx.sessions.list.getSnapshot()?.byId?.[sessionId];
@@ -93797,6 +93905,16 @@ function apply(ctx) {
   actions.hasPlugins = () => true;
   actions.openPlugins = (focus = null) => actions.openSettings("plugins", focus);
   actions.speech = () => ctx.get("remote.speech") ?? void 0;
+  actions.scheduleCatalog = async () => {
+    const remote = ctx.get("remote.schedule");
+    if (!remote || typeof remote.catalog !== "function") return void 0;
+    try {
+      const result = await remote.catalog();
+      return result?.ok === true ? result.value : void 0;
+    } catch {
+      return void 0;
+    }
+  };
   actions.openHarnessOnboarding = (id) => settingsShell?.openOnboarding(id);
   actions.voiceSetup = (providerId) => {
     const navigation = ctx.get("pluginNavigation");
