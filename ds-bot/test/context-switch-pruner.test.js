@@ -1770,7 +1770,7 @@ test('a part still running a workflow condenses in place at the check line inste
 // would have.
 // -----------------------------------------------------------------------------
 test('#246 a part whose end-of-turn check lost to the next turn still condenses, at that turn next step', async (t) => {
-  const toolOutput = 'TOOL_OUTPUT_LINE '.repeat(800) // ~3k tokens per result
+  const toolOutput = 'TOOL_OUTPUT_LINE '.repeat(1400) // ~5k tokens per result
   const TURN1_STEPS = 5 // four tool steps and a closing answer
   let stepReached
   const secondTurnStep = new Promise(resolve => { stepReached = resolve })
@@ -1779,7 +1779,7 @@ test('#246 a part whose end-of-turn check lost to the next turn still condenses,
   const { rt, agent, calls, runTurn } = await bootRealDshBot(t, {
     contextWindow: 100_000,
     defaultMaxTokens: 4_000,
-    checkRatio: 0.25, // usable=96k, check=24k, hard=88k
+    checkRatio: 0.3, // usable=96k, check=28.8k, hard=88k
     withPruner: false,
     resolveDelayMs: 25, // the next turn starts inside the check's first await
     onSteward: () => ({ text: JSON.stringify({ action: 'compact', reason: 'work under way' }) }),
@@ -1814,7 +1814,7 @@ test('#246 a part whose end-of-turn check lost to the next turn still condenses,
 
   await runTurn('Finish task 1')
   const before = rt.sessionTokens(agent.session)
-  assert.ok(before !== undefined && before >= 24_000, `turn 1 leaves the part past its check line (${before})`)
+  assert.ok(before !== undefined && before >= 28_800, `turn 1 leaves the part past its check line (${before})`)
   await secondTurnStep
   // Read while turn 2 still runs: a check that only comes back at a later idle edge has
   // done nothing here, and the part waits for the user to stop before making room.
@@ -1825,7 +1825,11 @@ test('#246 a part whose end-of-turn check lost to the next turn still condenses,
     assert.equal(calls.filter(c => c.kind === 'checkpoint').length, 1, 'and asks for a checkpoint there')
     assert.match(spoken(), /\[Checkpoint 1\]/, 'the checkpoint shadows the older messages for good')
     const now = rt.sessionTokens(agent.session)
-    assert.ok(now !== undefined && now < 24_000, `the part made room below its check line (${now})`)
+    // The backend's own pass leaves what it cannot compact, so where it lands moves with the
+    // length of the system prompt. The check line must sit clear of that landing, or the case
+    // passes or fails on a couple of tokens of prompt text (it did, at 23 989 to 24 001 against
+    // a 24 000 line, in seven checkouts of this repository).
+    assert.ok(now !== undefined && now < 28_800, `the part made room below its check line (${now})`)
     assert.ok(now !== undefined && now <= before - 1_000, 'the room is the condense, not a recount')
     assert.equal(rt.chatOf('m1'), part, 'the part makes room and stays')
     assert.equal(rt.isSwitchingPart(part), false, 'nothing moves the part on mid-turn')
