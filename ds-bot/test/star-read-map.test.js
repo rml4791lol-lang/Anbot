@@ -204,6 +204,21 @@ test('the structured form says how much of the log it read', async t => {
   assert.match(await readLong({}), /\(This session is longer than the read bound: only the first 20000 records were read\.\)/)
 })
 
+test('the tool says what is optional, what a cut read means, and what it may read', async t => {
+  const { tool, call } = setup(t, { team: TEAM_TWO })
+  assert.match(tool.description, /dir and pages only when the place has them/)
+  assert.match(tool.description, /advisor only when the request carried one/)
+  assert.match(tool.description, /complete: false means the map is cut/)
+  assert.match(tool.description, /events: log records read/)
+  assert.match(tool.description, /earlier parts included/)
+  assert.match(tool.description, /any group for a Main Bot/)
+  // The refusal states the same scope.
+  const closed = await call({ session_id: 'm2' }, 'm1')
+  assert.match(closed, /not one you can read/)
+  assert.match(closed, /earlier parts included/)
+  assert.match(closed, /any group for a Main Bot/)
+})
+
 test('reading a star map is not external work', () => {
   // A read of the team's own conversation must not clear a room's idle or zero-work streaks,
   // nor mark a delegated work item as worked, the way the other inspection reads do not.

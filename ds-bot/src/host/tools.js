@@ -3216,11 +3216,11 @@ export function install(rt) {
   // page draws, as the brief a person copies there or as a fixed-shape summary. A read only.
   rt.teamTools.push(defineTool({
     name: 'read_star_map',
-    description: 'Read a session as its star map: what each turn asked and what the agent did. You may read only your own conversation, a group you are in, or a DSH Agent Session the team adopted; another Bot\'s chat is closed to you. brief (the default) is the text a person copies from the 会话星图 page: per turn the request, one line per step (为了 what for, 做了 what it did, 结果 how it went) and the agent\'s closing report; it carries the agent\'s reasoning and the head of a tool result it does not know. json is the same map as data, version 1: session (id, title, model, createdAt, open), stats (turns, steps, places, majors, filesWritten, failed, calls), read (complete, events), places (id, name, kind, key, title, dir, pages, changed, state, visits, ok, failed, pending, firstStep, lastStep; kind is web, search, find, file, command, agent, user, plan or tool) and turns (n, start, end, state, request, advisor, report, steps of n, step, why, what, outcome, tone, places). Nothing here calls a model.',
+    description: 'Read a session\'s star map: what each turn asked and what the agent did. Read only your own conversation (earlier parts included), a group you are in (any group for a Main Bot), or an adopted DSH Agent Session; another Bot\'s chat is closed. brief is the text copied from the 会话星图 page: per turn the request, a line per step (为了 what for, 做了 what it did, 结果 how it went) and the closing report, with reasoning and an unknown tool\'s result head. json is that map as data, version 1: session (id, title, model, createdAt, open), stats (turns, steps, places, majors, filesWritten, failed, calls), read (complete: false means the map is cut; events: log records read), places (id, name, kind, key, title, dir, pages, changed, state, visits, ok, failed, pending, firstStep, lastStep; dir and pages only when the place has them; kind is web, search, find, file, command, agent, user, plan or tool) and turns (n, start, end, state, request, advisor, report, steps of n, step, why, what, outcome, tone, places; advisor only when the request carried one). No model call.',
     parameters: {
-      session_id: { type: 'string', description: 'The session to read; leave it out for this conversation. Another id comes from a group you are in.' },
-      format: { type: 'string', enum: ['brief', 'json'], description: 'brief (the default): the text a person copies from the page. json: the summary as data.' },
-      turns: { type: 'integer', description: 'brief only: read just the last N turns' },
+      session_id: { type: 'string', description: 'Leave it out for this conversation; another id comes from a group you are in.' },
+      format: { type: 'string', enum: ['brief', 'json'], description: 'brief (the default) or json' },
+      turns: { type: 'integer', description: 'brief only: the last N turns' },
     },
     output,
     async execute(args, exec) {
@@ -3231,7 +3231,7 @@ export function install(rt) {
         const read = await readStarSummary(rt, asked, { botId: rt.selfOf(exec.agent?.id), format: args.format === 'json' ? 'json' : 'brief', turns: Number(args.turns) })
         return args.format === 'json' ? JSON.stringify(read) : read
       } catch (error) {
-        if (error?.code === 'bot/not-found') return `Session ${asked} is not one you can read: only your own conversation, a group you are in, or a DSH Agent Session this team adopted.`
+        if (error?.code === 'bot/not-found') return `Session ${asked} is not one you can read: only your own conversation (earlier parts included), a group you are in (any group for a Main Bot), or an adopted DSH Agent Session.`
         return `The star map could not be read: ${error?.message ?? error}`
       }
     },
