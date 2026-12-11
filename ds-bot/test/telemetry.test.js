@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, test } from 'node:test'
-import { BUCKETS, ERROR_CODES, TELEMETRY_BASE, TELEMETRY_KEYS, UPDATE_PHASES, USAGE_KEYS, anonymousId, forgetAnonymousId, install, telemetryEnabled, telemetryUrl, utcDay } from '../src/host/telemetry.js'
+import { BUCKETS, ERROR_CODES, TELEMETRY_BASE, TELEMETRY_KEYS, UPDATE_PHASES, USAGE_KEYS, anonymousId, forgetAnonymousId, install, telemetryEnabled, telemetryUrl, utcDay } from '../src/features/telemetry/host/telemetry.js'
 
 const realFetch = globalThis.fetch
 // What the suite's preload set (reporting off, a refused local address); every test puts
@@ -51,7 +51,7 @@ const defaultEntries = () => [
 ]
 
 function dir(t) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-telemetry-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-telemetry-'))
   t.after(() => removeHome(home))
   return home
 }

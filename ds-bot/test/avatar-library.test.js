@@ -60,7 +60,7 @@ function start(home) {
   return { call, stop, ctx }
 }
 
-const makeHome = () => mkdtempSync(join(tmpdir(), 'ds-bot-avlib-'))
+const makeHome = () => mkdtempSync(join(tmpdir(), 'anbot-avlib-'))
 
 test('an image whose index write failed is not treated as an imported duplicate', async (t) => {
   const home = makeHome()

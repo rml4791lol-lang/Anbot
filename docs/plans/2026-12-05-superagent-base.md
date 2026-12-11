@@ -24,12 +24,12 @@
 
 ## 现状（2026-12-05，只写查得到的）
 
-- 三层在名册里：`state.mainBotIds[0]` 是 Anbot，其余是负责人；专业 Bot 不在列表里，用 `managers` 和 `category` 记录归属与固定分类。`tierOf`、`pyramidOf`、`DIRECT_CAP` 在 `ds-bot/src/shared/left-column.js`；`category` 的清洗在 `ds-bot/src/host/store.js`，写入在 `ds-bot/src/host/roster.js`。Anbot 直属上限 3 已生效。
-- 派活工单：`delegate_work`（`ds-bot/src/host/tools.js`）打开一条 `openWork` 记录（`ds-bot/src/host/handoffs.js`），字段有 `ref`、`from`、`to`、`parent`、`goal`、`acceptance`、`checks`、`goalTask`、`state`、`attempt`、`checkpoint`、`verification`、`evidence`。`checks` 的类型只有 `command`、`artifact`、`diff`，由 `task-evidence.js` 核对。
+- 三层在名册里：`state.mainBotIds[0]` 是 Anbot，其余是负责人；专业 Bot 不在列表里，用 `managers` 和 `category` 记录归属与固定分类。`tierOf`、`pyramidOf`、`DIRECT_CAP` 在 `ds-bot/src/shared/left-column.js`；`category` 的清洗在 `ds-bot/src/host/store.js`，写入在 `ds-bot/src/features/team/host/roster.js`。Anbot 直属上限 3 已生效。
+- 派活工单：`delegate_work`（`ds-bot/src/host/tools.js`）打开一条 `openWork` 记录（`ds-bot/src/features/dispatch/host/handoffs.js`），字段有 `ref`、`from`、`to`、`parent`、`goal`、`acceptance`、`checks`、`goalTask`、`state`、`attempt`、`checkpoint`、`verification`、`evidence`。`checks` 的类型只有 `command`、`artifact`、`diff`，由 `task-evidence.js` 核对。
 - 工单状态：`state` 目前是 `open`、`need_input`、`paused`；关闭后记录移入 `closedWorks`（`status: 'closed'`）；`ask_back` 把工单置为 `need_input`；`cancel_work` 取消；专业 Bot 的最终回复自动关闭工单并交回调用方。没有 `blocked`、`failed`、`dropped` 这类汇报态。
 - 交互：`ask_user` 工具（`ds-bot/src/host/tools.js`）对 Bot 开放；DSH 的 `ask_user_question` 已对 Bot 拒绝；`delegate_work` 的 `deliver_to: 'user'` 允许任何 Bot（包括专业 Bot）在自己的对话里直接回答用户。这是现状，不是第 0 批要保留的形状。
-- 权限：`ds-bot/src/host/permissions.js` 把 DSH 的权限预设设在 Bot 的每个 Session 上；没有 `dsh-permission-rules`、没有 `guard`、没有按 Bot 的规则文件，也没有治理审计文件。
-- 工作区：`ds-bot/src/host/bot-project-workspace.js` 用运行时目录 `.agents/worktrees` 的池和预留记录准备 Bot 的项目工作树；`ds-bot/src/host/project-records.js` 把项目变更账本写在 `<Anbot 数据目录>/project-records/changes.jsonl`；团队总览把侧栏的 section 当项目边界；项目里已有 `.ds-bot/quality.json`、`.ds-bot/standards.json`（`ds-bot/src/host/overview-insights.js`）。`.anbot/` 还不存在。
+- 权限：`ds-bot/src/features/approvals/host/permissions.js` 把 DSH 的权限预设设在 Bot 的每个 Session 上；没有 `dsh-permission-rules`、没有 `guard`、没有按 Bot 的规则文件，也没有治理审计文件。
+- 工作区：`ds-bot/src/features/files/host/bot-project-workspace.js` 用运行时目录 `.agents/worktrees` 的池和预留记录准备 Bot 的项目工作树；`ds-bot/src/features/tasks/host/project-records.js` 把项目变更账本写在 `<Anbot 数据目录>/project-records/changes.jsonl`；团队总览把侧栏的 section 当项目边界；项目里已有 `.ds-bot/quality.json`、`.ds-bot/standards.json`（`ds-bot/src/features/workbench/host/overview-insights.js`）。`.anbot/` 还不存在。
 
 ## 设计选择（草案）
 
@@ -67,7 +67,7 @@
 | `mandate`（授权） | 可用的工具、文件夹、权限预设、到期 | 从 Bot 的 `permission`、`workDir`、`extraDirs` 取默认并收窄 |
 
 - 工单只可收窄 Bot 的授权，不能放大：授权的工具与文件夹取「Bot 配置」和「工单要求」的交集，权限预设不得高于 Bot 自己的预设。
-- Bot 的岗位契约 `spec`（`domain`、`notResponsible`、`inputs`、`deliverables`、`dod`、`escalation`、`stopRules`，`ds-bot/src/host/bot-contract.js`）是常设契约；工单省略 `acceptance` / `scope.out` / 向上提问规则时，按 `spec.dod`、`spec.notResponsible`、`spec.escalation` 继承。工单写了就以工单为准。
+- Bot 的岗位契约 `spec`（`domain`、`notResponsible`、`inputs`、`deliverables`、`dod`、`escalation`、`stopRules`，`ds-bot/src/features/bot-spec/host/bot-contract.js`）是常设契约；工单省略 `acceptance` / `scope.out` / 向上提问规则时，按 `spec.dod`、`spec.notResponsible`、`spec.escalation` 继承。工单写了就以工单为准。
 - 预算只存字段；今天没有按工单计量的来源，界面写「还没接」，不编数字；达到上限的强制停下留给工作流的预算（#74）。
 - 工单到期即失效；未完成的活要重新开工单，不延长旧授权。
 

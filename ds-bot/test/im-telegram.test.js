@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import telegram from '../src/host/im/platforms/telegram.js'
+import telegram from '../src/features/channels/host/im/platforms/telegram.js'
 import { fakeContext } from './fake-ctx.js'
 
 // A fake Bot API: requests are recorded and answered from `replies`; updates the

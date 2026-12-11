@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createRuntime } from '../index.js'
-import { install as installLedger, bookFile, parseBook } from '../src/host/ledger.js'
+import { install as installLedger, bookFile, parseBook } from '../src/features/exchange/host/ledger.js'
 import { segmentNoteFile } from '../src/host/store.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
@@ -73,7 +73,7 @@ function makeAgent(id, { events = [], cwd = '/tmp/team', tokens = 1_000 } = {}) 
 }
 
 async function bootHost(t, { home, seed, llmStream, measureTokens, pageEvents = {}, runningSessions = [], remove = home === undefined } = {}) {
-  const dir = home ?? mkdtempSync(join(tmpdir(), 'ds-bot-slim-state-'))
+  const dir = home ?? mkdtempSync(join(tmpdir(), 'anbot-slim-state-'))
   if (seed !== undefined) writeFileSync(join(dir, 'state.json'), JSON.stringify(seed))
 
   const runningSet = new Set(runningSessions)
@@ -194,7 +194,7 @@ test('segmentNoteFile produces Windows/macOS/Linux-safe collision-free filenames
 })
 
 test('legacy state.exchanges migrates transparently into pair ledgers without losing existing books, and new deliveries never grow state.json', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-slim-exchanges-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-slim-exchanges-'))
 
   // Pre-seed pair-a-c.jsonl with a newer message AND an already-imported legacy id.
   mkdirSync(join(home, 'ledger'), { recursive: true })
@@ -282,7 +282,7 @@ test('legacy state.exchanges migrates transparently into pair ledgers without lo
 })
 
 test('failed pair ledger write keeps legacy state.exchanges intact (fail-closed) and retries on next load', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-slim-exchanges-fail-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-slim-exchanges-fail-'))
 
   // Block `<home>/ledger` directory creation cross-platform by placing a regular file there.
   writeFileSync(join(home, 'ledger'), 'not a directory')
@@ -325,7 +325,7 @@ test('failed pair ledger write keeps legacy state.exchanges intact (fail-closed)
 })
 
 test('legacy inline segment notes migrate to segment-notes/*.md across bot, task, and room segments, shrinking state.json by >90%', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-slim-notes-migrate-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-slim-notes-migrate-'))
 
   const botNote1 = fullNote('BOT_SEG_1', 200)
   const botNoteUnsafe = fullNote('WIN_RESERVED_CON', 150)
@@ -534,7 +534,7 @@ test('live part switch writes externalized segment-notes/*.md and carries earlie
 })
 
 test('segment-notes write failure falls back fail-closed to inline segment.note during both migration and live part switch', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-slim-notes-fail-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-slim-notes-fail-'))
 
   // Block `<home>/segment-notes` directory creation cross-platform by placing a regular file there.
   writeFileSync(join(home, 'segment-notes'), 'not a directory')
@@ -608,7 +608,7 @@ test('segment-notes write failure falls back fail-closed to inline segment.note 
 })
 
 test('deleteBot, deleteRoom, and member removal clean up all segment-notes/*.md files without leaking orphans', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-slim-cleanup-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-slim-cleanup-'))
 
   const seed = {
     version: 1,
@@ -721,7 +721,7 @@ test('deleteBot, deleteRoom, and member removal clean up all segment-notes/*.md 
 })
 
 test('pruning old settled tasks deletes pruned task segment notes while preserving foreground bot segment notes', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-slim-prune-tasks-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-slim-prune-tasks-'))
 
   const settledTasks = Array.from({ length: 50 }, (_, idx) => ({
     id: `k_old_${idx}`,
@@ -786,7 +786,7 @@ test('pruning old settled tasks deletes pruned task segment notes while preservi
 })
 
 test('read-only host reads unmigrated legacy state without writing, then migrates cleanly upon lock takeover', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-slim-readonly-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-slim-readonly-'))
 
   const seed = {
     version: 1,
@@ -842,7 +842,7 @@ test('read-only host reads unmigrated legacy state without writing, then migrate
 })
 
 test('legacy duplicated bot.tasks[*].inheritedSegments[*].note entries migrate out of state.json without risking foreground notes on prune', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-slim-inherited-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-slim-inherited-'))
 
   const fgNote = fullNote('SHARED_FG_NOTE', 120)
   const orphanInheritedNote = fullNote('ORPHAN_INHERITED_NOTE', 80)
@@ -951,7 +951,7 @@ test('concurrent writeSegmentNote + deleteSegmentNotes cannot resurrect deleted 
 })
 
 test('dispose during migrateSegmentNotes stops remaining segment note writes before lock release', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-slim-dispose-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-slim-dispose-'))
   t.after(() => removeHome(home))
 
   const seed = {
@@ -1013,7 +1013,7 @@ test('dispose during migrateSegmentNotes stops remaining segment note writes bef
 
 test('ledger.mergeRecords prevents duplicate disk writes, duplicate delivered events on cold open, and book resurrection after drop', async (t) => {
   const makeLedger = (label) => {
-    const home = mkdtempSync(join(tmpdir(), `ds-bot-merge-race-${label}-`))
+    const home = mkdtempSync(join(tmpdir(), `anbot-merge-race-${label}-`))
     t.after(async () => {
       await rt.ledger.flush()
       removeHome(home)

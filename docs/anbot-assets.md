@@ -106,7 +106,7 @@ node scripts/assets/validate-stickers.mjs
 ## 相关文档
 
 - [资产制作 Skill（仓库级）](../.agents/skills/anbot-assets/SKILL.md)
-- [资产制作 Skill（产品级）](../ds-bot/src/host/skills/anbot-assets/SKILL.md)
+- [资产制作 Skill（产品级）](../ds-bot/src/features/skills/host/skills/anbot-assets/SKILL.md)
 - [资产设计说明](plans/2026-11-29-anbot-asset-system.md)
 - [模型人格清单与规则](../ds-bot/assets/personas/README.md)
 - [表情包清单与规则](../ds-bot/assets/stickers/README.md)

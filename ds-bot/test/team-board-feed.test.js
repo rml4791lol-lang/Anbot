@@ -4,10 +4,10 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { boardFileName, readTeamBoardArchive, readTeamBoardLines, writeTeamBoard } from '../src/host/team-board-feed.js'
+import { boardFileName, readTeamBoardArchive, readTeamBoardLines, writeTeamBoard } from '../src/features/team-board/host/team-board-feed.js'
 
 const dirOf = t => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-board-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-board-'))
   t.after(() => removeHome(dir))
   return dir
 }

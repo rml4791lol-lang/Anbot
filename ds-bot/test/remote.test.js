@@ -10,8 +10,8 @@ import * as typertProtocol from '@deepseek-ai/dsh-typert-protocol'
 import { TypertRegistry } from '@deepseek-ai/dsh-typert-registry'
 import { createRuntime } from '../index.js'
 import * as pluginEntry from '../plugin.js'
-import { API_VERSION, CAPABILITIES } from '../src/host/mobile.js'
-import { RPC_NAMESPACE, createRemoteService, feedEvents, install as installRemote, plain } from '../src/host/remote.js'
+import { API_VERSION, CAPABILITIES } from '../src/features/channels/host/mobile.js'
+import { RPC_NAMESPACE, createRemoteService, feedEvents, install as installRemote, plain } from '../src/features/channels/host/remote.js'
 import { fakeContext } from './fake-ctx.js'
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 20))
@@ -27,7 +27,7 @@ async function startGatewayHost(ctx) {
 }
 
 function startHost(extraCtx = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-remote-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-remote-'))
   const ctx = fakeContext()
   const routes = {}
   const register = ctx.connection.fetch.register
@@ -282,7 +282,7 @@ test('feedEvents streams past the ring capacity when consumer keeps pace with pe
   assert.equal(unsubscribed, true)
 })
 
-test('createRemoteService serves dsBot/call and dsBot/feed through real DSH TypertGatewayService', async (t) => {
+test('createRemoteService serves anbot/call and anbot/feed through real DSH TypertGatewayService', async (t) => {
   const root = new Context()
   const received = []
   const abortedStates = []
@@ -390,7 +390,7 @@ test('createRemoteService serves dsBot/call and dsBot/feed through real DSH Type
   assert.equal(abortedResult.ok, false)
   assert.deepEqual(abortedStates, [true])
 
-  // 5. Stream call `dsBot/feed` opens at `hello`, delivers live events, and cleans up on client abort
+  // 5. Stream call `anbot/feed` opens at `hello`, delivers live events, and cleans up on client abort
   const feedControl = new AbortController()
   const wireStream = await gateway.openWireStream(
     `${RPC_NAMESPACE}/feed`,
@@ -420,7 +420,7 @@ test('createRemoteService serves dsBot/call and dsBot/feed through real DSH Type
   await tick()
   assert.equal(listeners.size, 0)
 
-  // 6. Disposing the plugin in place ends an already-open `dsBot/feed` stream cleanly (`done: true`)
+  // 6. Disposing the plugin in place ends an already-open `anbot/feed` stream cleanly (`done: true`)
   // so clients reconnect to the reloaded runtime instead of hanging forever.
   const reloadControl = new AbortController()
   const reloadStream = await gateway.openWireStream(
@@ -450,8 +450,8 @@ test('createRemoteService serves dsBot/call and dsBot/feed through real DSH Type
   assert.equal(typeof createRemoteService(rt), 'function')
 })
 
-test('full ds-bot runtime serves real hello, state and live feed through TypertGatewayService', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-remote-full-'))
+test('full anbot runtime serves real hello, state and live feed through TypertGatewayService', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-remote-full-'))
   const root = new Context()
   await startGatewayHost(root)
   t.after(async () => {
@@ -500,12 +500,12 @@ test('full ds-bot runtime serves real hello, state and live feed through TypertG
   await tick()
 
   const gateway = root.typertGateway
-  assert.equal(gateway.claimsEndpoint('dsBot/call'), true)
-  assert.equal(gateway.claimsEndpoint('dsBot/feed'), true)
+  assert.equal(gateway.claimsEndpoint('anbot/call'), true)
+  assert.equal(gateway.claimsEndpoint('anbot/feed'), true)
 
   const feedControl = new AbortController()
   const wireStream = await gateway.openWireStream(
-    'dsBot/feed',
+    'anbot/feed',
     { args: {} },
     undefined,
     ownerPeer(),
@@ -519,7 +519,7 @@ test('full ds-bot runtime serves real hello, state and live feed through TypertG
   assert.equal(helloEvent.value.data.api, API_VERSION)
 
   const rpcHello = await gateway.dispatchRpc(
-    'dsBot/call',
+    'anbot/call',
     { args: { endpoint: 'hello', payload: { api: [1], client: 'dsh-go' } } },
     new AbortController().signal,
     ownerPeer(),
@@ -527,10 +527,10 @@ test('full ds-bot runtime serves real hello, state and live feed through TypertG
   assert.equal(rpcHello.ok, true)
   assert.equal(rpcHello.value.ok, true)
   assert.equal(rpcHello.value.value.capabilities.includes('rpc'), true)
-  assert.deepEqual(rpcHello.value.value.rpc, { call: 'dsBot/call', feed: 'dsBot/feed' })
+  assert.deepEqual(rpcHello.value.value.rpc, { call: 'anbot/call', feed: 'anbot/feed' })
 
   const rpcState = await gateway.dispatchRpc(
-    'dsBot/call',
+    'anbot/call',
     { args: { endpoint: 'state', payload: { avatars: 'ref', locale: 'zh-CN' } } },
     new AbortController().signal,
     ownerPeer(),
@@ -541,7 +541,7 @@ test('full ds-bot runtime serves real hello, state and live feed through TypertG
   assert.equal(Object.hasOwn(rpcState.value.value, 'api'), false)
   assert.ok(Object.hasOwn((await rt.channelCall('state', {})).value, 'api'))
   const remotePoll = await gateway.dispatchRpc(
-    'dsBot/call',
+    'anbot/call',
     { args: { endpoint: 'state', payload: { since: rt.state.revision, live: 'old' } } },
     new AbortController().signal,
     ownerPeer(),
@@ -549,11 +549,11 @@ test('full ds-bot runtime serves real hello, state and live feed through TypertG
   assert.equal(remotePoll.value.value.unchanged, true)
   assert.equal(Object.hasOwn(remotePoll.value.value, 'api'), false)
 
-  // Updating a Bot saves state and emits a `revision` frame over `dsBot/feed`.
+  // Updating a Bot saves state and emits a `revision` frame over `anbot/feed`.
   const beforeUpdateRev = rt.state.revision
   const botId = rpcState.value.value.bots[0].id
   const updated = await gateway.dispatchRpc(
-    'dsBot/call',
+    'anbot/call',
     { args: { endpoint: 'update-bot', payload: { id: botId, name: 'Remote Chief' } } },
     new AbortController().signal,
     ownerPeer(),
@@ -577,7 +577,7 @@ test('full ds-bot runtime serves real hello, state and live feed through TypertG
   assert.ok(revEvent.value.data.revision > helloEvent.value.data.revision)
 
   const refusedPhone = await gateway.dispatchRpc(
-    'dsBot/call',
+    'anbot/call',
     { args: { endpoint: 'phone-pair', payload: {} } },
     new AbortController().signal,
     ownerPeer(),
@@ -587,7 +587,7 @@ test('full ds-bot runtime serves real hello, state and live feed through TypertG
   assert.equal(refusedPhone.value.error.code, 'bot/refused')
 
   const refusedFolderPick = await gateway.dispatchRpc(
-    'dsBot/call',
+    'anbot/call',
     { args: { endpoint: 'folder-pick', payload: {} } },
     new AbortController().signal,
     ownerPeer(),
@@ -597,7 +597,7 @@ test('full ds-bot runtime serves real hello, state and live feed through TypertG
   assert.equal(refusedFolderPick.value.error.code, 'bot/refused')
 
   const unknownEndpoint = await gateway.dispatchRpc(
-    'dsBot/call',
+    'anbot/call',
     { args: { endpoint: 'no-such-endpoint', payload: {} } },
     new AbortController().signal,
     ownerPeer(),
@@ -612,7 +612,7 @@ test('full ds-bot runtime serves real hello, state and live feed through TypertG
 })
 
 test('plugin entry tracks late TypertGatewayService mount and disposal in hello', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-remote-entry-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-remote-entry-'))
   const root = new Context()
   t.after(async () => {
     await root.fiber.dispose()
@@ -655,31 +655,31 @@ test('plugin entry tracks late TypertGatewayService mount and disposal in hello'
   assert.equal(before.value.capabilities.includes('rpc'), false)
   assert.equal(before.value.rpc, undefined)
 
-  // Late mount of typertGateway registers dsBot Remote methods and turns `rpc` on.
+  // Late mount of typertGateway registers anbot Remote methods and turns `rpc` on.
   const gwFork = await root.plugin(startGatewayHost)
-  for (let i = 0; i < 20 && !root.typertGateway?.claimsEndpoint('dsBot/call'); i += 1) await tick()
+  for (let i = 0; i < 20 && !root.typertGateway?.claimsEndpoint('anbot/call'); i += 1) await tick()
 
-  assert.equal(root.typertGateway.claimsEndpoint('dsBot/call'), true)
-  assert.equal(root.typertGateway.claimsEndpoint('dsBot/feed'), true)
+  assert.equal(root.typertGateway.claimsEndpoint('anbot/call'), true)
+  assert.equal(root.typertGateway.claimsEndpoint('anbot/feed'), true)
 
   const afterHttp = await callHttp('hello', { api: [1] })
   assert.equal(afterHttp.value.capabilities.includes('rpc'), true)
-  assert.deepEqual(afterHttp.value.rpc, { call: 'dsBot/call', feed: 'dsBot/feed' })
+  assert.deepEqual(afterHttp.value.rpc, { call: 'anbot/call', feed: 'anbot/feed' })
 
   const reply = await root.typertGateway.dispatchRpc(
-    'dsBot/call',
+    'anbot/call',
     { args: { endpoint: 'hello', payload: { api: [1] } } },
     new AbortController().signal,
     ownerPeer(),
   )
   assert.equal(reply.ok, true)
   assert.equal(reply.value.ok, true)
-  assert.deepEqual(reply.value.value.rpc, { call: 'dsBot/call', feed: 'dsBot/feed' })
+  assert.deepEqual(reply.value.value.rpc, { call: 'anbot/call', feed: 'anbot/feed' })
 
-  // Disposing typertGateway ends an open `dsBot/feed` stream cleanly and turns `rpc` back off.
+  // Disposing typertGateway ends an open `anbot/feed` stream cleanly and turns `rpc` back off.
   const gwFeedControl = new AbortController()
   const gwStream = await root.typertGateway.openWireStream(
-    'dsBot/feed',
+    'anbot/feed',
     { args: {} },
     undefined,
     ownerPeer(),

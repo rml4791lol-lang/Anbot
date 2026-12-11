@@ -33,7 +33,7 @@ const require = (name) => {
 }
 const bundled = async () => {
   const result = await build({
-    entryPoints: [fileURLToPath(new URL('../src/client/team-activity.js', import.meta.url))],
+    entryPoints: [fileURLToPath(new URL('../src/features/team-board/client/team-activity.js', import.meta.url))],
     bundle: true, format: 'cjs', platform: 'node', write: false,
     external: ['react', 'react-dom'],
   })

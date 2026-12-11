@@ -7,9 +7,9 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { restoreReleasedV4Artifact } from '@deepseek-ai/dsh-session-format-v3-to-v4'
-import { classify, levelAllows, isComputerTool } from '../src/host/computer/catalog.js'
-import { createLeases } from '../src/host/computer/leases.js'
-import { isProtectedApp } from '../src/host/computer/index.js'
+import { classify, levelAllows, isComputerTool } from '../src/features/computer/host/computer/catalog.js'
+import { createLeases } from '../src/features/computer/host/computer/leases.js'
+import { isProtectedApp } from '../src/features/computer/host/computer/index.js'
 
 const TEAM = {
   version: 1,
@@ -26,7 +26,7 @@ const TEAM = {
 }
 
 function setup({ team = TEAM, services = {} } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-computer-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-computer-'))
   if (team !== undefined) {
     const { writeFileSync } = process.getBuiltinModule('node:fs')
     writeFileSync(join(home, 'state.json'), JSON.stringify(team))
@@ -116,7 +116,7 @@ test('protected apps match by id, name and executable', () => {
     { id: 'com.deepseek.harness.computer-use.dev' },
     { id: 'com.apple.systempreferences' },
     { id: 'com.apple.keychainaccess' },
-    { name: 'DS Bot' },
+    { name: 'Anbot' },
     { name: 'DSH Computer Use' },
     { name: 'DSH Computer Use Dev' },
     { name: 'DeepSeek Harness' },
@@ -392,7 +392,7 @@ const maskingAgent = (ctx, id, denied) => ({
   },
 })
 
-test('a plain Session keeps DSH\'s own computer use while the DS Bot switch is off (#1101)', async (t) => {
+test('a plain Session keeps DSH\'s own computer use while the Anbot switch is off (#1101)', async (t) => {
   const { ctx, home, rt } = setup()
   t.after(async () => { await ctx.dispose(); removeHome(home) })
   const denied = []
@@ -422,7 +422,7 @@ test('with DSH\'s own provider in place Bots are refused and a plain Session is 
   assert.equal((await call('w1', 'cua', { method: 'getState', params: {} })).kind, 'deny')
 })
 
-test('a plain Session is refused on the provider DS Bot mounted', async (t) => {
+test('a plain Session is refused on the provider Anbot mounted', async (t) => {
   const { ctx, home, rt } = setup()
   t.after(async () => { await ctx.dispose(); removeHome(home) })
   const services = { loader: { import: async name => ({ name }) }, agents: { list: () => [] } }
@@ -446,25 +446,25 @@ test('Windows Bots that can operate apps are told how input really lands', async
   await rt.load()
   await rt.computerEndpoint('set-enabled', { enabled: true })
   await rt.computerEndpoint('provider-retry', {})
-  const text = () => ctx.sections.get('computer-use:ds-bot').text({ agent: { id: 'w1' } })
+  const text = () => ctx.sections.get('computer-use:anbot').text({ agent: { id: 'w1' } })
   assert.match(text(), /If the text field supports set_value/)
   await rt.computerEndpoint('set-level', { botId: 'w1', level: 'view' })
   assert.doesNotMatch(text(), /set_value/)
 })
 
 test('the helper is protected by its real bundle id', async () => {
-  const { isProtectedApp } = await import('../src/host/computer/index.js')
+  const { isProtectedApp } = await import('../src/features/computer/host/computer/index.js')
   assert.equal(isProtectedApp({ id: 'com.deepseek.harness.computer-use' }), true)
 })
 
-test('the ds-bot section is empty for a non-Bot, off, or provider-not-ready agent', async (t) => {
+test('the anbot section is empty for a non-Bot, off, or provider-not-ready agent', async (t) => {
   const { ctx, home, rt } = setup()
   t.after(async () => { await ctx.dispose(); removeHome(home) })
   const services = { loader: { import: async name => ({ name }) }, agents: { list: () => [] } }
   ctx.get = name => services[name]
   withProvider(ctx, services)
   await rt.load()
-  const section = ctx.sections.get('computer-use:ds-bot')
+  const section = ctx.sections.get('computer-use:anbot')
   const text = agent => section.text({ agent: { id: agent } })
   assert.equal(text('w1'), '')
   await rt.computerEndpoint('set-enabled', { enabled: true })
@@ -755,7 +755,7 @@ test('computer_handoff: the hold answers done, skip and takeover', async (t) => 
   assert.match(reply.message, /gave the computer back|handed/)
 })
 
-test('a cua call DS Bot never decided asks by card instead of saying revoked', async (t) => {
+test('a cua call Anbot never decided asks by card instead of saying revoked', async (t) => {
   const { ctx, home, rt } = setup()
   t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
@@ -764,7 +764,7 @@ test('a cua call DS Bot never decided asks by card instead of saying revoked', a
   const gate = ctx.listeners.get('tools/pre-execute').find(fn => fn.name === 'computerGate')
   const track = ctx.listeners.get('tools/execute').find(fn => fn.name === 'computerTrack')
   const allow = async () => 'allowed'
-  // DSH's saved decision let getApp through; DS Bot's post-getApp consent asks
+  // DSH's saved decision let getApp through; Anbot's post-getApp consent asks
   // by the same card before the model ever sees the handle.
   const got = track({ name: 'cua', arguments: { method: 'getApp', params: { selector: 'Notes' } }, agent: { id: 'w1' }, callId: 'g1' },
     async () => ({ isError: false, value: { appHandle: 'h1', pid: 9, authorization: { id: 'com.apple.Notes', name: 'Notes' } } }))
@@ -961,7 +961,7 @@ test('cua-driver sessions that ended while idle are started again before the nex
   const exec = { name: 'cua_driver_native__get_screen_size', arguments: {}, agent: { id: 'w1' }, callId: 'c-size' }
   assert.equal(await gate(exec, allow), 'allowed')
   const label = exec.arguments.session
-  assert.match(label, /^dsbot-/)
+  assert.match(label, /^anbot-/)
   assert.deepEqual(started.at(-1), { session: label })
   // a call refused as ended starts its session again and says to call again
   started.length = 0
@@ -1191,7 +1191,7 @@ test('driver cursors: session injection, refused cursor tools, one disable per s
   // a call whose schema carries session gets a stable per-Bot session injected
   const exec = { name: 'cua_driver_native__click', arguments: { pid: 42 }, agent: { id: 'w1' }, callId: 'c1' }
   await gate(exec, allow)
-  assert.match(exec.arguments.session, /^dsbot-[0-9a-f]+$/)
+  assert.match(exec.arguments.session, /^anbot-[0-9a-f]+$/)
   await track(exec, async () => ({ isError: false, value: { done: true } }))
   // disable ran once for the session; the state query published the point
   assert.equal(executions.filter(e => e[0] === 'disable').length, 1)

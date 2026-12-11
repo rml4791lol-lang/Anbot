@@ -16,7 +16,7 @@ await installHooks()
 
 Object.defineProperty(process, 'platform', { value: 'darwin' })
 
-const root = mkdtempSync(join(tmpdir(), 'ds-bot-self-update-start-'))
+const root = mkdtempSync(join(tmpdir(), 'anbot-self-update-start-'))
 const resources = join(root, 'resources')
 // The bundle this app runs from; its .app folder is where a swap would put the new one.
 const bundle = join(root, 'Applications', 'Anbot.app')
@@ -35,7 +35,7 @@ const release = {
   prerelease: false,
   assets: [{ name: `Anbot-9.9.9-mac-${process.arch}.zip`, browser_download_url: 'https://example.test/Anbot-9.9.9.zip' }],
 }
-process.env.DS_BOT_UPDATE_URL = `data:application/json,${encodeURIComponent(JSON.stringify([release]))}`
+process.env.ANBOT_UPDATE_URL = `data:application/json,${encodeURIComponent(JSON.stringify([release]))}`
 
 const winEvent = (win) => {
   win.webContents.mainFrame.url = win.url
@@ -64,13 +64,13 @@ test('a packaged macOS start with the shipped key takes the self-updater', async
   await waitFor(() => !existsSync(leftovers), 'clear the update it was installed from')
   assert.equal(existsSync(stage), false, 'the old stage is gone')
   const event = winEvent(win)
-  assert.equal((await state.ipc.get('ds-bot:app-update-state')(event)).phase, 'idle', 'autoUpdate is off')
+  assert.equal((await state.ipc.get('anbot:app-update-state')(event)).phase, 'idle', 'autoUpdate is off')
 
-  await state.ipc.get('ds-bot:app-update-check')(event)
-  let seen = await state.ipc.get('ds-bot:app-update-state')(event)
+  await state.ipc.get('anbot:app-update-check')(event)
+  let seen = await state.ipc.get('anbot:app-update-state')(event)
   for (let tries = 0; tries < 300 && seen.phase !== 'available'; tries += 1) {
     await new Promise(resolve => { setTimeout(resolve, 10) })
-    seen = await state.ipc.get('ds-bot:app-update-state')(event)
+    seen = await state.ipc.get('anbot:app-update-state')(event)
   }
   assert.equal(seen.phase, 'available')
   assert.equal(seen.version, '9.9.9')

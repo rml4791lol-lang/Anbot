@@ -4,7 +4,7 @@
 - 相关：[#115](https://github.com/rml4791lol-lang/Anbot/issues/115)；[地图层](2026-12-02-superagent-architecture.md)；ADR-001、ADR-004、ADR-006、ADR-007、ADR-011、ADR-013、ADR-017；[工作流插件化](2026-12-02-workflow-plugins.md)；[技能系统](2026-12-05-skills-system.md)；[统一数据源](2026-12-05-unified-data-source.md)；[Super-agent 层对表](2026-12-06-superagent-layer.md)
 - 状态：设计说明草案。负责人 2026-12-06 定了方向（功能自带接口、核心扫描登记、按五类归位、两层信任这些约束），并要求后面几组功能「以插件的形式」做。标「总指挥定，负责人可改」的是我取的读法。有一处要先做练习才能定，见「客户端怎么不撞车」。
 - 出处：负责人的目标文档（2026-12-06）保存在仓库外，没有链接；本篇引它的话时把那句直接写出来。
-- 代码：都还没有。文中的现状都查得到；路径是改名前的，改名后 `ds-bot` 读作 `an-bot`。
+- 代码：都还没有。文中的现状都查得到；路径是改名前的，改名后 `anbot` 读作 `an-bot`。
 
 ## 为什么
 
@@ -132,7 +132,7 @@ an-bot/
 - 控制平面的功能不发起模型调用：不自己构造请求，也不自己开模型流。有四处会碰模型调用，都不算控制平面自己发起的，划在控制平面之外（总指挥定，负责人可改）：
   - 模型入口（底座）：`models.js` 的 `assembleLlmStream`（`models.js:89-98` 调 `service.stream`），记忆、学习、交接这些辅助调用经它走模型。
   - 脱敏转发（底座模型入口的管道）：`secrets.js` 在 `llm/stream` 上的钩子（`secrets.js:881-911`）。消息里查出密钥时，它换一份脱敏后的请求，自己交给 `llm.stream`，所以它确实构造请求、也开模型流；它只替原来的调用方传话，不为控制平面自己调模型。`secrets.js` 的其余部分（每个 Bot 的密钥、脱敏名单）仍是控制平面。
-  - 高风险动作前的模型评审：这是负责人定的两处模型把关之一，文件在控制平面外。控制平面经 `approvals.js` 调用一个命名函数 `reviewApproval` 到达它；这个函数定义在 `ds-bot/src/host/approval-review.js:124`，`approvals.js:6,249` 只引入和调用。守卫测试只允许这一个引用。
+  - 高风险动作前的模型评审：这是负责人定的两处模型把关之一，文件在控制平面外。控制平面经 `approvals.js` 调用一个命名函数 `reviewApproval` 到达它；这个函数定义在 `ds-bot/src/features/approvals/host/approval-review.js:124`，`approvals.js:6,249` 只引入和调用。守卫测试只允许这一个引用。
   - Watchdog：它是编排类的一个功能。
 
   守卫测试：`features/control/` 和底座里属于控制平面的部分，不出现模型调用，写明的例外只有三处：`assembleLlmStream`、`secrets.js` 在 `llm/stream` 上的转发、审批前评审的 `reviewApproval` 这一个引用。Watchdog 是编排类的功能，不在守卫扫的范围里，所以不算例外。清单里不许声明对模型推理的依赖。哪几个服务算控制平面，在核心里只列一次，由测试钉住——这是故意留下的唯一一份名单，因为它是信任边界。

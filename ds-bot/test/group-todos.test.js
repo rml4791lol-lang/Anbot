@@ -24,7 +24,7 @@ const baseTeam = () => ({
 })
 
 function start(saved, existingHome) {
-  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'ds-bot-todos-'))
+  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'anbot-todos-'))
   if (saved !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(saved))
   const ctx = fakeContext()
   let sessions = 0

@@ -34,7 +34,7 @@
 |---|---|
 | [README（中文）](../README.zh.md) · [README (English)](../README.md) | 项目简介、安装（桌面应用 / DSH 插件 / Docker）、核心功能与设置入口 |
 | [已知问题（中文）](known-issues.zh.md) · [Known issues](known-issues.md) | 常见问题与恢复步骤 |
-| [内置用户手册](../ds-bot/src/host/skills/ds-bot-manual/SKILL.md) | 随插件分发的 `ds-bot-manual` 技能和分主题参考 |
+| [内置用户手册](../ds-bot/src/features/skills/host/skills/anbot-manual/SKILL.md) | 随插件分发的 `anbot-manual` 技能和分主题参考 |
 
 ### 模块说明
 
@@ -136,6 +136,7 @@
 | [解读](dev/intent-reader.md) | 解读的触发、固定格式、每日上限、纠正与工单携带的实现与验证 |
 | [技能台账](dev/skill-ledger.md) | 按天追加的轮次文件、三态与熟练度、`expect_skills`、`skill-ledger-view` 只读接口与台账页面 |
 | [顾问](dev/advisor.md) | 一次宿主消费的模型调用、五个时刻与开关、摘要边界、意见与采纳记录、详情与设置里的界面（#111） |
+| [功能开关](dev/feature-flags.md) | 21 个 `anbot:*` 开关各管什么、默认开还是关、perBot 与 toolPrefixes 两层开关怎么关（接口名与插件页） |
 | [建 Bot 草案卡](dev/build-bot-proposal.md) | 一句话到六件事、草案的修改与两种终态、Agree 走既有建 Bot 逻辑、mock 与验证步骤（#98） |
 | [工作流引擎](dev/workflow-engine.md) | `ds-bot/workflow-engine` 第二入口、与基础引擎对等、七个能力开关、登记接口与台架开关 |
 | [Agent 预设副本与桌面覆盖层](dev/preset-copies.md) | 副本文件、引擎行、`engine-row.yml` 迁移、提示与更新、验证步骤 |

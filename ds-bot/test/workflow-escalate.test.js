@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { fakeContext } from './fake-ctx.js'
-import { install as installEscalate } from '../src/host/workflow-escalate.js'
+import { install as installEscalate } from '../src/features/workflow/host/workflow-escalate.js'
 
 const ON = { journal: true, resume: true, escalate: true, holes: true, world: false, report: false, budget: false }
 const RUN = randomUUID()

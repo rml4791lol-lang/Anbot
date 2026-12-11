@@ -29,7 +29,7 @@ const seed = () => ({
   revision: 0,
 })
 
-// One DS Bot host on `home`; a second start on the same home is a restart.
+// One Anbot host on `home`; a second start on the same home is a restart.
 // Hosts by home: a home is removed only after its hosts stopped and their writes landed.
 let rt
 const started = new Map()
@@ -83,7 +83,7 @@ async function start(home, logs, inspect) {
 }
 
 const freshHome = (t, state = seed()) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-follow-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-follow-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(state))
   t.after(async () => {
     await Promise.all((started.get(home) ?? []).map(host => host.stop()))
@@ -205,7 +205,7 @@ test('a request cut off by a restart goes on under the same exchange; own-chat w
   assert.equal(state.exchanges.length, 0)
 })
 
-test('when only DS Bot restarts, a turn still running or finished meanwhile is not picked up', async (t) => {
+test('when only Anbot restarts, a turn still running or finished meanwhile is not picked up', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const home = freshHome(t)
   const first = await start(home)
@@ -236,7 +236,7 @@ test('when only DS Bot restarts, a turn still running or finished meanwhile is n
   assert.deepEqual([third.agentOf('b').calls[0].source.exchangeId, third.agentOf('a').calls.length], ['x1', 0])
 })
 
-test('a turn DSH disposes while DS Bot watches its end is picked up, not dropped', async (t) => {
+test('a turn DSH disposes while Anbot watches its end is picked up, not dropped', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const home = freshHome(t)
   const logs = new Map()
@@ -245,7 +245,7 @@ test('a turn DSH disposes while DS Bot watches its end is picked up, not dropped
   await settle(() => inflight(home).b?.trigger?.exchangeId === 'x1')
   await first.stop()
 
-  // DSH shuts the turn down while DS Bot watches: its log starts with that end. The
+  // DSH shuts the turn down while Anbot watches: its log starts with that end. The
   // turn never settled, so the note must be picked up here, not deleted.
   logs.set('b', [{ type: 'turn/end', seq: 1, data: { turn: 1, reason: { kind: 'aborted', reason: { kind: 'disposed' } } } }])
   const second = await start(home, logs)
@@ -259,7 +259,7 @@ test('a turn DSH disposes while DS Bot watches its end is picked up, not dropped
   await second.stop()
 })
 
-test('a turn cut off while DS Bot was down is noted again and picked up', async (t) => {
+test('a turn cut off while Anbot was down is noted again and picked up', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const home = freshHome(t)
   const logs = new Map()
@@ -269,7 +269,7 @@ test('a turn cut off while DS Bot was down is noted again and picked up', async 
   const delivered = first.agentOf('b').calls[0]
   await first.stop()
 
-  // The turn took the message up and was cut off while DS Bot was down: nothing
+  // The turn took the message up and was cut off while Anbot was down: nothing
   // noted it, so the log is the only record that the request has to run.
   logs.set('b', [
     { type: 'turn/start', seq: 1, data: { turn: 1 } },
@@ -329,14 +329,14 @@ for (const role of ['reply', 'report', 'resume']) {
   })
 }
 
-test('an answer a turn produced while DS Bot was not watching goes to the Bot that waits for it, once', async (t) => {
+test('an answer a turn produced while Anbot was not watching goes to the Bot that waits for it, once', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const home = freshHome(t)
   const logs = new Map()
   const first = await start(home, logs)
   const request = await askWriter(first, home)
   const exchangeId = request.source.exchangeId
-  // Writer answers, and DS Bot restarts before it sees the end of that turn.
+  // Writer answers, and Anbot restarts before it sees the end of that turn.
   logs.set('b', writerLog(request, 'The plan is ready.'))
   await first.stop()
 
@@ -606,7 +606,7 @@ test('a message a shutdown cancelled is sent again once; one still waiting, take
   await send('Read the notes')
   await send('Never mind')
   const [plan, numbers, notesMessage, withdrawn] = first.agentOf('b').calls
-  // Taken up by a turn, or withdrawn while DS Bot runs (the user stopped the Bot).
+  // Taken up by a turn, or withdrawn while Anbot runs (the user stopped the Bot).
   first.emit('b', 'user/message', { content: notesMessage.content, source: notesMessage.source })
   for (const listener of first.ctx.listeners.get('agent/inbox/discarded')) listener({ message: withdrawn })
   await settle(() => (notes(home).queued.b ?? []).length === 2)

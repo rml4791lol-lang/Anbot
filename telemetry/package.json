@@ -1,5 +1,5 @@
 {
-  "name": "anbot-telemetry",
+  "name": "ds-bot-telemetry",
   "version": "0.0.1",
   "private": true,
   "description": "Anbot's anonymous usage-count receiver: a small Node HTTP service over SQLite, deployed beside the Relay Server.",

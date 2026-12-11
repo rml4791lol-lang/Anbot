@@ -1,6 +1,6 @@
 {
   "name": "ds-bot",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "Anbot: a team of long-lived Bots for DeepSeek Harness, with Main Bots, Bot-to-Bot messages and group chats",
   "keywords": [
     "dsh-plugin",
@@ -30,6 +30,7 @@
     "./browser-provider": "./src/host/plugins/sdk.js",
     "./web-search": "./web-search.js",
     "./workflow-engine": "./workflow-engine.js",
+    "./env": "./src/shared/env.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -38,9 +39,8 @@
     "index.js",
     "workflow-engine.js",
     "src/host/",
+    "src/features/",
     "src/workflow-engine/",
-    "src/client/agent-logos.js",
-    "src/client/agent-routes.js",
     "src/client/inks.js",
     "src/client/i18n.js",
     "src/client/locales/",
@@ -123,6 +123,8 @@
     "esbuild": true
   },
   "bin": {
+    "anbot": "./bin/ds-bot-cli.mjs",
+    "anbot-mcp": "./bin/ds-bot-mcp.mjs",
     "ds-bot": "./bin/ds-bot-cli.mjs",
     "ds-bot-mcp": "./bin/ds-bot-mcp.mjs"
   },

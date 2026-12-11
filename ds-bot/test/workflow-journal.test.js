@@ -11,9 +11,9 @@ import { apply } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 import { RunJournal, sha256 } from '../src/workflow-engine/journal.js'
-import { install as installRegistry } from '../src/host/workflow-engine-registry.js'
-import { install as installJournal } from '../src/host/workflow-journal.js'
-import { install as installRuns } from '../src/host/workflow-runs.js'
+import { install as installRegistry } from '../src/features/workflow/host/workflow-engine-registry.js'
+import { install as installJournal } from '../src/features/workflow/host/workflow-journal.js'
+import { install as installRuns } from '../src/features/workflow/host/workflow-runs.js'
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
 const IN_GROUP = 'Start workflows in your own chat, not in a group chat.'
@@ -48,7 +48,7 @@ function writeJournal(home, runId, { script = SCRIPT, cut = true } = {}) {
 // `logs` is what DSH holds for each Session, `tools` what `tools.execute` does, `jobStatus`
 // what the job registry says of every job, `looked` the Sessions whose usage was read.
 function fixture({ runs, logs = {}, capabilities = ON, tools, local = [], home, ttl, jobStatus = 'completed' } = {}) {
-  const dir = home ?? mkdtempSync(join(tmpdir(), 'ds-bot-wf-journal-host-'))
+  const dir = home ?? mkdtempSync(join(tmpdir(), 'anbot-wf-journal-host-'))
   const looked = []
   const services = {
     jobs: { get: () => ({ id: 'job', status: jobStatus }), kill: () => 'already-finished' },
@@ -87,7 +87,7 @@ function fixture({ runs, logs = {}, capabilities = ON, tools, local = [], home, 
   installRegistry(rt)
   installRuns(rt)
   installJournal(rt)
-  if (capabilities) provided.dsBotWorkflowEngine.register({ name: 'ds-bot/workflow-engine', version: 'test', capabilities })
+  if (capabilities) provided.anbotWorkflowEngine.register({ name: 'ds-bot/workflow-engine', version: 'test', capabilities })
   const listeners = name => ctx.listeners.get(name) ?? []
   return {
     ctx, rt, state, saves, provided, looked, home: dir,
@@ -131,7 +131,7 @@ function startingTools(host, seen) {
     const exec = { name: call.name, callId: call.id, agent: request.agent, arguments: args }
     const decision = await f.decide(exec)
     const pending = f.rt.workflowJournalPending(request.agent.id)
-    const taken = f.provided.dsBotWorkflowJournal.takeResume(request.agent.id)
+    const taken = f.provided.anbotWorkflowJournal.takeResume(request.agent.id)
     seen.push({ args, decision, pending, taken })
     const id = `run-${seen.length}`
     const value = { kind: 'background', jobId: `job-${seen.length}`, runId: id }
@@ -158,7 +158,7 @@ function startable(options = {}) {
 test('the journal service hands the engine its directory and one resume registration per Session', async (t) => {
   const { RUN, f } = interrupted({ ttl: 40 })
   t.after(f.dispose)
-  const service = f.provided.dsBotWorkflowJournal
+  const service = f.provided.anbotWorkflowJournal
   assert.equal(service.dir, join(f.home, 'workflow-journal'))
   assert.equal(service.takeResume('chat'), undefined)
   f.rt.workflowJournalRegister('chat', { fromRunId: RUN, mode: 'resume', by: 'user' })
@@ -388,7 +388,7 @@ test('workflow_resume starts the run for the model as a model start, and reports
 })
 
 test('a journal the index no longer points at is removed after its retention; the others stay', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-journal-prune-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-journal-prune-'))
   t.after(() => removeHome(home))
   const kept = randomUUID()
   const fresh = randomUUID()
@@ -405,7 +405,7 @@ test('a journal the index no longer points at is removed after its retention; th
 })
 
 test('the client channel resumes a run and the run view carries the resume', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-journal-channel-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-journal-channel-'))
   const RUN = randomUUID()
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1, mainBotIds: ['m1'], revision: 3,

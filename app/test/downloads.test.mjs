@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 import { downloadSaver, freePath, move, moveAsync } from '../src/downloads.mjs'
 
-const top = mkdtempSync(join(tmpdir(), 'ds-bot-downloads-'))
+const top = mkdtempSync(join(tmpdir(), 'anbot-downloads-'))
 after(() => { rmSync(top, { recursive: true, force: true }) })
 let runs = 0
 const place = () => {

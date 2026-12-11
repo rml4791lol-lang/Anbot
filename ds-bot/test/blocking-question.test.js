@@ -36,7 +36,7 @@ const team = () => ({
 // throw when deny holds throwOn (a name in the Agent's own scope fails the whole list);
 // ctx.on() listeners are recorded per Session too, with their disposal.
 async function setup({ served = ['read', 'ask_user', QUESTION], goals, throwOn } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-blocking-question-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-blocking-question-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team()))
   const ctx = fakeContext({ services: goals === undefined ? {} : { goals } })
   const agents = new Map()
@@ -146,11 +146,11 @@ test('a Bot\'s own chat and its group Session lose dsh\'s blocking question tool
   assert.equal(hiddenIn('room-writer').length, 1)
   assert.deepEqual(hiddenIn('plain'), [])
   assert.deepEqual(hiddenIn('elsewhere'), [])
-  // The mask names only that tool, never ds-bot's own ask_user.
+  // The mask names only that tool, never anbot's own ask_user.
   for (const [sessionId, deny] of hidden.filter(([id]) => id !== 'plain')) assert.deepEqual([sessionId, deny], [sessionId, [QUESTION]])
 })
 
-test('ds-bot resolving a Bot\'s Agent again does not hide the tool twice', async (t) => {
+test('anbot resolving a Bot\'s Agent again does not hide the tool twice', async (t) => {
   const { rt, hiddenIn, stop } = await setup()
   t.after(stop)
   await rt.resolveAgent('writer')
@@ -181,7 +181,7 @@ test('the guard refuses the blocking question tool in Bot Sessions only', async 
   assert.equal(guard('read', 'writer'), undefined)
 })
 
-// FeiZhuLulu/DS-Bot#77: a new Bot told never to use a question tool was opened
+// FeiZhuLulu/Anbot#77: a new Bot told never to use a question tool was opened
 // with "use ask_user", and a model that picked dsh's ask_user_question for it held the
 // Bot until the card was answered, with other Bots' messages queued behind it.
 test('a new Bot that rules out question tools opens without one and cannot block on dsh\'s', async (t) => {
@@ -273,8 +273,11 @@ test('the guard refuses the delegation tools in Bot Sessions only', async (t) =>
   }
   assert.equal(guard('read', 'writer'), undefined)
   assert.equal(guard('message_bot', 'writer'), undefined)
-  // A workflow start is gated where it happens (workflow-runs.test.js), not by this guard.
-  assert.equal(guard('workflow', 'chief'), undefined)
+  // A professional Bot's workflow start is gated where it happens (workflow-runs.test.js).
+  // A Main Bot does not run one, and does not read or run a shell: that is the work.
+  assert.match(guard('workflow', 'chief'), /Anbot does not do the work/)
+  assert.match(guard('read', 'chief'), /Anbot does not do the work/)
+  assert.match(guard('bash', 'chief'), /Anbot does not do the work/)
   assert.equal(guard('workflow', 'room-writer'), WORKFLOW_IN_GROUP)
   assert.equal(guard('workflow', 'plain'), undefined)
 })
@@ -323,9 +326,10 @@ test('Bot Sessions filter the hidden tools and their guidance out of the prompt 
     tools: [{ name: 'read' }, { name: 'subagent' }, { name: 'workflow' }, { name: 'send_message' }, { name: 'message_bot' }, { name: 'ask_user_question' }],
     variables: { a: 1 },
   }))
-  // A Bot's own chat keeps the workflow tool and DSH's guidance for it.
-  assert.deepEqual(filtered.sections.map(section => section.name), ['bot-identity', 'tool:workflow', 'tool:bash'])
-  assert.deepEqual(filtered.tools.map(tool => tool.name), ['read', 'workflow', 'message_bot'])
+  // A Main Bot's own chat keeps coordination tools. The shell, a file read and a
+  // workflow are the work, so they leave with the hidden tools.
+  assert.deepEqual(filtered.sections.map(section => section.name), ['bot-identity'])
+  assert.deepEqual(filtered.tools.map(tool => tool.name), ['message_bot'])
   assert.deepEqual(filtered.contexts, [{ name: 'x' }])
   assert.deepEqual(filtered.variables, { a: 1 })
   // A group Session loses them with the rest.

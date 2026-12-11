@@ -56,7 +56,7 @@ test('empty entries hide the window; button clicks reach onAction', async () => 
   const indicator = createComputerIndicator({ BrowserWindow, screen, html: indicatorHtml, ipcMain, onAction: (kind, botId) => actions.push([kind, botId]), log: { warn: () => {} } })
   indicator.update({ rows: [{ label: 'River · Notes', botId: 'w1' }], labels: {} })
   const [win] = windows
-  const act = listeners['ds-bot:computer-indicator:act']
+  const act = listeners['anbot:computer-indicator:act']
   act({ sender: win.webContents }, 'stop', 'w1')
   act({ sender: win.webContents }, 'stopall', '')
   act({ sender: win.webContents }, 'letgo', 'm1')
@@ -103,7 +103,7 @@ test('button actions go over the dedicated channel and only from the indicator',
   indicator.update({ rows: [{ label: 'Chief · Notes', botId: 'w1' }], labels: {} })
   const win = windows[0]
   assert.equal(win.options.webPreferences.preload, '/tmp/preload.cjs')
-  const handler = listeners['ds-bot:computer-indicator:act']
+  const handler = listeners['anbot:computer-indicator:act']
   assert.equal(typeof handler, 'function')
   // another window's webContents may not send
   handler({ sender: {} }, 'stop', 'w1')
@@ -127,8 +127,8 @@ test('a reopen keeps exactly one action listener, so one click acts once', () =>
   windows[0].close()
   indicator.update({ rows: [{ label: 'Chief · Notes', botId: 'w1' }], labels: {} })
   assert.equal(windows.length, 2)
-  assert.equal(listeners['ds-bot:computer-indicator:act'].length, 1)
-  listeners['ds-bot:computer-indicator:act'][0]({ sender: windows[1].webContents }, 'stop', 'w1')
+  assert.equal(listeners['anbot:computer-indicator:act'].length, 1)
+  listeners['anbot:computer-indicator:act'][0]({ sender: windows[1].webContents }, 'stop', 'w1')
   assert.deepEqual(calls, ['stop'])
   indicator.dispose()
 })

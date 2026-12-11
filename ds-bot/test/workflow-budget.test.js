@@ -8,8 +8,8 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
-import { budgetView, cleanBudget, install } from '../src/host/workflow-budget.js'
-import { formatDefinition, listDefinitions, parseDefinition, readDefinition, saveDefinition } from '../src/host/workflow-definitions.js'
+import { budgetView, cleanBudget, install } from '../src/features/workflow/host/workflow-budget.js'
+import { formatDefinition, listDefinitions, parseDefinition, readDefinition, saveDefinition } from '../src/features/workflow/host/workflow-definitions.js'
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -36,7 +36,7 @@ test('a definition header carries its budget, and one written by hand badly read
 })
 
 test('a saved definition keeps its budget on disk and in the list', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-wf-budget-'))
   t.after(() => removeHome(dir))
   const saved = await saveDefinition(dir, { name: 'Notes survey', description: 'Read two notes', budget: 120_000, script: 'return 1' })
   assert.equal(saved.saved, true)
@@ -79,7 +79,7 @@ test('the used count is what the ended members measured, and the final total onc
   assert.deepEqual(budgetView({ status: 'completed', budget: 50_000 }, []), { budget: 50_000, limit: 50_000 })
 })
 
-// The engine's side of the budget, through the service ds-bot provides for it.
+// The engine's side of the budget, through the service anbot provides for it.
 test('a start hands the engine its budget once, for that Session and that script', () => {
   const ctx = fakeContext()
   const rt = { ctx, state: {}, load: async () => {}, warn() {} }
@@ -105,7 +105,7 @@ test('a start hands the engine its budget once, for that Session and that script
 
 // The whole plugin, with one run that Anbot's engine stopped at its budget.
 async function team(t) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-team-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-budget-team-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     mainBotIds: ['m1'],

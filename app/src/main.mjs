@@ -37,28 +37,29 @@ import { zoomKey, zoomLevel } from './zoom-keys.mjs'
 const { rm } = disk.promises
 
 const IPC = {
-  caption: 'ds-bot:caption-colors', nativeTheme: 'ds-bot:native-theme', fullscreen: 'ds-bot:fullscreen',
-  dataLocation: 'ds-bot:data-location', moveData: 'ds-bot:move-data', teamWorkspace: 'ds-bot:team-workspace',
-  ready: 'ds-bot:ready', handoffReady: 'ds-bot:handoff-ready', motion: 'ds-bot:motion', effects: 'ds-bot:effects',
-  card: 'ds-bot:app-card', cardShown: 'ds-bot:app-card-shown', cardAnswer: 'ds-bot:app-card-answer',
-  browserAcquire: 'ds-bot:browser-acquire', browserRelease: 'ds-bot:browser-release', browserForget: 'ds-bot:browser-forget',
-  browserViewChanged: 'ds-bot:browser-view-changed', browserViewCreate: 'ds-bot:browser-view-create',
-  browserViewSync: 'ds-bot:browser-view-sync', browserViewPlace: 'ds-bot:browser-view-place',
-  browserViewNavigate: 'ds-bot:browser-view-navigate', browserViewCommand: 'ds-bot:browser-view-command',
-  browserViewFocus: 'ds-bot:browser-view-focus', browserViewRead: 'ds-bot:browser-view-read',
-  browserViewClose: 'ds-bot:browser-view-close', browserViewHold: 'ds-bot:browser-view-hold',
-  browserImportSources: 'ds-bot:browser-import-sources', browserImportProbe: 'ds-bot:browser-import-probe',
-  browserImportPick: 'ds-bot:browser-import-pick',
-  browserImportPaste: 'ds-bot:browser-import-paste', browserImportLaunch: 'ds-bot:browser-import-launch',
-  browserImportOpenPermission: 'ds-bot:browser-import-open-permission',
-  browserImportLive: 'ds-bot:browser-import-live', browserImportApply: 'ds-bot:browser-import-apply',
-  browserImportCancel: 'ds-bot:browser-import-cancel',
-  appUpdateState: 'ds-bot:app-update-state', appUpdateCheck: 'ds-bot:app-update-check',
-  appUpdateInstall: 'ds-bot:app-update-install', appUpdateOpen: 'ds-bot:app-update-open',
-  appUpdateDownload: 'ds-bot:app-update-download', appUpdateAuto: 'ds-bot:app-update-auto',
-  appUpdateChanged: 'ds-bot:app-update-changed',
-  idleSeconds: 'ds-bot:idle-seconds', computer: 'ds-bot:computer', computerAction: 'ds-bot:computer-action', computerCursor: 'ds-bot:computer-cursor',
-  notify: 'ds-bot:notify', notifyStatus: 'ds-bot:notify-status', badge: 'ds-bot:badge', openSession: 'ds-bot:open-session',
+  caption: 'anbot:caption-colors', nativeTheme: 'anbot:native-theme', fullscreen: 'anbot:fullscreen',
+  dataLocation: 'anbot:data-location', moveData: 'anbot:move-data', teamWorkspace: 'anbot:team-workspace',
+  ready: 'anbot:ready', handoffReady: 'anbot:handoff-ready', motion: 'anbot:motion', effects: 'anbot:effects',
+  card: 'anbot:app-card', cardShown: 'anbot:app-card-shown', cardAnswer: 'anbot:app-card-answer',
+  browserAcquire: 'anbot:browser-acquire', browserRelease: 'anbot:browser-release', browserForget: 'anbot:browser-forget',
+  browserViewChanged: 'anbot:browser-view-changed', browserViewCreate: 'anbot:browser-view-create',
+  browserViewSync: 'anbot:browser-view-sync', browserViewPlace: 'anbot:browser-view-place',
+  browserViewNavigate: 'anbot:browser-view-navigate', browserViewCommand: 'anbot:browser-view-command',
+  browserViewFocus: 'anbot:browser-view-focus', browserViewRead: 'anbot:browser-view-read',
+  browserViewClose: 'anbot:browser-view-close', browserViewHold: 'anbot:browser-view-hold',
+  browserImportSources: 'anbot:browser-import-sources', browserImportProbe: 'anbot:browser-import-probe',
+  browserImportPick: 'anbot:browser-import-pick',
+  browserImportPaste: 'anbot:browser-import-paste', browserImportLaunch: 'anbot:browser-import-launch',
+  browserImportOpenPermission: 'anbot:browser-import-open-permission',
+  browserImportLive: 'anbot:browser-import-live', browserImportApply: 'anbot:browser-import-apply',
+  browserImportCancel: 'anbot:browser-import-cancel',
+  appUpdateState: 'anbot:app-update-state', appUpdateCheck: 'anbot:app-update-check',
+  appUpdateInstall: 'anbot:app-update-install', appUpdateOpen: 'anbot:app-update-open',
+  appUpdateDownload: 'anbot:app-update-download', appUpdateAuto: 'anbot:app-update-auto',
+  appUpdateChanged: 'anbot:app-update-changed',
+  appQuit: 'anbot:app-quit', appRestart: 'anbot:app-restart',
+  idleSeconds: 'anbot:idle-seconds', computer: 'anbot:computer', computerAction: 'anbot:computer-action', computerCursor: 'anbot:computer-cursor',
+  notify: 'anbot:notify', notifyStatus: 'anbot:notify-status', badge: 'anbot:badge', openSession: 'anbot:open-session',
 }
 // A cookie export larger than this is not a cookie export.
 const IMPORT_FILE_MAX = 32 * 1024 * 1024
@@ -159,6 +160,11 @@ let downloadsBound = false
 // stop at a safe point, so that it leaves no half team and no temporary copy.
 let copying
 let quittingAfterWorkCheck = false
+// The window asked for a restart: the app comes back after the clean quit it asked for.
+let restartAfterQuit = false
+// What the updater did at the quit under way: true when it started a swap, false when a
+// downloaded update could not be staged, and unset until the quit flow has asked it.
+let swappedAtQuit
 const copyAbort = new AbortController()
 let browserGuests
 let botViews
@@ -271,6 +277,7 @@ if (canonical !== undefined) {
       // for the swap, and the quit goes on. The installer that runs at the quit leaves its
       // intent behind first, so a start that finds the old version can say what happened.
       updates?.noteInstall?.()
+      relaunchAfterQuit()
       void updates?.installAtQuit?.()
       shell.beginQuit()
       return
@@ -282,15 +289,17 @@ if (canonical !== undefined) {
     quittingAfterWorkCheck = true
     void confirmQuit(host).then(confirmed => {
       quittingAfterWorkCheck = false
-      if (!confirmed) { shell.cancelQuit(); return }
+      // A refused quit leaves the app as it was: a restart that waited for it waits no more.
+      if (!confirmed) { restartAfterQuit = false; shell.cancelQuit(); return }
       shell.beginQuit()
       // A downloaded macOS update installs as the app quits: 「稍后重启」 was a promise, and the
       // swap script waits for this process to go before it moves the bundle.
       void stopHost()
         .then(() => { updates?.noteInstall?.(); return updates?.installAtQuit?.() })
-        .then(() => { app.quit() })
+        .then((swapped) => { swappedAtQuit = swapped === true; app.quit() })
     }, error => {
       quittingAfterWorkCheck = false
+      restartAfterQuit = false
       shell.cancelQuit()
       console.error('Anbot: quit confirmation failed:', error)
     })
@@ -310,13 +319,28 @@ async function confirmQuit(current) {
   return answer === 0 && current === host
 }
 
+// A restart asked for in the window starts the app again, once the app is on its way out. An
+// update that swaps the bundle at this quit brings the new build up by itself; a second start
+// would only race it. A downloaded update the updater says it could not stage swaps nothing,
+// so the restart brings the build that is here back. The updater gives that same answer when
+// the swap is already under way, and the restart then starts this build beside it; telling the
+// two apart needs an answer of its own. An answer nobody has is read as a swap that may be
+// under way, so nothing is started twice.
+function relaunchAfterQuit() {
+  if (!restartAfterQuit) return
+  restartAfterQuit = false
+  const downloaded = typeof updates?.installAtQuit === 'function' && updates?.state?.()?.phase === 'downloaded'
+  if (downloaded && swappedAtQuit !== false) return
+  app.relaunch()
+}
+
 function stopHost() {
   stopping = true
   hostStop ??= (host?.stop() ?? Promise.resolve()).catch((error) => { console.error(error) }).finally(() => { stopped = true })
   return hostStop
 }
 
-// A throwaway run (ANBOT_HOME or the compatible DS_BOT_HOME) asks nothing and shows what a later start shows; ANBOT_START=first in one plays a first start's hand-off, for a check.
+// A throwaway run (ANBOT_HOME or the compatible ANBOT_HOME) asks nothing and shows what a later start shows; ANBOT_START=first in one plays a first start's hand-off, for a check.
 const startKind = () => {
   if (homeFromEnv()) return process.env.ANBOT_START === 'first' ? 'first' : 'later'
   return existsSync(join(app.getPath('userData'), 'locations.json')) ? 'later' : 'first'
@@ -672,9 +696,9 @@ function newHost() {
     entry: join(here, 'host.mjs'),
     cwd: profileDir(),
     env: hostEnv({
-      ...process.env, DSH_HOME: places.dataDir, DS_BOT_PORT: String(port), DS_BOT_APP: '1', DS_BOT_APP_VERSION: app.getVersion(), DS_BOT_USER_DSH_HOME: userDshHome(), DS_BOT_RUNTIME_DIR: runtimeDir(),
-      ...(app.isPackaged && process.platform === 'darwin' ? { DS_BOT_COMPUTER_HELPER_HOME: join(app.getPath('userData'), 'computer-use') } : {}),
-      ...(places.workspace ? { DS_BOT_WORKSPACE: places.workspace } : {}),
+      ...process.env, DSH_HOME: places.dataDir, ANBOT_PORT: String(port), ANBOT_APP: '1', ANBOT_APP_VERSION: app.getVersion(), ANBOT_USER_DSH_HOME: userDshHome(), ANBOT_RUNTIME_DIR: runtimeDir(),
+      ...(app.isPackaged && process.platform === 'darwin' ? { ANBOT_COMPUTER_HELPER_HOME: join(app.getPath('userData'), 'computer-use') } : {}),
+      ...(places.workspace ? { ANBOT_WORKSPACE: places.workspace } : {}),
     }, account),
     pnpm: pnpmEntry(),
     onFailure: (error) => { if (mine === attempt) void fail(error) },
@@ -689,7 +713,7 @@ function newHost() {
 function newCheck(home, list) {
   const cwd = join(home, 'profiles', CHECK_PROFILE)
   mkdirSync(cwd, { recursive: true })
-  return new HostProcess({ entry: join(here, 'host.mjs'), cwd, env: { ...process.env, DSH_HOME: home, DS_BOT_CHECK: list, DS_BOT_RUNTIME_DIR: runtimeDir() }, pnpm: pnpmEntry(), onFailure: () => {}, output: hostOutput, redactOutput: false })
+  return new HostProcess({ entry: join(here, 'host.mjs'), cwd, env: { ...process.env, DSH_HOME: home, ANBOT_CHECK: list, ANBOT_RUNTIME_DIR: runtimeDir() }, pnpm: pnpmEntry(), onFailure: () => {}, output: hostOutput, redactOutput: false })
 }
 
 /**
@@ -746,15 +770,15 @@ async function startEngine(mine) {
   }
   host = warm?.host ?? newHost()
   host.onMessage(message => {
-    if (message?.type !== 'ds-bot:browser-endpoint' || typeof message.id !== 'string' || !isBotId(message.botId)) return
+    if (message?.type !== 'anbot:browser-endpoint' || typeof message.id !== 'string' || !isBotId(message.botId)) return
     const downloadRoots = message.downloadRoots
     if (!Array.isArray(downloadRoots) || downloadRoots.length > 4 || !Array.from(downloadRoots).every(root => typeof root === 'string' && isAbsolute(root))) {
-      host?.send({ type: 'ds-bot:browser-endpoint-response', id: message.id, error: 'Could not create the browser endpoint.' })
+      host?.send({ type: 'anbot:browser-endpoint-response', id: message.id, error: 'Could not create the browser endpoint.' })
       return
     }
     void botViews.endpoint(message.botId, { downloadRoots }).then(url => {
-      host?.send({ type: 'ds-bot:browser-endpoint-response', id: message.id, url })
-    }).catch(() => host?.send({ type: 'ds-bot:browser-endpoint-response', id: message.id, error: 'Could not create the browser endpoint.' }))
+      host?.send({ type: 'anbot:browser-endpoint-response', id: message.id, url })
+    }).catch(() => host?.send({ type: 'anbot:browser-endpoint-response', id: message.id, error: 'Could not create the browser endpoint.' }))
   })
   const engine = await (warm?.up ?? host.start())
   // The copying card stays on 「启动团队」 until the engine of the copied team is up.
@@ -860,9 +884,9 @@ async function importElsewhere(signal) {
 
 function handleIpc() {
 
-  // A throwaway run (ANBOT_HOME or DS_BOT_HOME) keeps its folders where it was told.
+  // A throwaway run (ANBOT_HOME or ANBOT_HOME) keeps its folders where it was told.
   const fixed = Boolean(homeFromEnv())
-  // The team view has mounted (ds-bot calls dsBotApp.ready()): the start window hands over.
+  // The team view has mounted (anbot calls anbotApp.ready()): the start window hands over.
   const computerIndicator = createComputerIndicator({
     BrowserWindow, screen, html: indicatorHtml, ipcMain,
     preload: join(here, 'computer-indicator-preload.cjs'),
@@ -954,7 +978,19 @@ function handleIpc() {
     assertWindow(event)
     return fixed ? false : moveData(typeof workspace === 'string' && isAbsolute(workspace) ? workspace : places.workspace)
   })
-  // ds-bot's Bot browsers: one webview per lease, in the storage of the Bot's key.
+  // The window's own way out: the tray's Quit, and a restart after that same clean quit.
+  ipcMain.handle(IPC.appQuit, (event) => {
+    if (!fromWindow(event)) return false
+    shell.quit()
+    return true
+  })
+  ipcMain.handle(IPC.appRestart, (event) => {
+    if (!fromWindow(event)) return false
+    restartAfterQuit = true
+    shell.quit()
+    return true
+  })
+  // anbot's Bot browsers: one webview per lease, in the storage of the Bot's key.
   ipcMain.handle(IPC.browserAcquire, (event, key) => {
     assertWindow(event)
     return browserGuests.acquire(event.sender, key)
@@ -1651,7 +1687,7 @@ function createWindow() {
   const frameless = framelessOn(process.platform)
   const sidebarFill = () => (nativeTheme.shouldUseDarkColors ? '#1b1b1c' : '#f9fafb')
   const win = new BrowserWindow({
-    // The window never squeezes the chat: RAIL_WIDTH + MIN_CHAT from ds-bot's
+    // The window never squeezes the chat: RAIL_WIDTH + MIN_CHAT from anbot's
     // src/client/frame-layout.js is the avatar rail plus the smallest chat column.
     ...startWindow.mainBounds(), minWidth: 508, minHeight: 480,
     title: 'Anbot', show: false, icon: windowIcon,
@@ -1662,7 +1698,7 @@ function createWindow() {
     ...frameOptions(process.platform, material, { color: sidebarFill(), symbolColor: dark ? '#f9fafb' : '#0f1115' }),
     webPreferences: {
       preload: join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, webviewTag: true,
-      additionalArguments: [`--ds-bot-origin=${origin}`, ...(frameless ? [`--ds-bot-caption=${String(CAPTION_HEIGHT)}`, ...(material ? [`--ds-bot-material=${material}`] : [])] : [])],
+      additionalArguments: [`--anbot-origin=${origin}`, ...(frameless ? [`--anbot-caption=${String(CAPTION_HEIGHT)}`, ...(material ? [`--anbot-material=${material}`] : [])] : [])],
     },
   })
   if (material === 'vibrancy') keepVibrancy(win, sidebarFill)

@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { normalizeSpec, normalizeSpecPatch, orderedSpec, sameSpec, SPEC_FIELD_MAX, validateSpec } from '../src/host/bot-contract.js'
+import { normalizeSpec, normalizeSpecPatch, orderedSpec, sameSpec, SPEC_FIELD_MAX, validateSpec } from '../src/features/bot-spec/host/bot-contract.js'
 import { install as installStore } from '../src/host/store.js'
 
 // A saved team: one Bot without a contract (the old shape), one with a contract, and a
@@ -27,7 +27,7 @@ function team(spec) {
 
 // The store alone, enough to load and save a team.
 function store(t, saved) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-contract-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-contract-'))
   if (saved !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(saved))
   const ctx = { logger: { warn() {} }, effect() {} }
   const rt = { ctx, home, statePath: join(home, 'state.json'), autoRoomName: () => 'Room', retitleRoom: async () => {}, warn() {} }

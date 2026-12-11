@@ -32,7 +32,7 @@ const seed = () => ({
 // it to do: `followup` queues a message for the next turn and starts it when idle, `send`
 // queues without waking, `steer` cuts into a running turn.
 async function start(t, state = seed()) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-reply-wake-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-reply-wake-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(state))
   const ctx = fakeContext()
   const agents = new Map()

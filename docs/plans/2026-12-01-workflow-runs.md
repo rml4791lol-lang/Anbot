@@ -2,7 +2,7 @@
 
 - 日期：2026-12-01
 - 相关：设计稿 [`docs/design/workflow-run.html`](../design/workflow-run.html)、#55（窄卡步骤流）、[DSH 让步总账](2026-10-13-dsh-concessions.md) C25、[Bot 异步工作](2026-11-16-async-work.md)
-- 代码：`ds-bot/src/host/workflow-runs.js`、`ds-bot/src/host/workflow-definitions.js`、`ds-bot/src/client/workflow-run.js`、`ds-bot/src/client/workflow-panel.js`
+- 代码：`ds-bot/src/features/workflow/host/workflow-runs.js`、`ds-bot/src/features/workflow/host/workflow-definitions.js`、`ds-bot/src/features/workflow/client/workflow-run.js`、`ds-bot/src/features/workflow/client/workflow-panel.js`
 
 ## 为什么
 

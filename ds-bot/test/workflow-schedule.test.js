@@ -6,9 +6,9 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { removeHome } from './tmp-home.mjs'
 import { fakeContext } from './fake-ctx.js'
-import { formatDefinition } from '../src/host/workflow-definitions.js'
-import { install as installSchedules } from '../src/host/schedules.js'
-import { install as installWorkflowRuns } from '../src/host/workflow-runs.js'
+import { formatDefinition } from '../src/features/workflow/host/workflow-definitions.js'
+import { install as installSchedules } from '../src/features/schedules/host/schedules.js'
+import { install as installWorkflowRuns } from '../src/features/workflow/host/workflow-runs.js'
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -174,7 +174,7 @@ const meta = { name: 'Nightly survey', description: 'Read the notes', params: { 
 const script = 'return args.topics'
 
 test('the settings form binds a workflow and the task view names it with its input', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-workflow-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-schedule-workflow-'))
   t.after(() => removeHome(home))
   const productDir = join(home, 'package-workflows')
   const def = place(join(productDir, 'research'), 'survey', meta, script)
@@ -210,7 +210,7 @@ test('the settings form binds a workflow and the task view names it with its inp
 })
 
 test('a task a Bot makes with DSH’s own schedule tools carries no binding and is an ordinary reminder', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-unbound-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-schedule-unbound-'))
   t.after(() => removeHome(home))
   const f = fixture({ home, teamDir: home })
   await f.rt.load()
@@ -228,7 +228,7 @@ test('a task a Bot makes with DSH’s own schedule tools carries no binding and 
 })
 
 test('a bound reminder starts its workflow before the model step, and its turn closes with no model call', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-start-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-schedule-start-'))
   t.after(() => removeHome(home))
   const productDir = join(home, 'package-workflows')
   const def = place(join(productDir, 'research'), 'survey', meta, script)
@@ -261,7 +261,7 @@ test('a bound reminder starts its workflow before the model step, and its turn c
 })
 
 test('a project or global definition that changed or vanished does not start, and the reminder tells the Bot why', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-changed-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-schedule-changed-'))
   t.after(() => removeHome(home))
   const teamDir = join(home, 'team')
   const projectDir = join(teamDir, '.anbot', 'workflows')
@@ -286,7 +286,7 @@ test('a project or global definition that changed or vanished does not start, an
 })
 
 test('a product recipe that changed still starts, with the new hash, and a note before the run', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-product-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-schedule-product-'))
   t.after(() => removeHome(home))
   const productDir = join(home, 'package-workflows')
   const def = place(join(productDir, 'research'), 'survey', meta, script)
@@ -312,7 +312,7 @@ test('a product recipe that changed still starts, with the new hash, and a note 
 })
 
 test('the model cannot start a workflow in a turn a scheduled reminder opened, but the host can', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-deny-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-schedule-deny-'))
   t.after(() => removeHome(home))
   const f = fixture({ home, teamDir: home })
   await f.rt.load()
@@ -334,7 +334,7 @@ test('the model cannot start a workflow in a turn a scheduled reminder opened, b
 })
 
 test('outside a reminder’s turn the model starts a workflow as usual', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-allow-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-schedule-allow-'))
   t.after(() => removeHome(home))
   const f = fixture({ home, teamDir: home })
   await f.rt.load()
@@ -376,7 +376,7 @@ const changeNotice = (change = 'updated') => ({
 })
 
 test('a notice injected at a later step of the user’s turn is spent without a model call, and the turn stays the user’s', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-tail-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-schedule-tail-'))
   t.after(() => removeHome(home))
   const productDir = join(home, 'package-workflows')
   place(join(productDir, 'research'), 'survey', meta, script)
@@ -402,7 +402,7 @@ test('a notice injected at a later step of the user’s turn is spent without a 
 })
 
 test('a change notice claimed with the user’s first step is spent, and the turn stays the user’s', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-head-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-schedule-head-'))
   t.after(() => removeHome(home))
   const productDir = join(home, 'package-workflows')
   place(join(productDir, 'research'), 'survey', meta, script)
@@ -426,7 +426,7 @@ test('a change notice claimed with the user’s first step is spent, and the tur
 })
 
 test('a bound task of an archived Bot starts nothing and leaves a note instead of a turn', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-archived-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-schedule-archived-'))
   t.after(() => removeHome(home))
   const productDir = join(home, 'package-workflows')
   place(join(productDir, 'research'), 'survey', meta, script)
@@ -460,7 +460,7 @@ test('a bound task of an archived Bot starts nothing and leaves a note instead o
 })
 
 test('a Bot cannot change or delete a bound task with DSH’s schedule tools', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-bound-tools-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-schedule-bound-tools-'))
   t.after(() => removeHome(home))
   const productDir = join(home, 'package-workflows')
   place(join(productDir, 'research'), 'survey', meta, script)
@@ -480,7 +480,7 @@ test('a Bot cannot change or delete a bound task with DSH’s schedule tools', a
 })
 
 test('a task the DSH service deleted or ended takes its binding with it', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-prune-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-schedule-prune-'))
   t.after(() => removeHome(home))
   const productDir = join(home, 'package-workflows')
   place(join(productDir, 'research'), 'survey', meta, script)

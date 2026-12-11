@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { INBOX_READ_MAX, install, parseInbox } from '../src/host/inbox.js'
-import { install as installLedger } from '../src/host/ledger.js'
+import { INBOX_READ_MAX, install, parseInbox } from '../src/features/dispatch/host/inbox.js'
+import { install as installLedger } from '../src/features/exchange/host/ledger.js'
 import { fakeContext } from './fake-ctx.js'
 
 const host = (t, { readOnly, home: given } = {}) => {
-  const home = given ?? mkdtempSync(join(tmpdir(), 'ds-bot-inbox-'))
+  const home = given ?? mkdtempSync(join(tmpdir(), 'anbot-inbox-'))
   const warnings = []
   const rt = { home, readOnly: () => readOnly, warn: (...args) => warnings.push(args) }
   installLedger(rt)
@@ -166,7 +166,7 @@ test('a gap counts the exchanges it lost, not the attempts to write them', async
 })
 
 test('read_inbox shows a quiet note, marks it read, and works in a group Session', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-read-inbox-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-read-inbox-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     mainBotIds: ['a'],

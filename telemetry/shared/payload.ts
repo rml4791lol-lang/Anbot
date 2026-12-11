@@ -1,6 +1,6 @@
 // The one payload the receiver accepts. This is the whitelist: a body with any other
 // key, an unknown error code, a precise count or a longer string is refused whole. It
-// mirrors `ds-bot/src/host/telemetry.js`; the two are checked against each other by the
+// mirrors `ds-bot/src/features/telemetry/host/telemetry.js`; the two are checked against each other by the
 // tests on both sides.
 export const TELEMETRY_KEYS = ['app', 'arch', 'counts', 'day', 'dsh', 'dsBot', 'id', 'locale', 'os', 'update', 'usage'] as const
 export const USAGE_KEYS = ['bots', 'groups', 'turns'] as const

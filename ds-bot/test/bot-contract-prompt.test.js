@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { contractPrompt, normalizeSpec } from '../src/host/bot-contract.js'
+import { contractPrompt, normalizeSpec } from '../src/features/bot-spec/host/bot-contract.js'
 import { install as installPrompt } from '../src/host/prompt.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -50,7 +50,7 @@ test('a Bot without a contract reads exactly as it did before contracts existed'
   const { text } = prompt(undefined)
   const before = [
     '# Your identity',
-    "You are Backend, a Bot on the user's team in DS Bot. Your role: Backend.",
+    "You are Backend, a Bot on the user's team in Anbot. Your role: Backend.",
     '\nShip the API.',
   ].join('\n')
   assert.equal(text('direct'), before)

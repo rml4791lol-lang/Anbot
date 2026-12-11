@@ -5,17 +5,17 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
-import { install as installEvidence, handoffEvidence, goalEvidence, runEvidence } from '../src/host/growth-evidence.js'
-import { install as installHandoffs } from '../src/host/handoffs.js'
-import { install as installGoals } from '../src/host/goals.js'
-import { install as installWorkflowRuns } from '../src/host/workflow-runs.js'
+import { install as installEvidence, handoffEvidence, goalEvidence, runEvidence } from '../src/features/growth/host/growth-evidence.js'
+import { install as installHandoffs } from '../src/features/dispatch/host/handoffs.js'
+import { install as installGoals } from '../src/features/goals/host/goals.js'
+import { install as installWorkflowRuns } from '../src/features/workflow/host/workflow-runs.js'
 
 const AT = Date.UTC(2026, 0, 1, 12)
 const DAY = 'evidence-2026-01-01.jsonl'
 const bots = { a: { id: 'a', name: 'Chief', model: 'deepseek/chat' }, b: { id: 'b', name: 'Writer', model: 'deepseek/chat' } }
 
 const evidenceRts = (t, { readOnly, state, home: given } = {}) => {
-  const home = given ?? mkdtempSync(join(tmpdir(), 'ds-bot-growth-'))
+  const home = given ?? mkdtempSync(join(tmpdir(), 'anbot-growth-'))
   if (given === undefined) {
     t.after(async () => {
       await rt.ctx?.dispose?.()

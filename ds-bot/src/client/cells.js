@@ -4,39 +4,38 @@ import { MarkdownText, writeClipboard } from './dsh-primitives.js'
 import { inkText } from './inks.js'
 import { linkMentions, normalizeFileLinks, mentionTarget, dayLabel, contentText, stripHeader, stripInternalText, stripToolCallTags, isHiddenTurn, isRelayContext, toolName, toolArgs, elapsedLabel, clockLabel, messageClock } from './text.js'
 import { SmileIcon, ReplyIcon, DotsIcon, CheckIcon, DownloadIcon, CopyIcon, GoalIcon, MemoryIcon } from './icons.js'
-import { ChangesCard } from './changes-card.js'
-import { goalEventText } from './goal.js'
+import { ChangesCard } from '../features/checkpoints/client.changes-card.js'
+import { goalEventText } from '../features/goals/client.goal.js'
 import { colorOf, toolState, BotMark, RoomAvatar } from './mark.js'
-import { teamActivityOf } from './tool-activity.js'
+import { Elapsed, Shimmer, toolActivity, workPhrase } from '../features/ui-kit/client.work.js'
 import { CellEmpty } from './cell-empty.js'
-import { AskUserCell, SettledQuestion } from './questions.js'
+import { AskUserCell, SettledQuestion } from '../features/questions/client.questions.js'
 import { AnsweredReply, ClosedView, WidgetCell } from './widget-cell.js'
-import { SecretToolCell } from './secret-card.js'
-import { ConnectorToolCell, MailToolCell } from './connectors.js'
-import { HandoffCall } from './handoff-card.js'
-import { ProposalCall } from './proposal-card.js'
-import { WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell } from './workflow-run.js'
-import { AppAccessCall, ComputerCallRow, ComputerHandoffCall } from './computer.js'
+import { SecretToolCell } from '../features/secrets/client.secret-card.js'
+import { ConnectorToolCell, MailToolCell } from '../features/connectors/client.connectors.js'
+import { HandoffCall } from '../features/dispatch/client.handoff-card.js'
+import { ProposalCall } from '../features/proposals/client.proposal-card.js'
+import { WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell } from '../features/workflow/client.workflow-run.js'
+import { AppAccessCall, ComputerCallRow, ComputerHandoffCall } from '../features/computer/client.computer.js'
 import { mdLabels, t } from './i18n.js'
 import { call } from './api.js'
-import { failureLabel } from './diagnostics.js'
-import { turnReasoning, thinkingStep, opensReply, stepActivity } from './turn-reasoning.js'
+import { failureLabel } from '../features/feedback/client.diagnostics.js'
+import { turnReasoning, thinkingStep, opensReply, stepActivity } from '../features/reply-view/client.turn-reasoning.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
 import { ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
-import { FOLD_AT, FOLD_HUGE, stripLongNote, useFold } from './fold.js'
-import { ReplyGuide } from './reading.js'
+import { FOLD_AT, FOLD_HUGE, stripLongNote, useFold } from '../features/reply-view/client.fold.js'
+import { ReplyGuide } from '../features/reply-view/client.reading.js'
 import { noHover, useViewport, viewBottom } from './motion.js'
-import { BtwCardView } from './btw.js'
-import { AdvisorNoteLine } from './advisor.js'
-import { partIndexOf, withBtwRows } from './btw-model.js'
-import { ViaTag } from './user-message.js'
+import { BtwCardView } from '../features/side-chat/client.btw.js'
+import { AdvisorNoteLine } from '../features/advisor/client.advisor.js'
+import { partIndexOf, withBtwRows } from '../features/side-chat/client.btw-model.js'
+import { ViaTag } from '../features/reply-view/client.user-message.js'
 import { layoutOf, thinkingShown } from './themes.js'
-import { workStatusOf } from './work-status.js'
+import { workStatusOf } from '../features/dispatch/client.work-status.js'
 import { isAcknowledgementOnlyText } from '../shared/idle-text.js'
 import { actionReading } from '../shared/dsh-ui-text.js'
-import { AnswerQuestionLink } from './answer-question-link.js'
+import { AnswerQuestionLink } from '../features/questions/client.answer-question-link.js'
 import { lruGet, lruSet, memo, useRosterPick } from './memo.js'
-
 export { clockLabel }
 
 // -------------------------------------------------------------------------
@@ -880,6 +879,8 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
       // The secret card itself shows what the user did; the note to the Bot stays out.
       if (source.role === 'secret' || deferred) return null
       if (source.role === 'note' || source.role === 'cancelled' || source.silent === true) return null
+      // A self-repair note (PR #223) is an English instruction to Anbot, not something to show.
+      if (source.role === 'self-repair') return null
       // A profile notice is the user's edit landing in the Bot's chat, not a peer
       // message: show it as an event, with no exchange to open.
       if (source.role === 'update') return h('div', { className: 'bt-event' }, t('Profile updated'))
@@ -911,7 +912,7 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
         return h(WorkflowAskCard, { ask: source.role === 'hole' ? source.workflowHole : source.workflowQuestion, sessionId, actions })
       }
       // A request carried on keeps its role, but its message line was shown already.
-      if (source.role === 'resume' || source.resumed === true) return h('div', { className: 'bt-event' }, t('Picked up its work after a restart'))
+      if (source.role === 'resume' || source.resumed === true) return h('div', { className: 'bt-event' }, '程序重新打开后，接着做之前没做完的事')
       if (source.role === 'retry' || source.retried === true) return h('div', { className: 'bt-event' }, t('Asked to make the tool call it wrote as text'))
       // The repair card's Retry: the user's message is not sent again, nor is the note to the Bot.
       if (source.role === 'continue') return h('div', { className: 'bt-event' }, t('Went on after the failed turn'))
@@ -1032,64 +1033,10 @@ export function TurnTailCell({ turn: location, sessionId, useTurnClock, useUi, a
     fresh ? h(NewDivider) : null)
 }
 
-export function Shimmer({ children }) {
-  return h('span', { className: 'bt-shimmer' }, children)
-}
+// The shimmer, the elapsed time and the work phrases are drawn by the panel, the sidebar
+// and the team board too; they live in features/ui-kit/client.work.js.
+export { Elapsed, PHRASES, Shimmer, workPhrase } from '../features/ui-kit/client.work.js'
 
-// The time since `at`, from 1s. It ticks on its own whole seconds, so its parent does
-// not render again each second.
-export function Elapsed({ at, className, bare = false }) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    let timer = 0
-    const tick = () => {
-      const time = Date.now()
-      setNow(time)
-      timer = setTimeout(tick, 1000 - (((time - at) % 1000) + 1000) % 1000)
-    }
-    tick()
-    return () => clearTimeout(timer)
-  }, [at])
-  return h('span', { className }, `${bare ? '' : '· '}${elapsedLabel(Math.max(1000, now - at))}`)
-}
-
-// Status phrases. A running tool names what it does; otherwise one
-// phrase is drawn from the pool each time the activity changes.
-export const PHRASES = {
-  thinking: ['Thinking about it', 'Weighing the options', 'Working out a plan', 'Sorting out the details'],
-  working: ['On it', 'Busy with it', 'Moving ahead', 'Taking care of it', 'Making headway'],
-}
-const TOOL_PHRASES = [
-  [/^cua(_driver_native__|$)|^computer_/, 'Using the computer'],
-  [/web_?search|search_?web/i, 'Searching online'],
-  [/fetch|browse|browser|web/i, 'Reading a page'],
-  [/shell|bash|pwsh|powershell|exec|command|terminal/i, 'Running shell commands'],
-  [/^(read|view|cat)\b|read_/i, 'Opening a file'],
-  [/grep|glob|list_dir|^ls$|find|search/i, 'Looking through files'],
-  [/write|edit|patch|apply|replace/i, 'Writing changes'],
-  [/image|photo|draw/i, 'Working on an image'],
-]
-const GROUP_PHRASES = { create_group: 'Creating a group', update_group: 'Updating the group', delete_group: 'Deleting the group', post_to_group: 'Posting in the group' }
-function toolActivity(name, arg, findBot, self) {
-  const own = teamActivityOf(name, arg, findBot, self)
-  if (own !== undefined) return own === null || own.relay === true ? own : { label: t(own.key, own.params), state: own.state }
-  if (GROUP_PHRASES[name]) return { label: t(GROUP_PHRASES[name]), state: 'sending' }
-  const phrase = TOOL_PHRASES.find(([pattern]) => pattern.test(name))?.[1]
-  return { label: phrase ? t(phrase) : null, state: toolState(name) }
-}
-
-// What a Bot busy elsewhere is doing: what it said in the step it is on, its running
-// call's own description, else the kind of tool and what it works on. `doing` is a work
-// entry, or just a tool name.
-export function workPhrase(doing) {
-  const { tool, said, note, target, switching, folder } = typeof doing === 'string' ? { tool: doing } : doing ?? {}
-  if (switching) return folder === true ? t('Switching working folder') : t('Moving to a fresh conversation')
-  const own = (said || note)?.replace(/[\s.。…]+$/u, '')
-  if (own) return own
-  if (!tool) return t('Thinking about it')
-  const label = toolActivity(tool, () => undefined, () => undefined)?.label ?? t('On it')
-  return target ? `${label} · ${target}` : label
-}
 
 // Transcript rows report what is in flight to the one activity row at the tail.
 function useLiveNote(actions, sessionId, id, entry) {
@@ -1347,7 +1294,22 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
 // its sub-calls, so a call draws by its own name wherever it sits in the tree. A workflow
 // start draws only while it waits for the user's word, or when it was refused.
 const isComputerCall = name => name === 'cua' || name?.startsWith('cua_driver_native__') === true
-const DRAWN = new Set(['message_bot', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'propose_bot', 'update_bot', 'group_relay', 'create_group', 'update_group', 'delete_group', 'post_to_group', 'ask_user', 'request_secret', 'request_connector', 'mail_send', 'ask_user_question', 'show_view', 'browser_handoff', 'read_group_chat', 'bot_remember', 'bot_forget', 'remember', 'forget', 'workflow', 'workflow_run'])
+const DRAWN = new Set(['message_bot', 'delegate_work', 'task_start', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'propose_bot', 'update_bot', 'group_relay', 'create_group', 'update_group', 'delete_group', 'post_to_group', 'ask_user', 'request_secret', 'request_connector', 'mail_send', 'ask_user_question', 'show_view', 'browser_handoff', 'read_group_chat', 'bot_remember', 'bot_forget', 'remember', 'forget', 'workflow', 'workflow_run'])
+
+// The host's task_start result names the work and its id. A chip is that
+// work, opened in the task reader; anything else (a refusal, a running call)
+// draws nothing.
+export function taskChipOf(text) {
+  const match = /^(?:Started|Queued|Reusing existing) background task "([^"]*)" \(([^)]+)\)/.exec(String(text ?? '').trim())
+  if (!match || match[1] === '') return null
+  return { title: match[1], id: match[2] }
+}
+
+function WorkChip({ title, label, onOpen }) {
+  return h('button', { type: 'button', className: 'bt-work-chip', onClick: () => onOpen?.() },
+    h('span', { className: 'bt-work-chip-title' }, title),
+    h('span', { className: 'bt-work-chip-state' }, label))
+}
 // Calls whose card a dock above the composer carries when the call is not drawn.
 const CARDS = new Set(['ask_user', 'request_secret', 'request_connector', 'mail_send', 'show_view', 'browser_handoff', 'computer_handoff'])
 
@@ -1437,7 +1399,23 @@ function renderCall(call, { sessionId, roster, actions, useRoster, useUi, useWor
       if (done && call.isError) return h('div', { className: 'bt-event' }, t("Couldn't delegate to {name}", { name: target.name }))
       const result = done ? contentText(call.content) : ''
       const paused = /^Paused work\b/.test(result)
-      return h(EventLine, { prefix: paused ? t('Paused delegation to') : t('Delegated to'), bots: [target], onOpen: bot => bot.id && actions.openExchange(self?.id ?? sessionId, bot.id), whole: true })
+      const open = bot => bot.id && actions.openExchange(self?.id ?? sessionId, bot.id)
+      const line = h(EventLine, { prefix: paused ? t('Paused delegation to') : t('Delegated to'), bots: [target], onOpen: open, whole: true })
+      const goal = typeof arg('goal') === 'string' ? arg('goal').trim() : ''
+      if (!done || paused || goal === '') return line
+      return h(Fragment, null, line, h('div', { className: 'bt-event' }, h(WorkChip, {
+        title: goal, label: t('Just created'), onOpen: () => open(target),
+      })))
+    }
+    case 'task_start': {
+      if (!done || call.isError) return h(CellEmpty)
+      const chip = taskChipOf(contentText(call.content))
+      if (chip === null) return h(CellEmpty)
+      return h('div', { className: 'bt-event' }, h(WorkChip, {
+        title: chip.title,
+        label: t('Just created'),
+        onOpen: () => actions.openTask?.(sessionId, self?.id ?? sessionId, chip.id),
+      }))
     }
     case 'note_bot': {
       const target = findBot(arg('to')) ?? { name: arg('to') ?? '…', color: 'gray' }
@@ -1457,7 +1435,15 @@ function renderCall(call, { sessionId, roster, actions, useRoster, useUi, useWor
     }
     case 'answer_work': {
       if (done && call.isError) return h('div', { className: 'bt-event' }, t("Couldn't answer work"))
-      return h('div', { className: 'bt-event' }, t('Answered teammate'))
+      // Who answered whom (t213/t214): the chat's own Bot answered the Bot that asked.
+      // The result reads "Answered <name> on work #W…"; the work number stays hidden.
+      const answered = /^Answered (.+?) on work\b/.exec(done ? contentText(call.content) : '')
+      const whom = answered ? (findBot(answered[1])?.name ?? answered[1]) : ''
+      const who = self?.name ?? ''
+      const line = who !== '' && whom !== '' ? `${who} 回复了${whom}`
+        : whom !== '' ? `回复了${whom}`
+          : who !== '' ? `${who} 回复了问它的 Bot` : t('Answered teammate')
+      return h('div', { className: 'bt-event' }, line)
     }
     case 'stop_bot': {
       const target = findBot(arg('bot')) ?? { name: arg('bot') ?? '…', color: 'gray' }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { afterEach, test } from 'node:test'
-import { install } from '../src/host/dsh-update.js'
+import { install } from '../src/features/updates/host/dsh-update.js'
 
 const PKG = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const flush = async () => { for (let index = 0; index < 8; index += 1) await Promise.resolve() }
@@ -49,7 +49,7 @@ function fakeChild(code) {
   return child
 }
 
-const registryLatest = dsBot => ({ [`https://npm.example/${PKG.name}/latest`]: { version: PKG.version, dsBot } })
+const registryLatest = anbot => ({ [`https://npm.example/${PKG.name}/latest`]: { version: PKG.version, anbot } })
 const githubLatest = (tag, manifest) => ({
   'https://api.github.com/repos/rml4791lol-lang/Anbot/releases/latest': { tag_name: tag },
   [`https://raw.githubusercontent.com/rml4791lol-lang/Anbot/${tag}/ds-bot/package.json`]: manifest,
@@ -98,8 +98,8 @@ test('a minBot newer than the running bot gates the DSH update until the bot goe
 })
 
 test('a git or local install asks the public repo\'s latest release for its declaration', async () => {
-  for (const source of ['github:rml4791lol-lang/Anbot#v0.1.0&path:/ds-bot', 'link:/work/ds-bot', undefined]) {
-    const { rt, fetched } = start({ source, answers: githubLatest('v9.0.0', { dsBot: { verifiedDsh: '8.8.8' } }) })
+  for (const source of ['github:rml4791lol-lang/Anbot#v0.1.0&path:/anbot', 'link:/work/anbot', undefined]) {
+    const { rt, fetched } = start({ source, answers: githubLatest('v9.0.0', { anbot: { verifiedDsh: '8.8.8' } }) })
     const view = await rt.dshUpdateCheck()
     assert.equal(view.verified, '8.8.8')
     assert.deepEqual(fetched, [
@@ -118,8 +118,8 @@ test('a bundled package manager means the app owns the runtime: report only, nev
 })
 
 test('the desktop app pins its DSH: it reports the running version, asks no network and offers nothing', async (t) => {
-  process.env.DS_BOT_APP = '1'
-  t.after(() => { delete process.env.DS_BOT_APP })
+  process.env.ANBOT_APP = '1'
+  t.after(() => { delete process.env.ANBOT_APP })
   const { rt, fetched } = start({ app: true, source: `${PKG.name}@^${PKG.version}`, answers: registryLatest({ verifiedDsh: '9.9.9' }) })
   const view = await rt.dshUpdateCheck({ fresh: true })
   assert.equal(view.current, '0.1.0')

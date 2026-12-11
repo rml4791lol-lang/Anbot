@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { setImmediate as flush } from 'node:timers/promises'
 import { test } from 'node:test'
-import dingtalk from '../src/host/im/platforms/dingtalk.js'
-import feishu, { decodeFrame, encodeFrame } from '../src/host/im/platforms/feishu.js'
+import dingtalk from '../src/features/channels/host/im/platforms/dingtalk.js'
+import feishu, { decodeFrame, encodeFrame } from '../src/features/channels/host/im/platforms/feishu.js'
 
 const FIELDS = { appId: 'fixture', appSecret: 'fixture', clientId: 'fixture', clientSecret: 'fixture' }
 const adapters = { feishu, dingtalk }

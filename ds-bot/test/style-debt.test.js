@@ -13,8 +13,8 @@ function drift(kind) {
     const was = debt[kind]?.[file] ?? {}
     for (const value of new Set([...Object.keys(now), ...Object.keys(was)])) {
       const more = (now[value] ?? 0) - (was[value] ?? 0)
-      if (more > 0) lines.push(`src/client/${file}: ${value}, ${more} new`)
-      if (more < 0) lines.push(`src/client/${file}: ${value}, ${-more} gone; run node scripts/style-debt.mjs --write`)
+      if (more > 0) lines.push(`src/${file}: ${value}, ${more} new`)
+      if (more < 0) lines.push(`src/${file}: ${value}, ${-more} gone; run node scripts/style-debt.mjs --write`)
     }
   }
   return lines

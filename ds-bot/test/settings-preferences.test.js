@@ -11,7 +11,7 @@ import { PermissionPresetService } from '@deepseek-ai/dsh-permission-presets'
 
 const plugin = fileURLToPath(new URL('..', import.meta.url))
 const source = (await build({
-  stdin: { contents: "export * from './src/client/settings-preferences.js'", resolveDir: plugin },
+  stdin: { contents: "export * from './src/features/settings/client/settings-preferences.js'", resolveDir: plugin },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })).outputFiles[0].text
@@ -266,7 +266,7 @@ test('a host without Remote or the permission presets service does not throw', a
 })
 
 test('the preference schema is rehydrated through useMemo keyed on the described schema', () => {
-  const source = readFileSync(new URL('../src/client/settings-preferences.js', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../src/features/settings/client/settings-preferences.js', import.meta.url), 'utf8')
   assert.match(source, /useMemo\(\(\) => wire === undefined \? undefined : preferences\.schema\.rehydrate\(wire\), \[preferences\.schema, wire\]\)/)
   assert.doesNotMatch(source, /return entry \? preferences\.schema\.rehydrate/)
 })

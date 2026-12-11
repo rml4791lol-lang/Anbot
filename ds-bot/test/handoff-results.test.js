@@ -10,10 +10,10 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { SOURCE_KIND } from '../src/host/constants.js'
-import { install as installHandoffs } from '../src/host/handoffs.js'
-import { readTaskLedger } from '../src/host/task-ledger.js'
-import { buildTeamActivity } from '../src/host/team-activity.js'
-import { buildTaskDetail } from '../src/host/task-detail.js'
+import { install as installHandoffs } from '../src/features/dispatch/host/handoffs.js'
+import { readTaskLedger } from '../src/features/tasks/host/task-ledger.js'
+import { buildTeamActivity } from '../src/features/team-board/host/team-activity.js'
+import { buildTaskDetail } from '../src/features/tasks/host/task-detail.js'
 import { scopeTarget } from '@deepseek-ai/dsh-scope'
 
 let rt
@@ -120,7 +120,7 @@ async function startHost(home, team) {
 // The plugin folder of a test, and the hosts over it. A second host over the same
 // folder is a restart. Everything is closed and removed when the test ends.
 function bench(t) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-handoff-results-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-handoff-results-'))
   const hosts = []
   t.after(async () => {
     for (const host of hosts.reverse()) await host.stop()
@@ -443,7 +443,7 @@ test('restart reconciliation fails closed and marks a hand-off recovery-needed f
       seq: 2, type: 'user/message',
       data: {
         turn: 2, content: textBlock('Recovered hand-off'),
-        source: { kind: 'ds-bot', role: 'request', taskId: `handoff:${workId}`, attemptId: before.attempt.id, exchangeId: 'expected-exchange' },
+        source: { kind: 'anbot', role: 'request', taskId: `handoff:${workId}`, attemptId: before.attempt.id, exchangeId: 'expected-exchange' },
       },
     },
     { seq: 3, type: 'tool/call', data: { turn: 2, callId: 'matched', name: 'pwsh', arguments: JSON.stringify({ command: 'matched command' }) } },

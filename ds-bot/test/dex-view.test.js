@@ -54,7 +54,14 @@ const ENTRIES = [
 ]
 const REMARKS = { anbot: '', engineer: 'Owns the build', chef: '', painter: '' }
 const NEXT = {
-  F: { letter: 'E', need: [{ kind: 'samples', dim: 'completion', left: 3 }, { kind: 'samples', dim: 'fit', left: 3 }] },
+  F: {
+    letter: 'E',
+    need: [
+      { kind: 'samples', dim: 'completion', left: 3 },
+      { kind: 'samples', dim: 'fit', left: 3 },
+      { kind: 'days', left: 1 },
+    ],
+  },
   C: { letter: 'B', need: [{ kind: 'bound', dim: 'fit', lower: 0.62, line: 0.8 }] },
 }
 const EVIDENCE = {
@@ -131,7 +138,7 @@ globalThis.fetch = async (route, init) => {
 
 const React = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { DexView, DEX_CSS } = await import('../src/client/dex-view.js')
+const { DexView, DEX_CSS } = await import('../src/features/growth/client/dex-view.js')
 
 beforeEach(() => {
   asked.length = 0
@@ -258,6 +265,8 @@ test('a zero-sample F says it has no samples and names the first stretch', async
   assert.match(textOf(view.$('.bt-dex-gradeblock p')), /Zero samples is F/)
   assert.match(textOf(view.$('.bt-dex-next')), /To E:/)
   assert.match(textOf(view.$('.bt-dex-next')), /Completion: 3 more samples/)
+  // The bar that samples alone cannot move: the page says how many days are still missing.
+  assert.match(textOf(view.$('.bt-dex-next')), /1 more days/)
   await view.unmount()
 })
 

@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { build } from 'esbuild'
 
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/team-board-host.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/team-board/client/team-board-host.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -43,9 +43,8 @@ test('the team board toggle and close control use the shared UI actions', () => 
     ...hooked({ teamBoardOpen: false }),
     actions: { openTeamBoard: () => calls.push('open') },
   })
-  assert.equal(closed.props.className, 'tbh-toggle')
-  closed.props.onClick()
-  assert.deepEqual(calls, ['open'])
+  // No edge tab any more: closed, the host draws nothing.
+  assert.equal(closed, null)
 
   const open = TeamBoardHost({
     ...hooked({ teamBoardOpen: true }),
@@ -54,5 +53,5 @@ test('the team board toggle and close control use the shared UI actions', () => 
   assert.equal(open.props.className, 'tbh')
   const board = open.props.children.find(child => child.type?.name === 'TeamBoard')
   board.props.onClose()
-  assert.deepEqual(calls, ['open', 'close'])
+  assert.deepEqual(calls, ['close'])
 })

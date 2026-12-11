@@ -27,8 +27,8 @@ function browserGlobal(t: { after: (fn: () => void) => void }, key: string, valu
 test('pair fragments are decoded and removed, including malformed links', () => {
   const urls: string[] = []
   const history = { state: { keep: true }, replaceState(state: unknown, _: string, url: string) { assert.deepEqual(state, this.state); urls.push(url) } }
-  const location = { hash: '#pair=' + encodeURIComponent('dsbot://pair?code=abc'), pathname: '/web/', search: '?lang=en' }
-  assert.equal(takePairingFragment(location, history), 'dsbot://pair?code=abc')
+  const location = { hash: '#pair=' + encodeURIComponent('anbot://pair?code=abc'), pathname: '/web/', search: '?lang=en' }
+  assert.equal(takePairingFragment(location, history), 'anbot://pair?code=abc')
   assert.deepEqual(urls, ['/web/?lang=en'])
   assert.equal(takePairingFragment({ ...location, hash: '#pair=%ZZ' }, history), '')
   assert.equal(takePairingFragment({ ...location, hash: '#pair=' }, history), '')

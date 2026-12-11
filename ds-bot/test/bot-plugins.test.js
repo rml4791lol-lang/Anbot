@@ -23,7 +23,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 
 function startRuntime({ state, config = {}, services = {} } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-plugins-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-plugins-'))
   if (state) writeFileSync(join(home, 'state.json'), JSON.stringify(state))
   const ctx = fakeContext({ services })
   let route
@@ -56,8 +56,8 @@ function startRuntime({ state, config = {}, services = {} } = {}) {
 
 test('validateRegistryUrl enforces HTTPS and blocks local/private SSRF targets', () => {
   assert.equal(
-    validateRegistryUrl('https://raw.githubusercontent.com/Fei-Craft/ds-bot-plugins/main/registry.json'),
-    'https://raw.githubusercontent.com/Fei-Craft/ds-bot-plugins/main/registry.json',
+    validateRegistryUrl('https://raw.githubusercontent.com/Fei-Craft/anbot-plugins/main/registry.json'),
+    'https://raw.githubusercontent.com/Fei-Craft/anbot-plugins/main/registry.json',
   )
   for (const bad of [
     '',
@@ -177,7 +177,7 @@ test('parsePluginRegistry validates schemaVersion 1 and merges remote + offline 
   assert.equal(parsed.plugins[0].id, 'dsh:acme-notes')
   assert.equal(parsed.plugins[0].verified, true)
 
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-cat-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-cat-'))
   try {
     const manager = createCatalogManager({
       cachePath: join(home, 'cache.json'),
@@ -438,7 +438,7 @@ test('DSH PluginManager contract: recognizes manual Ego alias, handles restart-r
   assert.ok(rt.pluginDeniedRules('bot-1').prefixes.includes('acme_'))
 })
 
-test('per-Bot toggle masks non-slot plugin tools only for disabled Bots and protects DS Bot core tools', async (t) => {
+test('per-Bot toggle masks non-slot plugin tools only for disabled Bots and protects Anbot core tools', async (t) => {
   const { rt, call, stop } = startRuntime({
     state: {
       version: 1,
@@ -457,7 +457,7 @@ test('per-Bot toggle masks non-slot plugin tools only for disabled Bots and prot
     id: 'ext:calc',
     name: 'Calculator',
     category: 'tools',
-    toolPrefixes: ['calc_', 'delegate_work'], // intentionally includes a DS Bot core tool name
+    toolPrefixes: ['calc_', 'delegate_work'], // intentionally includes a Anbot core tool name
     mount() { return { dispose: () => {} } },
   }))
   t.after(registered)
@@ -469,7 +469,7 @@ test('per-Bot toggle masks non-slot plugin tools only for disabled Bots and prot
   const rulesB = rt.pluginDeniedRules('bot-b')
   assert.equal(rulesA.prefixes.includes('calc_'), false)
   assert.equal(rulesB.prefixes.includes('calc_'), true)
-  // Core DS Bot tools must be in protectedTools so `maskPluginTools` never denies them.
+  // Core Anbot tools must be in protectedTools so `maskPluginTools` never denies them.
   assert.equal(rulesB.protectedTools.has('delegate_work'), true)
 })
 
@@ -496,7 +496,7 @@ test('mcpServerNameOf enforces DSH 32-char ^[A-Za-z0-9_-]{1,32}$ pattern without
   assert.notEqual(longA, longB)
 })
 
-test('native plugin cannot hijack or delete DS Bot core tools via registerTool / unregisterTool', async (t) => {
+test('native plugin cannot hijack or delete Anbot core tools via registerTool / unregisterTool', async (t) => {
   const { rt, call, stop } = startRuntime()
   t.after(stop)
   await rt.load()
@@ -537,7 +537,7 @@ test('real DSH ToolsService + SystemPromptService + Cordis provide contract', as
   }))
   t.after(offEgo)
 
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-real-contract-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-real-contract-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     mainBotIds: ['bot-1'],
@@ -582,9 +582,9 @@ test('real DSH ToolsService + SystemPromptService + Cordis provide contract', as
   await rt.load()
   await rt.reconcilePlugins()
 
-  // 1. Real Cordis `provide` exposes dsBotPlugins and dsBotBrowser.
-  assert.ok(root.get('dsBotPlugins'))
-  assert.ok(root.get('dsBotBrowser'))
+  // 1. Real Cordis `provide` exposes anbotPlugins and anbotBrowser.
+  assert.ok(root.get('anbotPlugins'))
+  assert.ok(root.get('anbotBrowser'))
 
   // 2. Create real child Agent scopes under real ToolsService via `@deepseek-ai/dsh-scope`.
   let injectedCtx
@@ -658,7 +658,7 @@ test('real DSH ToolsService + SystemPromptService + Cordis provide contract', as
 })
 
 test('catalog blocks chunked responses > 1MB and prevents third-party sources from hijacking bundled official IDs', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-cat-sec-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-cat-sec-'))
   try {
     // 1. Third-party source tries to hijack `mcp:playwright-mcp` when official source is offline.
     const mgr = createCatalogManager({
@@ -814,11 +814,14 @@ test('inactive Ego Lite does not block active built-in browser tool execution', 
   t.after(offEgoOpen)
   t.after(offEgoTabs)
 
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-ego-overlap-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-ego-overlap-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
-    mainBotIds: ['bot-1'],
-    bots: { 'bot-1': { id: 'bot-1', name: 'Chief', role: 'Lead', capabilities: [], packs: [] } },
+    mainBotIds: ['lead'],
+    bots: {
+      lead: { id: 'lead', name: 'Lead', role: 'Lead', capabilities: [], packs: [] },
+      'bot-1': { id: 'bot-1', name: 'Worker', role: 'Browse', capabilities: [], packs: [], managers: ['lead'] },
+    },
     rooms: {},
   }))
   t.after(() => removeHome(home))
@@ -900,7 +903,7 @@ test('inactive Ego Lite does not block active built-in browser tool execution', 
 })
 
 test('persisted non-bundled catalog MCP plugin activates on restart without buildPluginsView', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-mcp-restart-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-mcp-restart-'))
   t.after(() => removeHome(home))
 
   const registryDoc = {
@@ -1032,25 +1035,25 @@ test('unregistering active native browser provider disposes and falls back; late
 
 test('resolveMcpPresetCommand uses desktop bundled packageManager when npx/pnpm are absent', () => {
   const pm = {
-    command: '/app/DS Bot',
+    command: '/app/Anbot',
     args: ['--expose-internals', '/app/resources/pnpm.cjs'],
     env: { ELECTRON_RUN_AS_NODE: '1' },
   }
   const cmd = resolveMcpPresetCommand(
     { transport: 'stdio', packageSpec: '@playwright/mcp@latest', args: ['--isolated'] },
     {
-      probe: bin => bin === '/app/DS Bot',
+      probe: bin => bin === '/app/Anbot',
       pnpmPath: undefined,
       packageManager: pm,
     },
   )
-  assert.equal(cmd.command, '/app/DS Bot')
+  assert.equal(cmd.command, '/app/Anbot')
   assert.deepEqual(cmd.args, ['--expose-internals', '/app/resources/pnpm.cjs', 'dlx', '@playwright/mcp@latest', '--isolated'])
   assert.deepEqual(cmd.env, { ELECTRON_RUN_AS_NODE: '1' })
 })
 
 test('catalog rejects third-party registry resolving to private IP via dnsLookup', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dns-ssrf-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dns-ssrf-'))
   try {
     const mgr = createCatalogManager({
       cachePath: join(home, 'cache.json'),

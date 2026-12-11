@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// ds-bot-doctor: diagnose a DSH home whose profiles pin official DSH runtime packages
+// anbot-doctor: diagnose a DSH home whose profiles pin official DSH runtime packages
 // at a version the running DSH does not satisfy. A pinned copy shadows the new
 // installation's module, DSH disables the rows whose versions do not match its
 // runtime, and plugins that inject their services — the Bot team's
@@ -7,8 +7,8 @@
 // behind issue #1449.
 //
 // This is a repair tool the user runs by hand; nothing invokes it automatically.
-//   npx ds-bot doctor          report the stale pins
-//   npx ds-bot doctor --fix    remove them and reconcile each profile with pnpm
+//   npx anbot doctor          report the stale pins
+//   npx anbot doctor --fix    remove them and reconcile each profile with pnpm
 //
 // A pin that the running DSH satisfies (an exact version, or a range such as
 // ^0.2.2-rc.2) is kept, and only DSH's own runtime/bundle packages are considered:
@@ -25,7 +25,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import semver from 'semver'
-import { findExecutable, launchOf } from '../src/host/local-agents/discover.js'
+import { findExecutable, launchOf } from '../src/features/local-agents/host/local-agents/discover.js'
 
 const run = (file, args, options) => {
   const launch = launchOf(findExecutable(file) ?? file, args)
@@ -127,25 +127,25 @@ function runningVersion() {
 function main(argv) {
   const [command, ...args] = argv.slice(2)
   if (command !== 'doctor') {
-    console.error('usage: npx ds-bot doctor [--fix] [--home <DSH_HOME>] [--dsh-version <version>]')
+    console.error('usage: npx anbot doctor [--fix] [--home <DSH_HOME>] [--dsh-version <version>]')
     return 2
   }
   const fix = args.includes('--fix')
   const homeArg = args.indexOf('--home')
   const versionArg = args.indexOf('--dsh-version')
   if ((homeArg >= 0 && args[homeArg + 1] === undefined) || (versionArg >= 0 && args[versionArg + 1] === undefined)) {
-    console.error('ds-bot doctor: --home and --dsh-version need a value.')
+    console.error('anbot doctor: --home and --dsh-version need a value.')
     return 2
   }
   const home = homeArg >= 0 ? args[homeArg + 1] : (process.env.DSH_HOME?.trim() || join(homedir(), '.dsh'))
   const dshVersion = versionArg >= 0 ? args[versionArg + 1] : runningVersion()
   if (dshVersion === undefined || semver.valid(dshVersion) === null) {
-    console.error('ds-bot doctor: cannot read the DSH version. Pass --dsh-version <version>.')
+    console.error('anbot doctor: cannot read the DSH version. Pass --dsh-version <version>.')
     return 2
   }
   const plan = planRepair({ home, dshVersion })
   const broken = plan.filter(entry => entry.error !== undefined)
-  for (const entry of broken) console.error(`ds-bot doctor: cannot read ${entry.dir}/package.json: ${entry.error}`)
+  for (const entry of broken) console.error(`anbot doctor: cannot read ${entry.dir}/package.json: ${entry.error}`)
   const found = plan.filter(entry => entry.stale.length > 0)
   for (const entry of found) {
     console.log(`${entry.dir}:`)
@@ -155,7 +155,7 @@ function main(argv) {
     }
   }
   if (found.length === 0) {
-    console.log(`ds-bot doctor: no profile pins an official DSH package at a version the running DSH does not satisfy (${dshVersion}).`)
+    console.log(`anbot doctor: no profile pins an official DSH package at a version the running DSH does not satisfy (${dshVersion}).`)
     console.log('If DSH still does not start, another plugin\'s dependencies may have hoisted an older copy of a DSH package into the profile. Find it there with: pnpm why @deepseek-ai/<package>')
     return broken.length > 0 ? 2 : 0
   }
@@ -165,7 +165,7 @@ function main(argv) {
   }
   let installFailed = false
   for (const change of repair(found)) {
-    console.log(`ds-bot doctor: removed ${change.removed.join(', ')} from ${change.dir}`)
+    console.log(`anbot doctor: removed ${change.removed.join(', ')} from ${change.dir}`)
     if (change.installed) {
       console.log('  profile packages reconciled with pnpm.')
     } else {
@@ -181,7 +181,7 @@ function main(argv) {
 
 // npm links a bin with a symlink on Unix (and a shim on Windows): argv[1] can name the
 // link while import.meta.url names the file it points at. Compare the real paths, or an
-// `npx ds-bot doctor` call would find no entry point and exit 0 without doing anything.
+// `npx anbot doctor` call would find no entry point and exit 0 without doing anything.
 function invokedDirectly() {
   if (process.argv[1] === undefined) return false
   try {

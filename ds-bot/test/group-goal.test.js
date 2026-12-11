@@ -8,8 +8,8 @@ import { afterRound } from './relay-rows.js'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { ROOM_WORK_GRACE_MS } from '../src/host/constants.js'
-import { buildTaskDetail } from '../src/host/task-detail.js'
-import { buildTeamActivity } from '../src/host/team-activity.js'
+import { buildTaskDetail } from '../src/features/tasks/host/task-detail.js'
+import { buildTeamActivity } from '../src/features/team-board/host/team-activity.js'
 
 // Chief, the admin of group 'r1', speaks there from 'ga'; Writer from 'gb'; Tester from 'gc'.
 const seed = (room = {}, extraRooms = {}) => ({
@@ -30,7 +30,7 @@ const seed = (room = {}, extraRooms = {}) => ({
 })
 
 async function start(t, room, services, extraRooms) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-goal-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-goal-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed(room, extraRooms)))
   const ctx = fakeContext({ services })
   const agents = new Map()
@@ -561,7 +561,7 @@ test('restart reconciliation fails closed and marks a goal task recovery-needed 
       seq: 2, type: 'user/message',
       data: {
         turn: 2, content: [{ type: 'text', text: 'Recovered task request' }],
-        source: { kind: 'ds-bot', role: 'request', taskId, attemptId: before.attempt.id, exchangeId: 'expected-exchange' },
+        source: { kind: 'anbot', role: 'request', taskId, attemptId: before.attempt.id, exchangeId: 'expected-exchange' },
       },
     },
     { seq: 3, type: 'tool/call', data: { turn: 2, callId: 'matched', name: 'pwsh', arguments: JSON.stringify({ command: 'matched command' }) } },
@@ -815,7 +815,7 @@ test('an idle round wakes the admin for a goal check; [PASS] waits for the user'
   await settle(() => host.agentOf('ga').calls.length === 2)
   const prompt = text(host.agentOf('ga').calls[1])
   assert.match(prompt, /goal check/)
-  assert.match(prompt, /Goal check from DS Bot/)
+  assert.match(prompt, /Goal check from Anbot/)
   host.begin('ga')
   host.finish('ga', '[PASS]')
   await settle(() => check() !== undefined)
@@ -888,7 +888,7 @@ test('an explicit goal task identity binds evidence from the Bot own chat', asyn
   host.emit('b', 'turn/start', { turn: 1 })
   host.emit('b', 'user/message', {
     content: [{ type: 'text', text: 'Run the checks.' }],
-    source: { kind: 'ds-bot', taskId, attemptId: task.attempt.id, exchangeId: 'explicit-task' },
+    source: { kind: 'anbot', taskId, attemptId: task.attempt.id, exchangeId: 'explicit-task' },
   })
   host.emit('b', 'tool/call', { callId: 'c1', name: 'pwsh', arguments: JSON.stringify({ command: 'npm test' }) })
   host.emit('b', 'tool/result', { callId: 'c1', exitCode: 0, message: { ok: true, exitCode: 0, content: [{ type: 'text', text: 'green' }] } })

@@ -30,12 +30,12 @@ dsh: disabling profile plugin row "bot": its declared peer dependencies cannot b
 
 Installing another version of Anbot does not help.
 
-**Why:** before it loads a plugin, DeepSeek Harness checks each plugin row of the profile. This message means a row has the id `bot` but no package name. Anbot adds its own row with the name `ds-bot`, so the row without a name most likely comes from a file in the profile folder, such as an override `- id: bot` in `cordis.patch.yml` that no longer matches Anbot's row. We could not reproduce this, so we do not know yet how such a row is left behind.
+**Why:** before it loads a plugin, DeepSeek Harness checks each plugin row of the profile. This message means a row has the id `bot` but no package name. Anbot adds its own row with the name `anbot`, so the row without a name most likely comes from a file in the profile folder, such as an override `- id: bot` in `cordis.patch.yml` that no longer matches Anbot's row. We could not reproduce this, so we do not know yet how such a row is left behind.
 
 **What to do:** the profile folder is `~/.dsh/profiles/web/` (Windows: `C:\Users\<user>\.dsh\profiles\web\`), or `profiles/web/` in `DSH_HOME` when it is set. For Desktop, use `profiles/desktop/` instead.
 
 1. Quit DSH.
-2. Open `cordis.patch.yml` in the profile folder. Look for a row with `id: bot` that has no `name: ds-bot` line, and remove that row. Keep a copy of the file first.
+2. Open `cordis.patch.yml` in the profile folder. Look for a row with `id: bot` that has no `name: anbot` line, and remove that row. Keep a copy of the file first.
 3. Check that `package.json` in the same folder lists `ds-bot` under `dependencies`. If it does not, add Anbot again: `npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add ds-bot`.
 4. Start DSH again.
 
@@ -77,7 +77,7 @@ The standalone desktop app reconciles this selector on its next launch when its 
 
 To check the result, run `npx @deepseek-ai/dsh@0.2.2-rc.5 --profile web --dump-config` and look at the `web` row. Another plugin can also set the search provider while DSH runs, after the profile patch. If you turn such a plugin off later, check this setting again.
 
-See also [Web search](../ds-bot/README.md#web-search) in the plugin README and issue [#128](https://github.com/Fei-Craft/DS-Bot/issues/128).
+See also [Web search](../ds-bot/README.md#web-search) in the plugin README and issue [#128](https://github.com/Fei-Craft/Anbot/issues/128).
 
 ## Linux: "GLIBC_2.27 not found" loading libghostty-vt.so
 

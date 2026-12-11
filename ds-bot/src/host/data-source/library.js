@@ -89,7 +89,7 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
       const entries = found.get(record.scope) ?? new Map()
       found.set(record.scope, entries)
       const before = entries.get(record.id)
-      if (before !== undefined) warn('ds-bot: library has two files for %s; %s is read', record.id, before.meta.updatedAt > recordUpdatedAt(record) ? before.path : path)
+      if (before !== undefined) warn('anbot: library has two files for %s; %s is read', record.id, before.meta.updatedAt > recordUpdatedAt(record) ? before.path : path)
       if (before !== undefined && before.meta.updatedAt > recordUpdatedAt(record)) return
       entries.set(record.id, { scope: record.scope, id: record.id, path, dir, dead: record.deleted, meta: { ...metaOf(record), path } })
     }
@@ -105,7 +105,7 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
           const shown = POSIX(relative(home, path))
           const id = idOfFileName(name)
           if (id === undefined) {
-            if (!name.startsWith('.')) warn('ds-bot: %s is not a record file; it is skipped', shown)
+            if (!name.startsWith('.')) warn('anbot: %s is not a record file; it is skipped', shown)
             continue
           }
           try {
@@ -115,7 +115,7 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
             if (typeDir(record.type) !== dir) throw new Error(`it is a ${record.type} record`)
             keep(record, shown, dir)
           } catch (error) {
-            warn('ds-bot: library record %s could not be read: %s', shown, error?.message ?? error)
+            warn('anbot: library record %s could not be read: %s', shown, error?.message ?? error)
           }
         }
       }
@@ -215,7 +215,7 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
   async function deviceIdOf() {
     if (deviceId !== undefined) return deviceId
     const saved = await readFile(join(home, 'device.json'), 'utf8').then(JSON.parse, (error) => {
-      if (!isMissing(error)) warn('ds-bot: %s could not be read: %s', join(home, 'device.json'), error?.message ?? error)
+      if (!isMissing(error)) warn('anbot: %s could not be read: %s', join(home, 'device.json'), error?.message ?? error)
       return undefined
     })
     if (typeof saved?.id === 'string' && DEVICE.test(saved.id)) return deviceId = saved.id
@@ -335,7 +335,7 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
       return index
     }, (error) => {
       if (indexOpening === opening) indexOpening = undefined
-      warn('ds-bot: no library index, search reads every record: %s', error?.message ?? error)
+      warn('anbot: no library index, search reads every record: %s', error?.message ?? error)
       return null
     })
     return opening

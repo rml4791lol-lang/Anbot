@@ -37,7 +37,7 @@ function host(t, dir = home()) {
 function bundled() {
   const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? files(join(dir, entry.name)) : entry.name.endsWith('.md') ? [join(dir, entry.name)] : []))
   const docs = []
-  for (const path of [...files(join(PLUGIN, 'src', 'host', 'skills')), ...files(join(PLUGIN, '..', 'docs', 'dev'))]) {
+  for (const path of [...files(join(PLUGIN, 'src', 'features', 'skills', 'host', 'skills')), ...files(join(PLUGIN, '..', 'docs', 'dev'))]) {
     const text = readFileSync(path, 'utf8')
     const title = /^#{1,6}\s+(.+)$/m.exec(text)?.[1]?.trim() ?? relative(PLUGIN, path)
     docs.push({ ref: relative(PLUGIN, path).split('\\').join('/'), title, text })

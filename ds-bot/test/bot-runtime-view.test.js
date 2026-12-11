@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { effectiveExtensions, observeBotRuntime } from '../src/host/bot-runtime-view.js'
+import { effectiveExtensions, observeBotRuntime } from '../src/features/details/host/bot-runtime-view.js'
 
 const observation = (value, at = 10) => ({ status: 'observed', value, at, source: 'test' })
 

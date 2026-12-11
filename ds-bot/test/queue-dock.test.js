@@ -12,7 +12,7 @@ const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { QueueDock } from './src/client/queue-dock.js'",
+    contents: "export { QueueDock } from './src/features/composer/client/queue-dock.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

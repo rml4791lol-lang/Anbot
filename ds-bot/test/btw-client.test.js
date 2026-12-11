@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   dockCards, tailCards, withBtwRows,
-} from '../src/client/btw-model.js'
-import { matchSideEnter } from '../src/client/side-model.js'
-import { createSource } from '../src/client/sources.js'
+} from '../src/features/side-chat/client/btw-model.js'
+import { matchSideEnter } from '../src/features/side-chat/client/side-model.js'
+import { createSource } from '../src/features/reply-view/client/sources.js'
 
 // DSH sends the line on when matchEnter returns undefined. A claim or a throw
 // must leave session.prompt alone.
@@ -28,7 +28,7 @@ async function refused(roster, session, line, envelope) {
 }
 
 const btwBundle = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/btw.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/side-chat/client/btw.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'node', write: false,
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

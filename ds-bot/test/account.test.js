@@ -7,9 +7,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { boot, readProfilePatches } from '@deepseek-ai/dsh-app-boot'
 import { prepareProfile } from '@deepseek-ai/dsh/profile-boot'
 import { createRuntime } from '../index.js'
-import { install as installModels } from '../src/host/models.js'
-import { install as installProviders } from '../src/host/providers.js'
-import { ACCOUNT_PROVIDER, ACCOUNT_REFS, accountConfig, accountConfigFromEnv, install as installAccount } from '../src/host/account.js'
+import { install as installModels } from '../src/features/models/host/models.js'
+import { install as installProviders } from '../src/features/models/host/providers.js'
+import { ACCOUNT_PROVIDER, ACCOUNT_REFS, accountConfig, accountConfigFromEnv, install as installAccount } from '../src/features/account/host/account.js'
 import { MOCK_CODE, startMockAccount } from '../dev/mock-account.mjs'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
@@ -112,8 +112,8 @@ function makeRt(services) {
 
 // `beforeInstall` may change the stand-in DSH; `afterInstall` runs before anything else gets a
 // turn, so a test can join a call the install itself makes.
-async function accountSetup(t, { config = {}, legacyCreate = false, keylessListsNothing = false, beforeInstall, afterInstall } = {}) {
-  const account = await startMockAccount({ legacyCreate })
+async function accountSetup(t, { config = {}, legacyCreate = false, accessOnBody = false, keylessListsNothing = false, beforeInstall, afterInstall } = {}) {
+  const account = await startMockAccount({ legacyCreate, accessOnBody })
   // A test may close the service itself to see a host that cannot reach it.
   t.after(() => account.close().catch(() => {}))
   process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url, ...config })
@@ -130,7 +130,7 @@ async function accountSetup(t, { config = {}, legacyCreate = false, keylessLists
 // pi-ai routes, booted in this process. The packaged-route mark is read through DSH's
 // own form projection, not the stand-in above.
 async function realDsh(t, config = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-account-real-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-account-real-'))
   const previousHome = process.env.DSH_HOME
   const previousAccount = process.env.ANBOT_ACCOUNT
   process.env.DSH_HOME = home
@@ -168,7 +168,7 @@ async function realDsh(t, config = {}) {
     home,
     overlays: [],
   }
-  host = await boot('ds-bot-test', join(profile.dir, 'cordis.yml'), readProfilePatches('dsh', profileContext, profile), (ctx) => {
+  host = await boot('anbot-test', join(profile.dir, 'cordis.yml'), readProfilePatches('dsh', profileContext, profile), (ctx) => {
     ctx.provide('profileContext', profileContext)
   }, pathToFileURL(anchor).href)
   const rt = runtimeWith(host)
@@ -609,7 +609,7 @@ test('a service that fails keeps the sign-in and shows no quota of an earlier re
   assert.equal(broken.reason, undefined)
   // Nothing of the sign-in is deleted by a read that failed: a refresh token cannot be made
   // again without a new code. (A finished setup keeps no reason.)
-  for (const ref of Object.values(ACCOUNT_REFS).filter(ref => ref !== ACCOUNT_REFS.pending)) assert.equal(typeof store.get(ref), 'string', ref)
+  for (const ref of Object.values(ACCOUNT_REFS).filter(ref => ref !== ACCOUNT_REFS.pending && ref !== ACCOUNT_REFS.user)) assert.equal(typeof store.get(ref), 'string', ref)
   account.heal()
   assert.deepEqual((await rt.accountStatus({ fresh: true })).quota, { remaining: 750000, used: 250000, unit: 'USD', perUnit: 500000 })
 })
@@ -640,7 +640,7 @@ test('a host that cannot reach the service keeps the sign-in', async (t) => {
   assert.equal(offline.quota, null)
   assert.equal(offline.ready, true)
   assert.equal(offline.keyConfigured, true)
-  for (const ref of Object.values(ACCOUNT_REFS).filter(ref => ref !== ACCOUNT_REFS.pending)) assert.equal(typeof store.get(ref), 'string', ref)
+  for (const ref of Object.values(ACCOUNT_REFS).filter(ref => ref !== ACCOUNT_REFS.pending && ref !== ACCOUNT_REFS.user)) assert.equal(typeof store.get(ref), 'string', ref)
 })
 
 test('another address signs the first account out before it signs in', async (t) => {
@@ -832,6 +832,29 @@ test('a route made for another address of the service is made anew, with or with
   }
   // The same credential, found again; none was made.
   assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+})
+
+test('the account route asks for a two-minute stream idle bound, and an older route gets it back', async (t) => {
+  const { rt, services, store } = await accountSetup(t)
+  const route = async () => (await services.settings.describe()).find(ns => ns.ns === 'llm-pi-ai').value.providers[ACCOUNT_PROVIDER]
+  await rt.accountSignIn(SIGN_IN)
+  // DSH's pi-ai adapter waits five minutes for one silent stream read by default, which a
+  // user reads as a frozen turn; Anbot's own route asks for two.
+  const made = await route()
+  assert.equal(made.streamIdleTimeoutMs, 120_000)
+  // A route made by an older build has no bound. The next sign-in adds it in place: the key,
+  // the address and the models stay exactly as they were.
+  const section = (await services.settings.describe()).find(ns => ns.ns === 'llm-pi-ai')
+  await services.settings.mutate('llm-pi-ai', [{ op: 'delete', path: ['providers', ACCOUNT_PROVIDER, 'streamIdleTimeoutMs'] }], section.revision)
+  assert.equal((await route()).streamIdleTimeoutMs, undefined)
+  const later = makeRt(services)
+  installAccount(later)
+  await later.accountSignIn(SIGN_IN)
+  const repaired = await route()
+  assert.equal(repaired.streamIdleTimeoutMs, 120_000)
+  assert.equal(repaired.baseURL, made.baseURL)
+  assert.deepEqual(repaired.models, made.models)
+  assert.equal(store.has(repaired.apiKeyEnv), true)
 })
 
 test('after a restart the account is still signed in and nothing is made again', async (t) => {
@@ -1048,4 +1071,113 @@ test('a window that reads the stored sign-in again makes no use of the credentia
   const again = await other.accountPrepare()
   assert.equal(again.ready, true)
   assert.equal(store.get('ANBOT_ACCOUNT_API_KEY'), nowKey)
+})
+
+// A package that signs in with a username and a password: the account is made in the app,
+// the service's short access is renewed with its cookie, and the password is not kept.
+const PASSWORD = { signIn: 'password' }
+const SECRET = 'correct-horse-1'
+
+test('a configuration signs in with a code or a password, and nothing else', () => {
+  assert.equal(accountConfig({ ...CONFIG, baseUrl: 'https://account.example', signIn: 'password' }).signIn, 'password')
+  assert.equal(accountConfig({ ...CONFIG, baseUrl: 'https://account.example' }).signIn, undefined)
+  assert.throws(() => accountConfig({ ...CONFIG, baseUrl: 'https://account.example', signIn: 'magic' }), /code or a password/)
+})
+
+test('a password account is made in the app, signed in, keyed and shows its real quota', async (t) => {
+  const { account, rt, store } = await accountSetup(t, { config: PASSWORD })
+  const before = await rt.accountStatus()
+  assert.equal(before.signIn, 'password')
+  assert.equal(before.emailRequired, false)
+  assert.equal(before.signedIn, false)
+  await assert.rejects(rt.accountRegister({ username: 'anbot-test', password: 'short' }), /8 to 20/)
+  await assert.rejects(rt.accountRegister({ username: 'has space', password: SECRET }), /20 characters/)
+  const status = await rt.accountRegister({ username: 'anbot-test', password: SECRET })
+  assert.equal(status.signedIn, true)
+  assert.equal(status.email, 'anbot-test')
+  assert.equal(status.ready, true)
+  assert.equal(status.keyConfigured, true)
+  assert.deepEqual(status.quota, { remaining: 750000, used: 250000, unit: 'USD', perUnit: 500000 })
+  assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+  assert.equal(rt.state.prefs.defaultBotModel, 'anbot-account/account-model-1')
+  // The access, the renewal cookie and the account's number are kept in DSH's credentials;
+  // the password nowhere.
+  assert.ok(store.has(ACCOUNT_REFS.access))
+  assert.ok(store.has(ACCOUNT_REFS.user))
+  assert.match(store.get(ACCOUNT_REFS.refresh), /^new_api_refresh=/)
+  assert.equal([...store.values()].some(value => String(value).includes(SECRET)), false)
+  assert.equal(JSON.stringify(rt.state).includes(SECRET), false)
+  assert.equal(JSON.stringify(status).includes('mock-'), false)
+  // The key the service keeps without its prefix reaches the model service with one.
+  assert.equal(store.get('ANBOT_ACCOUNT_API_KEY')?.startsWith('sk-mock-'), true)
+  // A name that is taken is said so.
+  await assert.rejects(rt.accountRegister({ username: 'anbot-test', password: SECRET }), /That username is taken/)
+})
+
+test('a password sign-in with a wrong password stores nothing; a right one makes the credential again', async (t) => {
+  const { account, rt, store } = await accountSetup(t, { config: PASSWORD })
+  await rt.accountRegister({ username: 'anbot-test', password: SECRET })
+  await rt.accountSignOut()
+  assert.deepEqual(account.tokens, [])
+  assert.equal(store.has(ACCOUNT_REFS.access), false)
+  assert.equal(store.has(ACCOUNT_REFS.user), false)
+  await assert.rejects(rt.accountLogin({ username: 'anbot-test', password: 'wrong-password' }), /username or password is wrong/)
+  assert.equal(store.has(ACCOUNT_REFS.access), false)
+  const status = await rt.accountLogin({ username: ' anbot-test ', password: SECRET })
+  assert.equal(status.signedIn, true)
+  assert.equal(status.ready, true)
+  assert.equal(account.tokens.length, 1)
+  // A fresh read asks the service with the kept access and the account's number.
+  const fresh = await rt.accountStatus({ fresh: true })
+  assert.equal(fresh.signedIn, true)
+  assert.equal(fresh.quota.remaining, 750000)
+})
+
+test('a code package refuses the password calls', async (t) => {
+  const { rt } = await accountSetup(t)
+  await assert.rejects(rt.accountLogin({ username: 'x', password: SECRET }), /Sign in with your email/)
+  await assert.rejects(rt.accountRegister({ username: 'x', password: SECRET }), /Sign in with your email/)
+  assert.equal((await rt.accountStatus()).signIn, undefined)
+})
+
+test('a password sign-in renews its access with the kept cookie, and one the service refuses ends', async (t) => {
+  const { account, rt, store } = await accountSetup(t, { config: PASSWORD })
+  await rt.accountRegister({ username: 'anbot-test', password: SECRET })
+  const first = store.get(ACCOUNT_REFS.refresh)
+  account.expireAccessTokens()
+  const renewed = await rt.accountStatus({ fresh: true })
+  assert.equal(renewed.signedIn, true)
+  assert.equal(renewed.quota.remaining, 750000)
+  // The service changed the cookie at the renewal; the new one is kept.
+  assert.notEqual(store.get(ACCOUNT_REFS.refresh), first)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  const ended = await rt.accountStatus({ fresh: true })
+  assert.equal(ended.signedIn, false)
+  assert.equal(store.has(ACCOUNT_REFS.access), false)
+})
+
+test('a password account whose own group serves no model runs its credential in a group that serves the default', async (t) => {
+  const { account, rt } = await accountSetup(t, { config: PASSWORD })
+  account.setServing(['stable'])
+  const status = await rt.accountRegister({ username: 'anbot-test', password: SECRET })
+  assert.equal(status.ready, true)
+  assert.deepEqual(account.tokenGroups, ['stable'])
+})
+
+test('a password sign-in reads access_token from the body and the id at data.user.id, and ignores the removed token route', async (t) => {
+  const { account, rt } = await accountSetup(t, { config: PASSWORD, accessOnBody: true })
+  const status = await rt.accountRegister({ username: 'anbot-test', password: SECRET })
+  assert.equal(status.signedIn, true)
+  assert.equal(status.ready, true)
+  assert.equal(status.email, 'anbot-test')
+  assert.equal(account.calls.some(call => call.path === '/api/user/token' || call.path.startsWith('/api/user/token/')), false)
+  assert.ok(account.calls.some(call => call.method === 'GET' && call.path === '/api/token/'))
+  assert.ok(account.calls.some(call => call.method === 'POST' && call.path === '/api/user/login'))
+})
+
+test('too many password sign-ins are said as that, not as a wrong password', async (t) => {
+  const { account, rt } = await accountSetup(t, { config: PASSWORD })
+  account.fail('/api/user/login', 429)
+  await assert.rejects(rt.accountLogin({ username: 'anbot-test', password: SECRET }), /Too many sign-in attempts/)
 })

@@ -18,12 +18,12 @@ owns the trigger, the call, the fixed shape, the record, the cap and the work at
 
 ## How it is built
 
-- `ds-bot/src/host/intent.js` installs an `agent/pre-step` listener. At step 1 of a turn,
+- `ds-bot/src/features/composer/host/intent.js` installs an `agent/pre-step` listener. At step 1 of a turn,
   if the session is the current own chat of a Main Bot (not a group, subagent, background
   task, professional Bot or read-only host), it reads the last `source.kind === 'user'`
   message, once per turn.
 - The call is `ctx.llm.stream` with no tools and the prompt in
-  `ds-bot/src/host/intent-prompt.md`; messages carry a `tagUsage` tag
+  `ds-bot/src/features/composer/host/intent-prompt.md`; messages carry a `tagUsage` tag
   `{ sessionId, kind: 'intent' }`, so `usage.js` meters it. The route is the Bot's API
   model, else the team's default model.
 - `parseIntentOutput` accepts only version 1 and the fixed keys. A task lead must be a

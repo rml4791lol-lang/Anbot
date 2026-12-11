@@ -6,7 +6,7 @@
 //   node dev/logo.mjs [out dir]        default: ../docs/images (logo.svg, logo-dark.svg)
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { SHAPES, bodyOf, holes, maskBox } from '../src/client/characters.js'
+import { SHAPES, bodyOf, holes, maskBox } from '../src/features/avatars/client/characters.js'
 import { GRADIENTS, INKS } from '../src/client/inks.js'
 
 const BOX = 600
@@ -41,7 +41,7 @@ function logo(mode) {
   })
   const orbit = `<circle cx="${CENTER}" cy="${CENTER}" r="${RING_RADIUS}" fill="none" stroke="${ORBIT[mode]}" stroke-opacity=".22" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>`
   const marks = [...seats, { ...WHALE, x: CENTER, y: CENTER }].map((seat, index) => character(seat, mode, `m${index}`))
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BOX} ${BOX}" width="${BOX}" height="${BOX}" role="img" aria-label="DS Bot">${orbit}${marks.join('')}</svg>\n`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BOX} ${BOX}" width="${BOX}" height="${BOX}" role="img" aria-label="Anbot">${orbit}${marks.join('')}</svg>\n`
 }
 
 // One character in a `size` box centered on (x, y). The eyes are cut out of the body,

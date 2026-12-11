@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import * as dshSession from '@deepseek-ai/dsh-session'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
-import { reviewContext } from '../src/host/approval-review.js'
+import { reviewContext } from '../src/features/approvals/host/approval-review.js'
 
 let rt
 function start(state, { config = {}, services, context } = {}) {
@@ -60,22 +60,22 @@ test('apply registers listeners and effects in a fixed order', (t) => {
   const { ctx, stop } = start()
   t.after(stop)
   assert.deepEqual(ctx.calls, [
-    'effect ds-bot: diagnostics log',
-    'effect ds-bot: state lock',
+    'effect anbot: diagnostics log',
+    'effect anbot: state lock',
     'on session/event',
-    'effect ds-bot: skill ledger',
-    'effect ds-bot: owned Agent presets',
-    'effect ds-bot: ledger',
+    'effect anbot: skill ledger',
+    'effect anbot: owned Agent presets',
+    'effect anbot: ledger',
     'on agent/request-error (prepend)',
     'on llm/adapters-updated',
     'on credentials/reference-updated',
     'on credentials/record-updated',
     'on settings/document-updated',
     'on agent/disposed',
-    'effect ds-bot: auxiliary llm retry',
+    'effect anbot: auxiliary llm retry',
     ...(typeof dshSession.appendPluginRecord === 'function' ? ['on agent/created', 'on session/event'] : []),
     'on tools/pre-execute (prepend)',
-    'effect ds-bot: no-op turn backfill',
+    'effect anbot: no-op turn backfill',
     'on subagent/start',
     'on subagent/end',
     'on agent/inbox/claimed',
@@ -84,16 +84,19 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on subagent/end',
     'on tools/result',
     'on agent/disposed',
+    'on agent/request-error',
     'on session/event',
-    'effect ds-bot: lost hand-offs',
+    'effect anbot: self-repair',
+    'on session/event',
+    'effect anbot: lost hand-offs',
     'on agent/pre-step',
     'on agent/status',
-    'effect ds-bot: waiting notes',
-    'effect ds-bot: inbox',
-    'effect ds-bot: privacy cache',
+    'effect anbot: waiting notes',
+    'effect anbot: inbox',
+    'effect anbot: privacy cache',
     'on tools/execute',
     'on session-manager/session-deleted',
-    'effect ds-bot: identity section',
+    'effect anbot: identity section',
     'prompt bot-team-rules 640',
     'prompt bot-identity 10300',
     'prompt bot-workflows 10330',
@@ -101,73 +104,75 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on session/event',
     'on agent/created',
     'on llm/stream',
-    'effect ds-bot: built-in pack roles',
+    'effect anbot: built-in pack roles',
     'on tools/execute',
-    'effect ds-bot: scoped team tools',
+    'effect anbot: scoped team tools',
     'on tools/change',
     'tools guard',
+    'on llm/stream',
     'on agent/created',
     'on system-prompt/assemble',
     'on llm/stream',
     'on session/event',
     'on agent/disposed',
-    'effect ds-bot: deepseek services',
-    'effect ds-bot: chat index',
-    'effect ds-bot: group rounds',
-    'effect ds-bot: group step lines',
+    'effect anbot: deepseek services',
+    'effect anbot: chat index',
+    'effect anbot: group rounds',
+    'effect anbot: group step lines',
     'on llm/stream',
     'on agent/created',
     'on agent/disposed',
     'on commands/change',
-    'effect ds-bot: command shield cleanup',
+    'effect anbot: command shield cleanup',
     'on session/event',
     'on tools/pre-execute (prepend)',
     'on tools/result',
     'on approval/request (prepend)',
-    'effect ds-bot: approval review',
+    'effect anbot: approval review',
     'on tools/execute',
     'on approval/request (prepend)',
-    'effect ds-bot: extra folders section',
+    'effect anbot: extra folders section',
     'prompt bot-extra-folders 642',
     'on agent/inbox/discarded',
     'on session/event',
-    'effect ds-bot: resume interrupted turns',
-    'effect ds-bot: memory recovery',
-    'effect ds-bot: memory section',
+    'effect anbot: resume interrupted turns',
+    'effect anbot: memory recovery',
+    'effect anbot: memory section',
     'prompt bot-memory 10320',
     'on agent/pre-step',
     'on agent/status',
     'on agent/disposed',
-    'effect ds-bot: memory review',
-    'effect ds-bot: memory tidy',
+    'effect anbot: memory review',
+    'effect anbot: memory tidy',
     // data-source.js: the library closes with the host.
-    'effect ds-bot: data source',
+    'effect anbot: data source',
     'on agent/status',
-    'effect ds-bot: project change capture',
+    'effect anbot: project change capture',
     // intent.js: the held intent event and the pre-step reader.
     'on session/event',
     'on agent/pre-step',
     // advisor.js: the turn-end and failure looks, and the registrations it clears.
     'on agent/turn-stopping',
     'on agent/error',
-    'effect ds-bot: advisor',
-    'effect ds-bot: Bot compaction',
-    'on agent/created',
-    'effect ds-bot: stop part switches when the plugin unloads',
-    'effect ds-bot: wake parts that wait for their run mode',
+    'effect anbot: advisor',
+    'effect anbot: stop part switches when the plugin unloads',
+    'effect anbot: wake parts that wait for their run mode',
     'on agent/pre-step (prepend)',
     'on system-prompt/assemble (prepend)',
     'on agent/request-error (prepend)',
     'on agent/request-error (prepend)',
-    'effect ds-bot: hand on input kept in earlier parts',
+    'effect anbot: hand on input kept in earlier parts',
     'on workspace/session-stop',
     'on workspace/session-activity',
     'on agent/status',
     'on llm/stream',
     'on session/event',
     'on agent/disposed',
+    // context-compaction: the engine wrapper goes on with the last of the part machinery.
+    'effect anbot: Bot compaction',
+    'on agent/created',
     // bot-tasks.js: approval status bridge, foreground inbox handoff, and turn/end task settlement.
-    'effect ds-bot: bot-tasks approval bridge',
+    'effect anbot: bot-tasks approval bridge',
     'on agent/inbox/inserted',
     'on session/event',
     'on agent/disposed',
@@ -177,20 +182,20 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on session/event',
     'on agent/disposed',
     'on agent/status',
-    'effect ds-bot: images cleanup',
+    'effect anbot: images cleanup',
     'on tools/execute',
     'on llm/stream',
-    'effect ds-bot: load secrets',
-    'effect ds-bot: connectors',
+    'effect anbot: load secrets',
+    'effect anbot: connectors',
     'on agent/pre-step (prepend)',
     'on skills/change',
     'prompt feature-packs 10310',
     'on session/event',
     'on agent/created',
-    'effect ds-bot: capabilities',
-    'effect ds-bot: plugins',
+    'effect anbot: capabilities',
+    'effect anbot: plugins',
     'on agent/status',
-    'effect ds-bot: learning',
+    'effect anbot: learning',
     'on agent/disposed',
     'on agent/pre-step',
     // schedules.js: a reminder bound to a workflow starts it without a model call, and the
@@ -209,16 +214,20 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on tools/pre-execute',
     'on tools/execute',
     'on session/event',
-    'effect ds-bot: computer use section',
-    'prompt computer-use:ds-bot 0',
-    'effect ds-bot: computer use',
-    'effect ds-bot: usage ledger',
+    'effect anbot: computer use section',
+    'prompt computer-use:anbot 0',
+    'effect anbot: computer use',
+    'effect anbot: usage ledger',
     'on llm/stream',
-    'effect ds-bot: update check',
-    'effect ds-bot: usage counts',
+    // The storage page answers the summary and the clean-ups of every provider on one route.
+    'effect anbot: storage route',
+    'route GET,POST /api/bot/storage',
+    'effect anbot: storage smart clean',
+    'effect anbot: update check',
+    'effect anbot: usage counts',
     'on session/event',
-    'effect ds-bot: usage counts timer',
-    'effect ds-bot: dsh update install',
+    'effect anbot: usage counts timer',
+    'effect anbot: dsh update install',
     // workflow-runs.js: the calling rules, the start gate, the index of runs, and the restart read-back.
     'prompt bot-workflow 10315',
     'on tools/pre-execute',
@@ -230,13 +239,13 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on workflow/phase',
     'on workflow/log',
     'on workspace/session-stop',
-    'effect ds-bot: workflow runs',
+    'effect anbot: workflow runs',
     'on anbot-workflow/budget',
     'on anbot-workflow/resume',
     'on anbot-workflow/reuse',
     'on session/event',
     'on tools/pre-execute',
-    'effect ds-bot: workflow journals',
+    'effect anbot: workflow journals',
     'on anbot-workflow/escalate',
     'on anbot-workflow/escalate-settled',
     'on anbot-workflow/hole',
@@ -244,27 +253,27 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on workflow/end',
     'on tools/pre-execute',
     'on session/event',
-    'effect ds-bot: mobile room signals',
+    'effect anbot: mobile room signals',
     'on agent/status',
     'on agent/disposed',
     'on session/event',
     'on agent/assistant-stream',
-    'effect ds-bot: live feed route',
+    'effect anbot: live feed route',
     'route GET /api/bot/feed',
-    'effect ds-bot: live feed',
+    'effect anbot: live feed',
     'on session/event',
-    'effect ds-bot: im',
-    'effect ds-bot: external API gateway',
-    'effect ds-bot: Bot workflows',
-    'effect ds-bot: phone link',
-    'effect ds-bot: team board config',
+    'effect anbot: im',
+    'effect anbot: external API gateway',
+    'effect anbot: Bot workflows',
+    'effect anbot: phone link',
+    'effect anbot: team board config',
     'route GET /api/bot/team-board.config.json',
-    'effect ds-bot: team board feed',
+    'effect anbot: team board feed',
     'route GET /api/bot/team-board.feed.json',
-    'effect ds-bot: api route',
+    'effect anbot: api route',
     'route POST /api/bot',
-    'effect ds-bot: load state',
-    'effect ds-bot: local agents',
+    'effect anbot: load state',
+    'effect anbot: local agents',
   ])
 })
 
@@ -340,9 +349,9 @@ test('the site directory keeps published sites through the client channel', asyn
   const empty = (await call('sites')).value
   assert.equal(empty.counts.total, 0)
   const saved = (await call('site-save', {
-    name: 'DS Bot', url: 'https://chat.an520.xin', environment: 'production',
+    name: 'Anbot', url: 'https://chat.an520.xin', environment: 'production',
   })).value
-  assert.equal(saved.site.name, 'DS Bot')
+  assert.equal(saved.site.name, 'Anbot')
   assert.equal(saved.counts.production, 1)
   const listed = (await call('sites')).value
   assert.equal(listed.sites[0].url, 'https://chat.an520.xin/')
@@ -366,7 +375,7 @@ test('in the Desktop profile read_browser is the last tool and reads through the
   const { ctx, call, stop } = start(TEAM, { services: { profileContext: { name: 'desktop' } } })
   t.after(stop)
   assert.equal(rt.teamTools.at(-1).name, 'read_browser')
-  assert.ok(ctx.calls.indexOf('effect ds-bot: browser channel') < ctx.calls.indexOf('effect ds-bot: api route'))
+  assert.ok(ctx.calls.indexOf('effect anbot: browser channel') < ctx.calls.indexOf('effect anbot: api route'))
   const read = args => rt.teamTools.find(d => d.name === 'read_browser').execute(args, { agent: { id: 'b2' } })
 
   assert.match(await read({}), /browser panel is not open/)
@@ -387,10 +396,10 @@ test('in the Desktop profile read_browser is the last tool and reads through the
 })
 
 test('browser takeover and give-back are user-only and publish hold state', async t => {
-  const previous = process.env.DS_BOT_APP
-  process.env.DS_BOT_APP = '1'
-  t.after(() => { if (previous === undefined) delete process.env.DS_BOT_APP; else process.env.DS_BOT_APP = previous })
-  const { call, stop } = start(TEAM, { services: { profileContext: { name: 'ds-bot' } } })
+  const previous = process.env.ANBOT_APP
+  process.env.ANBOT_APP = '1'
+  t.after(() => { if (previous === undefined) delete process.env.ANBOT_APP; else process.env.ANBOT_APP = previous })
+  const { call, stop } = start(TEAM, { services: { profileContext: { name: 'anbot' } } })
   t.after(stop)
   await call('state')
   assert.equal((await call('browser-takeover', { botId: 'b2' })).value, true)
@@ -401,12 +410,12 @@ test('browser takeover and give-back are user-only and publish hold state', asyn
 })
 
 test('the desktop app has read_browser too; DSH Web does not', (t) => {
-  process.env.DS_BOT_APP = '1'
-  t.after(() => { delete process.env.DS_BOT_APP })
-  const app = start(TEAM, { services: { profileContext: { name: 'ds-bot' } } })
+  process.env.ANBOT_APP = '1'
+  t.after(() => { delete process.env.ANBOT_APP })
+  const app = start(TEAM, { services: { profileContext: { name: 'anbot' } } })
   t.after(app.stop)
   assert.ok(app.rt.teamTools.some(d => d.name === 'read_browser'))
-  delete process.env.DS_BOT_APP
+  delete process.env.ANBOT_APP
   const web = start(TEAM, { services: { profileContext: { name: 'web' } } })
   t.after(web.stop)
   assert.ok(!web.rt.teamTools.some(d => d.name === 'read_browser'))
@@ -451,7 +460,7 @@ test('a custom agent keeps the local agents adapter live after install', async (
 })
 
 // Local-agent routes have their own prefix (#1059): a Bot on DSH's own OpenCode
-// provider stays there, and DS Bot never registers a name another provider has.
+// provider stays there, and Anbot never registers a name another provider has.
 test('a Bot on DSH\'s opencode provider is not taken for a local agent', async (t) => {
   const bot = { id: 'b1', name: 'Zen', model: 'opencode/glm-5', appliedModel: 'opencode/glm-5' }
   const { ctx, stop, rt } = start({ version: 1, bots: { b1: bot }, localAgents: { custom: [], sessions: {} } })
@@ -460,7 +469,7 @@ test('a Bot on DSH\'s opencode provider is not taken for a local agent', async (
   assert.equal(rt.state.bots.b1.model, 'opencode/glm-5')
   assert.equal(rt.isLocalAgentRef('opencode/glm-5'), false)
   const routes = (ctx.adapters ?? []).flatMap(entry => entry.routes)
-  assert.ok(!routes.includes('opencode'), 'DS Bot does not register the name DSH\'s provider uses')
+  assert.ok(!routes.includes('opencode'), 'Anbot does not register the name DSH\'s provider uses')
 })
 
 test('a Bot saved on an old local-agent route moves to the prefixed one', async (t) => {

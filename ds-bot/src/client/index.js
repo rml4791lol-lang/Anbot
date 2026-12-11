@@ -1,118 +1,128 @@
 import { call } from './api.js'
 import { isHex, inkText, paintCss } from './inks.js'
-import { DEFAULT_MASK, SHAPES, markupCache, maskOf, builtImage } from './characters.js'
-import { createSource, EMPTY_ROSTER, indexRoster, isAgentSession, withGrades } from './sources.js'
+import { DEFAULT_MASK, SHAPES, markupCache, maskOf, builtImage } from '../features/avatars/client.characters.js'
+import { createSource, EMPTY_ROSTER, indexRoster, isAgentSession, withGrades } from '../features/reply-view/client.sources.js'
 import { teamActions } from './team-actions.js'
 import { themeCss, shellTokens, registry, registerShape, registerTheme, allThemes, layoutOf, effectsOf, widthOf, flatWidthOf } from './themes.js'
 import { readSkinSurfaceVars, writeSkinSurfaceVars } from './skin.js'
 import { MENTION_ORIGIN, currentPart } from './text.js'
 import { SHELL_CSS, CONVERSATION_CSS, botOwnCss, installStyles, installCompiledStyles, RETURN_TOKENS } from './styles.js'
 import { lookOf } from './mark.js'
-import { TeamSidebar, YouAvatar, AccountLauncher, FooterAccount, BrandMark, BrandName, BotReturn, SIDEBAR_CSS, RETURN_CSS, holdShellShortcuts } from './sidebar.js'
-import { ACCOUNT_MENU_CSS } from './account-menu.js'
-import { PhonePanel, PHONE_PANEL_CSS } from './phone-panel.js'
-import { DEX_CSS, DexView } from './dex-view.js'
-import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from './workbench.js'
-import { KNOWLEDGE_CSS } from './knowledge.js'
-import { MEMORY_LIBRARY_CSS } from './memory-library.js'
-import { PlanPanel, PLAN_PANEL_CSS } from './plan-panel.js'
-import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
+import { TeamSidebar, YouAvatar, AccountLauncher, FooterAccount, BrandMark, BrandName, BotReturn, SIDEBAR_CSS, RETURN_CSS, holdShellShortcuts } from '../features/sidebar/client.sidebar.js'
+import { ACCOUNT_MENU_CSS } from '../features/account/client.account-menu.js'
+import { PhonePanel, PHONE_PANEL_CSS } from '../features/channels/client.phone-panel.js'
+import { DEX_CSS, DexView } from '../features/growth/client.dex-view.js'
+import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from '../features/workbench/client.workbench.js'
+import { InsightsPanel } from '../features/insights/client.insights-page.js'
+import { MATTERS_CSS } from '../features/matters/client.matters.js'
+import { RightMatters, RightMattersTitle, RIGHT_MATTERS_CSS, installMattersLock } from '../features/my-matters/client.right-matters.js'
+import { setFeatures } from './features.js'
+import { registerAnbotBuiltin, installBuiltinGroup, ANBOT_BUILTIN_CSS } from '../features/plugins-page/client.anbot-builtin.js'
+import { KNOWLEDGE_CSS } from '../features/workbench/client.knowledge.js'
+import { FILES_CSS } from '../features/files/client.files-page.js'
+import { DESK_CSS } from '../features/workbench/client.desk-page.js'
+import { MEMORY_LIBRARY_CSS } from '../features/memory/client.memory-library.js'
+import { PlanPanel, PLAN_PANEL_CSS } from '../features/plan/client.plan-panel.js'
+import { installSettingsShell, SETTINGS_SHELL_CSS } from '../features/settings/client.settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
 import { installFrameWatch } from './frame-watch.js'
 import { HeaderPill } from './header.js'
-import { STAR_CSS, StarPage, sessionEventsPayload } from './star-page.js'
-import { LEAD_CSS, LeadPage } from './lead-page.js'
-import { BOT_CARD_CSS, BotCard } from './bot-card.js'
-import { watchAgentTerminals } from './agent-terminals.js'
-import { ComposerPlus, ComposerVoice, DraftKeeper, menuIcons } from './composer.js'
-import { CHATS_SOURCE, atSources } from './at-menu.js'
-import { BtwDock, BtwTurnTail } from './btw.js'
-import { SIDE_CSS, sideSource } from './side-chat.js'
-import { VOICE_BUNDLE, closingReplyText, requestPreparation } from './speech.js'
-import { sameVersion } from './dsh-offer.js'
-import { QuestionCard, QuestionDock } from './questions.js'
+import { STAR_CSS, StarPage, sessionEventsPayload } from '../features/star-map/client.star-page.js'
+import { LEAD_CSS, LeadPage } from '../features/lead/client.lead-page.js'
+import { BOT_CARD_CSS, BotCard } from '../features/ownership/client.bot-card.js'
+import { watchAgentTerminals } from '../features/local-agents/client.agent-terminals.js'
+import { ComposerPlus, ComposerVoice, DraftKeeper, menuIcons } from '../features/composer/client.composer.js'
+import { CHATS_SOURCE, atSources } from '../features/composer/client.at-menu.js'
+import { BtwDock, BtwTurnTail } from '../features/side-chat/client.btw.js'
+import { SIDE_CSS, sideSource } from '../features/side-chat/client.side-chat.js'
+import { VOICE_BUNDLE, closingReplyText, requestPreparation } from '../features/voice/client.speech.js'
+import { sameVersion } from '../features/updates/client.dsh-offer.js'
+import { QuestionCard, QuestionDock } from '../features/questions/client.questions.js'
 import { AnsweredReply, WidgetDock, WIDGET_CSS } from './widget-cell.js'
-import { CHANGES_CSS } from './changes-card.js'
-import { DshUiFence, LAYERED_REPLY_CSS } from './layered-reply.js'
-import { HandoffDock, HANDOFF_CSS } from './handoff-card.js'
-import { PROPOSE_CSS } from './proposal-card.js'
-import { WorkPauseDock } from './work-pause-card.js'
-import { AppAccessDock, ComputerHandoffDock, ComputerIndicator, COMPUTER_CSS } from './computer.js'
+import { CHANGES_CSS } from '../features/checkpoints/client.changes-card.js'
+import { DshUiFence, LAYERED_REPLY_CSS } from '../features/reply-view/client.layered-reply.js'
+import { HandoffDock, HANDOFF_CSS } from '../features/dispatch/client.handoff-card.js'
+import { PROPOSE_CSS } from '../features/proposals/client.proposal-card.js'
+import { WorkPauseDock } from '../features/dispatch/client.work-pause-card.js'
+import { AppAccessDock, ComputerHandoffDock, ComputerIndicator, COMPUTER_CSS } from '../features/computer/client.computer.js'
 import { installHeaderNavigation } from './header-navigation.js'
 import { AssistantCell, TriggerCell, TurnProcessCell, Nothing, CellEmpty, TurnTailCell, ToolCell } from './cells.js'
-import { SaveFileAction } from './file-save.js'
-import { fileMentionSource } from './mention-source.js'
-import { FailureCell, TURN_ERROR_CSS } from './turn-error.js'
+import { SaveFileAction } from '../features/files/client.file-save.js'
+import { fileMentionSource } from '../features/files/client.mention-source.js'
+import { FailureCell, TURN_ERROR_CSS } from '../features/reply-view/client.turn-error.js'
 import { Overlays } from './overlays.js'
-import { createBotBrowsers, serveBrowserReads } from './bot-browsers.js'
-import { BROWSER_CSS } from './browser-pane.js'
-import { TEAM_BOARD_CSS } from './team-board.js'
-import { TEAM_BOARD_HOST_CSS, TeamBoardHost } from './team-board-host.js'
-import { SECRET_CSS, SecretDock } from './secret-card.js'
-import { ConnectorDock, MailDock, CONNECTOR_CSS } from './connectors.js'
-import { CONNECTORS_PAGE_CSS } from './connectors-page.js'
-import { PROVIDERS_CSS } from './providers-page.js'
-import { LearningDock, LearningTurnTail, PendingLearning, LEARNING_CSS } from './learning-card.js'
-import { ADVISOR_CSS } from './advisor.js'
-import { AdvisorDock, AdvisorTurnTail } from './advisor-chat.js'
-import { MODEL_CSS, ModelChoiceDock, DeepSeekSignIn } from './model-menu.js'
-import { createAccountStore, GREETING_CSS } from './greeting.js'
-import { ENTRANCE_CSS } from './entrance.js'
-import { BOT_SETTINGS_CSS } from './bot-settings.js'
-import { SKILL_LEDGER_CSS, installSkillLedgerPanels, skillLedgerActions } from './skill-ledger.js'
-import { BOT_CONTRACT_CSS } from './bot-contract-editor.js'
-import { BOT_MODELS_CSS } from './bot-models-page.js'
-import { AGENT_CARDS_CSS } from './agent-cards.js'
-import { AVATAR_LIBRARY_CSS } from './avatar-library.js'
-import { GROUP_SETTINGS_CSS } from './group-settings.js'
-import { FOLDER_CSS } from './folder-menu.js'
-import { USAGE_CSS } from './usage-page.js'
-import { SCHEDULE_CSS } from './schedules.js'
-import { TEAM_ACTIVITY_CSS } from './team-activity.js'
-import { STATUS_BAR_CSS } from './status-bar.js'
+import { createBotBrowsers, serveBrowserReads } from '../features/browser/client.bot-browsers.js'
+import { BROWSER_CSS } from '../features/browser/client.browser-pane.js'
+import { TEAM_BOARD_CSS } from '../features/team-board/client.team-board.js'
+import { TEAM_BOARD_HOST_CSS, TeamBoardHost } from '../features/team-board/client.team-board-host.js'
+import { SECRET_CSS, SecretDock } from '../features/secrets/client.secret-card.js'
+import { ConnectorDock, MailDock, CONNECTOR_CSS } from '../features/connectors/client.connectors.js'
+import { CONNECTORS_PAGE_CSS } from '../features/connectors/client.connectors-page.js'
+import { PROVIDERS_CSS } from '../features/models/client.providers-page.js'
+import { LearningDock, LearningTurnTail, PendingLearning, LEARNING_CSS } from '../features/memory-tidy/client.learning-card.js'
+import { ADVISOR_CSS } from '../features/advisor/client.advisor.js'
+import { AdvisorDock, AdvisorTurnTail } from '../features/advisor/client.advisor-chat.js'
+import { MODEL_CSS, ModelChoiceDock, DeepSeekSignIn } from '../features/models/client.model-menu.js'
+import { createAccountStore, GREETING_CSS } from '../features/onboarding/client.greeting.js'
+import { ENTRANCE_CSS } from '../features/onboarding/client.entrance.js'
+import { BOT_SETTINGS_CSS } from '../features/bot-settings/client.bot-settings.js'
+import { SKILL_LEDGER_CSS, installSkillLedgerPanels, skillLedgerActions } from '../features/skills/client.skill-ledger.js'
+import { BOT_CONTRACT_CSS } from '../features/details/client.bot-contract-editor.js'
+import { BOT_MODELS_CSS } from '../features/models/client.bot-models-page.js'
+import { AGENT_CARDS_CSS } from '../features/local-agents/client.agent-cards.js'
+import { AVATAR_LIBRARY_CSS } from '../features/avatars/client.avatar-library.js'
+import { GROUP_SETTINGS_CSS } from '../features/team/client.group-settings.js'
+import { FOLDER_CSS } from '../features/files/client.folder-menu.js'
+import { USAGE_CSS } from '../features/usage/client.usage-page.js'
+import { SCHEDULE_CSS } from '../features/schedules/client.schedules.js'
+import { TEAM_ACTIVITY_CSS } from '../features/team-board/client.team-activity.js'
+import { STATUS_BAR_CSS } from '../features/reply-view/client.status-bar.js'
 import { STORAGE, migrateStorage } from './storage.js'
 import { noteLeft, setUnread, sharedMap, toggleReaction } from './shared-map.js'
 import { freePriority, groupsFor, readMode, surfaceGroups, writeMode } from './surface.js'
 import { installLocale, language, t } from './i18n.js'
 import { leaveMainPanel, panelRegistered } from './main-panel.js'
-import { noteClientError, quietly } from './diagnostics.js'
-import { steerQueued } from './enter-steer.js'
-import { installCommandActions } from './command-actions.js'
+import { noteClientError, quietly } from '../features/feedback/client.diagnostics.js'
+import { steerQueued } from '../features/composer/client.enter-steer.js'
+import { installCommandActions } from '../features/composer/client.command-actions.js'
 import { RIGHTBAR_ATTRIBUTES, columnOpened, createSwitchWindow, drawerOpened, rightColumnOpen } from './right-panel.js'
-import { ErrorToast, FEEDBACK_CSS } from './feedback.js'
-import { ABOUT_CSS } from './about.js'
-import { MEMBER_CSS, MemberDock } from './member-status.js'
-import { TASK_CSS } from './task-board.js'
-import { IM_CSS } from './im-page.js'
-import { GOAL_CSS } from './goal.js'
-import { TASKS_CSS } from './bot-tasks.js'
-import { RUN_CSS, WorkflowRunCell } from './workflow-run.js'
-import { RUN_PANEL_CSS } from './workflow-panel.js'
-import { WORKFLOW_SETTINGS_CSS } from './workflow-settings.js'
-import { BotMention, USER_MESSAGE_CSS, UserMessageCell, canDrawUserMessages, installUserBubble } from './user-message.js'
-import { BOT_MENTION_ID, installBotMentionRule } from './user-text-rule.js'
-import { QueueDock, QUEUE_CSS } from './queue-dock.js'
-import { PASTE_CSS, PasteDock, PasteGuard } from './paste-card.js'
-import { pruneDrafts } from './draft-keep.js'
-import { createQuestionDrafts } from './question-draft.js'
-import { OPENING_CSS, bindOpeningWait } from './opening.js'
-import { noticeApprovals } from './approval-notices.js'
+import { armClosablePanels, closeReviewTab, reviewTabId } from '../features/checkpoints/client.closable-panels.js'
+import { ErrorToast, FEEDBACK_CSS } from '../features/feedback/client.feedback.js'
+import { ABOUT_CSS } from '../features/updates/client.about.js'
+import { appLifecycleActions } from './app-lifecycle.js'
+import { MEMBER_CSS, MemberDock } from '../features/team-board/client.member-status.js'
+import { TASK_CSS } from '../features/tasks/client.task-board.js'
+import { IM_CSS } from '../features/channels/client.im-page.js'
+import { GOAL_CSS } from '../features/goals/client.goal.js'
+import { TASKS_CSS } from '../features/tasks/client.bot-tasks.js'
+import { WORK_ORDERS_CSS } from './work-orders.js'
+import { RUN_CSS, WorkflowRunCell } from '../features/workflow/client.workflow-run.js'
+import { RUN_PANEL_CSS } from '../features/workflow/client.workflow-panel.js'
+import { WORKFLOW_SETTINGS_CSS } from '../features/workflow/client.workflow-settings.js'
+import { BotMention, USER_MESSAGE_CSS, UserMessageCell, canDrawUserMessages, installUserBubble } from '../features/reply-view/client.user-message.js'
+import { BOT_MENTION_ID, installBotMentionRule } from '../features/reply-view/client.user-text-rule.js'
+import { QueueDock, QUEUE_CSS } from '../features/composer/client.queue-dock.js'
+import { PASTE_CSS, PasteDock, PasteGuard } from '../features/composer/client.paste-card.js'
+import { pruneDrafts } from '../features/composer/client.draft-keep.js'
+import { createQuestionDrafts } from '../features/questions/client.question-draft.js'
+import { OPENING_CSS, bindOpeningWait } from '../features/onboarding/client.opening.js'
+import { noticeApprovals } from '../features/approvals/client.approval-notices.js'
 import { listedOpener } from './open-listed.js'
 import { needsIdleSample, pollDelay } from './polling.js'
 import { installMotionRest } from './motion-rest.js'
-import { agentSessionToReuse, singleFlight } from './agent-new.js'
-import { TEAM_OVERVIEW_CSS } from './team-overview.js'
-import { TextSelectionAction, ANNOTATION_CSS } from './text-annotation.js'
-import { installAgentForks } from './agent-fork.js'
-import { createAvatarRefCache } from './avatar-refs.js'
-import { watchBotCompletions } from './bot-completions.js'
+import { agentSessionToReuse, singleFlight } from '../features/local-agents/client.agent-new.js'
+import { TEAM_OVERVIEW_CSS } from '../features/team-board/client.team-overview.js'
+import { TextSelectionAction, ANNOTATION_CSS } from '../features/reply-view/client.text-annotation.js'
+import { installAgentForks } from '../features/local-agents/client.agent-fork.js'
+import { createAvatarRefCache } from '../features/avatars/client.avatar-refs.js'
+import { watchBotCompletions } from '../features/bot-settings/client.bot-completions.js'
 
 export const inject = ['sessions', 'uiWorkspace', 'uiConversation', 'slots', 'theme', 'layout']
 
 const WINDOWS = globalThis.navigator?.userAgentData?.platform === 'Windows' || /^Win/u.test(globalThis.navigator?.platform ?? '')
 
 export function apply(ctx) {
-  ctx.effect(() => installLocale(ctx.get('locale')), 'ds-bot: interface copy')
+  ctx.effect(() => installLocale(ctx.get('locale')), 'anbot: interface copy')
   migrateStorage()
   // The window's cached prefs stand in until the first pull answers: a saved
   // `enterToSend: false` then already holds, instead of Enter sending meanwhile.
@@ -120,6 +130,8 @@ export function apply(ctx) {
   let savedPrefs = {}
   try { savedPrefs = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') ?? {} } catch { savedPrefs = {} }
   const roster = createSource({ ...EMPTY_ROSTER, prefs: savedPrefs })
+  // Feature plugin switches reach every module through features.js (t232).
+  roster.subscribe(() => setFeatures(roster.getSnapshot().plugins?.features))
   const unreadStore = sharedMap(STORAGE.unread)
   const botCompletions = createSource({})
   const reactionStore = sharedMap(STORAGE.reactions)
@@ -176,7 +188,7 @@ export function apply(ctx) {
     const onPageHide = () => leaveVisits(Object.keys(ui.getSnapshot().visits ?? {}))
     window.addEventListener('pagehide', onPageHide)
     return () => window.removeEventListener('pagehide', onPageHide)
-  }, 'ds-bot: remember visits on page hide')
+  }, 'anbot: remember visits on page hide')
   // Unread marks, reactions and visits are shared by every window; one saved elsewhere
   // shows here at once. A `null` key is a cleared storage.
   ctx.effect(() => {
@@ -189,7 +201,7 @@ export function apply(ctx) {
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
-  }, 'ds-bot: follow other windows')
+  }, 'anbot: follow other windows')
   const activity = createSource({})
   // Per Bot, the turn it runs and its tool; and the approvals waiting for the user.
   const work = createSource({ bots: {}, approvals: [] })
@@ -362,7 +374,7 @@ export function apply(ctx) {
         ui.set(state => (state.bootFailed ? { ...state, bootFailed: false } : state))
       } catch (error) {
         if (!stopped) {
-          console.warn('[ds-bot] state', error)
+          console.warn('[anbot] state', error)
           // Only a missing Bot API counts toward a failed start: while the
           // host plugin stays unmounted the route answers 404. A network miss
           // is the host reconnecting, not a start-up failure (#516).
@@ -378,7 +390,7 @@ export function apply(ctx) {
     document.addEventListener('visibilitychange', wake)
     void loop()
     return () => { stopped = true; clearTimeout(timer); document.removeEventListener('visibilitychange', wake) }
-  }, 'ds-bot: roster poll')
+  }, 'anbot: roster poll')
 
   // Plugin updates: every window that opens asks the host once (the host keeps its
   // answer for a while), again each hour, and every two seconds while installing.
@@ -398,7 +410,7 @@ export function apply(ctx) {
     wakeUpdate = loop
     void loop()
     return () => { stopped = true; clearTimeout(timer); wakeUpdate = () => {} }
-  }, 'ds-bot: update check')
+  }, 'anbot: update check')
 
   // A packaged DSH updates through its own updater; what that updater found is
   // kept beside the host's answer so the card can match it to the verified DSH.
@@ -410,12 +422,12 @@ export function apply(ctx) {
       void appUpdates.status().then(take, () => {})
       const unsubscribe = appUpdates.subscribe(take)
       return () => { stopped = true; unsubscribe?.() }
-    }, 'ds-bot: app update status')
+    }, 'anbot: app update status')
   }
 
   // The Anbot app's own updater; its state goes beside the host's answer as ownApp,
   // which the About row turns into the app's update state and buttons.
-  const ownAppUpdates = globalThis.dsBotApp?.updates ?? null
+  const ownAppUpdates = globalThis.anbotApp?.updates ?? null
   if (ownAppUpdates?.state && ownAppUpdates.subscribe) {
     ctx.effect(() => {
       let stopped = false
@@ -423,12 +435,12 @@ export function apply(ctx) {
       void ownAppUpdates.state().then(take, () => {})
       const unsubscribe = ownAppUpdates.subscribe(take)
       return () => { stopped = true; unsubscribe?.() }
-    }, 'ds-bot: own app update state')
+    }, 'anbot: own app update state')
   }
 
   // Bot browsers need a webview bridge: DSH Desktop's, or the desktop app's of the
   // same shape. The host serves read_browser only in those two (`browser` in the state).
-  const bridge = (window.dshDesktop?.protocolVersion === 1 ? window.dshDesktop.browser : globalThis.dsBotApp?.browser) ?? null
+  const bridge = (window.dshDesktop?.protocolVersion === 1 ? window.dshDesktop.browser : globalThis.anbotApp?.browser) ?? null
   const browsers = bridge ? createBotBrowsers({ bridge, createSource }) : null
   if (browsers) {
     ctx.effect(() => {
@@ -448,15 +460,15 @@ export function apply(ctx) {
       sync()
       const offRoster = roster.subscribe(sync)
       return () => { offRoster(); stopReads?.(); browsers.dispose() }
-    }, 'ds-bot: Bot browsers')
+    }, 'anbot: Bot browsers')
   }
 
-  ctx.effect(() => () => { markupCache.clear(); avatarRefs.clear(); avatarIncomplete = false }, 'ds-bot: character markup')
-  ctx.effect(() => installMotionRest(), 'ds-bot: motion rest')
+  ctx.effect(() => () => { markupCache.clear(); avatarRefs.clear(); avatarIncomplete = false }, 'anbot: character markup')
+  ctx.effect(() => installMotionRest(), 'anbot: motion rest')
 
   // Mentions wear each Bot's color and character silhouette (or its photo). User text
   // DSH draws (a message waiting to be sent or to join a running turn, and since DSH
-  // 0.2.1-alpha.3 the contents of DS Bot's own user bubble, .bt-uhost) shows "@Name" as
+  // 0.2.1-alpha.3 the contents of Anbot's own user bubble, .bt-uhost) shows "@Name" as
   // a file reference; one whose label is a whole Bot name wears the Bot's mark there too
   // (a name with a space is cut by DSH, so it stays as DSH draws it).
   const installMentions = () => {
@@ -568,7 +580,7 @@ export function apply(ctx) {
       activeTheme = themes[id]
       skin.apply()
       const release = releaseTokens
-      releaseTokens = ctx.theme.overrideTokens('ds-bot', shellTokens(themes[id]))
+      releaseTokens = ctx.theme.overrideTokens('anbot', shellTokens(themes[id]))
       if (typeof release === 'function') release()
       if (snapshot.ready) {
         try { localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: prefs.theme, accent: prefs.accent, motion: prefs.motion, layout: prefs.layout, effects: prefs.effects, width: prefs.width, flatWidth: prefs.flatWidth, thinking: prefs.thinking, defaultBotModel: prefs.defaultBotModel, enterToSend: prefs.enterToSend, workStatus: prefs.workStatus, workOrb: prefs.workOrb, workMetrics: prefs.workMetrics, orbSpeed: prefs.orbSpeed, loadingStyle: prefs.loadingStyle, subagentStyle: prefs.subagentStyle, glass: prefs.glass })) } catch { /* storage unavailable */ }
@@ -604,15 +616,15 @@ export function apply(ctx) {
     const hub = { registerShape, registerTheme, themes: () => Object.keys(allThemes()), shapes: () => Object.keys(SHAPES) }
     const queued = Array.isArray(window.dshBotQueue) ? window.dshBotQueue : []
     window.dshBot = hub
-    window.dshBotQueue = { push: (task) => { try { task(hub) } catch (error) { console.warn('[ds-bot] registration', error); noteClientError('registration', error) } } }
+    window.dshBotQueue = { push: (task) => { try { task(hub) } catch (error) { console.warn('[anbot] registration', error); noteClientError('registration', error) } } }
     for (const task of queued) window.dshBotQueue.push(task)
     return () => {
       if (window.dshBot === hub) delete window.dshBot
       delete window.dshBotQueue
     }
-  }, 'ds-bot: registry')
+  }, 'anbot: registry')
 
-  ctx.inject(['shortcuts'], scope => { scope.effect(() => holdShellShortcuts(scope.shortcuts), 'ds-bot: settings shortcut') })
+  ctx.inject(['shortcuts'], scope => { scope.effect(() => holdShellShortcuts(scope.shortcuts), 'anbot: settings shortcut') })
 
   // DSH's own changes-review tab opens by resource address in the right column. A window
   // without that column never provides the service; the change row then says it cannot
@@ -620,7 +632,7 @@ export function apply(ctx) {
   let openReview
   ctx.inject(['sidebarRight'], (scope) => {
     openReview = changes => scope.sidebarRight.openResource(`dsh-resource://changes-review/session/${encodeURIComponent(changes.sessionId)}/${changes.seq}/${changes.turn}`)
-    scope.effect(() => () => { openReview = undefined }, 'ds-bot: change review opener')
+    scope.effect(() => () => { openReview = undefined }, 'anbot: change review opener')
   })
   // The one jump into the review: DSH's tab belongs to the Session the shell shows, so the
   // member's Session opens first, and the tab is asked for once its column is mounted.
@@ -1050,6 +1062,7 @@ export function apply(ctx) {
       },
       browserEnsure: botId => browsers.ensureTabs(botId),
       browserCloseTab: (botId, tabId) => browsers.closeTab(botId, tabId),
+      browserCloseAll: (botId) => browsers.closeAll(botId),
       browserActivate: (botId, tabId) => browsers.activate(botId, tabId),
       browserShow: (tabId, box) => browsers.show(tabId, box),
       browserNavigate: (tabId, input) => browsers.navigate(tabId, input),
@@ -1103,12 +1116,12 @@ export function apply(ctx) {
     }
     read()
     return ctx.on('theme/change', read)
-  }, 'ds-bot: account menu theme')
+  }, 'anbot: account menu theme')
   actions.accountTheme = { getSnapshot: themeMode.getSnapshot, subscribe: themeMode.subscribe, setMode: mode => ctx.get('theme')?.setTheme?.(mode) }
   actions.accountLocale = () => ctx.get('locale')
   actions.botRoutes = leadId => call('bot-routes', { leadId })
   actions.botCard = (botId, signal) => call('bot-card', { id: botId }, signal)
-  // DS Bot's own Plugins panel works consistently in both the desktop app and plugin mode.
+  // Anbot's own Plugins panel works consistently in both the desktop app and plugin mode.
   actions.hasPlugins = () => true
   actions.openPlugins = (focus = null) => actions.openSettings('plugins', focus)
   // The Voice Input plugin's speech Remote; absent while that plugin is off.
@@ -1170,13 +1183,15 @@ export function apply(ctx) {
   actions.openOwnApp = async () => { await ownAppUpdates?.open?.() }
   actions.downloadOwnApp = async () => { await ownAppUpdates?.download?.() }
   actions.setOwnAppAutoUpdate = async (enabled) => { await ownAppUpdates?.setAutoUpdate?.(enabled === true) }
+  // The desktop app's own way out: the window can end the app and start it again.
+  Object.assign(actions, appLifecycleActions(globalThis.anbotApp))
   const browserPages = browsers?.pages ?? createSource({})
   const browserTabs = browsers?.tabs ?? createSource({})
   const browserHolds = browsers?.holds ?? createSource({})
 
   // The desktop app carries the floating indicator and the tray entries, and reads the
   // OS idle time for the foreground gate; the entries and the pushes ride its bridge.
-  const appComputer = globalThis.dsBotApp
+  const appComputer = globalThis.anbotApp
   if (typeof appComputer?.computer === 'function') {
     ctx.effect(() => {
       const nameOf = id => roster.getSnapshot().byId[id]?.name ?? 'a Bot'
@@ -1202,7 +1217,7 @@ export function apply(ctx) {
       }
       sync()
       return computer.subscribe(sync)
-    }, 'ds-bot: computer indicator')
+    }, 'anbot: computer indicator')
   }
   if (typeof appComputer?.computerCursor === 'function') {
     ctx.effect(() => {
@@ -1253,7 +1268,7 @@ export function apply(ctx) {
       }
       void run()
       return () => { dead = true; offRoster(); notifyEnabled(); cancelPause?.() }
-    }, 'ds-bot: computer cursor')
+    }, 'anbot: computer cursor')
   }
   if (typeof appComputer?.idleSeconds === 'function') {
     ctx.effect(() => {
@@ -1275,7 +1290,7 @@ export function apply(ctx) {
       sync()
       const offRoster = roster.subscribe(sync)
       return () => { offRoster(); if (timer) clearInterval(timer) }
-    }, 'ds-bot: computer user active')
+    }, 'anbot: computer user active')
   }
   if (typeof appComputer?.onComputerAction === 'function') {
     ctx.effect(() => {
@@ -1285,7 +1300,7 @@ export function apply(ctx) {
         else if (kind === 'letgo') void actions.computerAllowForeground(botId)
       })
       return () => { if (typeof off === 'function') off() }
-    }, 'ds-bot: computer actions')
+    }, 'anbot: computer actions')
   }
   // The account's status as the interface keeps it: the first screen and the account menu read it.
   const account = createAccountStore(actions)
@@ -1296,14 +1311,14 @@ export function apply(ctx) {
   const hostDrawsUserText = typeof ctx.uiConversation.userText?.register === 'function'
   // Anbot's own rows in the `/` menu of a Bot chat and a group chat (the DSH rows stay;
   // the host module stops their execution there).
-  ctx.effect(() => installCommandActions(ctx, { roster, actions }), 'ds-bot: bot command actions')
+  ctx.effect(() => installCommandActions(ctx, { roster, actions }), 'anbot: bot command actions')
   // Anbot holds the settings seat in every mode, Agent mode included: the bundle patch
   // turns DSH's own shell off, and this one draws DSH's settings pages in Anbot's dialog.
   ctx.effect(() => {
     const offStyles = installCompiledStyles(SETTINGS_SHELL_CSS, 'settings-shell')
     settingsShell = installSettingsShell(ctx, { face, actions, ui, held: settingsShellHeld })
     return () => { settingsShell?.dispose(); settingsShell = null; offStyles() }
-  }, 'ds-bot: settings shell')
+  }, 'anbot: settings shell')
   // The queue dock's per-session verbs, supplied the way the shell's own dock
   // injects them (the session facade and the conversation service).
   const queueFace = (sessionId) => ({
@@ -1341,7 +1356,7 @@ export function apply(ctx) {
       }
       chats = now
     })
-  }, 'ds-bot: drafts of removed chats')
+  }, 'anbot: drafts of removed chats')
   // Move unsubmitted question-card text back to the main composer when a pending
   // question disappears externally (never on explicit submit, skip, scroll, or switch).
   ctx.effect(() => {
@@ -1349,26 +1364,26 @@ export function apply(ctx) {
     const sessionStatus = ctx.get('uiSession')?.sessionStatus
     const offStatus = sessionStatus?.subscribe?.(() => { questionDrafts.reconcileBlocking(sessionStatus.getSnapshot(), roster.getSnapshot()) })
     return () => { offRoster(); offStatus?.() }
-  }, 'ds-bot: rescue interrupted question drafts')
+  }, 'anbot: rescue interrupted question drafts')
   ctx.effect(() => noticeApprovals({
     work,
     roster,
     shownSession: () => Object.values(ctx.sessions.list.getSnapshot().byId ?? {}).find(session => (session?.retainedBy?.mainView ?? 0) > 0)?.id,
     openSession: id => actions.openSession(id),
-  }), 'ds-bot: approval notifications')
+  }), 'anbot: approval notifications')
   const assistantFace = (sessionId) => {
     const binding = ctx.sessions.binding(sessionId)
-    if (binding === undefined) throw new Error(`ds-bot: unknown session "${sessionId}"`)
+    if (binding === undefined) throw new Error(`anbot: unknown session "${sessionId}"`)
     const chat = ctx.uiConversation.binding(binding).target('chat')
     return { ...face(), fileMentions: fileMentionSource(ctx, sessionId), keyedHooks: {
       turnSteps: (turn) => {
         const snapshot = chat.getSnapshot()
-        if (snapshot === undefined) throw new Error('ds-bot: Chat target is unavailable')
+        if (snapshot === undefined) throw new Error('anbot: Chat target is unavailable')
         return snapshot.nodes.turnDataSource(Number(turn), 'assistant-step')
       },
       turnContext: (turn) => {
         const snapshot = chat.getSnapshot()
-        if (snapshot === undefined) throw new Error('ds-bot: Chat target is unavailable')
+        if (snapshot === undefined) throw new Error('anbot: Chat target is unavailable')
         return snapshot.nodes.turnDataSource(Number(turn), 'context')
       },
     } }
@@ -1488,7 +1503,43 @@ export function apply(ctx) {
       drawer = next
     })
     return () => { observer.disconnect(); offMounted(); offUi() }
-  }, 'ds-bot: one right panel')
+  }, 'anbot: one right panel')
+
+  // The diff review and the task list are DSH's. Their close either sits in the
+  // caption drag band or on a float that inherits pointer-events:none, so a
+  // click never lands. Arm a close the user can reach, and close the review
+  // through the column's own service.
+  ctx.effect(() => {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function' || document.documentElement === null) return undefined
+    const closeReview = () => {
+      const sidebar = ctx.get('sidebarRight')
+      try {
+        closeReviewTab(sidebar, reviewTabId(document))
+      } catch (error) {
+        actions.reportError(error, 'right-sidebar')
+      }
+    }
+    let frame = 0
+    let timer = 0
+    const run = () => armClosablePanels(document, {
+      closeReview,
+      labels: { review: t('Close the review'), todo: t('Close task list'), panel: t('Close panel') },
+    })
+    const schedule = () => {
+      if (frame !== 0 || timer !== 0) return
+      if (typeof requestAnimationFrame === 'function') frame = requestAnimationFrame(() => { frame = 0; run() })
+      else timer = setTimeout(() => { timer = 0; run() }, 0)
+    }
+    run()
+    if (typeof MutationObserver !== 'function') return undefined
+    const observer = new MutationObserver(schedule)
+    observer.observe(document.documentElement, { childList: true, subtree: true })
+    return () => {
+      observer.disconnect()
+      if (frame !== 0 && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
+      if (timer !== 0) clearTimeout(timer)
+    }
+  }, 'anbot: closable panels')
 
   // A Bot surface owns the cells it shadows. It starts far below the -10 that plugins
   // commonly use and goes below whatever already holds the cell, so a plugin that
@@ -1520,7 +1571,7 @@ export function apply(ctx) {
           atMenu = null
           for (const off of offs) off()
         }
-      }, 'ds-bot: @ menu')
+      }, 'anbot: @ menu')
     })
     return () => fiber.dispose()
   }
@@ -1567,7 +1618,11 @@ export function apply(ctx) {
     [PHONE_PANEL_CSS, 'phone-panel'],
     [DEX_CSS, 'dex'],
     [WORKBENCH_CSS, 'workbench'],
+    [MATTERS_CSS, 'matters'],
+    [RIGHT_MATTERS_CSS, 'right-matters'],
     [KNOWLEDGE_CSS, 'knowledge'],
+    [FILES_CSS, 'files'],
+    [DESK_CSS, 'desk'],
     [MEMORY_LIBRARY_CSS, 'memory-library'],
     [PLAN_PANEL_CSS, 'plan-panel'],
     [SECRET_CSS + CONNECTOR_CSS + CONNECTORS_PAGE_CSS + PROVIDERS_CSS, 'secrets'],
@@ -1589,6 +1644,7 @@ export function apply(ctx) {
     [RUN_PANEL_CSS, 'workflow-panel'],
     [TEAM_ACTIVITY_CSS, 'team-activity'],
     [TASKS_CSS, 'tasks'],
+    [WORK_ORDERS_CSS, 'work-orders'],
     [USER_MESSAGE_CSS, 'user-messages'],
     [WIDGET_CSS, 'widgets'],
     [CHANGES_CSS, 'changes'],
@@ -1675,13 +1731,21 @@ export function apply(ctx) {
     () => { shellSheets += 1; return () => { shellSheets -= 1 } },
     ...SHELL_SHEETS.map(([text, tag]) => () => installCompiledStyles(text, tag)),
     () => installFrameWatch(frame),
+    () => installMattersLock(document, () => { const sidebar = ctx.get('sidebarRight'); if (sidebar && !sidebar.isExpanded()) { actions.closePanel(); sidebar.toggleExpanded() } }),
     () => installFrameSync(),
+    () => installCompiledStyles(ANBOT_BUILTIN_CSS, 'anbot-builtin'),
+    () => { const offs = registerAnbotBuiltin(ctx); const stop = installBuiltinGroup(document); return () => { stop(); for (const off of offs) off?.() } },
     () => installTheme(),
     () => shadow('sidebar.workspaces', { priority: BOT_PRIORITY, inject: () => ({ actions, hooks: { ...face().hooks, botCompletions } }) }, TeamSidebar),
     () => shadow('main', { key: 'star-map', inject: face }, StarPage),
     () => installLeadPanels(),
     () => installBotPanels(),
     () => installSkillLedgerPanels({ ctx, roster, face }),
+    // 「我的事项」 replaces the right column's guide body for Chief only (t212). The chain
+    // selector always elects us; the component itself falls back to a small guide for
+    // the other Bots. The guide tab stays, so it cannot be closed while it is alone.
+    () => shadow('sidebar.right.tab.guide', { priority: BOT_PRIORITY, inject: face, select: () => ({}) }, RightMatters),
+    () => shadow('sidebar.right.pane.tab.title', { key: '@deepseek-ai/dsh-client-ui-sidebar-right/guide', priority: BOT_PRIORITY, inject: face }, RightMattersTitle),
     () => shadow('sidebar.brand.mark', { priority: BOT_PRIORITY }, BrandMark),
     () => shadow('sidebar.brand.name', { priority: BOT_PRIORITY }, BrandName),
     () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),
@@ -1691,6 +1755,9 @@ export function apply(ctx) {
     // The workbench and each module's page: fixed entries in the column, never new rows.
     () => shadow('main', { key: 'workbench', inject: face }, WorkbenchPanel),
     ...MODULE_PAGE_IDS.map(id => () => shadow('main', { key: `module:${id}`, inject: face }, modulePage(id))),
+    // Anbot's own record of how its turns went: a page of the main area, opened from the
+    // workbench's 运行 card.
+    () => shadow('main', { key: 'insights', inject: face }, InsightsPanel),
     // The dex is a page of the main area too; the column's fixed entry opens it.
     () => shadow('main', { key: 'dex', inject: face }, DexView),
     // The plans are a page of the main area, opened from the account menu.
@@ -1793,8 +1860,8 @@ export function apply(ctx) {
     () => shadow('conversation.input.dock', { id: 'queue', order: 20, priority: BOT_PRIORITY, inject: queueFace }, QueueDock),
   ]
   // The return button belongs to neither group: it renders only in Agent mode.
-  ctx.effect(() => installCompiledStyles(RETURN_TOKENS + RETURN_CSS, 'return'), 'ds-bot: return styles')
-  ctx.effect(() => installCompiledStyles(COMPUTER_CSS, 'computer'), 'ds-bot: computer styles')
+  ctx.effect(() => installCompiledStyles(RETURN_TOKENS + RETURN_CSS, 'return'), 'anbot: return styles')
+  ctx.effect(() => installCompiledStyles(COMPUTER_CSS, 'computer'), 'anbot: computer styles')
   shadow('sidebar.footer.action', { id: 'bot-return', order: -300, inject: face }, BotReturn)
 
   ctx.effect(() => {
@@ -1849,7 +1916,7 @@ export function apply(ctx) {
       if (timer) { clearInterval(timer); timer = 0 }
       return forks.dispose()
     }
-  }, 'ds-bot: Agent forks')
+  }, 'anbot: Agent forks')
 
   // The main view decides `plain`: a DSH Agent Session keeps the Bot shell but
   // withdraws the conversation replacements, so the native dsh page shows. The
@@ -1887,7 +1954,7 @@ export function apply(ctx) {
       setPlain(true)
       void call('agent-adopt', { agentId, sessionId: main }).then(() => pull()).catch((error) => {
         pendingAdopt.delete(main)
-        console.warn('[ds-bot] agent-adopt', error)
+        console.warn('[anbot] agent-adopt', error)
         // The Session never joined the Agent: the sync puts the team surface
         // back (a Map delete fires no subscription), and the user hears why.
         sync()
@@ -1904,11 +1971,11 @@ export function apply(ctx) {
     const offRoster = roster.subscribe(sync)
     sync()
     return () => { offList(); offRoster() }
-  }, 'ds-bot: agent surface')
+  }, 'anbot: agent surface')
 
   ctx.effect(() => watchBotCompletions({
     roster, sessions: ctx.sessions.list, statuses: ctx.get('uiSession')?.sessionStatus, unread: botCompletions,
-  }), 'ds-bot: sidebar completions')
+  }), 'anbot: sidebar completions')
 
   ctx.effect(() => {
     const groups = surfaceGroups({ shell: installShell, conversation: installConversation }, {
@@ -1942,7 +2009,7 @@ export function apply(ctx) {
       }
       if (verifyAttempts >= 3) return
       verifyAttempts += 1
-      console.warn('[ds-bot] sidebar entry missing after shell mount; remounting')
+      console.warn('[anbot] sidebar entry missing after shell mount; remounting')
       groups.remount('shell')
       verifyTimer = setTimeout(verifySidebar, 250)
     }
@@ -1960,5 +2027,5 @@ export function apply(ctx) {
       clearTimeout(verifyTimer)
       groups.dispose()
     }
-  }, 'ds-bot: surface')
+  }, 'anbot: surface')
 }

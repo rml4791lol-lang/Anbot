@@ -13,7 +13,7 @@ import { fakeContext } from './fake-ctx.js'
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { ContextMenu } from './src/client/context-menu.js'\nexport { TeamSidebar } from './src/client/sidebar.js'",
+    contents: "export { ContextMenu } from './src/features/local-agents/client/context-menu.js'\nexport { TeamSidebar } from './src/features/sidebar/client/sidebar.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -44,7 +44,7 @@ runInNewContext(outputFiles[0].text, {
 const { ContextMenu, TeamSidebar } = mod.exports
 
 function start(saved) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-sections-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-sections-'))
   if (saved !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(saved))
   const ctx = fakeContext()
   let sessions = 0
@@ -323,7 +323,20 @@ test('sections no longer order or fold the column; their data stays for other su
   assert.equal(all.some(node => node.props?.className === 'bt-sec' || node.props?.['data-sec-id'] !== undefined), false)
   const chefBlock = all.find(node => node.type?.name === 'LeadBlock' && node.props.lead.id === 'chef')
   assert.ok(chefBlock)
-  assert.deepEqual(JSON.parse(JSON.stringify(chefBlock.props.pros.map(bot => bot.id))), ['writer'])
+  // t209: writer is managed by chef, so it is drawn indented under the chef lead block.
+  const chefKids = (() => {
+    const out = []
+    const walkKids = node => {
+      if (Array.isArray(node)) { node.forEach(walkKids); return }
+      if (!node || typeof node !== 'object') return
+      out.push(node)
+      walkKids(node.props?.children)
+    }
+    walkKids(chefBlock.type(chefBlock.props))
+    return out
+  })()
+  const shared = chefKids.find(node => node.type?.name === 'BotRow' && node.props.bot?.id === 'writer')
+  assert.equal(shared.props.compact, true)
   const compactDirect = all.find(node => node.type?.name === 'BotRow' && node.props.bot.id === 'editor')
   assert.equal(compactDirect.props.compact, true)
   assert.equal(sectionRoster.sections[0].collapsed, true)

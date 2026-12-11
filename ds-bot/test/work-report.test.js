@@ -4,7 +4,7 @@
 // evidence. A work written before reports existed reads the same way.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { READY_WITHOUT_EVIDENCE, REPORT_STATES, closeReportOf, demandsEvidence, provingEvidenceOf, readyReportOf, reportOf } from '../src/host/work-report.js'
+import { READY_WITHOUT_EVIDENCE, REPORT_STATES, closeReportOf, demandsEvidence, provingEvidenceOf, readyReportOf, reportOf } from '../src/features/tasks/host/work-report.js'
 
 const executed = (id, attemptId = 'a1') => ({ id, state: 'executed', trust: 'executed', kind: 'executed', attemptId })
 const said = (id, attemptId = 'a1') => ({ id, state: 'reported', trust: 'reported', kind: 'reported', attemptId })

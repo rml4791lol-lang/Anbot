@@ -12,7 +12,7 @@ import {
   SNAPSHOT_MAX_LINES,
   SNAPSHOT_STALE_MINUTES,
   overviewProvider,
-} from '../src/host/overview-skills.js'
+} from '../src/features/skills/host/overview-skills.js'
 
 const bot = (id, name, extra = {}) => ({
   id, sessionId: id, name, role: name, instructions: '', createdAt: 1, ...extra,
@@ -59,7 +59,7 @@ function team() {
 let rt
 
 function start(t, state = team()) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-overview-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-overview-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(state))
   const ctx = fakeContext()
   rt = createRuntime(ctx, { home })

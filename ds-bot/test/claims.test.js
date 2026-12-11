@@ -4,8 +4,8 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { absoluteLinks } from '../src/host/links.js'
-import { announcesWork, claimsFor, fileRefs, missingFileRefs } from '../src/host/claims.js'
+import { absoluteLinks } from '../src/features/files/host/links.js'
+import { announcesWork, claimsFor, fileRefs, missingFileRefs } from '../src/features/bot-spec/host/claims.js'
 
 test('only deliberate local Markdown file links are checked, never URLs, bare names, code spans or plain paths', () => {
   const text = [
@@ -28,7 +28,7 @@ test('slash commands, URL paths and deleted-file diagnostics are never misreport
 })
 
 test('a linked file is missing only when not on disk, with no 3-file truncation and line suffixes respected', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-claims-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-claims-'))
   t.after(() => removeHome(root))
   mkdirSync(join(root, 'out'))
   writeFileSync(join(root, 'out', 'done.js'), 'x')
@@ -47,8 +47,8 @@ test('a linked file is missing only when not on disk, with no 3-file truncation 
   ])
 })
 
-test('encoded links in folders with spaces (such as ~/DS Bot) resolve cleanly after absoluteLinks', (t) => {
-  const base = mkdtempSync(join(tmpdir(), 'ds-bot-space-'))
+test('encoded links in folders with spaces (such as the legacy ~/DS Bot folder) resolve cleanly after absoluteLinks', (t) => {
+  const base = mkdtempSync(join(tmpdir(), 'anbot-space-'))
   t.after(() => removeHome(base))
   const workspace = join(base, 'DS Bot')
   mkdirSync(join(workspace, 'out'), { recursive: true })
@@ -78,7 +78,7 @@ test('a reply announcing work in progress is recognised per sentence, and code o
 })
 
 test('the marker combines missing linked files with work that is not running, unless a peer was called', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-claims-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-claims-'))
   t.after(() => removeHome(root))
   const text = '正在导出报告到 [report](./out/report.pptx)，稍后汇报。'
   assert.deepEqual(claimsFor({ text, base: root }), { missingFiles: ['./out/report.pptx'], inProgress: true })

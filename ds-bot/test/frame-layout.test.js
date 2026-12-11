@@ -4,7 +4,7 @@ import {
   RAIL_WIDTH, RAIL_SNAP, SIDEBAR_MIN, SIDEBAR_MAX, MIN_CHAT, FALLBACK_SIDEBAR_WIDTH,
   frameLayout, dragColumn, toggledPref, trackRoom, nextCollapsedWidth, userSidebarToggle, readSidebar, writeSidebar,
 } from '../src/client/frame-layout.js'
-import { createSource } from '../src/client/sources.js'
+import { createSource } from '../src/features/reply-view/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 
 // The window, the shell sidebar's track width and what is open decide which left
@@ -116,7 +116,7 @@ test('the saved column reads back, and anything unknown falls back to the open d
   assert.deepEqual(readSidebar(storage), { pref: 'hidden', shown: 'rail', width: 350 })
   writeSidebar({ pref: 'odd', shown: 'odd', width: 9999 }, storage)
   assert.deepEqual(readSidebar(storage), { pref: 'open', shown: 'open', width: SIDEBAR_MAX })
-  store.set('ds-bot:sidebar', 'rail')
+  store.set('anbot:sidebar', 'rail')
   assert.deepEqual(readSidebar(storage), { pref: 'open', shown: 'open', width: FALLBACK_SIDEBAR_WIDTH })
 })
 

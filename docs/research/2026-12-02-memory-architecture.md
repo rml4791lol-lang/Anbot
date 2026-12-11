@@ -51,7 +51,7 @@ dshopen 还有 **dsh-project-memory**（`.dsh-project-memory/*.json` 分片，ta
 
 ## 分离与作用域
 
-分离应按**访问方式**，不按主题：常驻索引/偏好；知识 = 带 source 的原子断言；文档 = 原文 + 摘要；术语 = 稳定 ID + 别名 + 定义。现成实现：mnemon 三存储、OpenViking 三目录、Letta 根/子目录、OpenClaw 四文件。作用域：Claude Code 用户/项目/本地；Letta 每 agent MemFS + shared repos；dsh-project-memory 在 task→project→global 间提升。术语：[15] 用 `docs/glossary.md`；DS-Bot 用根 `GLOSSARY.md` + `GLOSSARY-MAP.md`，并让 domain skill 在探索前先读 [30]；OpenSpec 自己也有 glossary 文档 [15]。
+分离应按**访问方式**，不按主题：常驻索引/偏好；知识 = 带 source 的原子断言；文档 = 原文 + 摘要；术语 = 稳定 ID + 别名 + 定义。现成实现：mnemon 三存储、OpenViking 三目录、Letta 根/子目录、OpenClaw 四文件。作用域：Claude Code 用户/项目/本地；Letta 每 agent MemFS + shared repos；dsh-project-memory 在 task→project→global 间提升。术语：[15] 用 `docs/glossary.md`；Anbot 用根 `GLOSSARY.md` + `GLOSSARY-MAP.md`，并让 domain skill 在探索前先读 [30]；OpenSpec 自己也有 glossary 文档 [15]。
 
 ## 三个候选架构
 
@@ -135,4 +135,4 @@ dshopen 还有 **dsh-project-memory**（`.dsh-project-memory/*.json` 分片，ta
 27. Basic Memory — https://github.com/basicmachines-co/basic-memory
 28. Cursor docs（重定向到 Rules）— https://cursor.com/docs/context/memories
 29. dshopen 插件索引 — https://dshopen.org/index.json
-30. DS-Bot 领域文档/术语约定 — `docs/agents/domain.md`、`GLOSSARY.md`（Anbot 仓库）
+30. Anbot 领域文档/术语约定 — `docs/agents/domain.md`、`GLOSSARY.md`（Anbot 仓库）

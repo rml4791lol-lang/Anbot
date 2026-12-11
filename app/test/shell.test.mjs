@@ -40,7 +40,7 @@ function harness({ platform = 'win32', trayFails = false, busy = false, ready = 
   const trays = []
   const menus = []
   const calls = { quit: 0, build: 0, reveal: 0 }
-  const folder = mkdtempSync(join(tmpdir(), 'ds-bot-shell-'))
+  const folder = mkdtempSync(join(tmpdir(), 'anbot-shell-'))
   const marker = join(folder, 'acknowledged')
   if (acknowledged) writeFileSync(marker, '')
   const asked = []

@@ -11,6 +11,7 @@ export const DATA_DIR = 'data'
 export const WORKSPACE_DIR = 'workspace'
 export const DEFAULT_DATA_HOME = '.anbot'
 export const DEFAULT_WORKSPACE = 'Anbot'
+// The defaults before the rename: defaultPlaces() still falls back to them.
 export const LEGACY_DATA_HOME = '.ds-bot'
 export const LEGACY_WORKSPACE = 'DS Bot'
 // The layer the app adds inside a drive or a folder that is someone else's.
@@ -197,7 +198,7 @@ function canWrite(folder) {
       if (dirname(at) === at) break
     }
     mkdirSync(folder, { recursive: true })
-    const file = join(folder, '.ds-bot-write-check')
+    const file = join(folder, '.anbot-write-check')
     writeFileSync(file, '')
     rmSync(file)
     return true

@@ -21,7 +21,7 @@ const { outputFiles } = await build({
     contents: [
       "export { effectsTier, reducedEffects, reducedMotion, useViewport } from './src/client/motion.js'",
       "export { SHELL_CSS, botOwnCss } from './src/client/styles.js'",
-      "export { SettingsDialog } from './src/client/settings.js'",
+      "export { SettingsDialog } from './src/features/settings/client/settings.js'",
       "export { BotMark } from './src/client/mark.js'",
     ].join('\n'),
     resolveDir: PLUGIN,
@@ -95,7 +95,7 @@ const textOf = (node) => {
 }
 
 function startHost() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-ui-motion-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-ui-motion-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1, mainBotIds: ['m1'], revision: 1, bots: {
       m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief of Staff', instructions: '', createdAt: 1 },

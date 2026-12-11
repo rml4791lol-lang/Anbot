@@ -7,10 +7,10 @@
 
 一个 Bot 常常同时负责几个项目。只有一个工作文件夹时，它要在项目之间来回切换，每切一次换一段对话。用户希望 Bot 和群聊能同时在几个文件夹里工作。
 
-DSH 的 `workspace-write` 把写入限制在 Session 自己的文件夹（Session 建立时的 cwd）。DSH 的额外可写目录（`additionalWritableRoots`）只能给整个部署配置，插件 API 里没有按 Session 配置的入口。DS Bot 按规定只用插件 API，所以这样做：
+DSH 的 `workspace-write` 把写入限制在 Session 自己的文件夹（Session 建立时的 cwd）。DSH 的额外可写目录（`additionalWritableRoots`）只能给整个部署配置，插件 API 里没有按 Session 配置的入口。Anbot 按规定只用插件 API，所以这样做：
 
 - Session 仍然只有一个文件夹，换段规则照旧。
-- 文件工具写到额外工作文件夹时，DSH 的沙箱先拒绝，模型带 `sandbox_permissions` 重试，DSH 发出审批请求；DS Bot 在 `approval/request` 里先看这次调用要改的路径，全部落在 Session 的文件夹或它的额外工作文件夹里，就直接批准这一次调用。
+- 文件工具写到额外工作文件夹时，DSH 的沙箱先拒绝，模型带 `sandbox_permissions` 重试，DSH 发出审批请求；Anbot 在 `approval/request` 里先看这次调用要改的路径，全部落在 Session 的文件夹或它的额外工作文件夹里，就直接批准这一次调用。
 - 命令行的路径要等命令真正运行才知道，所以 shell 命令写额外工作文件夹时照常请用户批准。
 
 ## 已定的行为
@@ -32,7 +32,7 @@ DSH 的 `workspace-write` 把写入限制在 Session 自己的文件夹（Sessio
 
 ### 写入
 
-- `write`、`edit`、`apply_patch` 带 `sandbox_permissions: "danger-full-access"` 请求升级时，DS Bot 把要改的每个路径（`apply_patch` 里的新增、修改、删除和移动目标）按 Session 当前目录解析成真实路径；全部落在 Session 的文件夹或额外工作文件夹里，并且都不在数据目录里，就批准这一次调用，用户看到的审批卡也就不出现。有一个路径落在别处，整次调用交给用户决定。
+- `write`、`edit`、`apply_patch` 带 `sandbox_permissions: "danger-full-access"` 请求升级时，Anbot 把要改的每个路径（`apply_patch` 里的新增、修改、删除和移动目标）按 Session 当前目录解析成真实路径；全部落在 Session 的文件夹或额外工作文件夹里，并且都不在数据目录里，就批准这一次调用，用户看到的审批卡也就不出现。有一个路径落在别处，整次调用交给用户决定。
 - 只有 `workspace-write` 的 Session 才这样批准；只读的 Session 写额外工作文件夹仍然要用户批准。
 - 读文件本来就不受沙箱限制，照常进行。
 - `working_directory` 进入额外工作文件夹时只移动这段对话，Bot 的工作文件夹保持原样，和进入工作文件夹里面的子文件夹相同。
@@ -41,7 +41,7 @@ DSH 的 `workspace-write` 把写入限制在 Session 自己的文件夹（Sessio
 
 ### 本地 Agent Bot
 
-- 运行在本地 Agent CLI（Codex、Claude 等）上的 Bot 由 CLI 自己改文件、管文件权限，不走 DSH 的沙箱升级，DS Bot 的自动批准在那里用不上。所以这类 Bot 没有额外工作文件夹：设置页不显示列表，`update_bot` 拒绝设置；Bot 改到本地 Agent 时清空列表；在群里，本地 Agent 成员也不用群的额外工作文件夹。
+- 运行在本地 Agent CLI（Codex、Claude 等）上的 Bot 由 CLI 自己改文件、管文件权限，不走 DSH 的沙箱升级，Anbot 的自动批准在那里用不上。所以这类 Bot 没有额外工作文件夹：设置页不显示列表，`update_bot` 拒绝设置；Bot 改到本地 Agent 时清空列表；在群里，本地 Agent 成员也不用群的额外工作文件夹。
 
 ### 隐私 Bot
 
@@ -59,7 +59,7 @@ DSH 的 `workspace-write` 把写入限制在 Session 自己的文件夹（Sessio
 - 补丁自动批准使用宿主公开的 `@deepseek-ai/dsh-fs-patch` 解析器。旧版 DSH（如 0.2.0-rc.2）未提供这个包时，`write`、`edit` 仍按宿主文件系统的真实路径检查；`apply_patch` 的升级交给用户审批。
 - 子 agent 的 Session 不继承额外工作文件夹，子 agent 写那里时照常请用户批准。
 - 自动批准在审批时检查路径，和 DSH 自己的包含检查一样，挡不住审批之后才换掉的链接。
-- 自动批准走 DSH 的审批流程。DSH 自带的两个权限预设都适用：`workspace-write`（询问）由 DS Bot 批准，`danger-full-access` 本来就能写任何位置。自定义预设若是 `workspace-write` 加「从不询问」，DSH 在询问之前就拒绝升级，这时额外工作文件夹只能读；要写就换成询问的预设。
+- 自动批准走 DSH 的审批流程。DSH 自带的两个权限预设都适用：`workspace-write`（询问）由 Anbot 批准，`danger-full-access` 本来就能写任何位置。自定义预设若是 `workspace-write` 加「从不询问」，DSH 在询问之前就拒绝升级，这时额外工作文件夹只能读；要写就换成询问的预设。
 - 文件面板显示 Session 自己的文件夹；额外工作文件夹里的文件用完整路径打开。
 
 ## 变更

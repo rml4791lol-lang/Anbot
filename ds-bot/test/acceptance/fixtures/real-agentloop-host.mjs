@@ -422,7 +422,7 @@ async function ensureAgent(sessionId) {
     }
     if (args.stage === 'first' && sessionId === 'prism') {
       // The real Prism Agent and Session are persisted, but its first turn is
-      // withheld until the next host process. DS Bot's delivery wrapper records
+      // withheld until the next host process. Anbot's delivery wrapper records
       // the refused wake in inflight.json before this reaches the tool call.
       const defer = () => { throw Object.assign(new Error('Prism starts only after the host restart'), { code: 'PRISM_DEFERRED' }) }
       Object.defineProperties(agent, {

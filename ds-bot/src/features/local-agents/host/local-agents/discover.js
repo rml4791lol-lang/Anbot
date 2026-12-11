@@ -1,0 +1,788 @@
+// Finding agent CLIs and the environment they run in: PATH plus the user's
+// login-shell PATH plus the usual install folders, and an environment that
+// keeps their own sign-in but leaks nothing of ours.
+import { spawn } from 'node:child_process'
+import { accessSync, constants, existsSync, readFileSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { delimiter, isAbsolute, join, posix, win32 } from 'node:path'
+import { StringDecoder } from 'node:string_decoder'
+
+// The CLI signs in by itself; an API key or another agent's backend variable in
+// our environment would shadow that or leak, so neither reaches the child.
+const DROP_EXACT = new Set([
+  'ACP_BACKEND', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL',
+  'CLAUDE_CODE_OAUTH_TOKEN', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'XAI_API_KEY', 'ELECTRON_RUN_AS_NODE',
+])
+const DROP_PREFIX = ['ANBOT_', 'ANBOT_', 'DSH_', 'ANTIGRAVITY_', 'AGY_', 'DEEPSEEK_']
+// Variables the host sets for a child itself: a value from anywhere else would
+// break how the child is found, started or signed in.
+const HOST_SET = new Set(['PATH', 'HOME', 'COMSPEC', 'NODE_OPTIONS'])
+export const PROBE_FORCE_KILL_AFTER_MS = 1_000
+const DEFAULT_FORCE_KILL_AFTER_MS = 5_000
+const MAX_PROBE_OUTPUT_BYTES = 1024 * 1024
+const POST_KILL_CLOSE_MS = 250
+// A start the machine held up — antivirus software scanning a 366 MB CLI on its
+// first run, a file an installer still has locked — answers the same handshake once
+// it is warm; a refusal or a clean exit is the CLI's own answer and is not repeated.
+// The second start gets twice the budget: the scan is the slow part, not the answer.
+const RETRYABLE_START_CODES = new Set(['EACCES', 'EPERM', 'EBUSY', 'ETXTBSY', 'UNKNOWN'])
+export const START_TIMEOUT_MS = 30_000
+export const START_RETRY_DELAY_MS = 1_000
+export function isStartTimeout(error) {
+  return /timed out/iu.test(typeof error?.message === 'string' ? error.message : '')
+}
+export function isRetryableStart(error) {
+  if (isStartTimeout(error)) return true
+  return typeof error?.code === 'string' && RETRYABLE_START_CODES.has(error.code)
+}
+
+// Git's injected config is one group: dropping only KEY leaves COUNT/VALUE malformed.
+const GIT_CONFIG = /^GIT_CONFIG_(?:COUNT|PARAMETERS|(?:KEY|VALUE)_\d+)$/
+
+// Whether the host owns a variable of a child's environment. `cleanEnv` strips
+// the dropped group and writes PATH itself; an agent override may name neither.
+export function isHostOwnedEnv(name) {
+  const upper = String(name ?? '').toUpperCase()
+  return DROP_EXACT.has(upper) || DROP_PREFIX.some(prefix => upper.startsWith(prefix)) || HOST_SET.has(upper) || GIT_CONFIG.test(upper)
+}
+
+function isFile(path) {
+  try { return statSync(path).isFile() } catch { return false }
+}
+
+function findEnvKey(env, upperName) {
+  if (env === undefined || env === null) return undefined
+  return Object.keys(env).find(key => key.toUpperCase() === upperName && env[key] !== undefined)
+}
+
+function setCaseInsensitiveEnv(env, name, value) {
+  const upper = name.toUpperCase()
+  for (const key of Object.keys(env)) {
+    if (key.toUpperCase() === upper && key !== name) delete env[key]
+  }
+  env[name] = value
+}
+
+export function cleanEnv(extra = {}) {
+  const env = {}
+  for (const [key, value] of Object.entries(process.env)) {
+    const upper = key.toUpperCase()
+    // Git's injected config is one group; dropping only KEY leaves COUNT/VALUE malformed.
+    if (GIT_CONFIG.test(upper) || DROP_EXACT.has(upper) || DROP_PREFIX.some(prefix => upper.startsWith(prefix))) continue
+    env[key] = value
+  }
+  // A CLI found outside our sparse PATH (a script with `#!/usr/bin/env node`)
+  // needs the same folders to find its interpreter. Windows spells it `Path`.
+  const pathKey = Object.keys(env).find(key => key.toUpperCase() === 'PATH') ?? 'PATH'
+  env[pathKey] = searchDirs().join(delimiter)
+  for (const [key, value] of Object.entries(extra)) {
+    setCaseInsensitiveEnv(env, key, value)
+  }
+  return env
+}
+
+// Background probes disable mise auto-install/network metadata fetches unless the
+// user explicitly configured a non-empty MISE_OFFLINE; live sessions keep plain cleanEnv().
+export function withProbeEnv(env = cleanEnv()) {
+  const next = { ...env }
+  const existingKey = findEnvKey(next, 'MISE_OFFLINE')
+  if (existingKey === undefined || String(next[existingKey]).trim() === '') {
+    setCaseInsensitiveEnv(next, existingKey ?? 'MISE_OFFLINE', '1')
+  }
+  return next
+}
+
+export function probeEnv(extra = {}) {
+  return withProbeEnv(cleanEnv(extra))
+}
+
+// The environment one of a spec's children starts with. An agent whose
+// environment names stored secrets resolves them here, at every start, so a
+// secret taken away since the driver was made fails this start rather than
+// handing the old value to a new process.
+export function engineEnv(spec, probe = false) {
+  const extra = spec?.envOf === undefined ? spec?.env ?? {} : spec.envOf()
+  return (probe ? probeEnv : cleanEnv)(extra)
+}
+
+function probeEnvWithOverride(overrideEnv) {
+  const key = findEnvKey(overrideEnv, 'MISE_OFFLINE')
+  return probeEnv(key === undefined ? {} : { [key]: String(overrideEnv[key]) })
+}
+
+export function agentEnv(executable, env, { platform = process.platform, find = name => findExecutable(name, { platform, env }) } = {}) {
+  if (platform !== 'win32' || !/^pi-acp(?:\.(?:cmd|bat|exe))?$/iu.test(win32.basename(executable)) || Object.keys(env).some(key => key.toUpperCase() === 'PI_ACP_PI_COMMAND')) return env
+  const pi = find('pi')
+  return pi === undefined ? env : { ...env, PI_ACP_PI_COMMAND: pi }
+}
+
+function isChildAlive(child) {
+  return child !== undefined && child.exitCode == null && child.signalCode == null
+}
+
+function killWindowsTree(child, spawnKiller = spawn) {
+  if (!isChildAlive(child)) return
+  const pid = child.pid
+  const fallback = () => {
+    if (isChildAlive(child)) {
+      try { child.kill() } catch {}
+    }
+  }
+  if (!Number.isSafeInteger(pid) || pid <= 0) {
+    fallback()
+    return
+  }
+  try {
+    // On Windows, child.kill('SIGTERM') immediately calls TerminateProcess on the
+    // parent only and orphans descendants. Run taskkill /T /F first and only fall
+    // back to child.kill() if taskkill itself fails while the parent is still alive.
+    const killer = spawnKiller('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true })
+    let fellBack = false
+    const onFail = () => {
+      if (fellBack) return
+      fellBack = true
+      fallback()
+    }
+    killer?.once?.('error', onFail)
+    killer?.once?.('close', (code) => { if (code !== 0) onFail() })
+    killer?.unref?.()
+  } catch {
+    fallback()
+  }
+}
+
+function signalChild(child, signal, { processGroup = false, platform = process.platform, spawnKiller = spawn } = {}) {
+  if (!isChildAlive(child)) return
+  if (platform === 'win32') {
+    killWindowsTree(child, spawnKiller)
+    return
+  }
+  const pid = child.pid
+  // Negative PID targets the detached child's process group so grandchildren holding
+  // stdout/stderr pipes die together; guard pid > 1 to never signal pgid 0 or -1.
+  if (processGroup && Number.isSafeInteger(pid) && pid > 1) {
+    try {
+      process.kill(-pid, signal)
+      return
+    } catch {}
+  }
+  try { child.kill(signal) } catch {}
+}
+
+// Runs a short-lived probe child with bounded timeout, SIGTERM->SIGKILL escalation
+// across its process group/tree, and capped output so a hung or SIGTERM-ignoring CLI
+// never stalls discovery or leaks orphan processes.
+export function runProbeCommand(file, args, {
+  env,
+  timeoutMs = 5_000,
+  forceKillAfterMs = PROBE_FORCE_KILL_AFTER_MS,
+  maxOutputBytes = MAX_PROBE_OUTPUT_BYTES,
+  signal,
+  spawnOptions = {},
+} = {}) {
+  if (signal?.aborted) {
+    return Promise.resolve({ ok: false, timedOut: false, aborted: true, overflowed: false, stdout: '', stderr: '', code: null, signal: null, error: new Error('probe aborted') })
+  }
+  if (timeoutMs <= 0) {
+    return Promise.resolve({ ok: false, timedOut: true, aborted: false, overflowed: false, stdout: '', stderr: '', code: null, signal: null, error: new Error('probe timed out') })
+  }
+  return new Promise((resolve) => {
+    const processGroup = process.platform !== 'win32'
+    let child
+    try {
+      child = spawn(file, args, {
+        ...spawnOptions,
+        env: withProbeEnv(env ?? cleanEnv()),
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+        detached: processGroup,
+      })
+    } catch (error) {
+      resolve({ ok: false, timedOut: false, aborted: false, overflowed: false, stdout: '', stderr: '', code: null, signal: null, error })
+      return
+    }
+
+    let settled = false
+    let timedOut = false
+    let aborted = false
+    let overflowed = false
+    let killing = false
+    let stdout = ''
+    let stderr = ''
+    let stdoutBytes = 0
+    let stderrBytes = 0
+    const stdoutDecoder = new StringDecoder('utf8')
+    const stderrDecoder = new StringDecoder('utf8')
+    let timeoutTimer
+    let forceKillTimer
+    let postKillTimer
+
+    const cleanup = () => {
+      clearTimeout(timeoutTimer)
+      clearTimeout(forceKillTimer)
+      clearTimeout(postKillTimer)
+      signal?.removeEventListener('abort', onAbort)
+    }
+
+    const finish = ({ code = null, sig = null, spawnError } = {}) => {
+      if (settled) return
+      settled = true
+      cleanup()
+      stdout += stdoutDecoder.end()
+      stderr += stderrDecoder.end()
+      const ok = spawnError === undefined && !timedOut && !aborted && !overflowed && code === 0 && sig === null
+      const error = ok ? null : (spawnError ?? new Error(
+        timedOut ? 'probe timed out'
+          : aborted ? 'probe aborted'
+            : overflowed ? 'probe output limit exceeded'
+              : `probe exited${sig !== null ? ` on ${sig}` : code !== null ? ` with code ${code}` : ''}`,
+      ))
+      resolve({ ok, timedOut, aborted, overflowed, stdout, stderr, code, signal: sig, error })
+    }
+
+    const schedulePostKillClose = (fallbackSig) => {
+      postKillTimer = setTimeout(() => {
+        child.stdout?.destroy()
+        child.stderr?.destroy()
+        finish({ code: child.exitCode, sig: child.signalCode ?? fallbackSig })
+      }, POST_KILL_CLOSE_MS)
+      postKillTimer.unref?.()
+    }
+
+    const beginKill = () => {
+      if (killing || settled) return
+      killing = true
+      clearTimeout(timeoutTimer)
+      if (process.platform === 'win32') {
+        signalChild(child, 'SIGKILL', { processGroup: false })
+        schedulePostKillClose('SIGKILL')
+        return
+      }
+      signalChild(child, 'SIGTERM', { processGroup })
+      forceKillTimer = setTimeout(() => {
+        if (settled) return
+        signalChild(child, 'SIGKILL', { processGroup })
+        schedulePostKillClose('SIGKILL')
+      }, Math.max(0, forceKillAfterMs))
+      forceKillTimer.unref?.()
+    }
+
+    const onAbort = () => {
+      if (killing || settled) return
+      aborted = true
+      beginKill()
+    }
+
+    child.stdout?.on('data', (chunk) => {
+      if (overflowed || killing || settled) return
+      const size = Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(chunk)
+      if (stdoutBytes + size > maxOutputBytes) {
+        overflowed = true
+        beginKill()
+        return
+      }
+      stdoutBytes += size
+      stdout += Buffer.isBuffer(chunk) ? stdoutDecoder.write(chunk) : String(chunk)
+    })
+    child.stderr?.on('data', (chunk) => {
+      if (overflowed || killing || settled) return
+      const size = Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(chunk)
+      if (stderrBytes + size > maxOutputBytes) {
+        overflowed = true
+        beginKill()
+        return
+      }
+      stderrBytes += size
+      stderr += Buffer.isBuffer(chunk) ? stderrDecoder.write(chunk) : String(chunk)
+    })
+
+    child.once('error', spawnError => finish({ spawnError }))
+    child.once('close', (code, sig) => finish({ code, sig }))
+
+    timeoutTimer = setTimeout(() => {
+      if (killing || settled) return
+      timedOut = true
+      beginKill()
+    }, timeoutMs)
+    timeoutTimer.unref?.()
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+// A command's output, or undefined. Never synchronous: this runs inside the DSH
+// host, and a blocking child process there freezes every Session.
+const outputOf = async (file, args, options) => {
+  const result = await runProbeCommand(file, args, { timeoutMs: 5_000, forceKillAfterMs: PROBE_FORCE_KILL_AFTER_MS, env: probeEnv(), ...options })
+  return result.ok ? result.stdout : undefined
+}
+
+// macOS/Linux apps launched from a dock icon inherit a sparse PATH; the login
+// shell knows where the user actually installed things, and so does npm's global
+// prefix. Both are looked up in the background and kept for a minute.
+let found = { at: 0, dirs: [] }
+let looking
+const PATH_PRINT = 'printf %s "$PATH"'
+// A login shell alone stops before the rc files that set PATH for the terminal the
+// user actually sees — a version manager's `eval "$(fnm env)"` in ~/.zshrc, a
+// hand-added line — so both shells are asked. A shell that greets first (message of
+// the day, an rc file echoing) prints before the value, which is its last line, and
+// every entry of a real PATH is absolute (#14).
+function shellPathDirs(text) {
+  const value = (text ?? '').trim().split('\n').at(-1)?.trim() ?? ''
+  return value.startsWith('/') ? value.split(delimiter).filter(Boolean) : []
+}
+export function refreshSearchDirs({ force = false } = {}) {
+  if (!force && Date.now() - found.at < 60_000) return Promise.resolve()
+  const windows = process.platform === 'win32'
+  const shell = process.env.SHELL ?? '/bin/sh'
+  looking ??= Promise.all([
+    windows ? undefined : outputOf(shell, ['-l', '-c', PATH_PRINT]),
+    windows ? undefined : outputOf(shell, ['-i', '-l', '-c', PATH_PRINT]),
+    // `npm bin -g` is gone since npm 9; the prefix holds the bin folder. Node starts
+    // no `.cmd` without a shell, and npm's Windows prefix is fixed, so it is not asked.
+    windows ? undefined : outputOf('npm', ['prefix', '-g']),
+  ]).then(([loginPath, interactivePath, prefix]) => {
+    const npmBin = windows ? (process.env.APPDATA ? join(process.env.APPDATA, 'npm') : undefined)
+      : prefix?.trim() ? join(prefix.trim(), 'bin') : undefined
+    // The interactive PATH first: it is the one the user's own terminal runs.
+    found = { at: Date.now(), dirs: [...new Set([...shellPathDirs(interactivePath), ...shellPathDirs(loginPath), ...(npmBin ? [npmBin] : [])])] }
+  }).finally(() => { looking = undefined })
+  return looking
+}
+
+// Every folder a CLI may hide in, in lookup order.
+function searchDirs() {
+  const home = homedir()
+  const dirs = (process.env.PATH ?? '').split(delimiter).filter(Boolean)
+  for (const extra of [
+    ...found.dirs,
+    join(home, '.local', 'bin'),
+    join(home, '.local', 'share', 'devin', 'cli', '_versions', 'current', 'bin'),
+    join(home, '.opencode', 'bin'),
+    join(home, '.bun', 'bin'),
+    join(home, '.cargo', 'bin'),
+    join(home, '.volta', 'bin'),
+    join(home, '.deno', 'bin'),
+    join(home, '.npm-global', 'bin'),
+    process.platform === 'darwin' ? join(home, 'Library', 'pnpm') : join(home, '.local', 'share', 'pnpm'),
+    process.platform === 'win32' ? join(process.env.APPDATA || join(home, 'AppData', 'Roaming'), 'npm') : '',
+    process.platform === 'win32' ? join(process.env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'agy', 'bin') : '',
+    process.platform === 'win32' ? join(home, 'scoop', 'shims') : '',
+    // Where winget and chocolatey put the shims of the CLIs they install.
+    process.platform === 'win32' ? join(process.env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'Microsoft', 'WinGet', 'Links') : '',
+    process.platform === 'win32' ? join(process.env.ProgramData || 'C:\\ProgramData', 'chocolatey', 'bin') : '',
+    join(home, 'bin'),
+    '/opt/homebrew/bin',
+    '/usr/local/bin',
+  ]) {
+    if (extra !== '' && !dirs.includes(extra) && existsSync(extra)) dirs.push(extra)
+  }
+  return dirs
+}
+
+function canExecute(path) {
+  try {
+    if (!statSync(path).isFile()) return false
+    accessSync(path, process.platform === 'win32' ? constants.R_OK : constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// The executable's full path, or undefined when the CLI is not installed. File
+// checks only: the folders from refreshSearchDirs() join once it has run.
+export function findExecutable(name, { platform = process.platform, env = process.env, isFile: fileExists = canExecute } = {}) {
+  const windows = platform === 'win32'
+  const pathJoin = windows ? win32.join : join
+  const allowedExt = ['.cmd', '.exe', '.bat', '.com']
+  const hasExtension = allowedExt.includes(win32.extname(name).toLowerCase())
+  if (name.includes('/') || name.includes('\\')) {
+    if (windows && !hasExtension) return undefined
+    const path = name.startsWith('~') ? join(homedir(), name.slice(1)) : name
+    return fileExists(path) ? path : undefined
+  }
+  const pathExt = env.PATHEXT === undefined ? allowedExt : env.PATHEXT.split(';').map(ext => ext.toLowerCase()).filter(ext => allowedExt.includes(ext))
+  const extensions = windows && !hasExtension ? pathExt : ['']
+  const pathKey = Object.keys(env).find(key => key.toUpperCase() === 'PATH') ?? 'PATH'
+  const dirs = windows ? [...(env[pathKey] ?? '').split(';').filter(Boolean), ...(platform === process.platform ? searchDirs() : [])] : searchDirs()
+  for (const dir of dirs) {
+    if (windows && !win32.isAbsolute(dir)) continue
+    for (const ext of extensions) {
+      const path = pathJoin(dir, `${name}${ext}`)
+      if (fileExists(path)) return path
+    }
+  }
+  return undefined
+}
+
+export function findEngineExecutable(spec, find = findExecutable) {
+  for (const command of spec.commands ?? [spec.command]) {
+    const path = find(command)
+    if (path !== undefined) return path
+  }
+  return undefined
+}
+
+// The second look at a CLI the host's own PATH does not have: the login shell's
+// folders may still be arriving when the first turn of a fresh host starts, and that
+// is where a Homebrew, version-manager or npm install hides (#14, #39). Only a miss
+// waits on it, so a CLI that is already found starts without a pause.
+export async function findEngineExecutableAfterRefresh(spec, find = findExecutable) {
+  await refreshSearchDirs()
+  return findEngineExecutable(spec, find)
+}
+
+// "Not installed" sends people to reinstall a CLI that is installed but outside
+// the host's PATH. Name the commands that were tried and the PATH that was
+// searched, and the extra folders only when they add something.
+const MESSAGE_PATH_LIMIT = 400
+export function missingExecutableMessage(name, spec, { platform = process.platform, env = process.env, dirs } = {}) {
+  const list = (spec.commands ?? [spec.command]).map(command => `"${command}"`).join(' or ')
+  const pathKey = Object.keys(env).find(key => key.toUpperCase() === 'PATH') ?? 'PATH'
+  const raw = (env[pathKey] ?? '').trim()
+  const shown = raw.length > MESSAGE_PATH_LIMIT ? `${raw.slice(0, MESSAGE_PATH_LIMIT)}…` : raw
+  const searched = dirs ?? (platform === process.platform ? searchDirs() : [])
+  const pathDirs = raw === '' ? [] : raw.split(platform === 'win32' ? ';' : ':')
+  const extra = searched.filter(dir => !pathDirs.includes(dir))
+  const examples = extra.slice(0, 3)
+  const more = extra.length - examples.length
+  const elsewhere = examples.length === 0 ? '' : `; also checked ${examples.join(', ')}${more > 0 ? ` and ${more} more` : ''}`
+  return `${name} is not installed: no ${list} in PATH (${shown === '' ? 'empty' : shown})${elsewhere}. If it is installed, add its folder to PATH and restart Anbot.`
+}
+
+// A CLI that was found but never came up. Naming the path and the reason keeps
+// "found but blocked" apart from "not installed", so nobody reinstalls a CLI that is
+// already there. A start that never answered is what a first run of a large binary
+// waits on while antivirus software scans it, so that case says so and leaves the
+// scan setting alone: the retry is the host's, not the user's (#39).
+const START_REASON_LIMIT = 400
+export function startFailureMessage(name, executable, error, { timeoutMs } = {}) {
+  const where = `${name} is installed at ${executable} but `
+  if (timeoutMs !== undefined) {
+    const seconds = Math.max(1, Math.round(timeoutMs / 1000))
+    return `${where}it did not answer within ${seconds}s. A first start can be that slow while antivirus software scans a large CLI: run the turn again. If it keeps failing, run "${executable}" --version in a terminal to see what it prints.`
+  }
+  const code = typeof error?.code === 'string' ? error.code : undefined
+  if (code === 'EACCES' || code === 'EPERM') return `${where}Anbot may not start it (${code}). Check that the file is executable and that no security policy blocks it.`
+  if (code === 'ENOENT') return `${where}its program or interpreter is missing (ENOENT). Reinstall it, or point this route at the CLI's own path.`
+  const text = typeof error?.message === 'string' ? error.message : typeof error === 'string' ? error : ''
+  const reason = text.trim().split('\n')[0].slice(0, START_REASON_LIMIT)
+  return `${where}it could not start${reason === '' ? '' : `: ${reason}`}.`
+}
+
+// npm's shims name their runner in _prog: "%dp0%\node.exe" when one lies beside them, else "node".
+const SHIM_PROGRAM = /SET "_prog=(?:%dp0%\\)?([^"\\]+?)(?:\.exe)?"/iu
+const CMD_SAFE = /^[\w\-.:/\\=@+,~ ]*$/u
+
+// What a Windows shim starts: the quoted paths on its last line that passes the
+// arguments on (%*), with the shim's folder (npm "%dp0%", pnpm "%~dp0") filled in.
+function shimLaunch(shim, dir, { exists, find }) {
+  const line = shim.split(/\r?\n/u).filter(text => text.includes('%*')).at(-1) ?? ''
+  const paths = [...line.matchAll(/"([^"]+)"/gu)].map(match => match[1])
+  if (paths.length === 0) return undefined
+  const expand = path => win32.resolve(dir, path.replace(/^%~?dp0%?\\?/iu, ''))
+  const target = expand(paths.at(-1))
+  if (paths.length === 1 && /\.exe$/iu.test(target)) return { file: target }
+  const named = paths.length > 1 && paths[0] !== '%_prog%' ? expand(paths[0]) : undefined
+  const program = SHIM_PROGRAM.exec(shim)?.[1] ?? 'node'
+  const runner = named !== undefined && exists(named) ? named : exists(win32.join(dir, `${program}.exe`)) ? win32.join(dir, `${program}.exe`) : find(program)
+  return runner !== undefined && /\.exe$/iu.test(runner) ? { file: runner, script: target } : undefined
+}
+
+// The program and arguments that start `executable`. Node starts no `.cmd` or
+// `.bat` without a shell (spawn EINVAL), and a shell would mangle a system prompt
+// with quotes or line breaks. The shims that npm and pnpm install for a CLI only
+// start a script with Node or a program beside them, so that runs directly.
+export function launchOf(executable, args, { platform = process.platform, readFile = readFileSync, exists = existsSync, find = findExecutable } = {}) {
+  if (platform !== 'win32' || !/\.(?:cmd|bat)$/iu.test(executable)) return { file: executable, args }
+  let shim = ''
+  try { shim = readFile(executable, 'utf8') } catch { /* started through cmd.exe below */ }
+  const shimmed = shimLaunch(shim, win32.dirname(executable), { exists, find })
+  if (shimmed !== undefined) return { file: shimmed.file, args: shimmed.script === undefined ? args : [shimmed.script, ...args] }
+  // Another kind of batch file goes through cmd.exe, which only passes plain arguments intact.
+  if (![executable, ...args].every(arg => CMD_SAFE.test(arg))) {
+    throw new Error(`${win32.basename(executable)} is a batch file that Anbot cannot start with these arguments. Point the agent at its .exe or Node script instead.`)
+  }
+  const line = [executable, ...args].map(arg => (arg === '' || arg.includes(' ') ? `"${arg}"` : arg)).join(' ')
+  return { file: process.env.ComSpec ?? 'cmd.exe', args: ['/d', '/s', '/c', `"${line}"`], options: { windowsVerbatimArguments: true } }
+}
+
+// spawn() for an agent CLI, also when Windows found it as a `.cmd` shim.
+export function terminateChild(child, { forceKillAfterMs = DEFAULT_FORCE_KILL_AFTER_MS, processGroup = false, platform = process.platform, spawnKiller = spawn } = {}) {
+  if (!isChildAlive(child) || !Number.isSafeInteger(child.pid) || child.pid <= 0) return
+  if (platform === 'win32') {
+    killWindowsTree(child, spawnKiller)
+    return
+  }
+  signalChild(child, 'SIGTERM', { processGroup, platform, spawnKiller })
+  if (!isChildAlive(child)) return
+  const clear = () => {
+    clearTimeout(timer)
+    child.off?.('exit', clear)
+    child.off?.('close', clear)
+    child.off?.('error', clear)
+  }
+  const timer = setTimeout(() => {
+    clear()
+    if (isChildAlive(child)) signalChild(child, 'SIGKILL', { processGroup, platform, spawnKiller })
+  }, Math.max(0, forceKillAfterMs))
+  timer.unref?.()
+  if (typeof child.once === 'function') {
+    child.once('exit', clear)
+    child.once('close', clear)
+    child.once('error', clear)
+  }
+}
+
+export function spawnAgent(executable, args, options) {
+  const launch = launchOf(executable, args)
+  return spawn(launch.file, launch.args, { ...options, ...launch.options, env: agentEnv(executable, options?.env ?? process.env) })
+}
+
+// One `--version` call, bounded; the version line is for display only. A first start
+// of a large CLI can outlast the budget while antivirus software scans it, so a
+// timeout — only a timeout — is asked once more after a pause (#39).
+export const VERSION_RETRY_DELAY_MS = 500
+export async function probeVersion(executable, args, env, { timeoutMs = 10_000, forceKillAfterMs = PROBE_FORCE_KILL_AFTER_MS, maxOutputBytes = MAX_PROBE_OUTPUT_BYTES, signal, retryDelayMs = VERSION_RETRY_DELAY_MS } = {}) {
+  const once = async () => {
+    try {
+      const launch = launchOf(executable, args)
+      const result = await runProbeCommand(launch.file, launch.args, {
+        timeoutMs,
+        forceKillAfterMs,
+        maxOutputBytes,
+        signal,
+        env: withProbeEnv(env ?? cleanEnv()),
+        spawnOptions: launch.options,
+      })
+      if (result.timedOut || result.aborted || result.overflowed) {
+        return { ok: false, version: undefined, timedOut: result.timedOut === true && result.aborted !== true }
+      }
+      const text = `${result.stdout}${result.stderr}`.split('\n').map(line => line.trim()).find(Boolean)
+      return { ok: result.ok, version: text, timedOut: false }
+    } catch {
+      return { ok: false, version: undefined, timedOut: false }
+    }
+  }
+  const first = await once()
+  // A negative delay asks once: a refresh the user is waiting on takes 10s, not 20s.
+  if (first.ok || !first.timedOut || retryDelayMs < 0 || signal?.aborted) return first
+  await new Promise(resolve => setTimeout(resolve, retryDelayMs))
+  if (signal?.aborted) return first
+  return once()
+}
+
+function parseJsonSignIn(stdout) {
+  const trimmed = String(stdout ?? '').trim()
+  if (trimmed === '') return null
+  const candidate = trimmed.startsWith('{') ? trimmed : trimmed.match(/\{[\s\S]*\}$/u)?.[0]
+  if (!candidate) return null
+  try {
+    const parsed = JSON.parse(candidate)
+    if (parsed === null || typeof parsed !== 'object') return null
+    for (const key of ['loggedIn', 'logged_in', 'authenticated', 'signedIn', 'signed_in']) {
+      if (typeof parsed[key] === 'boolean') return parsed[key]
+    }
+  } catch {}
+  return null
+}
+
+function classifySignIn(error, stdout, stderr, check) {
+  if (check.format === 'claude-auth-json') {
+    try {
+      const state = JSON.parse(String(stdout ?? '').trim())
+      if (state?.loggedIn === true) return error === null ? true : null
+      if (state?.loggedIn === false) return error === null || error.code === 1 ? false : null
+    } catch {}
+    return null
+  }
+  const fromJson = parseJsonSignIn(stdout)
+  if (fromJson !== null) return fromJson
+  const text = `${stdout ?? ''}${stderr ?? ''}`
+  if (/not (?:logged|signed) in|not authenticated|unauthenticated|partially authenticated|no (?:active )?(?:account|credentials|token)|please (?:log ?in|sign ?in|authenticate)/iu.test(text)) {
+    return false
+  }
+  if (/(?:logged|signed) in/iu.test(text) || /^authenticated(?:\s|$|[:.,])/imu.test(text)) {
+    return true
+  }
+  if (check.nonEmpty === true && error === null && String(stdout ?? '').trim() !== '') return true
+  return null
+}
+
+// Network-backed status commands (e.g. `devin auth status`, `cursor-agent status`)
+// routinely take 2-4s under concurrent startup; 3s killed them before stdout flushed.
+const SIGN_IN_TIMEOUT_MS = 6_000
+const KEYCHAIN_TIMEOUT_MS = 2_000
+
+function probeMacKeychainItem(service, account, spawnKeychain, timeoutMs, signal) {
+  if (signal?.aborted) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    try {
+      const timeoutSignal = AbortSignal.timeout(timeoutMs)
+      const combined = signal ? AbortSignal.any([timeoutSignal, signal]) : timeoutSignal
+      // Without -g or -w this looks up metadata only. A miss proves nothing:
+      // the CLI may be using a fallback credential store.
+      const child = spawnKeychain('/usr/bin/security', ['find-generic-password', '-s', service, '-a', account], {
+        env: probeEnv(), stdio: 'ignore', signal: combined, killSignal: 'SIGKILL',
+      })
+      child.once('error', () => resolve(null))
+      child.once('close', (code) => resolve(code === 0 ? true : null))
+    } catch { resolve(null) }
+  })
+}
+
+async function probeMacKeychain({ service, services, account }, spawnKeychain, timeoutMs = KEYCHAIN_TIMEOUT_MS, signal) {
+  const cap = Math.min(timeoutMs, KEYCHAIN_TIMEOUT_MS)
+  const list = services ?? (service === undefined ? [] : [service])
+  if (list.length === 0) return null
+  const results = await Promise.all(list.map(name => probeMacKeychainItem(name, account, spawnKeychain, cap, signal)))
+  return results.every(result => result === true) ? true : null
+}
+
+// The per-user data folder as CodeBuddy resolves it from the home directory
+// (it ignores XDG_DATA_HOME and LOCALAPPDATA).
+const APP_DATA = { darwin: ['Library', 'Application Support'], win32: ['AppData', 'Local'] }
+
+const pathValue = (data, path) => path.reduce((current, key) => current?.[key], data)
+const isNonEmptyString = value => typeof value === 'string' && value.trim() !== ''
+function isNonEmptyValue(value) {
+  if (typeof value === 'string') return value.trim() !== ''
+  if (value !== null && typeof value === 'object') return Array.isArray(value) ? value.length > 0 : Object.keys(value).length > 0
+  return Boolean(value)
+}
+
+function readJsonFile(file) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'))
+  } catch {
+    return undefined
+  }
+}
+
+function parseTomlStringValue(raw) {
+  const quote = raw[0]
+  if (quote !== '"' && quote !== "'") return undefined
+  if (quote === "'") {
+    const end = raw.indexOf("'", 1)
+    if (end === -1) return undefined
+    const tail = raw.slice(end + 1).trim()
+    return tail === '' || tail.startsWith('#') ? raw.slice(1, end) : undefined
+  }
+  let out = ''
+  for (let i = 1; i < raw.length; i++) {
+    const ch = raw[i]
+    if (ch === '\\') {
+      if (i + 1 >= raw.length) return undefined
+      out += raw[++i]
+      continue
+    }
+    if (ch === '"') {
+      const tail = raw.slice(i + 1).trim()
+      return tail === '' || tail.startsWith('#') ? out : undefined
+    }
+    out += ch
+  }
+  return undefined
+}
+
+// Checks top-level TOML string keys (stops at the first `[table]` header so
+// keys nested inside sections cannot spoof top-level credentials).
+function hasTomlTopLevelStrings(file, keys) {
+  try {
+    const found = new Set()
+    for (const rawLine of readFileSync(file, 'utf8').split(/\r?\n/u)) {
+      const trimmed = rawLine.trim()
+      if (trimmed === '' || trimmed.startsWith('#')) continue
+      if (trimmed.startsWith('[')) break
+      const eq = rawLine.indexOf('=')
+      if (eq === -1) continue
+      const key = rawLine.slice(0, eq).trim()
+      if (!keys.includes(key)) continue
+      const value = parseTomlStringValue(rawLine.slice(eq + 1).trim())
+      if (value !== undefined && value.trim() !== '') found.add(key)
+    }
+    return keys.every(key => found.has(key))
+  } catch {
+    return false
+  }
+}
+
+function probeFile(file, { loggedOut, has = [], stringGroups = [], tomlStrings = [] } = {}) {
+  if (!isFile(file) || (loggedOut !== undefined && isFile(`${file}${loggedOut}`))) return null
+  if (has.length > 0 || stringGroups.length > 0) {
+    const data = readJsonFile(file)
+    if (data === undefined) return null
+    if (has.length > 0 && !has.every(path => isNonEmptyValue(pathValue(data, path)))) return null
+    if (stringGroups.length > 0 && !stringGroups.some(group => group.every(path => isNonEmptyString(pathValue(data, path))))) return null
+  }
+  if (tomlStrings.length > 0 && !hasTomlTopLevelStrings(file, tomlStrings)) return null
+  return true
+}
+
+const isAbsoluteFor = (value, platform) => (platform === 'win32' ? win32.isAbsolute(value) : (posix.isAbsolute(value) || isAbsolute(value)))
+
+function envValue(env, name, platform) {
+  if (env === undefined || env === null || name === undefined) return ''
+  if (platform !== 'win32') return String(env[name] ?? '').trim()
+  const upper = name.toUpperCase()
+  const key = Object.keys(env).find(candidate => candidate.toUpperCase() === upper)
+  return key === undefined ? '' : String(env[key] ?? '').trim()
+}
+
+function resolvePlatformFile(spec, home, platform, env) {
+  const entry = spec[platform] ?? spec.default
+  if (entry === undefined) return undefined
+  const envRoot = envValue(env, entry.env, platform)
+  const base = envRoot !== '' && isAbsoluteFor(envRoot, platform) ? envRoot : join(home, ...(entry.base ?? []))
+  return join(base, ...entry.path)
+}
+
+function probeOne(executable, check, { home, platform, env, spawnKeychain, timeoutMs, forceKillAfterMs, maxOutputBytes, signal, deadline }) {
+  if (signal?.aborted) return Promise.resolve(null)
+  if (check.macKeychain !== undefined) {
+    return platform === 'darwin' ? probeMacKeychain(check.macKeychain, spawnKeychain, timeoutMs, signal) : Promise.resolve(null)
+  }
+  if (check.file !== undefined) return Promise.resolve(probeFile(join(home, ...check.file)))
+  if (check.appDataFile !== undefined) {
+    return Promise.resolve(probeFile(join(home, ...(APP_DATA[platform] ?? ['.local', 'share']), ...check.appDataFile.path), check.appDataFile))
+  }
+  if (check.platformFile !== undefined) {
+    const file = resolvePlatformFile(check.platformFile, home, platform, env)
+    return Promise.resolve(file === undefined ? null : probeFile(file, check.platformFile))
+  }
+  if (check.args === undefined) return Promise.resolve(null)
+  const remaining = deadline - Date.now()
+  if (remaining <= 0) return Promise.resolve(null)
+  try {
+    const launch = launchOf(executable, check.args)
+    return runProbeCommand(launch.file, launch.args, {
+      timeoutMs: remaining,
+      forceKillAfterMs,
+      maxOutputBytes,
+      signal,
+      env: probeEnvWithOverride(env),
+      spawnOptions: launch.options,
+    }).then((result) => {
+      if (result.timedOut || result.aborted || result.overflowed) return null
+      // Status formats that read the exit code (Claude's JSON) need it on the error.
+      const error = result.ok ? null : Object.assign(result.error ?? new Error('probe failed'), { code: result.code })
+      return classifySignIn(error, result.stdout, result.stderr, check)
+    })
+  } catch {
+    return Promise.resolve(null)
+  }
+}
+
+// true, false, or null when the check cannot tell. Only a CLI's status command
+// can say false; a missing credential in one store proves nothing.
+export async function probeSignIn(executable, check, { home = homedir(), platform = process.platform, env = process.env, spawnKeychain = spawn, timeoutMs = SIGN_IN_TIMEOUT_MS, forceKillAfterMs = PROBE_FORCE_KILL_AFTER_MS, maxOutputBytes = MAX_PROBE_OUTPUT_BYTES, signal } = {}) {
+  const deadline = Date.now() + timeoutMs
+  for (let current = check; current !== undefined; current = current.fallback) {
+    if (signal?.aborted) return null
+    const result = await probeOne(executable, current, { home, platform, env, spawnKeychain, timeoutMs, forceKillAfterMs, maxOutputBytes, signal, deadline })
+    if (signal?.aborted) return null
+    if (result !== null) return result
+  }
+  return null
+}

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { indexRoster } from '../src/client/sources.js'
+import { indexRoster } from '../src/features/reply-view/client/sources.js'
 import { SOURCE_KIND } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -39,7 +39,7 @@ const makeTeam = (over = {}) => ({
 })
 
 async function startEnv({ team = makeTeam(), forkImpl, resolveAgentImpl } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-fg-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-fg-'))
   const workDir = join(home, 'team')
   mkdirSync(workDir, { recursive: true })
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
@@ -924,9 +924,9 @@ test('fg-handoff carries bounded moved prompt + task_send hint, and injects fall
   t.after(env2.stop)
   const dm2 = env2.agentMap.get('dm-a')
   dm2.status = 'running'
-  await env2.emit('dm-a', 'user/message', { source: { kind: 'user' }, content: [{ type: 'text', text: 'Context from turn 1: target repo is ds-bot' }] })
+  await env2.emit('dm-a', 'user/message', { source: { kind: 'user' }, content: [{ type: 'text', text: 'Context from turn 1: target repo is anbot' }] })
   await env2.emit('dm-a', 'turn/start', { turn: 1 })
-  await env2.emit('dm-a', 'assistant/message', { turn: 1, message: { role: 'assistant', content: [{ type: 'text', text: 'Working on ds-bot.' }] } })
+  await env2.emit('dm-a', 'assistant/message', { turn: 1, message: { role: 'assistant', content: [{ type: 'text', text: 'Working on anbot.' }] } })
   await env2.emit('dm-a', 'tool/call', { callId: 'tc2', name: 'bash', arguments: '{}' })
 
   const pending = env2.rt.handoffForeground(env2.rt.botOf('a'), 'dm-a', [])
@@ -939,7 +939,7 @@ test('fg-handoff carries bounded moved prompt + task_send hint, and injects fall
   const fresh2 = env2.agentMap.get(env2.rt.botOf('a').sessionId)
   const injected2 = fresh2.injected.map(m => m.content?.[0]?.text ?? '').join('\n')
   assert.match(injected2, /\[Recent context from your own chat\]/, 'non-forked fresh foreground must still get fallback context even if moved turn finished mid-handoff')
-  assert.match(injected2, /target repo is ds-bot/)
+  assert.match(injected2, /target repo is anbot/)
 
   // 3) When > 8 KB of prior messages exist, fallbackContextSummary preserves the newest turns instead of clipping them off.
   const env3 = await startEnv({

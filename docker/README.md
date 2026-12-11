@@ -1,7 +1,7 @@
 # Anbot in Docker
 
 This directory deploys Anbot as a Docker image: a `dsh web` server (DeepSeek
-Harness) with the `ds-bot` plugin installed, ready for a NAS or any always-on
+Harness) with the `anbot` plugin installed, ready for a NAS or any always-on
 box. The container is the sandbox boundary — see [Permissions](#permissions).
 For local source development with frontend rebuilds and host restarts, see
 [the development Compose setup](README.dev.md).
@@ -32,7 +32,7 @@ configured directly in this file; no `.env` is needed. Do not commit real keys.
 
 ```sh
 docker compose up -d --build
-docker compose logs ds-bot
+docker compose logs anbot
 ```
 
 This builds the local image without pulling a published Anbot image. The root
@@ -176,7 +176,7 @@ share on the host.
 ## Updating
 
 ```sh
-docker compose build   # or: docker build -f docker/Dockerfile -t ds-bot:local .
+docker compose build   # or: docker build -f docker/Dockerfile -t anbot:local .
 docker compose up -d
 ```
 
@@ -206,7 +206,7 @@ from the repository root would use the local root Compose file instead.
 
 ```yaml
 services:
-  ds-bot:
+  anbot:
     image: ghcr.io/rml4791lol-lang/anbot:dev
     ports:
       - "13080:3080"
@@ -244,7 +244,7 @@ existing persisted profile is not upgraded automatically.
 
 ## Testing
 
-After building the image, run `node docker/test.mjs ds-bot:local` from the
+After building the image, run `node docker/test.mjs anbot:local` from the
 repository root. The test uses isolated, network-disabled containers and
 temporary Docker volumes, with no host directory mounts or model calls. It
 checks entrypoint permissions, first start, UID/GID changes, restored files,

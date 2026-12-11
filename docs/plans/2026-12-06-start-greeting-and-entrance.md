@@ -3,7 +3,7 @@
 - 日期：2026-12-06
 - 相关：[账号与中转站](2026-12-05-accounts-and-relay.md)、[启动窗口](2026-10-26-start-window.md)、[启动页文案](2026-10-29-start-copy.md)；界面标准 `docs/design/ui-standard.md`
 - 状态：代码已写完，单元测试通过；2026-12-06 夜里在开发目录启动的桌面端上用模拟模型和模拟账号服务核对过（见「验收」）。负责人装的应用里还没有它：新包要负责人点头才装。真实账号服务和 Windows 都没有核对过。行为来自负责人 2026-12-06 的五条指示（下文逐条标出）；标「总指挥定」的是我按指示做的实现决定，负责人可改。
-- 代码：`ds-bot/src/host/account.js`、`ds-bot/src/client/greeting.js`、`ds-bot/src/client/entrance.js`、`ds-bot/src/client/sidebar.js`、`app/src/start/`、`app/src/start-window.mjs`、`app/src/preload.cjs`
+- 代码：`ds-bot/src/features/account/host/account.js`、`ds-bot/src/features/onboarding/client/greeting.js`、`ds-bot/src/features/onboarding/client/entrance.js`、`ds-bot/src/features/sidebar/client/sidebar.js`、`app/src/start/`、`app/src/start-window.mjs`、`app/src/preload.cjs`
 
 ## 为什么
 
@@ -61,16 +61,16 @@
 
 ## 三块怎么分（插件形态）
 
-三块各是一个独立模块，各自一份主机侧或界面侧，只通过写明的接口互相调用。现在装在 `ds-bot` 一个包里；接口稳定后要拆成可以单独安装的包时，边界已经在。
+三块各是一个独立模块，各自一份主机侧或界面侧，只通过写明的接口互相调用。现在装在 `anbot` 一个包里；接口稳定后要拆成可以单独安装的包时，边界已经在。
 
 | 模块 | 位置 | 提供 | 用到 |
 | --- | --- | --- | --- |
 | 账号 | `src/host/account.js`、`team-actions.js` 的五个动作、账号菜单 | 通道 `account-status`（只读）、`account-send-code`、`account-sign-in`、`account-prepare`、`account-sign-out` | DSH 的服务商与凭据存储（`providers.js`） |
 | 问候与引导 | `src/client/greeting.js` | 第一屏那张卡（问候、登录卡、进度行、配好了） | 账号的五个通道；原来的选模型卡；动效的星团 |
-| 展示与动效 | `src/client/entrance.js` | 星团、交接的飞行、入场的顺序 | 应用壳的交接信号（`dsBotApp`） |
+| 展示与动效 | `src/client/entrance.js` | 星团、交接的飞行、入场的顺序 | 应用壳的交接信号（`anbotApp`） |
 
 - 启动窗口留在应用壳（`app/src/start/`）：它在引擎启动之前就要出现，做不成 DSH 插件。它只做两件事：按真实阶段点亮星轨，在交接时报告小人的位置。
-- 应用壳和插件之间只有四个信号，都走 `dsBotApp`（`app/src/preload.cjs`），细节见下节。信号不到（DSH Desktop、DSH Web），就没有入场，界面照旧。
+- 应用壳和插件之间只有四个信号，都走 `anbotApp`（`app/src/preload.cjs`），细节见下节。信号不到（DSH Desktop、DSH Web），就没有入场，界面照旧。
 
 ## 应用壳和插件之间的信号
 

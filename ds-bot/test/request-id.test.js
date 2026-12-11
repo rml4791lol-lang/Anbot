@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
-import { install as installRequests } from '../src/host/requests.js'
+import { install as installRequests } from '../src/features/dispatch/host/requests.js'
 
 let rt
 
@@ -113,7 +113,7 @@ async function boot(home, seed) {
 // After a restart, a message its recipient never read is sent again on purpose (resume.js);
 // what a repeated request adds is everything else.
 const freshSends = agent => agent.calls.filter(([, message]) => !message?.content?.[0]?.text?.includes('restarted before it could reach you'))
-const tempHome = () => mkdtempSync(join(tmpdir(), 'ds-bot-request-'))
+const tempHome = () => mkdtempSync(join(tmpdir(), 'anbot-request-'))
 const cleanup = home => removeHome(home)
 
 test('a request with an id is delivered once, and a repeat gives the first receipt back', async (t) => {
@@ -276,10 +276,10 @@ test('a request with an id in a group calls the member once', async (t) => {
   assert.equal(posts, 1)
 })
 
-test('a request that was in the air when DS Bot stopped is not sent again', async (t) => {
+test('a request that was in the air when Anbot stopped is not sent again', async (t) => {
   const home = tempHome()
   const first = await boot(home, team())
-  // The delivery hangs, as it would when DS Bot stops in the middle of it.
+  // The delivery hangs, as it would when Anbot stops in the middle of it.
   first.ctx.sessions.flush = async () => new Promise(() => {})
   const inFlight = first.tool('delegate_work', { to: 'Writer', goal: 'do the thing', request_id: 'r-1' }, 'a')
   inFlight.catch(() => {})

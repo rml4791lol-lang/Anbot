@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { createApiAuth, normalizeConfig } from '../src/host/api/auth.js'
-import { createApiRoutes, UPLOAD_BODY_LIMIT } from '../src/host/api/routes.js'
+import { createApiAuth, normalizeConfig } from '../src/features/api/host/api/auth.js'
+import { createApiRoutes, UPLOAD_BODY_LIMIT } from '../src/features/api/host/api/routes.js'
 
 function authHarness(t) {
   const home = mkdtempSync(join(tmpdir(), 'dsb-api-limits-'))

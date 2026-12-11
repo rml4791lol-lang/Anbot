@@ -9,12 +9,12 @@ names a relay, a token or a key. What is decided is in `docs/plans/2026-12-06-st
 
 | Part | File | What |
 | --- | --- | --- |
-| Host | `ds-bot/src/host/account.js` | the five channels (`account-status`, `account-send-code`, `account-sign-in`, `account-prepare`, `account-sign-out`): talks to the service, keeps the session in DSH's credential store, makes the route and its key, reads the quota |
+| Host | `ds-bot/src/features/account/host/account.js` | the five channels (`account-status`, `account-send-code`, `account-sign-in`, `account-prepare`, `account-sign-out`): talks to the service, keeps the session in DSH's credential store, makes the route and its key, reads the quota |
 | Wiring | `ds-bot/src/host/channel.js`, `ds-bot/index.js` | the channels; the four writes are local-only (`ACCOUNT_WRITES`) |
 | Actions | `ds-bot/src/client/team-actions.js`, `ds-bot/src/client/index.js` | `accountStatus`, `accountSendCode`, `accountSignIn`, `accountPrepare`, `accountSignOut`; `index.js` adds the client's store as `actions.accountStore` (`createAccountStore`, `greeting.js`) |
-| First screen | `ds-bot/src/client/greeting.js` | the greeting, the sign-in card, the one live line, the ready card |
-| Entry | `ds-bot/src/client/model-menu.js` (`ModelChoiceDock`) | opens the greeting where an account service is configured and nobody is signed in; otherwise the model card |
-| Menu | `ds-bot/src/client/account-menu.js` | sign out, the quota; the way in opens the first Main Bot's chat, and is offered only while that chat opens on the greeting |
+| First screen | `ds-bot/src/features/onboarding/client/greeting.js` | the greeting, the sign-in card, the one live line, the ready card |
+| Entry | `ds-bot/src/features/models/client/model-menu.js` (`ModelChoiceDock`) | opens the greeting where an account service is configured and nobody is signed in; otherwise the model card |
+| Menu | `ds-bot/src/features/account/client/account-menu.js` | sign out, the quota; the way in opens the first Main Bot's chat, and is offered only while that chat opens on the greeting |
 | App | `app/account.config.example.json`, `app/src/account-config.mjs`, `app/src/main.mjs`, `app/scripts/before-pack.mjs` | the service's address and the default model come from a file that is not committed; the app passes them to the host as `ANBOT_ACCOUNT` |
 
 A build without the config file carries no account service and shows the model card as before; an `ANBOT_ACCOUNT` inherited from whoever launched the app is dropped (`hostEnv`).
@@ -60,6 +60,10 @@ A build without the config file carries no account service and shows the model c
   the package's, and a removal is not answered with a promise that it will be back. Nor is
   a route the user adds under the same id: the page marks the package's own route, at the
   configuration's address, not any route that happens to use its id.
+- The route carries `streamIdleTimeoutMs: 120000` (two minutes): DSH's pi-ai adapter waits
+  five minutes by default for one silent stream read, which a user reads as a frozen turn.
+  `providers.patchRoute` adds the field in place to a route made by an older build — a value
+  already there is left alone — so an installed team gets the bound without a new sign-in.
 
 ## Run it
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ds-bot.local/schemas/code-reuse-registry.schema.json",
-  "title": "DS-Bot code reuse registry",
+  "$id": "https://anbot.local/schemas/code-reuse-registry.schema.json",
+  "title": "Anbot code reuse registry",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -208,7 +208,7 @@
         "id",
         "title",
         "status",
-        "existingDsBot",
+        "existingAnbot",
         "existingDsh",
         "candidateIds",
         "reuseMode",
@@ -235,7 +235,7 @@
             "missing"
           ]
         },
-        "existingDsBot": {
+        "existingAnbot": {
           "type": "string",
           "minLength": 1
         },

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DICTIONARY } from '../src/client/i18n.js'
-import { failureLabel, knownFailure } from '../src/client/diagnostics.js'
+import { failureLabel, knownFailure } from '../src/features/feedback/client/diagnostics.js'
 
 test('credential and account failures have short words, in both languages', () => {
   const labels = {

@@ -10,7 +10,7 @@ const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { NotesView, KnowledgeView, layoutOf, dayOf, KIND_TEXT, SEARCH_DELAY, KNOWLEDGE_CSS } from './src/client/knowledge.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
+    contents: "export { NotesView, KnowledgeView, layoutOf, dayOf, KIND_TEXT, SEARCH_DELAY, KNOWLEDGE_CSS } from './src/features/workbench/client/knowledge.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -52,9 +52,9 @@ const textOf = (node) => {
 
 const AT = Date.parse('2026-12-07T08:00:00Z')
 const notes = [
-  { id: 'a1', title: 'DS Bot manual', summary: 'How DS Bot works.', sources: [{ kind: 'manual', ref: 'skills/ds-bot-manual/SKILL.md' }], updatedAt: AT },
+  { id: 'a1', title: 'Anbot manual', summary: 'How Anbot works.', sources: [{ kind: 'manual', ref: 'skills/anbot-manual/SKILL.md' }], updatedAt: AT },
   { id: 'b1', title: 'Dex and growth', summary: 'The dex is a DSH main panel.', sources: [{ kind: 'tech-doc', ref: 'knowledge/dex.md' }], updatedAt: AT },
-  { id: 'a2', title: 'Memory and context', summary: 'Memory keeps useful facts.', sources: [{ kind: 'manual', ref: 'skills/ds-bot-manual/references/memory.md' }], updatedAt: AT },
+  { id: 'a2', title: 'Memory and context', summary: 'Memory keeps useful facts.', sources: [{ kind: 'manual', ref: 'skills/anbot-manual/references/memory.md' }], updatedAt: AT },
 ]
 const kinds = [{ kind: 'manual', count: 2 }, { kind: 'tech-doc', count: 1 }]
 const props = (patch = {}) => ({ notes, kinds, total: 3, loaded: true, kind: 'all', onKind() {}, query: '', onQuery() {}, open: null, onOpen() {}, bodyOf: () => undefined, ...patch })
@@ -102,14 +102,14 @@ test('the list is the search field and one row per note: a dot, the title, who a
   assert.deepEqual(typed, ['dex'])
   const rows = walk(view, node => classes(node).includes('bt-notes-row'))
   assert.deepEqual(rows.map(row => row.props['aria-expanded']), [false, false, false])
-  assert.deepEqual(rows.map(textOf), ['DS Bot manualAnbot · 12/07', 'Dex and growthAnbot · 12/07', 'Memory and contextAnbot · 12/07'])
+  assert.deepEqual(rows.map(textOf), ['Anbot manualAnbot · 12/07', 'Dex and growthAnbot · 12/07', 'Memory and contextAnbot · 12/07'])
   assert.deepEqual(rows.map(row => walk(row, node => classes(node).includes('bt-notes-dot'))[0].props.style.background), ['var(--bt-accent)', 'var(--bt-green)', 'var(--bt-accent)'])
   assert.equal(walk(view, node => classes(node).includes('bt-notes-text')).length, 0)
   rows[1].props.onClick()
   assert.deepEqual(opened, ['b1'])
   // The notes are in the order the host gives them, most recently changed first.
   const reversed = NotesView(props({ notes: [...notes].reverse() }))
-  assert.deepEqual(walk(reversed, node => node.type === 'b').map(textOf), ['Memory and context', 'Dex and growth', 'DS Bot manual'])
+  assert.deepEqual(walk(reversed, node => node.type === 'b').map(textOf), ['Memory and context', 'Dex and growth', 'Anbot manual'])
 })
 
 test('an open note shows its text under its row, read as Markdown', () => {
@@ -246,7 +246,7 @@ test('the page reads the knowledge base, searches it, opens a note in place, and
     // The list: the rail with its counts, one row per note, nothing open.
     const rows = () => [...container.querySelectorAll('.bt-notes-row')]
     assert.deepEqual([...container.querySelectorAll('.bt-notes-kinds button')].map(node => node.textContent), ['All3', 'Bot manuals2', 'Technical docs1'])
-    assert.deepEqual(rows().map(node => node.textContent), ['DS Bot manualAnbot · 12/07', 'Dex and growthAnbot · 12/07', 'Memory and contextAnbot · 12/07'])
+    assert.deepEqual(rows().map(node => node.textContent), ['Anbot manualAnbot · 12/07', 'Dex and growthAnbot · 12/07', 'Memory and contextAnbot · 12/07'])
     assert.equal(container.querySelectorAll('.bt-notes-text').length, 0)
     assert.equal(container.querySelectorAll('.bt-mod-note').length, 0)
 
@@ -268,7 +268,7 @@ test('the page reads the knowledge base, searches it, opens a note in place, and
     assert.deepEqual(lastSearch(), { query: 'dex', kind: 'manual' })
     // Clearing the search brings the whole kind back.
     await input(search, '')
-    assert.deepEqual(rows().map(node => node.querySelector('b').textContent), ['DS Bot manual', 'Memory and context'])
+    assert.deepEqual(rows().map(node => node.querySelector('b').textContent), ['Anbot manual', 'Memory and context'])
     await step(() => { railButton(0).click() })
 
     // A row opens in place: the host is asked for the note, and its text follows the row.

@@ -76,7 +76,7 @@ test('the library ships seventeen entries, the ten old presets unchanged in id a
 })
 
 test('a Bot made from a library entry takes its role, instructions and look and records the entry', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-library-'))
   const { rt, stop } = start(home)
   t.after(stop)
   await rt.load()
@@ -111,7 +111,7 @@ test('a Bot made from a library entry takes its role, instructions and look and 
 })
 
 test('a user entry can make another Bot, and only user entries can be deleted', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-library-'))
   const { rt, stop } = start(home)
   t.after(stop)
   await rt.load()
@@ -131,7 +131,7 @@ test('a user entry can make another Bot, and only user entries can be deleted', 
 })
 
 test('create_bot fills a library entry when the caller leaves name, role and text out', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-library-'))
   const { rt, stop } = start(home)
   t.after(stop)
   await rt.load()
@@ -148,7 +148,7 @@ test('create_bot fills a library entry when the caller leaves name, role and tex
 })
 
 test('create_bot refuses a user entry whose Skill is not served, naming it', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-library-'))
   const { rt, stop } = start(home)
   t.after(stop)
   await rt.load()
@@ -164,7 +164,7 @@ test('create_bot refuses a user entry whose Skill is not served, naming it', asy
 })
 
 test('create-bot makes a Bot from a library entry alone with the Chinese defaults', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-library-'))
   const { rt, call, stop } = start(home)
   t.after(stop)
   await rt.load()
@@ -177,7 +177,7 @@ test('create-bot makes a Bot from a library entry alone with the Chinese default
 })
 
 test('the library and the user entries survive a restart', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-library-'))
   const first = start(home)
   await first.rt.load()
   await first.rt.bootstrap()
@@ -197,7 +197,7 @@ test('the library and the user entries survive a restart', async (t) => {
 })
 
 test('the library and delete endpoints answer with the library view', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-library-'))
   const { rt, call, stop } = start(home)
   t.after(stop)
   await rt.load()
@@ -215,7 +215,7 @@ test('the library and delete endpoints answer with the library view', async (t) 
 })
 
 test('damaged user entries are dropped on load and named in the log', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-library-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({ version: 1, library: {
     'user-good': { id: 'user-good', name: 'Good', role: 'Test', instructions: 'Do it.', skills: [], createdAt: 1 },
     'user-long': { id: 'user-long', name: 'x'.repeat(41) },
@@ -235,7 +235,7 @@ test('damaged user entries are dropped on load and named in the log', async (t) 
 })
 
 test('a user entry id must be plain characters and match its key', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-library-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({ version: 1, library: {
     'user-good': { id: 'user-good', name: 'Good', createdAt: 1 },
     'user-bang': { id: 'user-bang!', name: 'Bang', createdAt: 1 },
@@ -253,7 +253,7 @@ test('a user entry id must be plain characters and match its key', async (t) => 
 })
 
 test('instructions at the limit stay across a restart, and longer ones are cut when recorded', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-library-'))
   const first = start(home)
   await first.rt.load()
   await first.rt.bootstrap()
@@ -276,7 +276,7 @@ test('instructions at the limit stay across a restart, and longer ones are cut w
 })
 
 test('an overlong saved instructions keeps the entry, truncated and named in the log', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-library-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({ version: 1, library: {
     'user-longtext': {
       id: 'user-longtext', name: 'Longtext', role: 'Tester', createdAt: 1,
@@ -295,7 +295,7 @@ test('an overlong saved instructions keeps the entry, truncated and named in the
 })
 
 test('a deleted user entry stays gone after a restart', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-library-'))
   const first = start(home)
   await first.rt.load()
   await first.rt.bootstrap()

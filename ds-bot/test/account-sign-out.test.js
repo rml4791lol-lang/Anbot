@@ -9,7 +9,7 @@ import { build } from 'esbuild'
 // re-rendering drives the same state the real React would keep.
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { AccountMenu } from './src/client/account-menu.js'\nexport { AccountLauncher } from './src/client/sidebar.js'",
+    contents: "export { AccountMenu } from './src/features/account/client/account-menu.js'\nexport { AccountLauncher } from './src/features/sidebar/client/sidebar.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

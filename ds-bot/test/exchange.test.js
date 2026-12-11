@@ -6,7 +6,7 @@ import { setImmediate } from 'node:timers/promises'
 import { build } from 'esbuild'
 
 const bundle = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/exchange.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/exchange/client/exchange.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'node', write: false,
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -15,6 +15,9 @@ const find = (node, match) => {
   if (!node || typeof node !== 'object') return []
   return [...(match(node) ? [node] : []), ...find(node.children, match)]
 }
+// The dialog draws its rows with the chat bubble list, which the shell passes in; the rig
+// only measures the rows and the scroll, so an empty list stands in here.
+const Bubbles = () => null
 const messages = count => Array.from({ length: count }, (_, i) => ({ id: String(i), from: 'a', time: i + 1, text: `Message ${i + 1}` }))
 
 function rig(initial) {
@@ -68,13 +71,13 @@ function rig(initial) {
   const module = { exports: {} }
   runInNewContext(bundle.outputFiles[0].text, {
     module, exports: module.exports,
-    require: name => (name === 'react' ? react : {}),
+    require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
     document: { hidden: false, querySelector: () => null },
     window: { addEventListener() {}, removeEventListener() {} },
     setTimeout: (run) => { timers.set(++timer, run); return timer },
     clearTimeout: id => timers.delete(id),
   })
-  const props = { pair: ['a', 'b'], roster: { byId: {} }, actions: { exchange: () => next, closeOverlay() {} } }
+  const props = { pair: ['a', 'b'], roster: { byId: {} }, actions: { exchange: () => next, closeOverlay() {} }, Bubbles }
   const render = () => {
     while (dirty) {
       dirty = false
@@ -93,6 +96,7 @@ function rig(initial) {
   render()
   return {
     scroller, settle,
+    tree: () => tree,
     scroll: (value) => {
       scroller.scrollTop = value
       find(tree, node => node.props.role === 'log')[0].props.onScroll?.({ currentTarget: scroller })
@@ -145,4 +149,42 @@ test('an empty exchange follows its first message when it arrives', async () => 
   await r.settle()
   await r.poll(messages(1))
   assert.equal(r.scroller.scrollTop, r.scroller.scrollHeight - r.scroller.clientHeight)
+})
+
+// t190u: the exchange between a lead and a professional Bot says where the Bot stands in
+// plain words, folds the long brief, and hides the work number and the bracketed tags.
+function exported() {
+  const react = {
+    Fragment: 'fragment', createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat(Infinity) }),
+    useState: v => [v, () => {}], useRef: v => ({ current: v }), useEffect() {}, useLayoutEffect() {}, useMemo: f => f(), useCallback: f => f,
+    createContext: v => ({ value: v, Provider: () => null }), useContext: c => c.value, useId: () => 'x', useSyncExternalStore: (a, g) => g(),
+  }
+  const module = { exports: {} }
+  runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, require: name => (name === 'react' ? react : {}), document: { hidden: false }, window: {}, setTimeout, clearTimeout })
+  return module.exports
+}
+
+test('a brief is shown without the work number and without the bracketed section tags', () => {
+  const { plainBrief } = exported()
+  const brief = '这是 #W2 的重派。\n\n[Acceptance]\n简报结论先行\n- brief-file artifact: reports/a.md\n\n\n[Scope]\n只做资料调研'
+  assert.equal(plainBrief(brief), '这是 的重派。\n\n简报结论先行\n\n只做资料调研')
+})
+
+test('the progress lines say doing now, waiting, and finished', () => {
+  const { progressOf } = exported()
+  const lead = { id: 'lead', name: '负责人' }
+  const pro = { id: 'pro', name: '调研' }
+  const request = { from: 'lead', to: 'pro', role: 'request', text: 'brief' }
+  assert.equal(progressOf({ entries: [], tasks: [], lead, pro }), null)
+  const doing = progressOf({ entries: [request], tasks: [{ state: 'working', task: '查资料' }, { state: 'pending', task: '写简报' }], lead, pro })
+  assert.equal(doing.now, 'Now: 查资料')
+  assert.equal(doing.next, 'Next: 写简报')
+  const plain = progressOf({ entries: [request], tasks: [], lead, pro })
+  assert.equal(plain.now, 'Working on the task 负责人 gave it')
+  assert.equal(plain.next, 'Next: hand the result to 负责人 to check')
+  const asking = progressOf({ entries: [request, { from: 'pro', to: 'lead', role: 'ask_back' }], tasks: [], lead, pro })
+  assert.equal(asking.now, 'Waiting for 负责人 to answer a question')
+  const done = progressOf({ entries: [request, { from: 'pro', to: 'lead', role: 'reply' }], tasks: [], lead, pro })
+  assert.equal(done.now, 'Finished. 负责人 has the result.')
+  assert.equal(done.done, true)
 })

@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { SvgXml } from 'react-native-svg'
-import { characterMarkup, lookOf, MASK_ID, shapeOf, builtImage } from '../../../ds-bot/src/client/characters.js'
+import { characterMarkup, lookOf, MASK_ID, shapeOf, builtImage } from '../../../ds-bot/src/features/avatars/client/characters.js'
 import { INKS } from '../../../ds-bot/src/client/inks.js'
 import type { Bot, Room } from '../connection.ts'
 import { MainStarIcon } from './icons.tsx'
 
 // The Bot's own mascot, drawn by the same generator as the desktop mark
-// (ds-bot/src/client/characters.js). CSS ink variables resolve to the mode's color.
+// (ds-bot/src/features/avatars/client/characters.js). CSS ink variables resolve to the mode's color.
 
 let serial = 0
 

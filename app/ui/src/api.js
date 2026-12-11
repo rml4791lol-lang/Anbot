@@ -1,4 +1,4 @@
-// The window talks only to ds-bot's own channel in the engine: POST api/bot for reads and
+// The window talks only to anbot's own channel in the engine: POST api/bot for reads and
 // actions (the Bot views' own `call`), and the live feed api/bot/feed for what changes.
 const RETRY_MS = [500, 1000, 2000, 5000]
 const HEALTHY_MS = 5_000

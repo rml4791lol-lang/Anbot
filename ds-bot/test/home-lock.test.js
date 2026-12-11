@@ -12,7 +12,7 @@ import { homeLock } from '../src/host/home-lock.js'
 import { fakeContext } from './fake-ctx.js'
 
 const tempHome = (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-lock-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-lock-'))
   t.after(() => removeHome(home))
   return home
 }

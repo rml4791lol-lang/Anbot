@@ -8,9 +8,9 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { LlmRuntime } from '@deepseek-ai/dsh-llm'
-import { AcpEngine } from '../src/host/local-agents/acp.js'
-import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
-import { CodexEngine } from '../src/host/local-agents/codex.js'
+import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
+import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
+import { CodexEngine } from '../src/features/local-agents/host/local-agents/codex.js'
 import {
   cleanEnv,
   probeEnv,
@@ -20,9 +20,9 @@ import {
   runProbeCommand,
   terminateChild,
   withProbeEnv,
-} from '../src/host/local-agents/discover.js'
-import { ENGINES } from '../src/host/local-agents/engines.js'
-import { install as installLocalAgents } from '../src/host/local-agents/index.js'
+} from '../src/features/local-agents/host/local-agents/discover.js'
+import { ENGINES } from '../src/features/local-agents/host/local-agents/engines.js'
+import { install as installLocalAgents } from '../src/features/local-agents/host/local-agents/index.js'
 import { fakeContext } from './fake-ctx.js'
 
 function makeNodeScript(dir, name, body) {

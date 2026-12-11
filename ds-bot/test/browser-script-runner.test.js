@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { runIsolatedScript } from '../src/host/browser/script-runner.js'
+import { runIsolatedScript } from '../src/features/browser/host/browser/script-runner.js'
 
 const helpers = () => {
   const calls = []

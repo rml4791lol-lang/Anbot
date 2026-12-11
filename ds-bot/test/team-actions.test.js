@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createSource } from '../src/client/sources.js'
+import { createSource } from '../src/features/reply-view/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 
 // The requests the actions send, and how many of them read the team again after.
@@ -79,7 +79,7 @@ test('Retry after a failed turn asks the host to resume the Bot, with nothing bu
   assert.equal(pulls(), 1)
 })
 
-test('openModels opens DS Bot settings on the Models page and closes the menus', () => {
+test('openModels opens Anbot settings on the Models page and closes the menus', () => {
   const { actions, ui } = bench()
   actions.openModels()
   assert.deepEqual(ui.getSnapshot().settings, { page: 'models', id: null })

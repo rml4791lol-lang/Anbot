@@ -76,7 +76,7 @@
 | 选样 | 选样员 | 按 §1.2 标准产出 22 家清单，`gh`/WebSearch 核实仓库存在、近一年有提交、迁移关系 |
 | 逐家调研 | 竞品研究员 ×22（一家一个） | 指令为**只读**：「用 gh（gh api / gh issue list / gh search issues）与 WebSearch 看该仓库的 issues（开放中的 + 近期关闭的）……链接打不开或仓库不存在就如实说明，不要编造」；重点看反复出现的 bug/痛点（含近几个月已修复的）、呼声最高的功能请求、维护者取舍信号；每条给 1–3 条 issue 链接；痛点与功能请求各最多 6 条，「宁缺毋滥」。产出 §2 的逐家材料（共 263 个条目、597 条去重证据链接） |
 | 归类 | 归类员 | 把 22 份逐家结果合并成主题清单：每主题含动机、竞品证据、Anbot 现状（引用 `docs/plans/` 与现有 issue）、建议动作、来源竞品；被现有设计覆盖的候选主题丢弃（见 §5.1） |
-| 审题 | 审题员 | 对照 Anbot 仓与旧仓全部 issue（Anbot 33 张、rml4791lol-lang/DS-Bot 56 张、#8/#14/#25/#29/#31、Fei2411/DS-Bot#122）与 `docs/plans/` 行号逐条抽查 9 个「Anbot 现状」引用；判定每条立票/不立票/需改写（见 §5.2、§5.3） |
+| 审题 | 审题员 | 对照 Anbot 仓与旧仓全部 issue（Anbot 33 张、rml4791lol-lang/Anbot 56 张、#8/#14/#25/#29/#31、Fei2411/DS-Bot#122）与 `docs/plans/` 行号逐条抽查 9 个「Anbot 现状」引用；判定每条立票/不立票/需改写（见 §5.2、§5.3） |
 | 起草 | 起草员 ×9（一主题一份） | 按仓库 issue 惯例起草：背景与动机、竞品证据、建议（或「对 Anbot 的建议」）、不做什么，多数另有验收标准与参考小节；Anbot 现状或单列、或并入背景（9 张票的小节名不完全一致，以票文为准） |
 | 核证 | 核证员 ×9 | 逐一 `gh api` 验证每张草案引用的竞品链接在册、状态一致，论断与 issue 正文核对（#37 票文自述「链接均经 gh api 逐一验证存在」） |
 | 终审 | 编辑主审 | 对设计引用、代码符号、竞品链接、查重逐项实测核实后批准（含基线备注：部分草案引用的工作树行号与 main 分叉，票文加注） |
@@ -579,7 +579,7 @@
 **T1 发布与更新：装到一半失败要可见、可回退**（bug-preempt → #36）
 - **动机**：更新/发版环节是四家竞品共同的头号事故源，教训形状高度一致——失败发生在「装上」这一步时，产品里没人看见，也没有路回去。OpenClaw 维护者对约 2700 份升级失败报告做 RCA（最大根因：原地替换正在运行的安装）；Hermes 一周 15 个 Discord 支持帖的半套安装；Jan 一次 0.8.4→0.8.5 更新集中爆发快捷方式失效、旧引擎进程残留、失败无提示；Goose 的 UI/后端静默版本漂移构成归因地狱。
 - **证据**：[openclaw#204775](https://github.com/openclaw/openclaw/issues/204775)、[openclaw#169844](https://github.com/openclaw/openclaw/issues/169844)、[hermes#125437](https://github.com/NousResearch/hermes-agent/issues/125437)、[jan#9137](https://github.com/janhq/jan/issues/9137)（同批 #9125/#9135）、[goose#13552](https://github.com/aaif-goose/goose/issues/13552)
-- **Anbot 现状**：已挡住的部分——「安装包和 ds-bot 用同一个版本号」（`docs/plans/2026-10-16-desktop-app.md:26`）从结构上挡住 Goose 式漂移；Windows 自动更新已定后台下载、sha512 校验、下载完提示重启（`:118-120`）；macOS 不自动更新是有意取舍。缺口——「下次退出时装上」失败后怎么办没有写进设计（代码现状：`error` 事件只写日志，`app/src/updates.mjs:200-203`）；发版检查清单全是成功路径；更新回退修复 `5115efecc` 未进公开仓。
+- **Anbot 现状**：已挡住的部分——「安装包和 anbot 用同一个版本号」（`docs/plans/2026-10-16-desktop-app.md:26`）从结构上挡住 Goose 式漂移；Windows 自动更新已定后台下载、sha512 校验、下载完提示重启（`:118-120`）；macOS 不自动更新是有意取舍。缺口——「下次退出时装上」失败后怎么办没有写进设计（代码现状：`error` 事件只写日志，`app/src/updates.mjs:200-203`）；发版检查清单全是成功路径；更新回退修复 `5115efecc` 未进公开仓。
 - **落点**：#36 要求失败可见（按下载/校验/安装阶段标注）、错误里给出上一版安装包获取入口（不承诺「旧安装完好」——NSIS 无事务机制）、发布 Gate 加「核对更新源与实际公开仓一致」（本检出 `RELEASES_URL` 指向 Fei2411/DS-Bot 的隐患）。
 
 **T2 本机数据无界增长：账本/会话历史的体量可见与清理出口**（bug-preempt → #37）
@@ -591,19 +591,19 @@
 **T3 权限守卫覆盖每条执行入口，规则失效时 fail-closed**（bug-preempt → #38，补进 #8 裁决范围）
 - **动机**：竞品反复证明同一件事——守卫只拦正门时，侧门必然出事。Hermes 的审批层被一条 CLI 命令从正门关掉；OpenCode 的 read/edit ask 规则被 shell 与 MCP/插件工具绕过；Cline 文档推荐的 .clineignore 守卫对 MCP 工具、@ 提及、hook 失败、定时任务四条路全部静默失效；Continue 的 permissions.yaml 解析失败被当作「无策略」放行；CowAgent 的定时任务绕过会话只读模式。共性结论只有两条：**规则失效必须按拒绝处理；所有执行入口走同一规则面**。
 - **证据**：[cline#15901](https://github.com/cline/cline/issues/15901)、[hermes#59293](https://github.com/NousResearch/hermes-agent/issues/59293)（已修）、[opencode#67050](https://github.com/anomalyco/opencode/issues/67050)、[CowAgent#3833](https://github.com/zhayujie/CowAgent/issues/3833)（已修）、[continue#13461](https://github.com/continuedev/continue/issues/13461)
-- **Anbot 现状**：三层角色 + 沙盒预设已定（`2026-10-07-roles-and-permissions.md:46` 已知限制 C4：DSH「+」「/」菜单仍可绕过 Bot 权限设置）；Anbot #8 正在裁决工具白名单与权限规则引擎（maintainer 票）；代码层面权限预设只在四条会话创建路径施加（`ds-bot/src/host/permissions.js:50`），定时任务投递不经过任何施加路径（`schedules.js` 无 permission 字样）。缺口：没有任何设计写明 fail-closed 语义；定时任务轮次与能力包/MCP 注入工具是否走同一规则面未定义。仓库已有 fail-closed 先例（web 远控 default-deny）。
+- **Anbot 现状**：三层角色 + 沙盒预设已定（`2026-10-07-roles-and-permissions.md:46` 已知限制 C4：DSH「+」「/」菜单仍可绕过 Bot 权限设置）；Anbot #8 正在裁决工具白名单与权限规则引擎（maintainer 票）；代码层面权限预设只在四条会话创建路径施加（`ds-bot/src/features/approvals/host/permissions.js:50`），定时任务投递不经过任何施加路径（`schedules.js` 无 permission 字样）。缺口：没有任何设计写明 fail-closed 语义；定时任务轮次与能力包/MCP 注入工具是否走同一规则面未定义。仓库已有 fail-closed 先例（web 远控 default-deny）。
 - **落点**：#38 的票文开头即声明「不开新票」：把两条验收标准（fail-closed、同一规则面）补进 #8 的裁决范围；带 `maintainer` 标签。
 
 **T4 Windows/环境首回合链路：PATH 误报与杀软扫描下的本地 CLI 启动**（bug-preempt → #39，挂靠 #14）
 - **动机**：Orca 实测出 Windows 冷启动最深的坑（Defender 在同步 CreateProcess 里逐个扫描 150–420MB 的 agent CLI，主线程阻塞 29–37 秒）；Codex/Jan/CowAgent 的 Windows 坑（沙箱自指冲突、未签名 DLL 被拦、bash 工具 UTF-8 前缀全挂）同属「首次执行环境不匹配」。Anbot 的本地 CLI Bot 正好引用 366MB 级原生二进制，且已实际踩到 PATH 缺失导致的「误报没装」。
 - **证据**：[orca#52542](https://github.com/stablyai/orca/issues/52542)、[codex#51601](https://github.com/openai/codex/issues/51601)、[jan#8816](https://github.com/janhq/jan/issues/8816)、[CowAgent#3793](https://github.com/zhayujie/CowAgent/issues/3793)
-- **Anbot 现状**：#14（开放中）已完整记录主进程 PATH 缺 `/opt/homebrew/bin` 导致 LOCAL_AGENT_MISSING 误报（`spawnAgent` 直接继承 host 进程环境，`ds-bot/src/host/local-agents/discover.js:439`）；探测路径有 10 秒默认超时（`discover.js:443`），超时静默返回 `{ok:false}`；Windows 上手实测清单里没有杀软项。
+- **Anbot 现状**：#14（开放中）已完整记录主进程 PATH 缺 `/opt/homebrew/bin` 导致 LOCAL_AGENT_MISSING 误报（`spawnAgent` 直接继承 host 进程环境，`ds-bot/src/features/local-agents/host/local-agents/discover.js:439`）；探测路径有 10 秒默认超时（`discover.js:443`），超时静默返回 `{ok:false}`；Windows 上手实测清单里没有杀软项。
 - **落点**：#39 明确「#14 的期望方案与 P8-2 重合，建议合并处理，不各开一张票」：修 #14（补登录 shell PATH、报错带已试路径）、Windows 实测清单加「杀软开启时的本地 CLI 首回合计时」、首回合失败报错分三类（没装/启动失败/超时）。不 bundle CLI、不预先重构启动时序、不改用户杀软配置。
 
 **T5 手机中继：单点故障预案与自建中继的最小交付**（bug-preempt → #40）
 - **动机**：Happy 与 Anbot 手机线产品形态完全同构，它一年内至少 6 起官方 relay 宕机（404/522），坏一次部署全体手机端彻底不可用；自托管路径 thoroughly broken 且零文档，全靠社区手把手传教；LAN-only 诉求长期开放。教训两点：托管中继必须有故障预案与状态可见性；「用户也能自己搭」必须是真实交付而非一句设计。
 - **证据**：[happy#1866](https://github.com/slopus/happy/issues/1866)（用户诊断出坏部署且此前声称已根治——复发）、[happy#323](https://github.com/slopus/happy/issues/323)、[happy#246](https://github.com/slopus/happy/issues/246)、[happy#24](https://github.com/slopus/happy/issues/24)（与 #101 同源）
-- **Anbot 现状**：mobile-app.md:25 已定「中转服务器 DS Bot 提供一个；用户也能自己搭，在 App 里换地址」「只转发密文」；product-lines §1.4 记录 relay 已部署香港（唯一中继）、重连上限 20 秒、退避 2/4/8/15 秒。缺口：「用户也能自己搭」没有对应的部署包/文档交付；断连页只显示「已断开」，不区分「我的电脑不在线」和「官方中继坏了」；真机配对验证未做。
+- **Anbot 现状**：mobile-app.md:25 已定「中转服务器 Anbot 提供一个；用户也能自己搭，在 App 里换地址」「只转发密文」；product-lines §1.4 记录 relay 已部署香港（唯一中继）、重连上限 20 秒、退避 2/4/8/15 秒。缺口：「用户也能自己搭」没有对应的部署包/文档交付；断连页只显示「已断开」，不区分「我的电脑不在线」和「官方中继坏了」；真机配对验证未做。
 - **落点**：#40 要求先做真机配对/断连/补发验证，自建中继最小交付（compose + 一页文档）立项，断连页增加中继状态提示。
 
 **T6 手机端可操作通知：审批与提问在通知上直接拍板**（feature → #41）
@@ -671,9 +671,9 @@
 
 ### 5.3 审题员识别、但未立项的缺口（3 条）
 
-1. **手机 App ↔ 桌面 Host 的协议版本错配**（审题员认为是清单里最强的遗漏缺口）：mobile-app.md「手机能用的操作和 ds-bot 同一个版本发布」是同版本假设，但桌面走自动更新、手机走商店/分发，节奏必然错开——桌面更新到新协议后旧手机 App 能不能连，无任何设计。这正是本调研引用的 Goose #13552（UI 与后端二进制漂移互不校验）在 Anbot 的对应形态，而 #36 只盯了桌面内部。**未立项原因**：审题员建议「并入 release-update-safety 或单立」，最终 #36 未纳入该内容，也未单独立票——留作后续候选。
+1. **手机 App ↔ 桌面 Host 的协议版本错配**（审题员认为是清单里最强的遗漏缺口）：mobile-app.md「手机能用的操作和 anbot 同一个版本发布」是同版本假设，但桌面走自动更新、手机走商店/分发，节奏必然错开——桌面更新到新协议后旧手机 App 能不能连，无任何设计。这正是本调研引用的 Goose #13552（UI 与后端二进制漂移互不校验）在 Anbot 的对应形态，而 #36 只盯了桌面内部。**未立项原因**：审题员建议「并入 release-update-safety 或单立」，最终 #36 未纳入该内容，也未单独立票——留作后续候选。
 2. **团队数据跨机迁移/备份出口**：Anbot 侧证据充分（只有同机「换数据位置」与发版检查清单里手工备份数据目录；product-lines §1.3 记录用户手工备份整个 .app 替代正式通道），但**无竞品 issue 支撑**——按本调研「无竞品证据不立票」的口径丢弃。
-3. **新旧仓跟踪范围划分**：旧仓 rml4791lol-lang/DS-Bot 有 9 张 OPEN（#9/#19/#21/#33/#34/#36/#37/#38/#43，审题员 gh 实测；报告撰写时复核该仓开放 12 张，另含 #5/#7/#35），其中 #34「V1 Memory Hub contract」、#37「V1 migration, rollback…release criteria」与本批主题相邻——立票前需确认哪个仓跟踪什么，避免跨仓重复。属流程注意事项，不作主题立项。
+3. **新旧仓跟踪范围划分**：旧仓 rml4791lol-lang/Anbot 有 9 张 OPEN（#9/#19/#21/#33/#34/#36/#37/#38/#43，审题员 gh 实测；报告撰写时复核该仓开放 12 张，另含 #5/#7/#35），其中 #34「V1 Memory Hub contract」、#37「V1 migration, rollback…release criteria」与本批主题相邻——立票前需确认哪个仓跟踪什么，避免跨仓重复。属流程注意事项，不作主题立项。
 
 ### 5.4 报告层面观察（非工作流丢弃项）
 

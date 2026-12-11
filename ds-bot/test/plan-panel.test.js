@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 // effect sets the view and the Upgrade button reports through the real notice action.
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { PlanPanel, PLAN_PANEL_CSS } from './src/client/plan-panel.js'",
+    contents: "export { PlanPanel, PLAN_PANEL_CSS } from './src/features/plan/client/plan-panel.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

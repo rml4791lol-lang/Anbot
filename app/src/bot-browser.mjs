@@ -1,8 +1,8 @@
 // The Bot browsers' webviews in the app window, adapted from DeepSeek Harness
-// apps/desktop/src/browser-guests.ts (see NOTICE). ds-bot asks for a lease on a storage key
+// apps/desktop/src/browser-guests.ts (see NOTICE). anbot asks for a lease on a storage key
 // (`bot:<id>`) and creates a webview that carries the lease; only such a webview attaches, and it
 // gets fixed preferences. Unlike DSH Desktop's, a key's storage is kept on disk: a Bot stays signed
-// in after a restart until ds-bot forgets the key.
+// in after a restart until anbot forgets the key.
 import { createHash, randomUUID } from 'node:crypto'
 
 const KEY_MAX = 4096
@@ -19,6 +19,17 @@ export function isAppHost(url, origin) {
   if (url.port !== host.port) return false
   const name = url.hostname.replace(/\.$/u, '')
   return name === host.hostname || LOOPBACK.has(name) || name.endsWith('.localhost') || /^127\./u.test(name)
+}
+
+// Why a navigation was refused. Only the reason travels; the panel's copy lives in
+// the plugin's language tables.
+export const REFUSED_OWN_WINDOW = 'own-window'
+export const REFUSED_ADDRESS = 'not-allowed'
+
+/** The reason a navigation is refused, as the panel shows it. */
+export function refusalFor(value, origin) {
+  if (!URL.canParse(value)) return REFUSED_ADDRESS
+  return isAppHost(new URL(value), origin) ? REFUSED_OWN_WINDOW : REFUSED_ADDRESS
 }
 
 const credentialFree = url => url.username === '' && url.password === ''
@@ -148,11 +159,11 @@ export class BotBrowserGuests {
         attached = id
         guest.once('destroyed', () => { this.#leases.delete(id) })
       })
-      // A page's new window becomes a new tab of the same Bot, which ds-bot opens on this request.
+      // A page's new window becomes a new tab of the same Bot, which anbot opens on this request.
       guest.setWindowOpenHandler(({ url, postBody }) => {
         const lease = attached === undefined ? undefined : this.#leases.get(attached)
         if (lease?.guest === guest && !owner.isDestroyed() && postBody === undefined && allowedNavigation(url, this.origin())) {
-          owner.send('ds-bot:browser-open-requested', { lease: attached, url: new URL(url).href })
+          owner.send('anbot:browser-open-requested', { lease: attached, url: new URL(url).href })
         }
         return { action: 'deny' }
       })

@@ -9,7 +9,7 @@ import { build } from 'esbuild'
 
 const bundle = await build({
   stdin: {
-    contents: "export { ContextMenu } from './src/client/context-menu.js'",
+    contents: "export { ContextMenu } from './src/features/local-agents/client/context-menu.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -82,4 +82,34 @@ test('an archived Bot is not offered to be made a Main Bot', () => {
   }
   assert.equal(labels(false).includes('Make Main Bot'), true)
   assert.equal(labels(true).includes('Make Main Bot'), false)
+})
+
+// D-197: a lead's row is its conversation, so its page needs a way in of its own.
+test('a Main Bot is offered its page, and the pick opens that page', () => {
+  const calls = []
+  const lead = { id: 'b', name: 'Runner', createdAt: 1, role: 'Lead' }
+  const rosterOf = { ...roster, bots: [lead], byId: { b: lead }, mainBotIds: ['b'] }
+  const actions = { closeMenu() {}, reportError() {}, setFlags() {}, markUnread() {}, openLead: id => calls.push(id) }
+  const buttons = menuitems(ContextMenu({ menu: { kind: 'bot', id: 'b', x: 10, y: 10 }, roster: rosterOf, actions, useWork: selector => selector({}) }))
+  const entry = buttons.find(button => labelOf(button) === 'Open its page')
+  assert.ok(entry)
+  entry.props.onClick()
+  assert.deepEqual(calls, ['b'])
+})
+
+test('a professional Bot has no page to open, and no such item', () => {
+  const actions = { closeMenu() {}, reportError() {}, setFlags() {}, markUnread() {}, openLead: () => { throw new Error('not offered') } }
+  const buttons = menuitems(ContextMenu({ menu: { kind: 'bot', id: 'b', x: 10, y: 10 }, roster, actions, useWork: selector => selector({}) }))
+  assert.equal(buttons.some(button => labelOf(button) === 'Open its page'), false)
+})
+
+// The primary Main Bot has no lead page, so it is not offered one that closes the panel.
+test('the primary Main Bot is not offered a page it does not have', () => {
+  const calls = []
+  const lead = { id: 'b', name: 'Anbot', createdAt: 1, role: 'Talk' }
+  const tileRoster = { ...roster, bots: [lead], byId: { b: lead }, mainBotId: 'b', mainBotIds: ['b'] }
+  const actions = { closeMenu() {}, reportError() {}, setFlags() {}, markUnread() {}, openLead: id => calls.push(id) }
+  const buttons = menuitems(ContextMenu({ menu: { kind: 'bot', id: 'b', x: 10, y: 10 }, roster: tileRoster, actions, useWork: selector => selector({}) }))
+  assert.equal(buttons.some(button => labelOf(button) === 'Open its page'), false)
+  assert.deepEqual(calls, [])
 })

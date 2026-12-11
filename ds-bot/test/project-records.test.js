@@ -16,12 +16,12 @@ import {
   projectChangeFacts,
   readProjectChanges,
   writeProjectChange,
-} from '../src/host/project-records.js'
+} from '../src/features/tasks/host/project-records.js'
 
 const run = promisify(execFile)
 
 const temp = async (t) => {
-  const root = await mkdtemp(join(tmpdir(), 'ds-bot-records-'))
+  const root = await mkdtemp(join(tmpdir(), 'anbot-records-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   return root
 }

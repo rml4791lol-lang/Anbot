@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { RunCard, WorkflowAskCard, WorkflowReviewCell, RUN_CSS, budgetOf, cardWidth, fromNode, fmtCount, memberLook, memberNote, readBudget, reasonLabel, resumeNote, runLabel, runNote, runTone, phaseLabel, waitNote } = await import('../src/client/workflow-run.js')
+const { RunCard, WorkflowAskCard, WorkflowReviewCell, RUN_CSS, budgetOf, cardWidth, fromNode, fmtCount, memberLook, memberNote, readBudget, reasonLabel, resumeNote, runLabel, runNote, runTone, phaseLabel, waitNote } = await import('../src/features/workflow/client/workflow-run.js')
 
 // Mounts one element; `click` is a user's click on a node found inside it, `type` what
 // the user leaves in a field.
@@ -576,7 +576,7 @@ test('a waiting card shows the budget the run will start under, from nothing use
 
 test('the chat draws a workflow start through the review card and names the work while it starts', () => {
   const cells = readFileSync(new URL('../src/client/cells.js', import.meta.url), 'utf8')
-  assert.match(cells, /import \{ WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell \} from '\.\/workflow-run\.js'/)
+  assert.match(cells, /import \{ WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell \} from '\.\.\/features\/workflow\/client\.workflow-run\.js'/)
   // The words a start names itself with live in tool-activity.js, so the status bar and
   // the old row agree; cells.js only routes the call to its card.
   const tool = readFileSync(new URL('../src/client/tool-activity.js', import.meta.url), 'utf8')

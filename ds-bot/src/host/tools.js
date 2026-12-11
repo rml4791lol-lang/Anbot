@@ -1,33 +1,36 @@
 // Team tools: the roster, bot-to-bot messages, group chat settings and posts, and the
 // question and view cards. Group rounds and reading chats are in groups.js.
 import { randomUUID } from 'node:crypto'
+import { answerSender } from './turns.js'
+import { GROUP_REF, output } from '../shared/tool-fields.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { readAvatar } from './avatar.js'
-import { INBOX_READ_MAX } from './inbox.js'
-import { writeTeamBoard } from './team-board-feed.js'
+import { readAvatar } from '../features/avatars/host.js'
+import { INBOX_READ_MAX } from '../features/dispatch/host.js'
+import { writeTeamBoard } from '../features/team-board/host.js'
 import { CATALOG_PACK_TOOLS, COLORS, ENGINE_TOOLS, EXTRA_COLORS, GROUP_ONLY_TOOLS, MESSAGE_INLINE_MAX, ROOM_MODES, SOURCE_KIND, TASK_HIDDEN_TEAM_TOOLS, TEXT_KEPT } from './constants.js'
-import { WORKFLOW_LIST_TOOL, WORKFLOW_RUN_TOOL } from './workflow-runs.js'
-import { within } from './folders.js'
-import { missingFileRefs } from './claims.js'
-import { absoluteLinks } from './links.js'
-import { NAME_MAX } from './requests.js'
+import { WORKFLOW_LIST_TOOL, WORKFLOW_RUN_TOOL } from '../features/workflow/host.js'
+import { within } from '../features/files/host.js'
+import { missingFileRefs } from '../features/bot-spec/host.js'
+import { absoluteLinks } from '../features/files/host.js'
+import { NAME_MAX } from '../features/dispatch/host.js'
 import { headOf, unquote } from './text.js'
-import { normalizeAcceptanceChecks } from './task-evidence.js'
+import { anchorArtifactChecks, normalizeAcceptanceChecks } from '../features/tasks/host.js'
 import { ownChatSessions, threadCurrentOfPart } from './threads.js'
 import { mentionSpans } from '../shared/mentions.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { plainToolSchema } from './tool-schema.js'
-import { PROFESSIONAL_ASK_REFUSAL, PROFESSIONAL_VIEW_REFUSAL, deliverToUserRefusal } from './professional-bot.js'
-import { viewCardText } from './parts.js'
+import { PROFESSIONAL_ASK_REFUSAL, PROFESSIONAL_VIEW_REFUSAL, deliverToUserRefusal } from '../features/ownership/host.js'
+import { install as installLeadExecution, leadExecutionRefusal, leadMayCall } from '../features/lead/host.js'
+import { viewCardText } from '../features/checkpoints/host.js'
 import { checkShownView, showViewDescription, showViewParameters } from 'deep-view/core'
-import { BUILTIN_PACKS, install as installBuiltinPacks } from './builtin-packs.js'
+import { BUILTIN_PACKS, install as installBuiltinPacks } from '../features/skills/host.js'
+import { skillSetupBlocked } from '../features/skill-setup/host.js'
 
-export const output = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] }
-export const GROUP_REF = { type: 'string', required: true, description: 'Exact group chat name from list_bots' }
+export { GROUP_REF, output }
 const BLOCKING_QUESTION_TOOL = 'ask_user_question'
-// DS Bot has its own group goals; DSH's session goal still does not survive conversation parts.
+// Anbot has its own group goals; DSH's session goal still does not survive conversation parts.
 const GOAL_TOOLS = ['create_goal', 'update_goal', 'get_goal']
 // DSH's delegation tools start child agents the user cannot watch or stop, and they
 // end with the conversation part that started them; Bots hand work to other Bots.
@@ -44,7 +47,7 @@ const HIDDEN_TOOLS = HIDDEN_TOOL_GROUPS.flat()
 const HIDDEN_SECTIONS = new Set([...HIDDEN_TOOLS.map(name => `tool:${name}`), 'tool:goal', 'team:policy'])
 const GOAL_REFUSAL = 'Bot chats do not run /goal. To give a group a goal, use Set a goal in its + menu.'
 // DSH 0.2.2's schedule tools can deliver to a new Session, which is outside the team and
-// has no Bot; a Bot's tasks deliver to its own chat, which DS Bot moves on with each part.
+// has no Bot; a Bot's tasks deliver to its own chat, which Anbot moves on with each part.
 const SCHEDULE_TARGET_TOOLS = ['schedule_create', 'schedule_edit']
 const TASK_HIDDEN_GLOBAL_TOOLS = ['browser_handoff', ...SCHEDULE_TARGET_TOOLS]
 const MAIN_ONLY_TOOLS = BUILTIN_PACKS['team-admin'].tools
@@ -81,7 +84,7 @@ const skillNamesOf = (value) => {
 }
 // The shortlist names the skills a Bot should reach for, with one line each saying when.
 const SKILLS_PARAM = {
-  description: 'At most 5 skills this Bot should reach for, each as { name, purpose }. A longer list is trimmed, not refused: DS-Bot skill capabilities keep their slots, then the most recently added. The prompt shows the names and those lines only; an empty list hides all skills, and null returns to inheriting the profile catalog.',
+  description: 'At most 5 skills this Bot should reach for, each as { name, purpose }. A longer list is trimmed, not refused: Anbot skill capabilities keep their slots, then the most recently added. The prompt shows the names and those lines only; an empty list hides all skills, and null returns to inheriting the profile catalog.',
   oneOf: [
     {
       type: 'array',
@@ -612,7 +615,7 @@ export function install(rt) {
         afterCancel: cancelledAny,
         ...(snapshot.ref ? { workRef: snapshot.ref } : {}),
         exchangeId: randomUUID(),
-      }).catch(error => rt.warn('ds-bot: silent cancel notice to %s failed: %s', target.name, error))
+      }).catch(error => rt.warn('anbot: silent cancel notice to %s failed: %s', target.name, error))
     }
   }
 
@@ -719,6 +722,40 @@ export function install(rt) {
     return true
   }
 
+  // The typed checks a lead hands down, or corrects later with answer_work.
+  const acceptanceChecksParameter = description => ({
+    type: 'array',
+    items: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        id: { type: 'string', description: 'Stable id for this check, e.g. tests or screenshot' },
+        kind: { type: 'string', enum: ['command', 'artifact', 'diff'] },
+        label: { type: 'string', description: 'Short human label for the check' },
+        required: { type: 'boolean', description: 'Defaults to true' },
+        command: { type: 'string', description: 'command checks: exact command the receiver must execute' },
+        path: { type: 'string', description: 'artifact checks: the file the receiver must present, absolute or relative to the receiver\'s own working folder (the host makes it absolute). diff checks: the changed file path' },
+        expect: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            exitCode: { type: 'integer', description: 'command checks: required exit code; defaults to 0' },
+            digest: { type: 'string', description: 'artifact or diff checks: optional pinned sha256 digest' },
+          },
+        },
+      },
+    },
+    description,
+  })
+  // A relative artifact path means a file in the receiver's own folder. The lead does not
+  // know that folder and the receiver's evidence names files by absolute path, so the host
+  // writes the absolute path into the check before either of them reads it.
+  const anchoredChecks = async (checks, botId) => {
+    if (!checks.some(check => check.kind === 'artifact')) return checks
+    const folder = rt.workDirOf?.({ botId }) ?? rt.teamFolder?.() ?? rt.defaultTeamFolder?.()
+    return anchorArtifactChecks(checks, folder === undefined ? undefined : await (rt.realBeyond?.(folder) ?? folder))
+  }
+
   rt.teamTools.push(defineTool({
     name: 'delegate_work',
     description: 'Delegate a concrete task or specific question to another Bot on the team, opening a tracked work (#W…) whose final reply returns automatically and closes the work. NEVER use this for thanks, acknowledgements, wrap-ups, or "收工/待命" — use note_bot for silent FYI updates, or cancel_work to stop open work. With deliver_to "user", the Bot answers the user directly in its own chat and nothing returns to you. Do not delegate back to a Bot already waiting on your work. In a group chat it calls a member of that group like "@Name", and typed checks there belong to group_goal instead. When you hand over a task that can be checked, include typed checks: the receiver must leave matching command, artifact, or diff evidence, and a failed check sends the work back to it as rework instead of accepting a prose claim.',
@@ -755,30 +792,7 @@ export function install(rt) {
         type: 'string',
         description: 'Optional: what this work may spend, in the unit you were given (for example "30 min"). Recorded on the work; nothing is stopped by it yet.',
       },
-      checks: {
-        type: 'array',
-        items: {
-          type: 'object',
-          additionalProperties: false,
-          properties: {
-            id: { type: 'string', description: 'Stable id for this check, e.g. tests or screenshot' },
-            kind: { type: 'string', enum: ['command', 'artifact', 'diff'] },
-            label: { type: 'string', description: 'Short human label for the check' },
-            required: { type: 'boolean', description: 'Defaults to true' },
-            command: { type: 'string', description: 'command checks: exact command the receiver must execute' },
-            path: { type: 'string', description: 'artifact or diff checks: file path to match' },
-            expect: {
-              type: 'object',
-              additionalProperties: false,
-              properties: {
-                exitCode: { type: 'integer', description: 'command checks: required exit code; defaults to 0' },
-                digest: { type: 'string', description: 'artifact or diff checks: optional pinned sha256 digest' },
-              },
-            },
-          },
-        },
-        description: 'Typed acceptance checks. Each required check must bind to fresh executed tool or deliverable evidence; failed checks trigger bounded rework.',
-      },
+      checks: acceptanceChecksParameter('Typed acceptance checks. Each required check must bind to fresh executed tool or deliverable evidence; failed checks trigger bounded rework.'),
       expect_skills: EXPECT_SKILLS_PARAM,
     },
     output,
@@ -829,6 +843,7 @@ export function install(rt) {
       if (checked.checks.length > 0 && !checked.checks.some(check => check.required !== false)) {
         return 'At least one acceptance check must be required.'
       }
+      checked.checks = await anchoredChecks(checked.checks, target.id)
       if (deliverTo === 'user' && (checked.checks.length > 0 || ticketText)) {
         return checked.checks.length > 0 && !ticketText
           ? 'Typed acceptance checks need deliver_to "me"; a reply directly to the user has no work record to verify.'
@@ -855,7 +870,7 @@ export function install(rt) {
       const answer = (outcome) => {
         if (outcome.status === 'replay') return outcome.receipt
         if (outcome.status === 'conflict') refuse(`Not sent: request_id "${name}" was already used for a different request. A request_id names one request; send this one under a new name.`)
-        if (outcome.status === 'uncertain') refuse(`Not sent again: the outcome of request_id "${name}" is not known (the delivery failed, or DS Bot restarted while it was in flight), so it was not sent again. Check whether ${target.name} got it before sending it under a new name.`)
+        if (outcome.status === 'uncertain') refuse(`Not sent again: the outcome of request_id "${name}" is not known (the delivery failed, or Anbot restarted while it was in flight), so it was not sent again. Check whether ${target.name} got it before sending it under a new name.`)
         if (outcome.status === 'expired') return `Nothing was sent again: request_id "${name}" was admitted before, but its receipt is no longer kept, so only the fact that it was sent is left. Send the work under a new request_id if it must be done again.`
         if (outcome.status === 'readonly') refuse(`Not sent: this window cannot save the Bot team, so it cannot record the request_id "${name}". Send it from the window that owns the team, or leave the request_id out.`)
         return outcome.receipt
@@ -889,8 +904,10 @@ export function install(rt) {
         const fromPart = callerPart(exec).fromPart
         const callerWorked = (rt.live.get(exec.agent?.id)?.workToolCount ?? 0) > 0
         // The reader made one intent for this turn in this chat; the work it starts
-        // carries it. A message from a Bot has no such intent.
-        const intentId = rt.intentForTurn?.(exec.agent?.id, turnOf(exec))
+        // carries it. A message from a Bot has no such intent. The read runs beside
+        // the turn, so this waits for the one this turn started.
+        const intentId = await (rt.intentReadyForTurn?.(exec.agent?.id, turnOf(exec))
+          ?? rt.intentForTurn?.(exec.agent?.id, turnOf(exec)))
         const loop = rt.checkPairLoop?.(sender.id, target.id, { callerWorked, text }) ?? { ok: true }
         if (loop.blocked === 'already_paused') {
           if (request !== undefined) request.unsent = true
@@ -951,7 +968,7 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'ask_back',
-    description: 'While doing a delegated work (#W…), ask the calling Bot a blocking question or request a decision without closing the work. Your turn pauses until the caller calls answer_work or cancel_work.',
+    description: 'While doing a delegated work (#W…), ask the calling Bot a blocking question or request a decision without closing the work. Your turn pauses until the caller calls answer_work or cancel_work. If an acceptance check cannot be met as declared (a path or command that cannot match), say exactly which check and why; the caller can correct the check with answer_work and keep the work, so do not ask it to cancel and send the work again.',
     parameters: {
       question: { type: 'string', required: true, description: 'Specific question or decision needed to continue this work' },
       work_id: { type: 'string', description: 'Optional work ref (e.g. W1) or id; defaults to the work this turn is handling' },
@@ -979,6 +996,21 @@ export function install(rt) {
       if (resolved.work.to !== sender.id) refuse(`Work #${resolved.work.ref ?? resolved.id} is not assigned to you.`)
       const caller = rt.botOf(resolved.work.from)
       if (caller === undefined) refuse('The calling Bot is no longer on the team.')
+      // A Bot that handed the work on (a 负责人) often cannot run the typed checks on its own
+      // ticket. When the works handed down from it already executed evidence that meets those
+      // checks, asking the caller to change them only stalls the result: hand the result back
+      // up instead, with what came back from below.
+      if ((resolved.work.state ?? 'open') === 'open' && rt.handedDownMeetsChecks?.(resolved.id) === true && rt.waitsWork?.(resolved.id) !== true) {
+        const asker = rt.workAsker?.(resolved.id)
+        if (asker !== undefined) {
+          const ref = resolved.work.ref ? `#${resolved.work.ref}` : resolved.id
+          const said = `The typed checks on this work are met by the executed evidence of the work handed down from it, so the result is handed back.`
+          if (turn !== undefined) turn.askedBackWork = resolved.id
+          answerSender(rt, sender.id, asker, rt.answerText(resolved.id, said, sender.name))
+          exec.concludeTurn?.()
+          return `Not asked: the typed checks on work ${ref} are already met by the executed evidence of the work handed down from it. The result was handed back to ${caller.name} and the work is closed. Do not ask again.`
+        }
+      }
       const body = absoluteLinks(question, rt.sessionFolder?.(exec.agent?.session ?? exec.agent))
       const long = await rt.attachLong(body, `Question from ${sender.name}.txt`)
       if (long === undefined) return tooLong(body)
@@ -1043,10 +1075,12 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'answer_work',
-    description: 'Answer a teammate\'s ask_back question on a work you delegated (#W…), resuming that work.',
+    description: 'Answer a teammate\'s ask_back question on a work you delegated (#W…), resuming that work. If the question is that an acceptance check cannot be met as declared, correct it here with checks (and acceptance) and keep the work: cancel_work and a new delegate_work are for work that is wrong, not for a wrong check.',
     parameters: {
       answer: { type: 'string', required: true, description: 'The information or decision needed to unblock the teammate' },
       work_id: { type: 'string', description: 'Optional work ref (e.g. W1) or id; defaults to the question waiting on you' },
+      checks: acceptanceChecksParameter('Optional: corrected acceptance checks that replace the work\'s current ones. Use this when the teammate could not meet a check because the check itself was wrong (a path or command that cannot match), instead of cancelling a work whose result is fine. The work, its attempt and the evidence already left stay; the rework budget starts over. Pass an empty list ([]) to drop the typed checks, so the work is judged by its acceptance text; leave it out to keep them.'),
+      acceptance: { type: 'string', description: 'Optional: the corrected human-readable done-when, sent with the answer' },
     },
     output,
     async execute(args, exec) {
@@ -1078,13 +1112,26 @@ export function install(rt) {
       }
       const worker = rt.botOf(resolved.work.to)
       if (worker === undefined) refuse('The assigned Bot is no longer on the team.')
-      const body = absoluteLinks(answerText, rt.sessionFolder?.(exec.agent?.session ?? exec.agent))
+      const fixed = normalizeAcceptanceChecks(args.checks, { field: 'acceptance checks' })
+      if (fixed.error !== undefined) return fixed.error
+      if (fixed.checks.length > 0 && !fixed.checks.some(check => check.required !== false)) return 'At least one acceptance check must be required.'
+      const fixedChecks = await anchoredChecks(fixed.checks, worker.id)
+      const fixedAcceptance = typeof args.acceptance === 'string' ? args.acceptance.trim() : ''
+      if (fixedAcceptance.length > 2000) return 'The acceptance description is too long: at most 2000 characters.'
+      // checks: [] is an explicit request to drop the typed checks; a missing checks leaves them.
+      const checksGiven = Array.isArray(args.checks)
+      const amending = checksGiven || fixedAcceptance !== ''
+      const amended = amending ? rt.amendWorkAcceptance?.(resolved.id, { ...(checksGiven ? { checks: fixedChecks } : {}), acceptance: fixedAcceptance }, { by: sender.id }) : undefined
+      if (amended?.error !== undefined) refuse(`Could not correct the acceptance of work #${resolved.work.ref ?? resolved.id}: ${amended.error}.`)
+      const corrected = amending ? `[Acceptance corrected by ${sender.name} · this work stays open: do not start over, only leave the evidence these checks ask for]${acceptanceBlock(fixedChecks, fixedAcceptance)}` : ''
+      const body = absoluteLinks(corrected === '' ? answerText : `${answerText}\n\n${corrected}`, rt.sessionFolder?.(exec.agent?.session ?? exec.agent))
       const long = await rt.attachLong(body, `Answer from ${sender.name}.txt`)
-      if (long === undefined) return tooLong(body)
+      if (long === undefined) { amended?.undo(); return tooLong(body) }
       const prevState = resolved.work.state
       const prevQuestion = resolved.work.question
       const prevWorked = resolved.work.worked
       const outcome = rt.answerWork?.(resolved.id)
+      if (outcome?.error !== undefined) amended?.undo()
       if (outcome?.error !== undefined) refuse(`Could not answer work #${resolved.work.ref ?? resolved.id}: ${outcome.error}.`)
       const ref = resolved.work.ref ? `#${resolved.work.ref}` : resolved.id
       // If the work runs inside a bot-handoff background task, route the answer back to
@@ -1109,6 +1156,7 @@ export function install(rt) {
         if (error?.delivered !== true) {
           if (error?.delivered === false) rt.forgetDelivery?.(answerExchangeId)
           if (state.works?.[resolved.id] === resolved.work) {
+            amended?.undo()
             resolved.work.state = prevState
             if (prevQuestion === undefined) delete resolved.work.question
             else resolved.work.question = prevQuestion
@@ -1118,7 +1166,8 @@ export function install(rt) {
         }
         throw error
       }
-      return `Answered ${worker.name} on work ${ref}; it will resume and return the result when done. Reply [PASS] if nothing needs to be told to the user.`
+      const fixedNote = !amending ? '' : ` The acceptance of work ${ref} is corrected in place (the work was not cancelled)${amended?.satisfied ? '; the evidence it already left satisfies the corrected checks' : ''}.`
+      return `Answered ${worker.name} on work ${ref}; it will resume and return the result when done.${fixedNote} Reply [PASS] if nothing needs to be told to the user.`
     },
   }))
 
@@ -1272,7 +1321,7 @@ export function install(rt) {
       instructions: { type: 'string', description: 'What this Bot is responsible for and how it should work. With a library preset the entry\'s instructions are used when this is left out.' },
       preset: { type: 'string', description: 'Library entry id from list_professional_bots. Make the Bot from that entry; no user question is needed for it.' },
       brief: { type: 'string', description: 'Why the user wants it, passed to the new Bot as its first context' },
-      model: { type: 'string', description: 'Model the Bot runs on, as provider/model or a model id. Only when the user names one; otherwise the team default model from DS Bot settings, or the model you run on.' },
+      model: { type: 'string', description: 'Model the Bot runs on, as provider/model or a model id. Only when the user names one; otherwise the team default model from Anbot settings, or the model you run on.' },
       effort: { type: 'string', description: 'Thinking level for the model, as list_bot_models shows it. Only when the user names one.' },
       work_dir: WORK_DIR_PARAM,
       section: SECTION_PARAM,
@@ -1332,7 +1381,7 @@ export function install(rt) {
       instructions: { type: 'string', description: 'Replacement instructions' },
       color: { type: 'string', description: `One of ${[...COLORS, ...EXTRA_COLORS].join(', ')}` },
       avatar: { ...AVATAR_PARAM, description: `${AVATAR_PARAM.description} An empty string removes the photo and shows the Bot's character again.` },
-      model: { type: 'string', description: 'Move the Bot to another model, as provider/model or a model id. It stays on what it runs on: only the user moves a Bot between DS Bot models and a local agent CLI, or between two CLIs, in its settings.' },
+      model: { type: 'string', description: 'Move the Bot to another model, as provider/model or a model id. It stays on what it runs on: only the user moves a Bot between Anbot models and a local agent CLI, or between two CLIs, in its settings.' },
       effort: { type: 'string', description: 'Thinking level for the Bot\'s model, as list_bot_models shows; an empty string returns to the model\'s default' },
       work_dir: { ...WORK_DIR_PARAM, description: `${WORK_DIR_PARAM.description}; an empty string returns it to the team workspace` },
       extra_dirs: EXTRA_DIRS_PARAM,
@@ -1351,6 +1400,7 @@ export function install(rt) {
       const bot = args.bot ? rt.findBot(args.bot) : caller
       if (bot === undefined) return `No Bot named ${args.bot}.`
       if (bot.id !== caller.id && !rt.canConfigureBot(bot.id, self)) return 'Only a Main Bot can change another Bot; the Bot itself and one of its managers may change it too. Leave out bot to change yourself, or ask a Main Bot with delegate_work.'
+      if (skillSetupBlocked(rt, bot, caller, args)) return 'Setting another Bot\'s skills is switched off (技能按需配置 plugin).'
       try {
         const { name: newName, role, instructions, color, model, effort, section } = args
         const namedModel = model ? await rt.runnableModel(model) : undefined
@@ -1514,7 +1564,7 @@ export function install(rt) {
         try {
           await writeRebuildList(target, { path, approvedAt: new Date().toISOString() })
         } catch (error) {
-          rt.warn('ds-bot: the rebuild list %s was not updated after the approval: %s', path, error?.message ?? error)
+          rt.warn('anbot: the rebuild list %s was not updated after the approval: %s', path, error?.message ?? error)
           approvedNote = ' The rebuild list could not be updated with approvedAt after the approval.'
         }
       }
@@ -2088,7 +2138,7 @@ export function install(rt) {
     description: `${showViewDescription({ where: 'your own chat or an IM-origin group' })} IM forms and multi-select views show instructions for replying with !card <code> and typed values. Group replies must mention the Bot. Bare codes never answer cards.`,
     parameters: {
       ...showViewParameters,
-      report_issue: { type: 'string', description: 'Only for DS Bot issue approval: use the exact arguments from prepare_ds_bot_issue' },
+      report_issue: { type: 'string', description: 'Only for Anbot issue approval: use the exact arguments from prepare_anbot_issue' },
     },
     output,
     async execute(args, exec) {
@@ -2109,7 +2159,7 @@ export function install(rt) {
       if (!checked.interactive && args.await_reply === true) return 'This view has nothing to submit; call show_view with await_reply: false.'
       if (checked.interactive && args.await_reply === false) return 'This view has controls to submit, so it waits for the user\'s answer; call show_view without await_reply: false.'
       const issueDraft = args.report_issue === undefined ? undefined : rt.claimIssueDraft?.(id, args.report_issue, checked)
-      if (args.report_issue !== undefined && issueDraft === undefined) return 'This draft changed or expired. Call prepare_ds_bot_issue again and use its exact arguments.'
+      if (args.report_issue !== undefined && issueDraft === undefined) return 'This draft changed or expired. Call prepare_anbot_issue again and use its exact arguments.'
       const awaitReply = args.await_reply ?? checked.interactive
       if (!awaitReply) {
         if (owner !== undefined) {
@@ -2264,7 +2314,7 @@ export function install(rt) {
       try {
         dispose()
       } catch (error) {
-        rt.warn('ds-bot: a scoped tool of %s was not removed: %s', id, error)
+        rt.warn('anbot: a scoped tool of %s was not removed: %s', id, error)
       }
     }
   }
@@ -2272,6 +2322,43 @@ export function install(rt) {
     if (id === undefined) return
     const held = scoped.get(id)
     if (held?.agent !== undefined) hideBotUnusedTools(held.agent)
+  }
+  // indexSessions (store.js) calls this after every save, and the walk reads every
+  // served schema of every live Agent (ctx.tools.schemas, five times each in a real
+  // host). This key holds what the walk branches on — the ownership of a live
+  // Session, the scope it gets, the names hidden in it, the Bot and the route it
+  // runs on, and whether the scope still holds the Agent it was built on — so a save
+  // that changes none of it skips the walk.
+  let lastScopeKey
+  const toolScopeKey = () => {
+    const rows = []
+    for (const agent of ctx.get?.('agents')?.list?.() ?? []) {
+      const id = agent?.session?.id
+      if (typeof id !== 'string') continue
+      const held = scoped.get(id)
+      const built = held === undefined ? 2 : held.agent === agent ? 1 : 0
+      if (!rt.isBotSession(id) && rt.roomOf(id) === undefined) {
+        rows.push([id, built, 0])
+        continue
+      }
+      const bot = rt.botOf(rt.selfOf(id))
+      rows.push([
+        id,
+        built,
+        1,
+        scopeKeyOf(id),
+        [...hiddenSessionTools(id)].sort().join(','),
+        bot?.model ?? '',
+        bot?.appliedModel ?? '',
+      ])
+    }
+    // The walk unscopes a Session the scope still holds after it left the team.
+    const listed = new Set(rows.map(row => row[0]))
+    for (const id of scoped.keys()) {
+      if (listed.has(id)) continue
+      rows.push([id, 1, rt.isBotSession(id) ? 1 : 0, rt.roomOf(id) !== undefined ? 1 : 0])
+    }
+    return JSON.stringify(rows)
   }
   const syncScopedTools = () => {
     // unscope() deletes as it goes, which a Map keys iterator takes in stride.
@@ -2290,8 +2377,15 @@ export function install(rt) {
     for (const [id, held] of scoped) {
       if (!seen.has(id) && held.agent !== undefined) hideBotUnusedTools(held.agent)
     }
+    lastScopeKey = toolScopeKey()
   }
-  ctx.effect(() => () => { for (const id of scoped.keys()) unscope(id) }, 'ds-bot: scoped team tools')
+  // What a save calls: with the same ownership and scope there is nothing to walk.
+  // The load, a reload and a per-turn repair call syncScopedTools itself.
+  const syncScopedToolsIfChanged = () => {
+    if (toolScopeKey() === lastScopeKey) return
+    syncScopedTools()
+  }
+  ctx.effect(() => () => { for (const id of scoped.keys()) unscope(id) }, 'anbot: scoped team tools')
 
   const retryBotTools = (agent, held) => {
     if (held.retryTimer !== undefined || (held.retries ?? 0) >= 5) return
@@ -2374,7 +2468,7 @@ export function install(rt) {
           if (/already registered/i.test(String(error?.message ?? error))) continue
           if (held.missed?.has(def.name) === true) continue
           ;(held.missed ??= new Set()).add(def.name)
-          rt.warn('ds-bot: team tool %s not added to %s: %s', def.name, id, error)
+          rt.warn('anbot: team tool %s not added to %s: %s', def.name, id, error)
         }
       }
       if ([...rt.teamTools, ...(localBot ? (rt.localAgentTools ?? []) : [])].some(def => (!relayOnly || relayTools.has(def.name)) && (relayOnly || !hiddenScoped.has(def.name)) && !scopedDenied.has(def.name) && !held.added?.has(def.name))) {
@@ -2388,7 +2482,7 @@ export function install(rt) {
     if (typeof agent.ctx?.tools?.register !== 'function') {
       if (!registerless.has(agent)) {
         registerless.add(agent)
-        rt.warn('ds-bot: %s needs the team tools but its Agent cannot register them yet', id)
+        rt.warn('anbot: %s needs the team tools but its Agent cannot register them yet', id)
       }
       retryBotTools(agent, held)
       return
@@ -2428,7 +2522,7 @@ export function install(rt) {
     // A scope made outside creation never reached a collected tool list; the
     // assemble adds the pending names to the step's list once, then clears them.
     for (const name of registered) held.unlisted.add(name)
-    if (failed.length > 0) rt.warn('ds-bot: team tools not served to %s: %s', id, failed.join('; '))
+    if (failed.length > 0) rt.warn('anbot: team tools not served to %s: %s', id, failed.join('; '))
     if (failed.length > 0) retryBotTools(agent, held)
     else {
       clearTimeout(held.retryTimer)
@@ -2474,7 +2568,7 @@ export function install(rt) {
         try {
           dispose()
         } catch (error) {
-          rt.warn('ds-bot: a scoped tool %s of %s was not removed: %s', name, id, error)
+          rt.warn('anbot: a scoped tool %s of %s was not removed: %s', name, id, error)
         }
       }
       held.toolLifts?.delete(name)
@@ -2540,7 +2634,15 @@ export function install(rt) {
     try {
       const botId = rt.selfOf(agent.session?.id)
       const rules = rt.pluginDeniedRules?.(botId)
-      const prefixes = rules?.prefixes ?? []
+      // The session-memory provider's tools never reach a Bot, whatever the switches say:
+      // Anbot's own bot_remember/bot_recall/bot_forget are the only memory tools, and a
+      // second writer would give one fact two homes. The memory module supplies the prefix.
+      //
+      // Matching it needs the served schemas, and #221 took that walk out of the paths that
+      // run often, so it is taken once per scope: marked after the first attempt the way
+      // maskHiddenTools marks `restricted`, and skipped from then on.
+      const memoryPrefixes = held.memoryPrefixesRead === true ? [] : (rt.memoryDeniedPrefixes?.() ?? [])
+      const prefixes = [...(rules?.prefixes ?? []), ...memoryPrefixes]
       const exact = rules?.exact ?? []
       const scopedDenied = rules?.scopedDenied ?? new Set()
       const protectedTools = rules?.protectedTools ?? new Set()
@@ -2580,6 +2682,7 @@ export function install(rt) {
       if (typeof agent.ctx?.tools?.restrict !== 'function' || typeof ctx.tools?.schemas !== 'function') return
       if (prefixes.length === 0 && exact.length === 0 && (held.pluginLifts?.length ?? 0) === 0 && (held.pluginDenied?.size ?? 0) === 0) return
       const served = new Set([...ctx.tools.schemas(agent).map(schema => schema.name), ...(held.pluginDenied ?? [])])
+      if (memoryPrefixes.length > 0) held.memoryPrefixesRead = true
       const deny = new Set()
       for (const name of exact) {
         if (served.has(name) && !held.added?.has(name)) deny.add(name)
@@ -2667,10 +2770,10 @@ export function install(rt) {
   const reapplyToolMasks = () => {
     for (const held of scoped.values()) {
       if (held.agent === undefined) continue
-      try { rt.refreshShellShadows?.(held.agent) } catch (error) { rt.warn('ds-bot: shell shadow refresh failed: %s', error) }
-      try { maskTaskGlobalTools(held.agent, held) } catch (error) { rt.warn('ds-bot: task tool mask failed: %s', error) }
-      try { maskConnectorTools(held.agent, held) } catch (error) { rt.warn('ds-bot: connector mask failed: %s', error) }
-      try { maskPluginTools(held.agent, held) } catch (error) { rt.warn('ds-bot: plugin mask failed: %s', error) }
+      try { rt.refreshShellShadows?.(held.agent) } catch (error) { rt.warn('anbot: shell shadow refresh failed: %s', error) }
+      try { maskTaskGlobalTools(held.agent, held) } catch (error) { rt.warn('anbot: task tool mask failed: %s', error) }
+      try { maskConnectorTools(held.agent, held) } catch (error) { rt.warn('anbot: connector mask failed: %s', error) }
+      try { maskPluginTools(held.agent, held) } catch (error) { rt.warn('anbot: plugin mask failed: %s', error) }
     }
   }
 
@@ -2738,7 +2841,7 @@ export function install(rt) {
   // the guard refuses the question and delegation tools in any Bot Session, and a
   // goal made there is blocked.
   ctx.tools.guard((exec) => {
-    if (!rt.isBotSession(exec.agent?.id)) return undefined
+    if (!rt.isBotSession(exec.agent?.id)) return leadExecutionRefusal(rt, exec.agent?.id, exec.name)
     const botId = rt.selfOf(exec.agent?.id)
     if (exec.name === 'advisor_adopt' && !rt.advisorAdvised?.(botId)) return 'No advisor is set for this Bot, so there is no opinion to adopt.'
     // A professional Bot has no tool that asks the user, so the hint at ask_user is not for it.
@@ -2759,8 +2862,12 @@ export function install(rt) {
     if (SCHEDULE_TARGET_TOOLS.includes(exec.name) && target !== undefined && target !== 'this_session') return SCHEDULE_TARGET_REFUSAL
     if (exec.name === 'workflow' && hiddenSessionTools(exec.agent.id).has('workflow')) return WORKFLOW_IN_GROUP
     if ((exec.name === 'workflow_run' || exec.name === 'workflow_list' || ENGINE_TOOLS.includes(exec.name)) && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
-    return DELEGATION_TOOLS.includes(exec.name) ? DELEGATION_REFUSAL : undefined
+    if (DELEGATION_TOOLS.includes(exec.name)) return DELEGATION_REFUSAL
+    // After the refusals above. A Main Bot's own chat, task, or older part still
+    // cannot run a tool that does the work.
+    return leadExecutionRefusal(rt, exec.agent?.id, exec.name)
   })
+  installLeadExecution(rt)
   // Creation waits for this listener, so the Agent's first step already lacks the tool.
   ctx.on('agent/created', async ({ agent }) => {
     try {
@@ -2770,7 +2877,7 @@ export function install(rt) {
       // names just registered will already be in it; nothing stays pending.
       scoped.get(agent?.session?.id)?.unlisted?.clear()
     } catch (error) {
-      rt.warn('ds-bot: hiding %s on agent/created failed: %s', HIDDEN_TOOLS.join(', '), error)
+      rt.warn('anbot: hiding %s on agent/created failed: %s', HIDDEN_TOOLS.join(', '), error)
     }
   })
 
@@ -2780,11 +2887,15 @@ export function install(rt) {
   // restrict still masks what it can, so lookup and execution stay aligned, and the
   // guard refuses calls.
   const filterAssembled = (id, assembled) => {
-    if (!rt.isBotSession(id) || assembled === undefined || assembled === null) return assembled
-    const hidden = new Set([...HIDDEN_TOOLS, ...hiddenSessionTools(id)])
-    const dropTool = tool => hidden.has(tool?.name)
+    if (assembled === undefined || assembled === null) return assembled
+    // A Main Bot's older part is not a live Bot Session, and it still must not
+    // be taught the tools that do the work.
+    const lead = rt.isMain?.(rt.selfOf(id)) === true
+    if (!rt.isBotSession(id) && !lead) return assembled
+    const hidden = new Set([...HIDDEN_TOOLS, ...(rt.isBotSession(id) ? hiddenSessionTools(id) : [])])
+    const dropTool = tool => hidden.has(tool?.name) || (lead && !leadMayCall(tool?.name))
     const dropSection = section => HIDDEN_SECTIONS.has(section?.name)
-      || (typeof section?.name === 'string' && section.name.startsWith('tool:') && hidden.has(section.name.slice(5)))
+      || (typeof section?.name === 'string' && section.name.startsWith('tool:') && (hidden.has(section.name.slice(5)) || (lead && !leadMayCall(section.name.slice(5)))))
     const filterTools = Array.isArray(assembled.tools) && assembled.tools.some(dropTool)
     const filterSections = Array.isArray(assembled.sections) && assembled.sections.some(dropSection)
     if (!filterTools && !filterSections) return assembled
@@ -2811,7 +2922,7 @@ export function install(rt) {
       await rt.load()
       hideBotUnusedTools(agent)
     } catch (error) {
-      rt.warn('ds-bot: scoping the tools of %s failed: %s', id, error)
+      rt.warn('anbot: scoping the tools of %s failed: %s', id, error)
     }
     let assembled = await next()
     const held = scoped.get(id)
@@ -2843,7 +2954,7 @@ export function install(rt) {
             }
             if (changed) assembled = { ...assembled, tools }
           } catch (error) {
-            rt.warn('ds-bot: listing the scoped tools of %s failed: %s', id, error)
+            rt.warn('anbot: listing the scoped tools of %s failed: %s', id, error)
           }
         }
       }
@@ -2879,7 +2990,7 @@ export function install(rt) {
   const attachGoals = (sub) => {
     const own = sub.goals
     goals = own
-    sub.effect(() => () => { if (goals === own) goals = null }, 'ds-bot: goal service')
+    sub.effect(() => () => { if (goals === own) goals = null }, 'anbot: goal service')
   }
   if (typeof ctx.inject === 'function') ctx.inject(['goals'], attachGoals)
   else if (ctx.get?.('goals') !== undefined) attachGoals({ goals: ctx.get('goals'), effect: (execute, label) => ctx.effect(execute, label) })
@@ -2892,7 +3003,7 @@ export function install(rt) {
       if (goal?.phase !== 'active') return
       service.block(agent, { id: goal.id, revision: goal.revision }, { code: 'not-supported', message: GOAL_REFUSAL })
     } catch (error) {
-      rt.warn('ds-bot: blocking the goal in %s failed: %s', sessionId, error)
+      rt.warn('anbot: blocking the goal in %s failed: %s', sessionId, error)
     }
   }
   ctx.on('session/event', (session, event) => {
@@ -2919,7 +3030,7 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'list_capabilities',
-    description: 'List shared MCP servers, skills, and packs, plus the capabilities attached to you.',
+    description: 'List shared MCP servers, skills, and packs, plus the capabilities attached to you. It also says which Anbot feature switches are off for you, and which tools that takes away.',
     parameters: {},
     output,
     async execute(_args, exec) {
@@ -2928,7 +3039,6 @@ export function install(rt) {
       const bot = rt.botOf(self)
       if (!bot) return 'Only Bots on the team can use list_capabilities.'
       const items = Object.values(state.capabilities?.items ?? {})
-      if (items.length === 0) return 'No shared capabilities are saved yet.'
       const statuses = rt.capabilityStatusesView()[bot.id] ?? {}
       const lines = items.map(item => {
         const extra = item.kind === 'pack' ? `; includes ${(item.items ?? []).join(', ') || 'nothing'}`
@@ -2939,7 +3049,21 @@ export function install(rt) {
         const status = bot.capabilities?.includes(item.name) || shortlisted ? `; attached to you${state}` : ''
         return `- ${item.name} (${item.kind})${item.description ? ` — ${item.description}` : ''}${extra}${status}`
       })
-      return ['Shared capabilities:', ...lines].join('\n')
+      // A Bot's own view of the feature switches: what is off for it, and the tools that
+      // follow from that. On ones are listed too, so a missing tool can be traced instead of
+      // guessed at; who switched something off, and when, stays on the page.
+      const switches = rt.featureStatesFor?.(bot.id) ?? []
+      const switchLines = switches.map((feature) => {
+        if (feature.on) return `- ${feature.id}: on`
+        const state = feature.offForBot ? 'off for you' : 'off'
+        const gone = feature.tools.length === 0 ? '' : ` — you do not have: ${feature.tools.join(', ')}`
+        return `- ${feature.id}: ${state}${gone}`
+      })
+      const parts = items.length === 0
+        ? ['Shared capabilities: none saved yet.']
+        : ['Shared capabilities:', ...lines]
+      if (switchLines.length > 0) parts.push('', 'Feature switches:', ...switchLines)
+      return parts.join('\n')
     },
   }))
   rt.teamTools.push(defineTool({
@@ -2967,7 +3091,7 @@ export function install(rt) {
       try {
         const item = await rt.capabilitySave(args, { botId: self })
         const approval = item.kind === 'mcp' && item.transport === 'stdio' && !item.approved
-          ? ' The user must allow this MCP server in DS Bot settings before it can work.'
+          ? ' The user must allow this MCP server in Anbot settings before it can work.'
           : ''
         return `Saved ${item.name}. Bots with it attached use the change from their next message.${approval}`
       } catch (error) { return error.message }
@@ -3010,7 +3134,7 @@ export function install(rt) {
             : attached ? [attached] : []
           const approvals = members
             .filter(item => item.kind === 'mcp' && item.transport === 'stdio' && item.approved !== true)
-            .map(item => ` The user must allow ${item.name} in DS Bot settings before it can work.`)
+            .map(item => ` The user must allow ${item.name} in Anbot settings before it can work.`)
             .join('')
           return `${verb} ${args.name} ${args.bot ? `to ${result.bot}` : 'to yourself'}. Changes apply from ${result.bot}'s next message.${endpoint === 'attach' ? approvals : ''}`
         } catch (error) { return error.message }
@@ -3166,5 +3290,5 @@ export function install(rt) {
     },
   }))
 
-  Object.assign(rt, { pickRoom, hideBotUnusedTools, syncScopedTools, syncScopedSession, hiddenTeamToolsFor, hiddenSessionTools, addTeamTool, removeTeamTool, reapplyToolMasks, resumePausedWork, cancelWorkByUser, abortWorkExecution })
+  Object.assign(rt, { pickRoom, hideBotUnusedTools, syncScopedTools, syncScopedToolsIfChanged, syncScopedSession, hiddenTeamToolsFor, hiddenSessionTools, addTeamTool, removeTeamTool, reapplyToolMasks, resumePausedWork, cancelWorkByUser, abortWorkExecution })
 }

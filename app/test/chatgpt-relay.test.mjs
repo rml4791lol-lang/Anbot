@@ -76,7 +76,7 @@ test('relay applies preview restrictions, moves only system messages and namespa
   assert.equal(response.status, 200)
   assert.equal(await response.text(), 'data: synthetic-event\n\ndata: [DONE]\n\n')
   assert.equal(f.requests[0].headers.authorization, 'Bearer synthetic-access')
-  assert.deepEqual(f.requests[0].body, { store: false, stream: true, model: 'model-z', instructions: 'existing\n\nsystem one\n\nsystem two', tools: [{ type: 'namespace', name: 'ds_bot', description: 'DS Bot tools.', tools }], input: [developer] })
+  assert.deepEqual(f.requests[0].body, { store: false, stream: true, model: 'model-z', instructions: 'existing\n\nsystem one\n\nsystem two', tools: [{ type: 'namespace', name: 'anbot', description: 'Anbot tools.', tools }], input: [developer] })
   await (await f.post({ input: 'hello' })).text()
   assert.deepEqual(f.requests[1].body.input, [{ role: 'user', content: 'hello' }])
 })
@@ -85,7 +85,7 @@ test('relay applies preview restrictions, moves only system messages and namespa
 // Call/output fields: https://developers.openai.com/api/reference/resources/responses/methods/create
 const functionTool = { type: 'function', name: 'get_weather', description: 'Look up weather.', parameters: { type: 'object', properties: { location: { type: 'string' } }, required: ['location'], additionalProperties: false }, strict: true }
 const customTool = { type: 'custom', name: 'run_query', format: { type: 'text' } }
-const namespace = tools => ({ type: 'namespace', name: 'ds_bot', description: 'DS Bot tools.', tools })
+const namespace = tools => ({ type: 'namespace', name: 'anbot', description: 'Anbot tools.', tools })
 
 test('namespace conversion preserves schemas, hosted tools, existing namespaces and call/output correlation', () => {
   const call = { type: 'function_call', id: 'fc_weather', call_id: 'call_weather', name: 'get_weather', arguments: '{"location":"Paris"}' }
@@ -98,11 +98,11 @@ test('namespace conversion preserves schemas, hosted tools, existing namespaces 
   const before = structuredClone(body)
   const converted = previewRequest(body)
   assert.deepEqual(converted.tools, [hosted, native, namespace([functionTool, customTool])])
-  assert.deepEqual(converted.input, [{ ...call, namespace: 'ds_bot' }, output, { ...custom, namespace: 'ds_bot' }, customOutput, { ...call, namespace: 'crm' }])
+  assert.deepEqual(converted.input, [{ ...call, namespace: 'anbot' }, output, { ...custom, namespace: 'anbot' }, customOutput, { ...call, namespace: 'crm' }])
   assert.deepEqual(converted.tool_choice, body.tool_choice)
   assert.deepEqual(body, before)
   assert.deepEqual(previewRequest(converted), converted)
-  assert.deepEqual(previewRequest({ input: [call], tools: [] }).input, [{ ...call, namespace: 'ds_bot' }])
+  assert.deepEqual(previewRequest({ input: [call], tools: [] }).input, [{ ...call, namespace: 'anbot' }])
   assert.deepEqual(previewRequest({ input: [], tools: [namespace([functionTool]), customTool] }).tools, [namespace([functionTool, customTool])])
 })
 
@@ -118,12 +118,12 @@ for (const tools of [undefined, []]) test(`no tools produces no empty namespace 
 })
 
 test('invalid tool containers are rejected instead of sent upstream', () => {
-  for (const tools of [null, {}, 'tools', [customTool, { type: 'namespace', name: 'ds_bot' }]]) assert.throws(() => previewRequest({ input: [], tools }), /Invalid ChatGPT request/)
+  for (const tools of [null, {}, 'tools', [customTool, { type: 'namespace', name: 'anbot' }]]) assert.throws(() => previewRequest({ input: [], tools }), /Invalid ChatGPT request/)
 })
 
 for (const newline of ['\n', '\r\n', '\r']) test(`documented tool events survive fragmented UTF-8 SSE and replay (${JSON.stringify(newline)})`, async t => {
-  const call = { type: 'function_call', id: 'fc_weather', call_id: 'call_weather', name: 'get_weather', arguments: '{"location":"北京"}', namespace: 'ds_bot' }
-  const custom = { type: 'custom_tool_call', id: 'ctc_query', call_id: 'call_query', name: 'run_query', input: 'select 1', namespace: 'ds_bot' }
+  const call = { type: 'function_call', id: 'fc_weather', call_id: 'call_weather', name: 'get_weather', arguments: '{"location":"北京"}', namespace: 'anbot' }
+  const custom = { type: 'custom_tool_call', id: 'ctc_query', call_id: 'call_query', name: 'run_query', input: 'select 1', namespace: 'anbot' }
   const plain = ({ namespace: _namespace, ...item }) => item
   const events = [
     { type: 'response.output_item.added', output_index: 0, item: { ...call, arguments: '' }, sequence_number: 0 },
@@ -132,7 +132,7 @@ for (const newline of ['\n', '\r\n', '\r']) test(`documented tool events survive
     { type: 'response.output_item.done', output_index: 0, item: call, sequence_number: 3 },
     { type: 'response.output_item.added', output_index: 1, item: custom, sequence_number: 4 },
     { type: 'response.output_item.done', output_index: 2, item: { ...call, namespace: 'crm' }, sequence_number: 5 },
-    { type: 'response.output_text.delta', output_index: 3, content_index: 0, delta: '{"namespace":"ds_bot"}', sequence_number: 6 },
+    { type: 'response.output_text.delta', output_index: 3, content_index: 0, delta: '{"namespace":"anbot"}', sequence_number: 6 },
     ...['completed', 'incomplete', 'failed'].map((state, index) => ({ type: `response.${state}`, sequence_number: index + 7, response: { output: [call, custom], tools: [namespace([functionTool, customTool])], tool_choice: { type: 'function', name: 'get_weather' }, error: state === 'failed' ? { code: 'subscription_sharing_usage_limit_exceeded' } : null } })),
   ]
   const frame = event => `: keepalive${newline}id: ${event.sequence_number}${newline}event: ${event.type}${newline}` + JSON.stringify(event, null, 2).split('\n').map(line => `data: ${line}`).join(newline) + newline + newline
@@ -148,7 +148,7 @@ for (const newline of ['\n', '\r\n', '\r']) test(`documented tool events survive
   assert.equal(frames.at(-1), 'data: [DONE]')
   const received = frames.slice(0, -1).map(part => JSON.parse(part.split(newline).filter(line => line.startsWith('data:')).map(line => line.slice(6)).join('\n')))
   assert.deepEqual(received, events.map(event => ({ ...event,
-    ...(event.item ? { item: event.item.namespace === 'ds_bot' ? plain(event.item) : event.item } : {}),
+    ...(event.item ? { item: event.item.namespace === 'anbot' ? plain(event.item) : event.item } : {}),
     ...(event.response ? { response: { ...event.response, output: [plain(call), plain(custom)], tools: [functionTool, customTool] } } : {}),
   })))
   assert.ok(text.includes(`: keepalive${newline}id: 0${newline}event: response.output_item.added`))
@@ -158,7 +158,7 @@ for (const newline of ['\n', '\r\n', '\r']) test(`documented tool events survive
 
 test('a converted function call reaches DSH before upstream completion', async t => {
   let finish
-  const event = { type: 'response.output_item.added', output_index: 0, item: { type: 'function_call', id: 'fc_weather', call_id: 'call_weather', name: 'get_weather', namespace: 'ds_bot', arguments: '' } }
+  const event = { type: 'response.output_item.added', output_index: 0, item: { type: 'function_call', id: 'fc_weather', call_id: 'call_weather', name: 'get_weather', namespace: 'anbot', arguments: '' } }
   const f = await fixture(t, { handle: (_req, res) => {
     res.writeHead(200, { 'content-type': 'text/event-stream' })
     res.write(`data: ${JSON.stringify(event)}\n\n`)
@@ -251,7 +251,7 @@ test('IPC bridge correlates requests, sanitizes failures and cancels an active s
     listModels: async () => [], signOut: async () => ({ state: 'signed-out', remoteRevocationConfirmed: false }),
   }
   const bridge = createChatGPTBridge({ signIn, relay: { route: () => ({ baseURL: 'loopback', secret: 'synthetic-local' }), close() {} }, openExternal() {} })
-  const call = (method, body) => bridge.handle({ type: 'ds-bot:chatgpt', id: method, method, body }, value => replies.push(value))
+  const call = (method, body) => bridge.handle({ type: 'anbot:chatgpt', id: method, method, body }, value => replies.push(value))
   assert.equal(bridge.handle({ type: 'other' }, () => {}), false)
   call('chatgpt:sign-in', { consent: true }); await tick()
   assert.equal(options.consent, true)
@@ -272,10 +272,10 @@ test('IPC bridge correlates requests, sanitizes failures and cancels an active s
 test('unchanged SSE frames pass through with zero JSON.stringify calls and modified frames serialize once', async t => {
   const unchanged = [
     'data: {"type":"response.output_text.delta","delta":"hello world"}\n\n',
-    'data: {"type":"response.output_text.delta","delta":"mentions ds_bot in plain text"}\n\n',
+    'data: {"type":"response.output_text.delta","delta":"mentions anbot in plain text"}\n\n',
     'data: [DONE]\n\n',
   ]
-  const modified = 'data: {"type":"response.output_item.added","item":{"type":"function_call","name":"ping","namespace":"ds_bot"}}\n\n'
+  const modified = 'data: {"type":"response.output_item.added","item":{"type":"function_call","name":"ping","namespace":"anbot"}}\n\n'
   const origStringify = JSON.stringify
   let stringifyCalls = 0
   let counting = false

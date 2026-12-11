@@ -14,7 +14,7 @@ import { test } from 'node:test'
 
 const { createRuntime } = await import('../index.js')
 const { fakeContext } = await import('./fake-ctx.js')
-const oauth = await import('../src/host/connectors/oauth.js')
+const oauth = await import('../src/features/connectors/host/connectors/oauth.js')
 
 const TEAM = {
   version: 1, mainBotIds: ['m1'], revision: 1,
@@ -106,7 +106,7 @@ const setup = async (t) => {
   t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const saved = () => JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).connectors?.slack ?? {}
-  return { rt, internals: rt.connectorsInternals, tokens: server.tokens, saved }
+  return { rt, ctx, internals: rt.connectorsInternals, tokens: server.tokens, saved }
 }
 
 test('a hand-typed Slack client signs the token request and the flow connects', async (t) => {
@@ -178,6 +178,29 @@ test('reopening the form keeps the one callback address and the one listener', a
   assert.equal((await fetch(back)).status, 200)
   assert.ok(await within(() => Number.isFinite(saved().connectedAt)), 'sign-in persisted the tokens and connection state')
   assert.ok(rt.secretValue('CONNECTOR_SLACK_TOKEN') !== undefined)
+})
+
+// #120: the mount a finished sign-in starts runs on after the plugin has closed. The
+// gateway it needs was created after dispose had already closed the one it could see, so
+// that listener stayed bound and the test file never exited.
+test('a sync that arrives after the plugin closed binds no listener', async (t) => {
+  const { rt, ctx, internals, saved } = await setup(t)
+  await rt.connectorEndpoint('connector-connect', { id: 'slack' })
+  await rt.connectorEndpoint('connector-client', { id: 'slack', clientId: CLIENT_ID, clientSecret: CLIENT_SECRET })
+  const pending = internals.pendings.get('slack')
+  const back = new URL(pending.redirectUri)
+  back.searchParams.set('code', CODE)
+  back.searchParams.set('state', pending.expectedState)
+  assert.equal((await fetch(back)).status, 200)
+  assert.ok(await within(() => Number.isFinite(saved().connectedAt)), 'the sign-in finished')
+  await ctx.dispose()
+  const listeners = () => process.getActiveResourcesInfo().filter(kind => kind === 'TCPServerWrap').length
+  // Slack is signed in now, so this is the work a late sync would mount.
+  rt.secretsChanged()
+  // A listener the teardown missed stays bound for good, while the one the sign-in just
+  // closed is gone within a tick: waiting for none is what tells the two apart.
+  assert.ok(await within(() => listeners() === 0, 1000), 'no listener outlives the plugin')
+  assert.equal(internals.gateways.gw, null, 'no gateway after the plugin closed')
 })
 
 test('ending a sign-in does not wait for a browser connection left open', async (t) => {

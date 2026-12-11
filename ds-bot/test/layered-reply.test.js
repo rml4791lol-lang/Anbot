@@ -8,14 +8,15 @@ import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
 import { LAYERED_CARDS } from '../dev/layered-cards.mjs'
 import { dshUiMarkdown, dshUiRead, dshUiReadable } from '../src/shared/dsh-ui-text.js'
+import { clientPath } from './source-path.mjs'
 
-// #162: a dsh-ui fence in a Bot's reply. The chat's flow hands it to DS Bot's layer, which
+// #162: a dsh-ui fence in a Bot's reply. The chat's flow hands it to Anbot's layer, which
 // keeps the code block the renderer takes over and reads the card as text beside it,
 // until the renderer has drawn it and wherever none is mounted.
 
 const PLUGIN = fileURLToPath(new URL('..', import.meta.url))
 const { outputFiles } = await build({
-  stdin: { contents: "export { DshUiFence, PanelMarkdown, LAYERED_REPLY_CSS } from './src/client/layered-reply.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { DshUiFence, PanelMarkdown, LAYERED_REPLY_CSS } from './src/features/reply-view/client/layered-reply.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -167,7 +168,7 @@ test('a side answer and a task record read the card as text before the Markdown 
   // The surfaces outside the chat's flow draw a Bot's text through it: the side question's
   // answer (btw.js, side-chat.js) and a background task's record (bot-tasks.js).
   for (const file of ['btw.js', 'side-chat.js', 'bot-tasks.js']) {
-    const source = readFileSync(new URL(`../src/client/${file}`, import.meta.url), 'utf8')
+    const source = readFileSync(clientPath(file), 'utf8')
     assert.match(source, /h\(PanelMarkdown, \{ text: /, file)
     assert.equal(source.includes('h(MarkdownText, { text: '), false, file)
   }

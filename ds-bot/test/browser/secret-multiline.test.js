@@ -12,7 +12,7 @@ const getBundle = () => (bundlePromise ??= build({
       import React, { createElement as h, useState } from 'react'
       import { createRoot } from 'react-dom/client'
       import { SHELL_CSS, botOwnCss } from './src/client/styles.js'
-      import { SECRET_CSS, SecretCard, SecretsPage } from './src/client/secret-card.js'
+      import { SECRET_CSS, SecretCard, SecretsPage } from './src/features/secrets/client/secret-card.js'
       import { allThemes, themeCss } from './src/client/themes.js'
 
       const Section = ({ title, action, children }) => h('section', { className: 'bt-set-section' },

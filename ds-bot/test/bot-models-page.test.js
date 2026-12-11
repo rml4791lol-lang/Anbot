@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 // is shown but cannot be selected, and the results of a batch are visible per Bot.
 
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/bot-models-page.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/models/client/bot-models-page.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

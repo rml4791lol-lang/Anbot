@@ -13,7 +13,7 @@ import { TokenMeter } from '@deepseek-ai/dsh-token-meter'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { createRuntime } from '../index.js'
 import { HANDOFF_ACK, REPLY_KIND, SOURCE_KIND } from '../src/host/constants.js'
-import { install as installParts } from '../src/host/parts.js'
+import { install as installParts } from '../src/features/checkpoints/host/parts.js'
 import { output } from '../src/host/tools.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -35,6 +35,8 @@ async function bootRealDshBot(t, {
   checkRatio = 0.5,
   withPruner = true,
   prunerConfig,
+  resolveDelayMs = 0,
+  unplugged = [],
   onTurn,
   onSteward,
   onCheckpoint,
@@ -57,6 +59,9 @@ async function bootRealDshBot(t, {
     providerInfo() { return { id: 'mock', name: 'mock' } }
     async listModels() { return [{ id: 'm', name: 'm', inputModalities: ['text'] }] }
     async resolveModel(provider, id) {
+      // Every real adapter looks this up asynchronously; a test that needs a turn to
+      // start inside the end-of-turn check's first await can make that lookup take time.
+      if (resolveDelayMs > 0) await new Promise(resolve => setTimeout(resolve, resolveDelayMs))
       return {
         provider,
         id,
@@ -175,15 +180,20 @@ async function bootRealDshBot(t, {
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     workspaceId: 'ws-1',
-    mainBotIds: ['m1'],
+    mainBotIds: ['lead'],
     revision: 1,
     // The reader would spend a model call before each user turn; this test checks compaction.
     intent: { on: false },
-    bots: { m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief', instructions: '', createdAt: 1, model: 'mock/m' } },
+    bots: {
+      lead: { id: 'lead', sessionId: 'lead', name: 'Lead', role: 'Lead', instructions: '', createdAt: 1 },
+      m1: { id: 'm1', sessionId: 'm1', name: 'Writer', role: 'Write', instructions: '', createdAt: 2, model: 'mock/m', managers: ['lead'] },
+    },
     rooms: {},
     exchanges: [],
     exchangeTurns: {},
     questions: {},
+    // The Anbot feature switches this Bot's plugin store holds; one listed here is off.
+    plugins: { slots: {}, enabled: Object.fromEntries(unplugged.map(id => [id, false])), offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} },
   }))
 
   const rt = createRuntime(root, { home, checkRatio, scheduleAttachWaitMs: 0, ...config })
@@ -1503,7 +1513,7 @@ test('joinSwitch-promoted mid-turn job restores PAUSE_NOTE and routing metadata 
   failCreate(new Error('disk full'))
   await switchPromise
   assert.equal(await waitFor(() => forwarded.length > 0), true, 'failed promoted switch must forward PAUSE_NOTE back to session')
-  const pause = forwarded.find(m => (m.content?.[0]?.text ?? '').includes('DS Bot paused your turn for a context check'))
+  const pause = forwarded.find(m => (m.content?.[0]?.text ?? '').includes('Anbot paused your turn for a context check'))
   assert.ok(pause, 'PAUSE_NOTE must be forwarded for joinSwitch-promoted job')
   assert.equal(pause.source?.exchangeId, 'ex-join-fail')
   assert.deepEqual(pause.source?.joined, ['ex-joined-1'])
@@ -1729,4 +1739,130 @@ test('a part still running a workflow condenses in place at the check line inste
   assert.equal(calls.filter(c => c.kind === 'note').length, 0, 'no handoff note: the part stays')
   assert.equal(rt.chatOf('m1'), 'm1')
   assert.deepEqual(archived, [])
+})
+
+// -----------------------------------------------------------------------------
+// #246: a Bot that never stops working still makes room. The end-of-turn check that
+// finds the next turn already under way is not dropped: the part owes that check, and
+// the next step of that turn runs it, aiming at the check line the end-of-turn check
+// would have.
+// -----------------------------------------------------------------------------
+test('#246 a part whose end-of-turn check lost to the next turn still condenses, at that turn next step', async (t) => {
+  const toolOutput = 'TOOL_OUTPUT_LINE '.repeat(800) // ~3k tokens per result
+  const TURN1_STEPS = 5 // four tool steps and a closing answer
+  let stepReached
+  const secondTurnStep = new Promise(resolve => { stepReached = resolve })
+  let releaseStep
+  const stepGate = new Promise(resolve => { releaseStep = resolve })
+  const { rt, agent, calls, runTurn } = await bootRealDshBot(t, {
+    contextWindow: 100_000,
+    defaultMaxTokens: 4_000,
+    checkRatio: 0.25, // usable=96k, check=24k, hard=88k
+    withPruner: false,
+    resolveDelayMs: 25, // the next turn starts inside the check's first await
+    onSteward: () => ({ text: JSON.stringify({ action: 'compact', reason: 'work under way' }) }),
+    toolExecute: async ({ path }) => `${path}: ${toolOutput}`,
+    onTurn: async (step) => {
+      if (step < TURN1_STEPS) {
+        return {
+          toolCall: { id: `tc-246-${step}`, name: 'inspect_file', args: { path: `spec-${step}.md` } },
+          usage: { inputTokens: 4_000 + step * 4_000, outputTokens: 200 },
+        }
+      }
+      if (step === TURN1_STEPS) return { text: 'TURN1_DONE', usage: { inputTokens: 26_000, outputTokens: 100 } }
+      // The check this turn took from the idle edge runs before this model call.
+      stepReached()
+      await stepGate
+      return { text: 'TURN2_DONE', usage: { inputTokens: 20_000, outputTokens: 200 } }
+    },
+  })
+  const part = rt.chatOf('m1')
+  const spoken = () => (agent.session.deriveMessages() ?? []).map(m => (m.content ?? []).map(b => b?.text ?? '').join('\n')).join('\n\n')
+  // The next request already waits when turn 1 ends, so turn 2 starts on that idle edge.
+  let queued = false
+  rt.ctx.on('agent/status', ({ agent: a, status }) => {
+    if (!queued && a.id === part && status === 'idle' && calls.some(c => c.kind === 'turn')) {
+      queued = true
+      a.followup(createUserMessage({ content: [{ type: 'text', text: 'keep going' }], source: { kind: 'user' } }))
+    }
+  }, { prepend: true })
+
+  // A failed assertion below must not leave the second turn waiting on this gate.
+  t.after(() => releaseStep())
+
+  await runTurn('Finish task 1')
+  const before = rt.sessionTokens(agent.session)
+  assert.ok(before !== undefined && before >= 24_000, `turn 1 leaves the part past its check line (${before})`)
+  await secondTurnStep
+  // Read while turn 2 still runs: a check that only comes back at a later idle edge has
+  // done nothing here, and the part waits for the user to stop before making room.
+  try {
+    // The step makes room and no more, so it spends no steward call on an answer it could
+    // not act on: below the hard line only the end-of-turn check decides to move the part on.
+    assert.equal(calls.filter(c => c.kind === 'steward').length, 0, 'the step makes room without spending a steward call')
+    assert.equal(calls.filter(c => c.kind === 'checkpoint').length, 1, 'and asks for a checkpoint there')
+    assert.match(spoken(), /\[Checkpoint 1\]/, 'the checkpoint shadows the older messages for good')
+    const now = rt.sessionTokens(agent.session)
+    assert.ok(now !== undefined && now < 24_000, `the part made room below its check line (${now})`)
+    assert.ok(now !== undefined && now <= before - 1_000, 'the room is the condense, not a recount')
+    assert.equal(rt.chatOf('m1'), part, 'the part makes room and stays')
+    assert.equal(rt.isSwitchingPart(part), false, 'nothing moves the part on mid-turn')
+  } finally {
+    // The turn must be free to end even when one of those assertions failed.
+    releaseStep()
+  }
+  assert.equal(await waitFor(() => agent.session.snapshotEvents().filter(ev => ev.type === 'turn/end').length === 2), true, 'turn 2 ends')
+  const ends = agent.session.snapshotEvents().filter(ev => ev.type === 'turn/end')
+  assert.equal(ends[1].data.reason.kind, 'completed', 'turn 2 completes normally')
+  assert.equal(calls.filter(c => c.kind === 'note').length, 0, 'no handoff note was written')
+  assert.equal(calls.filter(c => c.kind === 'steward').length, 0, 'nothing asked the steward for a part that only needed room')
+})
+
+// -----------------------------------------------------------------------------
+// #246 with the switch off: the end-of-turn check stays where it was, so a step never
+// prunes at the check line on its behalf. Off must read exactly as it did before.
+// -----------------------------------------------------------------------------
+test('#246 a part with the switch off does no in-turn work when its end-of-turn check lost the turn', async (t) => {
+  const toolOutput = 'LONGTOOL '.repeat(334) // ~3k chars, over the pruner's threshold
+  const found = text => (text.match(/LONGTOOL/g) ?? []).length
+  let turnTwo = null
+  let queued = false
+  const { rt, calls, runTurn } = await bootRealDshBot(t, {
+    contextWindow: 100_000,
+    defaultMaxTokens: 4_000,
+    checkRatio: 0.25, // usable=96k, check=24k, hard=88k
+    withPruner: true,
+    prunerConfig: { thresholdChars: 100, headChars: 20, tailChars: 20 },
+    resolveDelayMs: 25, // the next turn starts inside the check's first await
+    unplugged: ['anbot:context-compaction'],
+    onSteward: () => ({ text: JSON.stringify({ action: 'compact', reason: 'test' }) }),
+    toolExecute: async () => toolOutput,
+    onTurn: async (step, req) => {
+      if (step === 1) return { toolCall: { id: 'tc-off', name: 'inspect_file', args: { path: 'spec.md' } }, usage: { inputTokens: 6_000, outputTokens: 200 } }
+      if (step === 2) return { text: 'TURN1_DONE', usage: { inputTokens: 26_000, outputTokens: 100 } }
+      turnTwo = JSON.stringify(req.messages ?? [])
+      return { text: 'TURN2_DONE', usage: { inputTokens: 25_000, outputTokens: 100 } }
+    },
+  })
+  const part = rt.chatOf('m1')
+  assert.equal(rt.featureEnabled('anbot:context-compaction'), false, 'the switch is off')
+  rt.ctx.on('agent/status', ({ agent: a, status }) => {
+    if (!queued && a.id === part && status === 'idle' && calls.some(c => c.kind === 'turn')) {
+      queued = true
+      a.followup(createUserMessage({ content: [{ type: 'text', text: 'keep going' }], source: { kind: 'user' } }))
+    }
+  }, { prepend: true })
+
+  await runTurn('Finish task 1')
+  assert.equal(await waitFor(() => turnTwo !== null), true, 'the second turn ran')
+  // The oversized tool result travels whole: switched off, nothing prunes it at the check
+  // line on the way into the step, which is what the check used to do before #246.
+  assert.ok(found(turnTwo) > 100, `no in-turn prune while the switch is off (found ${found(turnTwo)})`)
+  assert.equal(calls.filter(c => c.kind === 'steward').length, 0, 'no steward call')
+  assert.equal(calls.filter(c => c.kind === 'checkpoint').length, 0, 'no checkpoint')
+  assert.equal(rt.chatOf('m1'), part, 'the part stays while the turn runs')
+
+  // Off still makes room the only way it has: the conversation moves on at a stopping point.
+  assert.equal(await waitFor(() => rt.chatOf('m1') === 'part-1', 8_000), true, 'the part moves on when the work stops')
+  assert.equal(calls.filter(c => c.kind === 'checkpoint').length, 0, 'still no checkpoint')
 })

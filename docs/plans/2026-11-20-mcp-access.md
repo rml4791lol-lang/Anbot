@@ -1,11 +1,11 @@
-# MCP 访问：让本机的其他智能体调用 DS Bot
+# MCP 访问：让本机的其他智能体调用 Anbot
 
 - 日期：2026-11-20
 - 相关：#494（双向 Gateway 提案）、#1294（可编程派活）
 
 ## 为什么
 
-用户在 Claude Desktop、Cursor、Codex 或自己的脚本里工作时，想把事情交给 DS Bot 团队，或者问一句 Main Bot，现在只能手动在两边复制粘贴。DS Bot 自己暴露一个 MCP 服务器，这些智能体就能直接调用。
+用户在 Claude Desktop、Cursor、Codex 或自己的脚本里工作时，想把事情交给 Anbot 团队，或者问一句 Main Bot，现在只能手动在两边复制粘贴。Anbot 自己暴露一个 MCP 服务器，这些智能体就能直接调用。
 
 取舍：外部智能体按「用户授权的一个渠道」接入，和 IM、手机 App 一样，而不是当成团队成员。它代表用户说话，但拿不到用户在电脑前才有的权力（审批、回答提问、改设置、读密钥）。这样 MVP 不用碰角色与权限的设计，也不会把 Bot 内部工具或连接器转手给外部。
 
@@ -16,9 +16,9 @@
 - **每个客户端一个令牌。** 在设置里按名字生成，令牌只在生成时显示一次，`mcp.json`（0600）只存 SHA-256。删除客户端立即失效。
 - **按客户端限定范围。** 新客户端默认只能找 Main Bot，群聊默认没有；用户可以勾选其他 Bot 和群。隐私 Bot 永远不在范围内，也不出现在群成员列表里；勾选的群里有隐私 Bot 时，它的发言和审批不会返回给客户端。
 - **七个工具，别的没有：** `list_bots`、`list_groups`、`send_to_bot`、`send_to_group`、`wait_for_reply`、`read_chat`、`list_waiting`（只读）。
-- **标明来源。** 发出的消息以 `[Sent by the external agent "<名字>" through DS Bot MCP access]` 开头，请求 id 为 `mcp:<客户端 id>:<uuid>`。Bot 把它当作用户经过一个渠道说的话；来源标记只是信息，不是授权依据，高风险操作照常要人在电脑前审批。
+- **标明来源。** 发出的消息以 `[Sent by the external agent "<名字>" through Anbot MCP access]` 开头，请求 id 为 `mcp:<客户端 id>:<uuid>`。Bot 把它当作用户经过一个渠道说的话；来源标记只是信息，不是授权依据，高风险操作照常要人在电脑前审批。
 - **长任务用轮询。** `send_*` 立刻返回 `after`（发送时间）；`wait_for_reply` 最多等 50 秒（多数 MCP 客户端约 60 秒超时），返回 `after` 之后 Bot 说的话和 `done`；没完成就带着新的 `after` 再调。
-- **stdio 桥。** 只会启动命令的客户端用 `DSBOT_MCP_TOKEN=<令牌> npx -p ds-bot ds-bot-mcp [--url …]`，复用本地智能体的 stdio 转发。
+- **stdio 桥。** 只会启动命令的客户端用 `ANBOT_MCP_TOKEN=<令牌> npx -p ds-bot anbot-mcp [--url …]`，复用本地智能体的 stdio 转发。
 - **手机和浏览器远程不能管理 MCP 访问**（`mcp-*` 端点只在电脑上可用）。
 
 ## 不做什么
@@ -37,6 +37,6 @@
 
 ## 变更
 
-- 2026-11-21：统一收口至 [对外统一 API](2026-11-21-external-api.md)（设置 → API，同端口提供 `/v1/*`、`/mcp` 与可选 `/compat/openai/v1/*`）；已有 `mcp.json` 配置与令牌自动平滑迁移，`ds-bot-mcp` 保持兼容桥接。
+- 2026-11-21：统一收口至 [对外统一 API](2026-11-21-external-api.md)（设置 → API，同端口提供 `/v1/*`、`/mcp` 与可选 `/compat/openai/v1/*`）；已有 `mcp.json` 配置与令牌自动平滑迁移，`anbot-mcp` 保持兼容桥接。
 
 - 2026-11-22：更新设置路径，纠正 Main Bot 权限示例中不存在的删 Bot 能力，对照 dev 代码校正。

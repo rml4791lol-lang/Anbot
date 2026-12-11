@@ -8,33 +8,33 @@ import { after, test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import { PNG } from 'pngjs'
 import { createRuntime } from '../index.js'
-import { install as installAgentCommands } from '../src/host/agent-commands.js'
-import { install as installApprovals } from '../src/host/approvals.js'
-import { install as installBtw } from '../src/host/btw.js'
-import { install as installCapabilities } from '../src/host/capabilities.js'
+import { install as installAgentCommands } from '../src/features/local-agents/host/agent-commands.js'
+import { install as installApprovals } from '../src/features/approvals/host/approvals.js'
+import { install as installBtw } from '../src/features/side-chat/host/btw.js'
+import { install as installCapabilities } from '../src/features/skills/host/capabilities.js'
 import { install as installChannel } from '../src/host/channel.js'
-import { install as installChatIndex } from '../src/host/chat-index.js'
-import { install as installDelivery } from '../src/host/delivery.js'
+import { install as installChatIndex } from '../src/features/search/host/chat-index.js'
+import { install as installDelivery } from '../src/features/dispatch/host/delivery.js'
 import { install as installFeed } from '../src/host/feed.js'
-import { install as installFolders } from '../src/host/folders.js'
-import { install as installGroups } from '../src/host/groups.js'
-import { install as installHandoffs } from '../src/host/handoffs.js'
-import { install as installImages } from '../src/host/images.js'
-import { install as installLearning } from '../src/host/learning.js'
-import { install as installLedger } from '../src/host/ledger.js'
-import { install as installExternalApi } from '../src/host/api/index.js'
-import { install as installMemory } from '../src/host/memory.js'
-import { avatarRef, clearAvatarRefCache, install as installMobile } from '../src/host/mobile.js'
-import { install as installModels } from '../src/host/models.js'
-import { install as installParts } from '../src/host/parts.js'
-import { install as installPermissions } from '../src/host/permissions.js'
-import { install as installPrivacy } from '../src/host/privacy.js'
-import { install as installRequests } from '../src/host/requests.js'
-import { install as installSecrets, redactDeep, redactor } from '../src/host/secrets.js'
+import { install as installFolders } from '../src/features/files/host/folders.js'
+import { install as installGroups } from '../src/features/team/host/groups.js'
+import { install as installHandoffs } from '../src/features/dispatch/host/handoffs.js'
+import { install as installImages } from '../src/features/models/host/images.js'
+import { install as installLearning } from '../src/features/memory-tidy/host/learning.js'
+import { install as installLedger } from '../src/features/exchange/host/ledger.js'
+import { install as installExternalApi } from '../src/features/api/host/api/index.js'
+import { install as installMemory } from '../src/features/memory/host/memory.js'
+import { avatarRef, clearAvatarRefCache, install as installMobile } from '../src/features/channels/host/mobile.js'
+import { install as installModels } from '../src/features/models/host/models.js'
+import { install as installParts } from '../src/features/checkpoints/host/parts.js'
+import { install as installPermissions } from '../src/features/approvals/host/permissions.js'
+import { install as installPrivacy } from '../src/features/bot-spec/host/privacy.js'
+import { install as installRequests } from '../src/features/dispatch/host/requests.js'
+import { install as installSecrets, redactDeep, redactor } from '../src/features/secrets/host/secrets.js'
 import { install as installStore } from '../src/host/store.js'
-import { install as installTasks } from '../src/host/tasks.js'
+import { install as installTasks } from '../src/features/tasks/host/tasks.js'
 import { install as installTurns } from '../src/host/turns.js'
-import { install as installUsage } from '../src/host/usage.js'
+import { install as installUsage } from '../src/features/usage/host/usage.js'
 import { fakeContext } from './fake-ctx.js'
 
 const tempDirs = []
@@ -131,7 +131,7 @@ const makeLargePng = (width = 800, height = 800) => {
 }
 
 test('store.js coalesces queued saves, rejects coalesced required:true on READ_ONLY_RESULT, and skips redundant onStoreSync', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-store-')
+  const home = tempDir(t, 'anbot-perf-store-')
   const statePath = join(home, 'state.json')
   writeFileSync(statePath, JSON.stringify(seedState()))
   const ctx = fakeContext()
@@ -171,7 +171,7 @@ test('store.js coalesces queued saves, rejects coalesced required:true on READ_O
   const nonRequired = rt.save({ required: false })
   const requiredCoalesced = rt.save({ required: true })
   await nonRequired
-  await assert.rejects(() => requiredCoalesced, /cannot save the Bot team.*newer DS Bot/)
+  await assert.rejects(() => requiredCoalesced, /cannot save the Bot team.*newer Anbot/)
 
   // Restore a valid v1 state owned by another host to verify read-only refresh behavior.
   writeFileSync(lockPath, JSON.stringify({ pid: process.pid + 999_999, host: 'other-host', at: Date.now() }))
@@ -343,7 +343,7 @@ test('capabilities.js skips unrelated saves, tracks active bot.tasks settlement,
 })
 
 test('secrets.js avoids rt.save in noteUsed via shellEnv.resolve, skips reload on unchanged read-only sync, and zero-allocates in redactDeep', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-secrets-')
+  const home = tempDir(t, 'anbot-perf-secrets-')
   let registeredShellEnv = null
   const shellEnv = {
     register(spec) {
@@ -439,7 +439,7 @@ test('channel.js forwards AbortSignal to computerEndpoint and bounds staged imag
   ctx.connection.fetch.register = (options) => { route = options; return origRegister(options) }
   const rt = {
     ctx,
-    home: tempDir(t, 'ds-bot-perf-channel-'),
+    home: tempDir(t, 'anbot-perf-channel-'),
     state: seedState(),
     load: async () => {},
     refresh: async () => {},
@@ -498,7 +498,7 @@ test('channel.js forwards AbortSignal to computerEndpoint and bounds staged imag
 })
 
 test('usage.js journal() uses revision-keyed cache before scanning book.owners()', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-usage-')
+  const home = tempDir(t, 'anbot-perf-usage-')
   let listCalls = 0
   const ctx = fakeContext({
     services: {
@@ -580,7 +580,7 @@ test('images.js skips repeated idle offload scans, handles tool/result message.c
   const agent1 = { id: 'a', session: session1 }
   const rt = {
     ctx,
-    home: tempDir(t, 'ds-bot-perf-images-'),
+    home: tempDir(t, 'anbot-perf-images-'),
     config: {},
     state: seedState(),
     readOnly: () => undefined,
@@ -633,7 +633,7 @@ test('images.js skips repeated idle offload scans, handles tool/result message.c
 })
 
 test('privacy.js catches newly created/redirected symlinks without bumping state.revision and deduplicates per-call realBeyond', async (t) => {
-  const base = tempDir(t, 'ds-bot-perf-privacy-')
+  const base = tempDir(t, 'anbot-perf-privacy-')
   const home = join(base, 'data')
   const privDir = join(base, 'private-work')
   const openDir = join(base, 'open-work')
@@ -715,7 +715,7 @@ test('privacy.js catches newly created/redirected symlinks without bumping state
 })
 
 test('memory.js shares one deriveMessages() across groupSnapshot + autoRecall, sees same-tick topic edits, and handles vanishing topic replacement', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-memory-')
+  const home = tempDir(t, 'anbot-perf-memory-')
   const ctx = fakeContext()
   const rt = {
     ctx,
@@ -768,9 +768,9 @@ test('memory.js shares one deriveMessages() across groupSnapshot + autoRecall, s
   const decision = await preStep({ agent, step: 1, messages: [triggerMessage] }, async () => ({ kind: 'enter', messages: [triggerMessage] }))
   assert.equal(deriveCalls, 1, 'agent/pre-step must call deriveMessages exactly once across groupSnapshot + autoRecall')
   const sources = decision.messages.map(m => m.source?.kind)
-  assert.ok(sources.includes('ds-bot-group-memory'), 'groupSnapshot actually ran')
-  assert.ok(sources.includes('ds-bot-memory-recall'), 'autoRecall actually ran and recalled matching topic')
-  const recallText = decision.messages.find(m => m.source?.kind === 'ds-bot-memory-recall').content[0].text
+  assert.ok(sources.includes('anbot-group-memory'), 'groupSnapshot actually ran')
+  assert.ok(sources.includes('anbot-memory-recall'), 'autoRecall actually ran and recalled matching topic')
+  const recallText = decision.messages.find(m => m.source?.kind === 'anbot-memory-recall').content[0].text
   assert.match(recallText, /Always run smoke checks before deploy/)
 
   // Same-tick external topic creation and deletion must be visible immediately (no stale dirNamesCache).
@@ -793,7 +793,7 @@ test('memory.js shares one deriveMessages() across groupSnapshot + autoRecall, s
 })
 
 test('memory-review.js does not cancel pending review timer on agent/disposed', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-review-')
+  const home = tempDir(t, 'anbot-perf-review-')
   const { ctx } = minimalCtx()
   let partLinesCalls = 0
   let llmCalls = 0
@@ -853,7 +853,7 @@ test('memory-review.js does not cancel pending review timer on agent/disposed', 
 })
 
 test('parts.js and turns.js preserve active session state on cold-unload agent/disposed and clean up archived sessions', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-parts-turns-')
+  const home = tempDir(t, 'anbot-perf-parts-turns-')
   const { ctx } = minimalCtx()
   let tailPageCalls = 0
   ctx.sessionController.page = async ({ address }) => {
@@ -935,7 +935,7 @@ test('parts.js and turns.js preserve active session state on cold-unload agent/d
 })
 
 test('chat-index.js configures WAL + busy_timeout, unlinks WAL/SHM on corruption, and survives SQLITE_BUSY without unlinking DB', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-chatindex-')
+  const home = tempDir(t, 'anbot-perf-chatindex-')
   const ctx = fakeContext()
   const rt = {
     ctx,
@@ -983,7 +983,7 @@ test('chat-index.js configures WAL + busy_timeout, unlinks WAL/SHM on corruption
 
   // SQLITE_BUSY must NEVER trigger unlink/rebuild: create a valid DB in rollback journal mode,
   // hold BEGIN EXCLUSIVE on a separate connection, and verify chat-index leaves the DB intact.
-  const busyHome = tempDir(t, 'ds-bot-perf-chatindex-busy-')
+  const busyHome = tempDir(t, 'anbot-perf-chatindex-busy-')
   const busyDbPath = join(busyHome, 'chat-index.sqlite')
   const locker = new DatabaseSync(busyDbPath)
   t.after(() => { try { locker.close() } catch {} })
@@ -1009,7 +1009,7 @@ test('chat-index.js configures WAL + busy_timeout, unlinks WAL/SHM on corruption
 })
 
 test('api/index.js recovers after EADDRINUSE and awaits stop on ctx.dispose', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-api-')
+  const home = tempDir(t, 'anbot-perf-api-')
   const blocker = createServer()
   await new Promise(resolve => blocker.listen(0, '127.0.0.1', resolve))
   t.after(() => new Promise(resolve => blocker.close(() => resolve())))
@@ -1059,7 +1059,7 @@ test('api/index.js recovers after EADDRINUSE and awaits stop on ctx.dispose', as
 })
 
 test('handoffs.js sweeps expired pairLoops, clears whole cache on adopt, and drops/retains result files based on onSaved', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-handoffs-')
+  const home = tempDir(t, 'anbot-perf-handoffs-')
   const ctx = fakeContext()
   const adoptListeners = new Set()
   const savedListeners = new Set()
@@ -1142,7 +1142,7 @@ test('handoffs.js sweeps expired pairLoops, clears whole cache on adopt, and dro
 })
 
 test('ledger.js bounds LRU, handles prepend rename TOCTOU, broken UTF-8 byte boundaries, torn recovery, and write-failure rollback', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-ledger-')
+  const home = tempDir(t, 'anbot-perf-ledger-')
   let readOnly
   const writerCtx = fakeContext()
   const writerRt = { ctx: writerCtx, home, readOnly: () => undefined, warn() {} }
@@ -1215,7 +1215,7 @@ test('ledger.js bounds LRU, handles prepend rename TOCTOU, broken UTF-8 byte bou
 })
 
 test('delivery.js pairIndex WeakMap advances incrementally and resets cleanly on ledger rollback/reload', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-delivery-')
+  const home = tempDir(t, 'anbot-perf-delivery-')
   const { ctx } = minimalCtx()
   const rt = {
     ctx,
@@ -1255,7 +1255,7 @@ test('delivery.js pairIndex WeakMap advances incrementally and resets cleanly on
 })
 
 test('groups.js read_group_chat opens ledger once outside loop and dropRoomStepEcho clears held step lines', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-groups-')
+  const home = tempDir(t, 'anbot-perf-groups-')
   const { ctx } = minimalCtx()
   const room = {
     id: 'r1',
@@ -1501,7 +1501,7 @@ test('approvals.js removes abort listeners on normal settle and cleans up pendin
 })
 
 test('btw.js caps historical parts, prevents data loss when LRU evicts during async writePart, and never evicts in-memory mode', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-btw-')
+  const home = tempDir(t, 'anbot-perf-btw-')
   const btwDir = join(home, 'btw', 'a')
   mkdirSync(btwDir, { recursive: true })
   const targetCards = [
@@ -1577,6 +1577,8 @@ test('tasks.js caps task.notes to last 50 entries', async () => {
     isMain: id => id === 'a',
     isAdminOf: (room, id) => room.admin === id,
     groupOwners: new Map([['ga', { botId: 'a', roomId: 'r1' }], ['gb', { botId: 'b', roomId: 'r1' }]]),
+    // install() registers the task records provider, which measures a folder here.
+    home: tempDir(undefined, 'ds-bot-tasks-perf-'),
   }
   installTasks(rt)
   const tool = rt.teamTools.find(d => d.name === 'group_task')
@@ -1590,7 +1592,7 @@ test('tasks.js caps task.notes to last 50 entries', async () => {
 })
 
 test('requests.js, permissions.js, models.js, and roster.js clean up state maps on deleteBot and deleteRoom', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-lifecycle-')
+  const home = tempDir(t, 'anbot-perf-lifecycle-')
   writeFileSync(join(home, 'state.json'), JSON.stringify(seedState({
     rooms: {
       r1: {
@@ -1643,7 +1645,7 @@ test('requests.js, permissions.js, models.js, and roster.js clean up state maps 
 })
 
 test('learning.js caps settled entries to settledMax and cleans bot state on deleteBot', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-learning-')
+  const home = tempDir(t, 'anbot-perf-learning-')
   writeFileSync(join(home, 'state.json'), JSON.stringify(seedState()))
   mkdirSync(join(home, 'learning'), { recursive: true })
   const proposals = {}
@@ -1841,7 +1843,7 @@ test('permissions.js forgetBotPermissions clears populated per-bot request state
 })
 
 test('memory-review.js deleting a Bot while its review is queued does not reject or poison reviewChain', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-review-queue-')
+  const home = tempDir(t, 'anbot-perf-review-queue-')
   const { ctx } = minimalCtx()
   let releaseFirst
   const reviewed = []
@@ -1923,7 +1925,7 @@ test('memory-review.js deleting a Bot while its review is queued does not reject
 })
 
 test('btw.js readPart re-attaches byBot after concurrent LRU eviction and preserves answering->failed card on disk', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-btw-detach-')
+  const home = tempDir(t, 'anbot-perf-btw-detach-')
   const ctx = fakeContext()
   const state = seedState({
     bots: {
@@ -1976,7 +1978,7 @@ test('btw.js readPart re-attaches byBot after concurrent LRU eviction and preser
 })
 
 test('btw.js btwDelete never self-evicts or writes [] under 51 pinned writingParts and respects dropBot', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-btw-delete-')
+  const home = tempDir(t, 'anbot-perf-btw-delete-')
   const ctx = fakeContext()
   const state = seedState({
     bots: {
@@ -2042,7 +2044,7 @@ test('btw.js btwDelete never self-evicts or writes [] under 51 pinned writingPar
 })
 
 test('api/index.js starts and stops cleanly when readOnly ownership flips', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-api-flip-')
+  const home = tempDir(t, 'anbot-perf-api-flip-')
   const probe = createServer()
   await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve))
   const port = probe.address().port
@@ -2093,7 +2095,7 @@ test('api/index.js starts and stops cleanly when readOnly ownership flips', asyn
 })
 
 test('ledger.js mergeRecords releases writing pin for LRU eviction and concurrent drop does not leak totalBytes', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-ledger-merge-')
+  const home = tempDir(t, 'anbot-perf-ledger-merge-')
   const ctx = fakeContext()
   const rt = { ctx, home, readOnly: () => undefined, warn() {} }
   installLedger(rt)
@@ -2122,7 +2124,7 @@ test('ledger.js mergeRecords releases writing pin for LRU eviction and concurren
 })
 
 test('learning.js dropBot preserves stuck guard when learning/state.json is malformed', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-learning-stuck-')
+  const home = tempDir(t, 'anbot-perf-learning-stuck-')
   mkdirSync(join(home, 'learning'), { recursive: true })
   const stateFile = join(home, 'learning', 'state.json')
   writeFileSync(stateFile, '{not valid json')
@@ -2150,7 +2152,7 @@ test('learning.js dropBot preserves stuck guard when learning/state.json is malf
 })
 
 test('memory-review.js forgetBotReview cancels pending failure retry timers', async (t) => {
-  const home = tempDir(t, 'ds-bot-perf-review-retry-')
+  const home = tempDir(t, 'anbot-perf-review-retry-')
   const { ctx } = minimalCtx()
   let attempts = 0
   const rt = {

@@ -19,7 +19,7 @@ async function loadBundle(contents) {
   return outputFiles[0].text
 }
 
-const bundleCode = await loadBundle("export { PluginsPage } from './src/client/plugins-page.js'")
+const bundleCode = await loadBundle("export { PluginsPage } from './src/features/plugins-page/client/plugins-page.js'")
 
 function mountPluginsPage({ view = SAMPLE_VIEW, roster = DEFAULT_ROSTER, actions: extraActions = {}, initialFilter = null } = {}) {
   const states = new Map()
@@ -156,7 +156,7 @@ const DEFAULT_ROSTER = { bots: [{ id: 'chief', name: 'Chief' }, { id: 'writer', 
 
 const SAMPLE_VIEW = {
   managerAvailable: true,
-  officialRegistryUrl: 'https://raw.githubusercontent.com/Fei-Craft/ds-bot-plugins/main/registry.json',
+  officialRegistryUrl: 'https://raw.githubusercontent.com/Fei-Craft/anbot-plugins/main/registry.json',
   catalog: { fetchedAt: 1700000000000, offline: false, errors: [] },
   sources: [{ id: 'src-1', name: 'Team Registry', url: 'https://team.example.com/registry.json' }],
   slots: {
@@ -395,7 +395,7 @@ test('PluginsPage enforces readOnly mode, displays restart/unavailable/catalog-e
 
   assert.match(text, /Open in another dsh window/)
   assert.match(text, /Plugin removed/)
-  assert.match(text, /Restart DS Bot to finish applying plugin changes/)
+  assert.match(text, /Restart Anbot to finish applying plugin changes/)
   assert.match(text, /team: HTTP 502/)
   assert.doesNotMatch(text, /Notes MCP/)
   const useBtn = findAll(tree, n => n.type === 'button' && textOf(n) === 'Use')[0]

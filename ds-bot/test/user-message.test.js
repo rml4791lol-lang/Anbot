@@ -10,7 +10,7 @@ import { build } from 'esbuild'
 // `conversation.chat.user.content` factory it hands every slot (#1616).
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const bundle = await build({
-  stdin: { contents: "export * from './src/client/user-message.js'", resolveDir: root },
+  stdin: { contents: "export * from './src/features/reply-view/client/user-message.js'", resolveDir: root },
   bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -127,7 +127,7 @@ test('attachments, references and skills go to the host as it draws them itself'
   ], { data: { referenceLabels: ['Docs'], skillNames: ['pdf'] } })
   const tree = render(current, props)
   const { input } = drawn.find(item => item.name === 'conversation.chat.user.content')
-  // The reference line is DS Bot's, under the host's stack, so a fold's fade lands on the text.
+  // The reference line is Anbot's, under the host's stack, so a fold's fade lands on the text.
   assert.deepEqual(JSON.parse(JSON.stringify(input.content)), {
     text: '看 @Docs',
     attachments: [{ type: 'image', image: { attachment: image } }, { type: 'file', file }],
@@ -183,12 +183,12 @@ const registry = () => {
   }
 }
 
-test('DS Bot draws the user rows only while no plugin marks where a message came from', () => {
+test('Anbot draws the user rows only while no plugin marks where a message came from', () => {
   const slots = registry()
   let drawn = 0
   const draw = () => { drawn += 1; return () => { drawn -= 1 } }
   const off = current.installUserBubble(slots, draw)
-  assert.equal(drawn, 1, 'no source marks: DS Bot draws the rows')
+  assert.equal(drawn, 1, 'no source marks: Anbot draws the rows')
   // A source mark that registers later (Liveshare) takes the rows back to DSH's own,
   // which renders the mark; only that row declares the slot it lives in.
   const mark = { component: () => null }
@@ -199,13 +199,13 @@ test('DS Bot draws the user rows only while no plugin marks where a message came
   slots.remove(current.USER_SOURCE_SLOT, mark)
   assert.equal(drawn, 0, 'one mark is still there')
   slots.remove(current.USER_SOURCE_SLOT, slots.entries(current.USER_SOURCE_SLOT)[0])
-  assert.equal(drawn, 1, 'the last mark gone: DS Bot draws again')
+  assert.equal(drawn, 1, 'the last mark gone: Anbot draws again')
   off()
   assert.equal(drawn, 0)
   assert.equal(slots.listeners.get(current.USER_SOURCE_SLOT).size, 0)
 })
 
-test('a source mark already there when DS Bot installs keeps DSH\'s own rows', () => {
+test('a source mark already there when Anbot installs keeps DSH\'s own rows', () => {
   const slots = registry()
   slots.add(current.USER_SOURCE_SLOT, { component: () => null })
   let drawn = 0

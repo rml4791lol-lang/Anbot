@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
 
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/chatgpt-settings.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/models/client/chatgpt-settings.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'browser', write: false, external: ['react'],
 })
 const deferred = () => {

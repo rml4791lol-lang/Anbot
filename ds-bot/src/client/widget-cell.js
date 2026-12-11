@@ -1,25 +1,20 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { MarkdownText } from './dsh-primitives.js'
 import { CellEmpty } from './cell-empty.js'
 import { ChevronDownIcon } from './icons.js'
 import { t } from './i18n.js'
 import { reducedMotion, useMorph } from './motion.js'
-import { AnsweredCell, clearJustAnswered, closedLabel, keyLetter, noteJustAnswered, useAnswerMorph, useFoldCard } from './questions.js'
-import { useDockHold } from './card-hold.js'
-import { SettledHandoff } from './handoff-card.js'
-import { SettledComputerHandoff } from './computer.js'
-import { heldCardKey } from './sources.js'
-import { WidgetCard, ViewUi, DEEP_VIEW_CSS, WidgetView as CoreWidgetView, ViewMenuList as CoreViewMenuList } from 'deep-view/react'
+import { AnsweredCell, clearJustAnswered, closedLabel, keyLetter, noteJustAnswered, useAnswerMorph, useFoldCard } from '../features/questions/client.questions.js'
+import { useDockHold } from '../shared/card-hold.js'
+import { SettledHandoff } from '../features/dispatch/client.handoff-card.js'
+import { SettledComputerHandoff } from '../features/computer/client.computer.js'
+import { heldCardKey } from '../features/ui-kit/client.card-key.js'
+import { DEEP_VIEW_CSS, WidgetView as CoreWidgetView, ViewMenuList as CoreViewMenuList } from 'deep-view/react'
+import { ViewCard, withUi } from '../features/ui-kit/client.cards.js'
 import { asText, checkShownView, choiceValue, inputDefault, resolve, viewInputs, viewScope } from 'deep-view/core'
 
-// The core components draw with the host's labels: the submit keeps ds-bot's
-// wording, the rest resolve through ds-bot's dictionary.
-const viewT = (key, params) => (key === 'Send' ? t('Send to Bot') : t(key, params))
-const VIEW_UI = { t: viewT, Markdown: MarkdownText }
-const Card = props => h(ViewUi.Provider, { value: VIEW_UI }, h(WidgetCard, props))
-// The show_view card, for the other request cards (connector, mail) to draw on.
-export const ViewCard = Card
-const withUi = Component => props => h(ViewUi.Provider, { value: VIEW_UI }, h(Component, props))
+// The show_view card and the provider that gives it ds-bot's labels are drawn by the
+// connector cards too; they live in features/ui-kit/client.cards.js.
+export { VIEW_UI, ViewCard, withUi } from '../features/ui-kit/client.cards.js'
 
 // Direct renders (tests, history) still see ds-bot's labels.
 export const WidgetView = withUi(CoreWidgetView)
@@ -175,7 +170,7 @@ export function SettledView({ id, title, view, answer = null, closed }) {
     className: 'bt-q-expand',
     'data-leaving': fold.leaving ? '' : undefined,
     style: fold.leaving ? { '--bt-fold-top': `${fold.foldTop}px` } : undefined,
-  }, h(Card, { title: '', view, settled: true, answer })) : null)
+  }, h(ViewCard, { title: '', view, settled: true, answer })) : null)
 }
 
 // A view waiting for its answer, inline at its call or raised in the dock. Keeps its
@@ -213,7 +208,7 @@ export function PendingView({ sessionId, view, actions, inline, bare = false }) 
   }
   const onDismiss = () => run(() => actions.dismissView(sessionId))
   return h('div', { ref: boxRef, className: bare ? 'bt-q-hold' : (inline ? 'bt-q-inline' : 'bt-q-dock'), onFocusCapture: hold, onPointerDownCapture: hold },
-    h(Card, { key: view.id, title: view.title ?? '', view: view.view, onSubmit, onDismiss, busy, raised: !inline }))
+    h(ViewCard, { key: view.id, title: view.title ?? '', view: view.view, onSubmit, onDismiss, busy, raised: !inline }))
 }
 
 // The show_view call in the transcript.
@@ -247,7 +242,7 @@ export function WidgetCell({ sessionId, callId, args, done, isError, roster, act
     return h('div', { ref: cellRef, className: 'bt-q-inline' },
       h(SettledView, { title: shown.title, view: shown.view, closed }))
   }
-  return h('div', { ref: cellRef, className: 'bt-q-inline' }, h(Card, { title: shown.title, view: shown.view }))
+  return h('div', { ref: cellRef, className: 'bt-q-inline' }, h(ViewCard, { title: shown.title, view: shown.view }))
 }
 
 // A view closed without an answer on it: compact like a closed question card, its
@@ -285,7 +280,7 @@ export function WidgetDock({ sessionId, useRoster, useCards, useHeldCards, actio
   if (!visible) {
     if (view === undefined && exiting) {
       return h('div', { className: 'bt-q-dock', 'data-leaving': '' },
-        h(Card, { key: exiting.id, title: exiting.title ?? '', view: exiting.view, busy: true, raised: true }))
+        h(ViewCard, { key: exiting.id, title: exiting.title ?? '', view: exiting.view, busy: true, raised: true }))
     }
     return null
   }

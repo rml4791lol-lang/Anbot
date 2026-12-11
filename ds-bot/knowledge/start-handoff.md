@@ -19,7 +19,7 @@ The development app runs on throwaway folders; nothing of it touches an installe
 ```sh
 # once: the app's own needs (app/node_modules, app/ui/dist, app/build/runtime) and, after every
 # `npm run build` in ds-bot/, a refreshed copy of the plugin (the app loads app/node_modules/ds-bot)
-cd app && node --input-type=module -e "import { syncDsBotPackage } from './scripts/before-pack.mjs'; console.log(await syncDsBotPackage({ appDir: process.cwd() }))"
+cd app && node --input-type=module -e "import { syncAnbotPackage } from './scripts/before-pack.mjs'; console.log(await syncAnbotPackage({ appDir: process.cwd() }))"
 ```
 
 Then start the mock model (`MOCK_PORT=<port> node ds-bot/dev/mock-llm.mjs`) and Electron with
@@ -77,7 +77,7 @@ nor another viewer's.
 - A copied `app/build/runtime` fails a package the same way: its `python` and `python3` links
   pointed into the checkout it came from, and the signature check stopped the build
   (`invalid destination for symbolic link in bundle`). Seed the archive cache instead
-  (`app/build/runtime-cache`, or `DS_BOT_RUNTIME_CACHE`) and let `beforePack` stage the payload.
+  (`app/build/runtime-cache`, or `ANBOT_RUNTIME_CACHE`) and let `beforePack` stage the payload.
   Before a package is trusted, every link `find Anbot.app -type l` lists must resolve inside it.
 - Over the debugging port, `Browser.close` never answers, and a call sent after its window is
   gone never settles: check the socket's state and give every call a timeout.

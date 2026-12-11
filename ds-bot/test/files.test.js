@@ -7,10 +7,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { clearTimeout as realClearTimeout, setTimeout as realTimeout } from 'node:timers'
-import { replaceFile } from '../src/host/files.js'
+import { replaceFile } from '../src/features/files/host/files.js'
 
 const folder = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-files-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-files-'))
   t.after(() => { removeHome(dir) })
   return dir
 }

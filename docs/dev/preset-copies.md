@@ -21,7 +21,7 @@ DSH_HARNESS="$PWD/ds-bot/dev/harness" sh scripts/gate.sh
 
 ## How it is built
 
-### Preset copies (`ds-bot/src/host/bot-presets.js`)
+### Preset copies (`ds-bot/src/features/bot-spec/host/bot-presets.js`)
 
 - A new copy writes `base`, `revision` and `plugins` to `<Anbot data dir>/preset-copies/<binding id>.yml`; `presetBinding` in `state.json` stays `{ id, base }`. Old copies keep `revision` and no file.
 - For `standard`, `plugins` is the baseline with the row in the `delegation` group removed; the row is either `@deepseek-ai/dsh-workflow-ptc` or `ds-bot/workflow-engine`. At open, the current baseline's row is inserted back at its current index.

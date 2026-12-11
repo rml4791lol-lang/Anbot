@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
-import qq from '../src/host/im/platforms/qq.js'
+import qq from '../src/features/channels/host/im/platforms/qq.js'
 import { fakeWsServer } from './fake-ws.js'
 
 // A fake QQ open platform: /app/getAppAccessToken issues a token, /gateway the

@@ -8,7 +8,7 @@ import { apply } from '../index.js'
 import { RelayTransport, RpcClient, SecureTransport, deviceIdFor, generateKeyPair, parsePairingUri, randomToken } from '../link.js'
 import { startRelayServer } from '../../link/server/server.ts'
 import { fakeContext } from './fake-ctx.js'
-import { BROWSER_ALLOWED, DEFAULT_SERVER, install as installPhone, remoteAccessError } from '../src/host/phone.js'
+import { BROWSER_ALLOWED, DEFAULT_SERVER, install as installPhone, remoteAccessError } from '../src/features/channels/host/phone.js'
 
 const TEAM = {
   version: 1,
@@ -168,7 +168,7 @@ test('remote state and live polls never disclose pairing offers, including attac
 
 test('the host enforces a default-deny browser allowlist across every channel route, and fails closed on unknown devices', async t => {
   const channelSrc = readFileSync(new URL('../src/host/channel.js', import.meta.url), 'utf8')
-  const computerSrc = readFileSync(new URL('../src/host/computer/index.js', import.meta.url), 'utf8')
+  const computerSrc = readFileSync(new URL('../src/features/computer/host/computer/index.js', import.meta.url), 'utf8')
   const gatedSrc = readFileSync(new URL('../../mobile/src/team/gated.ts', import.meta.url), 'utf8')
   const channelRoutes = new Set([...channelSrc.matchAll(/case\s+'([^']+)':/g)].map(match => match[1]))
   const computerRoutes = [...computerSrc.matchAll(/case\s+'([^']+)':/g)].map(match => `computer-${match[1]}`)
@@ -339,7 +339,7 @@ test('a bare Server host means the link path; a dead Server shows why', async (t
   const state = await until(() => desk.call('state', {}), next => next.value.phone.status === 'offline')
   assert.equal(typeof state.value.phone.error, 'string')
 
-  // Turned off and cleared, the address falls back to the DS Bot relay (off, so nothing dials it).
+  // Turned off and cleared, the address falls back to the Anbot relay (off, so nothing dials it).
   await desk.call('phone-set', { on: false })
   await desk.call('phone-set', { server: '' })
   assert.equal((await desk.call('state', {})).value.phone.server, DEFAULT_SERVER)

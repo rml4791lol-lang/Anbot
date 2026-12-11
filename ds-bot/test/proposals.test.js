@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { PROPOSALS_MAX, isNewBot } from '../src/host/proposals.js'
+import { PROPOSALS_MAX, isNewBot } from '../src/features/proposals/host/proposals.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 
@@ -64,7 +64,7 @@ const DRAFT = {
 const FIRST_TASKS = DRAFT.first_tasks.map(entry => ({ task: entry.task, done: entry.done, evidence: entry.evidence }))
 
 function start(team = TEAM) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-proposals-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-proposals-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   const ctx = fakeContext()
   const sent = []
@@ -400,7 +400,7 @@ test('a skill the catalog does not have is refused when the draft is submitted, 
 test('a working folder of its own is the user’s to approve: it is on the card and the Bot works there', async (t) => {
   const { tool, call, state, stop } = start()
   t.after(stop)
-  const folder = mkdtempSync(join(tmpdir(), 'ds-bot-proposal-folder-'))
+  const folder = mkdtempSync(join(tmpdir(), 'anbot-proposal-folder-'))
   t.after(() => rmSync(folder, { recursive: true, force: true }))
   // native: on Windows the JavaScript realpath keeps the short form of a user name that the
   // host's own resolution expands.

@@ -1,6 +1,6 @@
 import { ACCENT_INKS, INKS, isHex, luminance } from './inks.js'
-import { SHAPES, markupCache, maskCache } from './characters.js'
-import { createSource } from './sources.js'
+import { SHAPES, markupCache, maskCache } from './marks/characters.js'
+import { createSource } from './store.js'
 
 // -------------------------------------------------------------------------
 // Themes. A theme names eight colors per mode; every `--bt-*` variable and the shell

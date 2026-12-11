@@ -53,7 +53,7 @@ export class HostProcess {
   start() {
     this.#ready ??= new Promise((resolve, reject) => {
       const { entry, cwd, env, pnpm, output = (stream, text) => { process[stream].write(text) }, redactOutput = true } = this.#options
-      const child = spawn(hostExecutable(env.DS_BOT_RUNTIME_DIR, this.#platform), ['--expose-internals', entry, pnpm], {
+      const child = spawn(hostExecutable(env.ANBOT_RUNTIME_DIR, this.#platform), ['--expose-internals', entry, pnpm], {
         cwd, env: { ...env, ELECTRON_RUN_AS_NODE: '1' }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
       })
       this.#child = child

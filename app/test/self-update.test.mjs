@@ -17,7 +17,7 @@ import { RELEASE_PAGE, RELEASES_URL, watchReleases } from '../src/updates.mjs'
 const quiet = { info() {}, error() {} }
 
 function tmp(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-self-update-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-self-update-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }

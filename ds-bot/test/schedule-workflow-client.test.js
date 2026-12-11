@@ -27,7 +27,7 @@ globalThis.fetch = async (route, init) => {
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { SchedulesPage } = await import('../src/client/schedules.js')
+const { SchedulesPage } = await import('../src/features/schedules/client/schedules.js')
 
 async function mount(element) {
   const container = document.createElement('div')
@@ -105,6 +105,10 @@ test('the form lists the Bot’s workflows, fills their declared parameters and 
   const prompt = view.$('textarea.bt-bs-area:not([aria-label])')
   setInput(title, 'Nightly')
   setInput(prompt, 'Run the survey')
+  // A daily task whose first run is within the hour asks for a second click before it
+  // creates anything, so this test's time of day is hours away from now.
+  const hours = (new Date().getHours() + 5) % 24
+  setInput(view.$('input[aria-label="Time"]'), `${String(hours).padStart(2, '0')}:00`)
   await settle()
   assert.equal(title.value, 'Nightly')
   assert.equal(prompt.value, 'Run the survey')

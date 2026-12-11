@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { CATALOG_PACK_TOOLS, ENGINE_TOOLS, GROUP_ONLY_TOOLS, TEAM_TOOLS } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
-import { installAgentForks } from '../src/client/agent-fork.js'
+import { installAgentForks } from '../src/features/local-agents/client/agent-fork.js'
 
 const flush = async () => { for (let index = 0; index < 8; index += 1) await Promise.resolve() }
 
@@ -15,7 +15,7 @@ const flush = async () => { for (let index = 0; index < 8; index += 1) await Pro
 // calls and archived Sessions are recorded for the assertions.
 let rt
 function start(team, { config = {}, lock } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-agents-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-agents-'))
   if (team !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   if (lock !== undefined) writeFileSync(join(home, 'state.lock'), JSON.stringify(lock))
   const ctx = fakeContext()
@@ -105,7 +105,7 @@ const TEAM = {
   questions: {},
 }
 
-test('add-agent creates one record with a first Session in the DS Bot workspace', async (t) => {
+test('add-agent creates one record with a first Session in the Anbot workspace', async (t) => {
   const { call, stop, created } = start(TEAM)
   t.after(stop)
   await call('state', {})
@@ -390,7 +390,7 @@ test('a corrupt agents field resets instead of crashing the view', async (t) => 
   assert.deepEqual(view.agents, [])
 })
 
-test('TEAM_TOOLS names exactly the tools ds-bot defines for Bot sessions', async (t) => {
+test('TEAM_TOOLS names exactly the tools anbot defines for Bot sessions', async (t) => {
   // read_browser exists only in the Desktop profile; the flag stands in for it. read_document
   // and the engine's tools exist only while their capability is on, which is off here.
   const { stop } = start(TEAM, { config: { browser: true } })

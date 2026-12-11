@@ -50,7 +50,7 @@ test('a refresh after a theme change reads the new canvas colours', async () => 
   const events = JSON.parse(readFileSync(new URL('./fixtures/star-map/session-events.json', import.meta.url), 'utf8'))
   const host = document.createElement('div')
   document.body.append(host)
-  const { mountStarTree } = await import('../src/client/star-view.js')
+  const { mountStarTree } = await import('../src/features/star-map/client/star-view.js')
   const waitFor = async predicate => {
     const deadline = Date.now() + 2000
     while (Date.now() < deadline) {

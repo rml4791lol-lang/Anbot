@@ -10,11 +10,11 @@ import {
   isBotProjectWorkspaceDir,
   prepareBotProjectWorkspace,
   releaseBotProjectWorkspace,
-} from '../src/host/bot-project-workspace.js'
-import { linkedWorktree } from '../src/host/bot-worktree.js'
-import { install as installExtraFolders } from '../src/host/extra-folders.js'
-import { install as installFolders } from '../src/host/folders.js'
-import { install as installRoster } from '../src/host/roster.js'
+} from '../src/features/files/host/bot-project-workspace.js'
+import { linkedWorktree } from '../src/features/details/host/bot-worktree.js'
+import { install as installExtraFolders } from '../src/features/files/host/extra-folders.js'
+import { install as installFolders } from '../src/features/files/host/folders.js'
+import { install as installRoster } from '../src/features/team/host/roster.js'
 
 function repository(t, relativeFolder = '') {
   const fixture = mkdtempSync(join(tmpdir(), 'anbot-project-workspace-'))
@@ -47,13 +47,13 @@ function rosterRuntime(root, team) {
   let resolves = 0
   const ctx = {
     workspaceRegistry: {
-      get: id => id === 'w1' ? { id, path: team, title: 'DS Bot' } : undefined,
-      list: () => [{ id: 'w1', path: team, title: 'DS Bot' }],
+      get: id => id === 'w1' ? { id, path: team, title: 'Anbot' } : undefined,
+      list: () => [{ id: 'w1', path: team, title: 'Anbot' }],
       resolveByPath: async path => {
         resolves += 1
-        return path === team ? { id: 'w1', path: team, title: 'DS Bot' } : undefined
+        return path === team ? { id: 'w1', path: team, title: 'Anbot' } : undefined
       },
-      create: async path => ({ id: 'created', path, title: 'DS Bot' }),
+      create: async path => ({ id: 'created', path, title: 'Anbot' }),
       archiveSession: async id => { archived.push(id) },
     },
     sessionController: {

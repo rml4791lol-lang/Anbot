@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { build } from 'esbuild'
 
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/bot-settings.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/bot-settings/client/bot-settings.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -13,7 +13,7 @@ const react = {
   createElement: (type, props, ...children) => ({ type, props: { ...props, children: children.flat(Infinity) } }),
   useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}],
   useEffect() {}, useLayoutEffect() {}, useMemo: make => make(), useCallback: fn => fn,
-  useRef: current => ({ current }), useId: () => 'id', Fragment: Symbol('Fragment'),
+  useRef: current => ({ current }), useId: () => 'id', useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(), Fragment: Symbol('Fragment'),
 }
 const module = { exports: {} }
 runInNewContext(outputFiles[0].text, {
@@ -217,7 +217,10 @@ test('the Skills card ends with a row that opens the Bot’s skill ledger, with 
   // The form is walked, not rendered: the Skills card is called once more for its rows.
   const skillCard = (used) => {
     const found = walk(BotSettingsForm({ bot, roster: used, actions, run: value => value })).find(node => node.type?.name === 'BotSkillShortlistCard')
-    const inner = walk(found.type(found.props))
+    // The card is exported behind its feature gate: run the gate, as React would, and then
+    // the card it returns, so the walk sees the rows rather than the two vnodes for them.
+    const gated = found.type(found.props)
+    const inner = walk(gated.type(gated.props))
     const card = inner.find(node => node.type?.name === 'Card' && node.props?.title === 'Skills')
     const children = [card.props.children].flat(Infinity)
     const row = children.at(-1)
@@ -232,4 +235,19 @@ test('the Skills card ends with a row that opens the Bot’s skill ledger, with 
   skillCard(roster)
   skillCard({ ...roster, skillCatalog: [{ name: 'alpha', description: 'Writes', provider: 'team' }] })
   assert.deepEqual(opened, ['b', 'b'])
+})
+
+test('the Manage card offers a fresh part that keeps the Bot, and says what came back', async () => {
+  const sent = []
+  const roster = { mainBotIds: [], mainBotId: null, rooms: [], models: [], memory: false }
+  const actions = { newPart: (target) => { sent.push(target); return Promise.resolve({ started: true, review: 'done' }) } }
+  const text = node => walk(node).flatMap(inner => [inner.props?.children].flat(Infinity)).filter(child => typeof child === 'string')
+  const tree = walk(BotSettingsForm({ bot, roster, actions, run: value => value }))
+  const manage = tree.find(node => node.type?.name === 'Card' && node.props?.title === 'Manage')
+  const children = [manage.props.children].flat(Infinity)
+  const row = children.find(node => node.type === 'button' && text(node).includes('Start a fresh part'))
+  assert.equal(row.props.className, 'bt-set-row bt-bs-row', 'the entry sits with the other things the user does to a Bot')
+  assert.deepEqual(text(row), ['Start a fresh part', 'Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable.'], 'the row names the action and says what it keeps')
+  await row.props.onClick()
+  assert.equal(JSON.stringify(sent), JSON.stringify([{ botId: 'b' }]), 'the click asks the host for a fresh part of this Bot')
 })

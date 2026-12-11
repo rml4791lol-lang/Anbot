@@ -14,15 +14,15 @@ import { promisify } from 'node:util'
 
 const execFileP = promisify(execFile)
 
-process.env.DS_BOT_GITHUB_OAUTH_CLIENT_ID = 'test-gh-client'
+process.env.ANBOT_GITHUB_OAUTH_CLIENT_ID = 'test-gh-client'
 
 const { createRuntime } = await import('../index.js')
 const { fakeContext } = await import('./fake-ctx.js')
-const oauth = await import('../src/host/connectors/oauth.js')
-const { createGateway } = await import('../src/host/connectors/gateway.js')
-const { validateCapabilityName } = await import('../src/host/capabilities.js')
-const { mailSecretName } = await import('../src/host/connectors/mail/presets.js')
-const { connectImap } = await import('../src/host/connectors/mail/transport.js')
+const oauth = await import('../src/features/connectors/host/connectors/oauth.js')
+const { createGateway } = await import('../src/features/connectors/host/connectors/gateway.js')
+const { validateCapabilityName } = await import('../src/features/skills/host/capabilities.js')
+const { mailSecretName } = await import('../src/features/connectors/host/connectors/mail/presets.js')
+const { connectImap } = await import('../src/features/connectors/host/connectors/mail/transport.js')
 
 const addressAt = domain => `${'me'}@${domain}`
 
@@ -52,8 +52,8 @@ const AS = {
 }
 const notFound = () => new Response('not found', { status: 404 })
 
-const { imapOptions } = await import('../src/host/connectors/mail/transport.js')
-const { IMAP_ID } = await import('../src/host/connectors/mail/presets.js')
+const { imapOptions } = await import('../src/features/connectors/host/connectors/mail/transport.js')
+const { IMAP_ID } = await import('../src/features/connectors/host/connectors/mail/presets.js')
 
 test('discovery follows WWW-Authenticate, well-known, and the MCP origin fallback', async () => {
   // WWW-Authenticate points at the PRM; the PRM names the AS.
@@ -466,7 +466,7 @@ test('connector-set offFor yields deny prefixes; empty client id keeps the token
   await rt.connectorEndpoint('connector-set', { id: 'notion', offFor: ['m1'] })
   assert.deepEqual(rt.connectorOffFor('m1'), ['mcp__notion__'])
   assert.deepEqual(rt.connectorOffFor('other'), [])
-  // No DS_BOT_GITHUB_OAUTH_CLIENT_ID at sign-in → token form only. (Set above,
+  // No ANBOT_GITHUB_OAUTH_CLIENT_ID at sign-in → token form only. (Set above,
   // so here check the empty case through the row error path.)
   await assert.rejects(rt.connectorEndpoint('connector-connect', { id: 'nonexistent' }), /No such connector/)
 })
@@ -787,7 +787,7 @@ test('163 and 126 presets send the IMAP ID identity', () => {
   for (const domain of ['163.com', '126.com']) {
     const options = imapOptions({ address: `${'me'}@${domain}`, imap: { host: `imap.${domain}`, port: 993, secure: true } }, { password: 'x' })
     assert.deepEqual(options.id, IMAP_ID)
-    assert.equal(options.id.vendor, 'DS Bot')
+    assert.equal(options.id.vendor, 'Anbot')
   }
 })
 
@@ -898,15 +898,15 @@ test('OAuth loopback keeps an error listener after binding, including repeated e
 })
 
 test('Google sign-in without an address still reaches the browser flow', async (t) => {
-  const oldId = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-  const oldSecret = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
+  const oldId = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+  const oldSecret = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
   t.after(() => {
-    if (oldId === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = oldId
-    if (oldSecret === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
+    if (oldId === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = oldId
+    if (oldSecret === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
   })
   const home = teamHome()
   const ctx = fakeContext()
@@ -921,15 +921,15 @@ test('Google sign-in without an address still reaches the browser flow', async (
 })
 
 test('Google loopback catches a rejected sign-in callback instead of an unhandled rejection', async (t) => {
-  const oldId = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-  const oldSecret = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
+  const oldId = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+  const oldSecret = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
   t.after(() => {
-    if (oldId === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = oldId
-    if (oldSecret === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
+    if (oldId === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = oldId
+    if (oldSecret === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
   })
   const home = teamHome()
   const ctx = fakeContext()
@@ -948,15 +948,15 @@ test('Google loopback catches a rejected sign-in callback instead of an unhandle
 
 test('Google sign-in retries get a fresh URL and a success clears the pending row', async (t) => {
   const address = 'retry@example.com'
-  const oldId = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-  const oldSecret = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
+  const oldId = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+  const oldSecret = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
   t.after(() => {
-    if (oldId === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = oldId
-    if (oldSecret === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
+    if (oldId === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = oldId
+    if (oldSecret === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
   })
   const home = teamHome()
   const ctx = fakeContext()
@@ -995,7 +995,7 @@ test('Google sign-in retries get a fresh URL and a success clears the pending ro
 })
 
 test('Google mailbox refresh reports success and failure without credentials or addresses', async () => {
-  const { install } = await import('../src/host/connectors/mail/index.js')
+  const { install } = await import('../src/features/connectors/host/connectors/mail/index.js')
   const logs = []
   const secrets = new Map()
   const address = addressAt('gmail.com')
@@ -1042,7 +1042,7 @@ test('gmail transport: search, read, draft, send, modify, trash, and one refresh
     if (u.includes('/trash')) return json({})
     return json({})
   }
-  const { connectGmail } = await import('../src/host/connectors/mail/transport.js')
+  const { connectGmail } = await import('../src/features/connectors/host/connectors/mail/transport.js')
   const gmail = connectGmail({ address: addressAt('gmail.com') }, { token: () => 'G1', fetch: fakeFetch, refresh: async () => { refreshes += 1; return true } })
   const rows = await gmail.search({ subject: 'x' })
   assert.equal(rows.length, 1)
@@ -1114,7 +1114,7 @@ test('loading oauth does not load @modelcontextprotocol/client at import time', 
       if (specifier === '@modelcontextprotocol/client') throw new Error('MCP client loaded at import time')
       return next(specifier, context)
     } })
-    await import(${JSON.stringify(new URL('../src/host/connectors/oauth.js', import.meta.url).href)})
+    await import(${JSON.stringify(new URL('../src/features/connectors/host/connectors/oauth.js', import.meta.url).href)})
   `
   await execFileP(process.execPath, ['--input-type=module', '-e', script])
 })

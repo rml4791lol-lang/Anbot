@@ -53,11 +53,11 @@ iOS：
 4. **iOS nodejs-mobile + SwiftUI 原生（Fish Pocket 模式）**：可上架、Bot 私聊/群聊/详情原生；但工程量大、无子进程、原生扩展插件受限。
 5. **iOS iSH/UTM SE Linux + WKWebView（everettjf 模式）**：真 Linux、全插件；但慢、GPL/上架难，只适合实验。
 
-对 Anbot 最直接可学的是 Fish Pocket 的 Bot 模式：用 DS Bot 接口，SwiftUI 原生重写私聊/群聊/详情；dsh-Go 的 `bot_chat`/`room_chat` 也是同一思路。
+对 Anbot 最直接可学的是 Fish Pocket 的 Bot 模式：用 Anbot 接口，SwiftUI 原生重写私聊/群聊/详情；dsh-Go 的 `bot_chat`/`room_chat` 也是同一思路。
 
 ## 没查清的点
 
-- dsh-Go iOS 无公开 IPA，真机后台与稳定性未独立验证；其 DS Bot 原生页是否兼容 Anbot 当前版本未验证。
+- dsh-Go iOS 无公开 IPA，真机后台与稳定性未独立验证；其 Anbot 原生页是否兼容 Anbot 当前版本未验证。
 - Fish Pocket 如何向 App Store 解释 npm 插件下载，未见官方说明（2.5.2 潜在冲突）。
 - kelai141 的插件安装细节 README 未写；Soodok/woaiys3 的续航、温控只有作者数据。
 - "dsh-go"命名混乱，可能还有新同名项目；以上是 2026-12-02 GitHub 搜索快照。

@@ -1,11 +1,12 @@
 import { LEGACY_ENGINE } from '../src/legacy.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { composeEntries } from '@deepseek-ai/dsh-app-boot'
-import { BUNDLES, claimBundles, loadAppProfile } from '../src/profile.mjs'
+import { BOT_TEAM, BUNDLES, claimBundles, loadAppProfile } from '../src/profile.mjs'
 
 // Packages of DSH's own Web front end and its browser runtime, which the window shows.
 const DSH_WEB_FRONT_END = /^@deepseek-ai\/dsh-(client-ui-|web-app|web-frontend|client-modules|host-frontend-static|cordis-client-runner|client-hmr)/u
@@ -23,10 +24,11 @@ describe('the app profile', () => {
   let home
   let entries
   before(() => {
-    home = mkdtempSync(join(tmpdir(), 'ds-bot-app-profile-'))
+    home = mkdtempSync(join(tmpdir(), 'anbot-app-profile-'))
     process.env.DSH_HOME = home
-    const profile = loadAppProfile()
-    assert.deepEqual(profile.layers.map((layer) => layer.packageName), BUNDLES)
+    // The team is loaded from the copy the app keeps, which in this checkout is the package itself.
+    const profile = loadAppProfile({ pluginSource: { dir: fileURLToPath(new URL('../../ds-bot', import.meta.url)) } })
+    assert.deepEqual(profile.layers.map((layer) => layer.packageName), [...BUNDLES, BOT_TEAM])
     assert.deepEqual(profile.skippedBundles, [])
     entries = composeEntries([...profile.layers.map((layer) => layer.patches), profile.patches])
   })
@@ -41,24 +43,24 @@ describe('the app profile', () => {
 
 describe('claimBundles', () => {
   let dir
-  before(() => { dir = mkdtempSync(join(tmpdir(), 'ds-bot-app-bundles-')) })
+  before(() => { dir = mkdtempSync(join(tmpdir(), 'anbot-app-bundles-')) })
   after(() => { rmSync(dir, { recursive: true, force: true }) })
 
   const write = (bundles) => {
     mkdirSync(dir, { recursive: true })
-    writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ name: 'dsh-profile-ds-bot', private: true, dependencies: { 'a-plugin': '1.0.0' }, dsh: { profile: { bundles } } }, undefined, 2)}\n`)
+    writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ name: 'dsh-profile-anbot', private: true, dependencies: { 'a-plugin': '1.0.0' }, dsh: { profile: { bundles } } }, undefined, 2)}\n`)
   }
   const read = () => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
 
   test('puts the app bundles first, keeps the user bundles and drops the retired ones', () => {
     write(['@deepseek-ai/dsh-base', LEGACY_ENGINE, 'dsbot-engine', 'ds-bot', 'a-plugin'])
     claimBundles(dir)
-    assert.deepEqual(read().dsh.profile.bundles, [...BUNDLES, 'a-plugin'])
+    assert.deepEqual(read().dsh.profile.bundles, [...BUNDLES, BOT_TEAM, 'a-plugin'])
     assert.deepEqual(read().dependencies, { 'a-plugin': '1.0.0' })
   })
 
   test('leaves a profile that already lists them alone', () => {
-    write([...BUNDLES, 'a-plugin'])
+    write([...BUNDLES, BOT_TEAM, 'a-plugin'])
     const before = readFileSync(join(dir, 'package.json'), 'utf8')
     claimBundles(dir)
     assert.equal(readFileSync(join(dir, 'package.json'), 'utf8'), before)

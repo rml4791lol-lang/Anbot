@@ -21,7 +21,7 @@
 
 ## 现状（2026-12-05，只写查得到的）
 
-- 手机端是远程客户端：`mobile/` 是 React Native 应用，`mobile/src/connection.ts` 用 `link/src` 的 `RelayTransport`、`SecureTransport`、`RpcClient` 连电脑；电脑端是 `ds-bot/src/host/phone.js` 与 `ds-bot/src/host/remote.js` 的 RPC 服务。加密链路在 `link/src/noise.ts`、`pairing.ts`、`secure-transport.ts`、`host.ts`。
+- 手机端是远程客户端：`mobile/` 是 React Native 应用，`mobile/src/connection.ts` 用 `link/src` 的 `RelayTransport`、`SecureTransport`、`RpcClient` 连电脑；电脑端是 `ds-bot/src/features/channels/host/phone.js` 与 `ds-bot/src/features/channels/host/remote.js` 的 RPC 服务。加密链路在 `link/src/noise.ts`、`pairing.ts`、`secure-transport.ts`、`host.ts`。
 - 安卓原生后台：`mobile/plugins/android-native/DsBotBackgroundService.kt`、`DsBotHeadlessRunner.kt`、`DsBotSyncJobService.kt`、`DsBotBootReceiver.kt` 已有前台服务、headless 任务和同步 Job；它们做的是通知与同步，不是本机内核。
 - 内核只在电脑上：仓库里没有把 DSH 打进 APK 的构建，也没有 `DSH_HOME` 在应用私有目录的布局。
 - SSH：仓库里没有 SSH 客户端、没有远端服务、没有 `ssh://` 项目解析；`app/src/` 也没有远程主机入口。手机链路不是 SSH。

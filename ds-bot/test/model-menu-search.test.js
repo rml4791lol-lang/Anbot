@@ -7,7 +7,7 @@ import { build } from 'esbuild'
 // Same harness as model-menu.test.js: bundle the client module, stub React.
 const bundle = await build({
   stdin: {
-    contents: "export * from './src/client/model-menu.js'\nexport { installLocale } from './src/client/i18n.js'",
+    contents: "export * from './src/features/models/client/model-menu.js'\nexport { installLocale } from './src/client/i18n.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'node', write: false,
