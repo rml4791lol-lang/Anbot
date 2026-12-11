@@ -342,12 +342,20 @@ export function watchUpdates({ updater, beforeInstall, ask, feed, journalDir, lo
     // The installer runs after this process is gone: the next start reads the intent to know
     // whether the version it runs is the one that was installed (update-journal.mjs).
     if (journalDir !== undefined && typeof version === 'string') beginUpdate({ dir: journalDir, version })
+    // electron-updater reports an installer that will not start through an `error` event and not
+    // by throwing: quitAndInstall catches what its install step throws, emits and returns.
+    let refusal
+    const refused = (error) => { refusal = error }
+    updater.on('error', refused)
     try {
       updater.quitAndInstall(true, true)
-      return true
     } catch (error) {
       return installFailed(error, 'installer')
+    } finally {
+      updater.off('error', refused)
     }
+    if (refusal !== undefined) return installFailed(refusal, 'installer')
+    return true
   }
   // The update that installs itself at the quit (autoInstallOnAppQuit) never takes the path
   // above; the quit calls this to leave the same record behind. Only when this quit really

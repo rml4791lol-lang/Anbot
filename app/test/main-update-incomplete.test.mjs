@@ -19,6 +19,9 @@ await installHooks()
 // while the window is still open. The next-start notice reads the same journal on every platform.
 Object.defineProperty(process, 'platform', { value: 'win32' })
 
+// How often the team window has loaded an engine's launch URL.
+const engineLoads = (win) => win.loaded.filter(url => url.startsWith('http://127.0.0.1:')).length
+
 test('a start after a failed install says what happened, on the version that still runs', async () => {
   const dir = updateJournalDir(paths.userData)
   beginUpdate({ dir, version: '9.9.9', via: 'swap' })
@@ -54,14 +57,36 @@ test('an install that fails while the window is open is told at once', async () 
   updater.emit('update-downloaded', { version: '9.9.8' })
   await waitFor(() => windowCards().length === 2, 'ask whether to restart now')
   answerCard(0, win)
+  // The Host was stopped for the installer: a new engine starts, and the team window loads
+  // against it, before the card says that the app goes on.
+  await waitFor(() => hostState.starts === 2, 'start the engine again')
+  await waitFor(() => engineLoads(win) === 2, 'load the team view against the new engine')
   await waitFor(() => windowCards().length === 3, 'tell that the install failed')
   const card = windowCards().at(-1)
   assert.match(card.message, /The update to 9\.9\.8 did not finish/u)
   assert.match(card.detail, /installer did not finish/u, 'the step it failed at is named')
   assert.match(card.detail, /0\.2\.2/u)
   assert.equal(updaterState.quitAndInstall.length, 1, 'the installer was asked once, and refused')
+  assert.equal(hostState.stops, 1, 'the engine that was stopped for the install is the only one')
   // The attempt is on record while the card waits; the answer ends it.
   assert.equal(existsSync(updateJournalDir(paths.userData)), true)
+  answerCard(2, win)
+  await waitFor(() => existsSync(updateJournalDir(paths.userData)) === false, 'clear the record once told')
+})
+
+test('an installer electron-updater reports as an error is told the same way', async () => {
+  const win = window()
+  // electron-updater's quitAndInstall does not throw when the installer will not start: it
+  // emits `error` and returns. The app must not be left with its engine stopped and nothing said.
+  updater.quitAndInstall = () => { updater.emit('error', new Error('the installer could not start')) }
+  updater.emit('update-downloaded', { version: '9.9.7' })
+  await waitFor(() => windowCards().length === 4, 'ask whether to restart now')
+  answerCard(0, win)
+  await waitFor(() => hostState.starts === 3, 'start the engine again')
+  await waitFor(() => windowCards().length === 5, 'tell that the install failed')
+  const card = windowCards().at(-1)
+  assert.match(card.message, /The update to 9\.9\.7 did not finish/u)
+  assert.match(card.detail, /installer did not finish/u, 'the step it failed at is named')
   answerCard(2, win)
   await waitFor(() => existsSync(updateJournalDir(paths.userData)) === false, 'clear the record once told')
 })

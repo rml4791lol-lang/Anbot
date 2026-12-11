@@ -531,9 +531,14 @@ async function boot(mine) {
   await mainCreated
   if (mine !== attempt || mainWindow === undefined) return
   startWindow.teamLoading()
-  // The launch URL trades its token for the Host's cookie and goes on to the page. The cookie
-  // is there once that load came through. The token is good for one browser only: it is spent
-  // as soon as a window carries it. Each engine has a token of its own.
+  loadTeam(engine, mine)
+}
+
+// The team window loads the engine it is given. The launch URL trades its token for the Host's
+// cookie and goes on to the page. The cookie is there once that load came through. The token is
+// good for one browser only: it is spent as soon as a window carries it. Each engine has a token
+// of its own.
+function loadTeam(engine, mine) {
   const win = mainWindow
   launchUrl = engine.url
   tokenSpent = true
@@ -542,6 +547,23 @@ async function boot(mine) {
     if (mine === attempt) hostReady = true
     return true
   }).catch(() => false)
+  return bootstrap
+}
+
+// The Host was stopped for an install that then failed. A new engine starts and the team window
+// loads against it, so that the app goes on as the card says; a start that fails shows the
+// failure page, and the record stays for the next start.
+async function restartEngine() {
+  const mine = (attempt += 1)
+  forgetHost()
+  // The Host that stopped is gone and nothing is stopping: a quit from here on stops the new one.
+  stopping = false
+  stopped = false
+  hostStop = undefined
+  host = undefined
+  const engine = await startEngine(mine)
+  if (engine === undefined || mine !== attempt || mainWindow === undefined) return false
+  return await loadTeam(engine, mine)
 }
 
 function setPlaces(next) {
@@ -740,7 +762,11 @@ async function startEngine(mine) {
         // The install stopped before the app could quit; the quit it began is taken back so the
         // window and the tray go on as before.
         shell.cancelQuit()
-        void tellUpdateFailure({ version: state.version, reason: state.reason, fresh: true })
+        const failure = { version: state.version, reason: state.reason, fresh: true }
+        // The installer failed after the Host was stopped for it: the engine starts again
+        // before the card says that the app goes on.
+        if (state.reason === 'installer') void restartEngine().then((up) => (up ? tellUpdateFailure(failure) : undefined), (error) => { void fail(error) })
+        else void tellUpdateFailure(failure)
       }
     })
 
@@ -768,6 +794,8 @@ async function startEngine(mine) {
     }
     shadowedAsked = true
   }
+  // A quit that is under way gets no engine: it would be left running when the app is gone.
+  if (stopping || shell.isQuitting()) return undefined
   host = warm?.host ?? newHost()
   host.onMessage(message => {
     if (message?.type !== 'anbot:browser-endpoint' || typeof message.id !== 'string' || !isBotId(message.botId)) return

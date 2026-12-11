@@ -1001,6 +1001,29 @@ describe('the journal of an update that installs at the quit', () => {
     assert.equal(readUpdateJournal({ dir: other }).pending?.version, '0.1.9')
   })
 
+  test('an installer that electron-updater reports as an error is the installer step too', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const updates = watchUpdates({ updater, beforeInstall: async () => {}, journalDir: dir, log: quietLog(), autoUpdate: false })
+    t.after(updates.stop)
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    // electron-updater's quitAndInstall catches what its install step throws, emits `error` and
+    // returns; the app must not read that as an install that went through.
+    updater.quitAndInstall = () => { updater.emit('error', new Error('the installer could not start')) }
+    assert.equal(await updates.install(), false)
+    assert.equal(updates.state().phase, 'failed')
+    assert.equal(updates.state().reason, 'installer')
+    assert.equal(updater.listenerCount('error'), 1, 'the call leaves no listener of its own behind')
+    // An error that comes after the call returned is not the install's: a downloaded update stays ready.
+    const ready = new FakeUpdater()
+    const other = watchUpdates({ updater: ready, beforeInstall: async () => {}, journalDir: journalAt(t), log: quietLog(), autoUpdate: false })
+    t.after(other.stop)
+    ready.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(await other.install(), true)
+    ready.emit('error', new Error('a check that failed'))
+    assert.equal(other.state().phase, 'downloaded')
+  })
+
   test('the release page of a version is the way back to it', () => {
     assert.equal(releasePageFor('0.0.6'), 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.6')
     assert.equal(releasePageFor('v0.0.6'), 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.6')
