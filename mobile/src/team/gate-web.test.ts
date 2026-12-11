@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BROWSER_ALLOWED as HOST_BROWSER_ALLOWED } from '../../../ds-bot/src/host/phone.js'
+import { BROWSER_ALLOWED as HOST_BROWSER_ALLOWED } from '../../../ds-bot/src/features/channels/host/phone.js'
 import { BROWSER_ALLOWED, ensureUnlock, GATED } from './gate.web.ts'
 import { getLang, setLang } from '../ui/i18n.ts'
 

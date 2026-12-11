@@ -12,7 +12,7 @@ const { outputFiles } = await build({
   stdin: {
     contents: [
       "export { ChatRows } from './src/client/cells.js'",
-      "export { ComposerVoice } from './src/client/composer.js'",
+      "export { ComposerVoice } from './src/features/composer/client/composer.js'",
     ].join('\n'),
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },

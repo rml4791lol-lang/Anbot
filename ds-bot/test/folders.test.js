@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { install } from '../src/host/folders.js'
+import { install } from '../src/features/files/host/folders.js'
 
 test('a Bot project workspace remains below explicit member, Bot, and group folders', () => {
   const team = join('/', 'team')

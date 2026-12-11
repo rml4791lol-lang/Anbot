@@ -1,4 +1,4 @@
-// The start page: binds window.dsBotStart and applies each full snapshot to the page (the
+// The start page: binds window.anbotStart and applies each full snapshot to the page (the
 // whale's line and the hint row, which speak only when the user is needed, the sheet and its
 // cards, focus and the live region). The whale, the ring of arcs that is the progress and the
 // hidden stage list belong to the director in whale.js. Text is set only through textContent
@@ -11,7 +11,7 @@ const START = ['first', 'later', 'moving'].includes(asked) ? asked : 'first'
 const resume = performance.getEntriesByType('navigation')[0]?.type === 'reload'
 // The main process shows the window by itself after PAINT_WAIT_MS (3 s) and OPEN_MS.
 const HELD_MAX_MS = 3500
-const bridge = window.dsBotStart
+const bridge = window.anbotStart
 if (resume) root.dataset.resume = ''
 // The page shows nothing but the empty band (html:not([data-start])) without the preload's bridge.
 if (bridge) root.dataset.start = START
@@ -351,12 +351,12 @@ async function flyIn(mine) {
     land()
   }
 }
-// Where the import's tab is, as the page shows it now (the paper stage may be shrunk): the middle
-// of the fourth tab, which is only there while the copy has four stages.
+// Where the import's star is on the trail, as the page shows it now (the paper stage may be
+// shrunk): it is there only while the copy has four stages; else a point of the import's arc.
 function importPoint() {
-  const seg = document.querySelector('.progress .seg[data-phase=import]')
-  if (seg && seg.checkVisibility()) {
-    const box = seg.getBoundingClientRect()
+  const star = document.querySelector('.progress .star[data-phase=import]')
+  if (star?.checkVisibility()) {
+    const box = star.getBoundingClientRect()
     return new DOMPoint(box.left + box.width / 2, box.top + box.height / 2)
   }
   const ring = $('.ring')
@@ -518,6 +518,7 @@ const director = createDirector({ start: START, resume, begin, act: (name, detai
 let applied = false
 function apply(next) {
   const jump = !applied && resume
+  const was = s?.view
   s = next
   if ((next.lang ?? 'zh') !== lang || !applied) { lang = next.lang ?? 'zh'; renderStatic() }
   const motion = next.motion ?? 'normal'
@@ -528,8 +529,18 @@ function apply(next) {
   if (next.frame === 'system') root.dataset.frame = 'system'
   else delete root.dataset.frame
   root.dataset.view = next.view
+  // The hand-off is on: the paper's light goes out, and she stays for the team page that flies
+  // her into her avatar, or fades with the rest (start.css html[data-handoff]).
+  if (next.handoff !== undefined) root.dataset.handoff = next.handoff
   shimmer()
   placeUI(next.place)
+  // The hand-off finds no card in its way: one that is still open folds now, and the stage
+  // comes down at once, so where she comes to rest is where the team page parks her (whale.js
+  // waits for the stage to be still before it says where that is).
+  if (next.view === 'handoff' && was !== 'handoff') {
+    if (shown !== '') void showBlock('', jump)
+    if (root.hasAttribute('data-up')) shift(false, jump)
+  }
   const name = blockFor(next)
   // The import card comes once the data folder's arc has filled (start-window §6).
   if (name === 'import' && name !== shown && !jump) director.through(0).then(() => { if (blockFor(s) === 'import') showBlock('import', false) })

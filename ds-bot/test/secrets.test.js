@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { chmodSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -8,9 +9,9 @@ import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { ShellEnvRegistry } from '@deepseek-ai/dsh-shell-env'
 import { createRuntime } from '../index.js'
-import { install as installDiagnostics } from '../src/host/diagnostics.js'
+import { install as installDiagnostics } from '../src/features/feedback/host/diagnostics.js'
 import { inject as hostInject, name as hostName } from '../src/host/entry.js'
-import { canUse, encodeUrlComponent, install as installSecrets, normalizeName, redactDeep, redactor, SECRET_NAME } from '../src/host/secrets.js'
+import { canUse, encodeUrlComponent, install as installSecrets, normalizeName, redactDeep, redactor, SECRET_NAME } from '../src/features/secrets/host/secrets.js'
 import { install as installStore } from '../src/host/store.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -89,7 +90,7 @@ const TEAM = {
 }
 
 let rt
-function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-')) } = {}) {
+function start({ home = mkdtempSync(join(tmpdir(), 'anbot-secrets-')) } = {}) {
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const contributors = []
   const shellEnv = {
@@ -135,7 +136,7 @@ function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-')) } = {}) {
     return result.value
   }
   const env = (agentId, command = '') => contributors.filter(entry => entry.live).at(-1)?.resolve({ agent: { id: agentId, session: { header: { id: agentId } } }, arguments: { command } }) ?? {}
-  const stop = async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) }
+  const stop = async () => { await ctx.dispose(); removeHome(home) }
   return { ctx, home, call, tool, view, env, listeners, delivered, streamed, contributors, stop }
 }
 
@@ -188,7 +189,7 @@ test('a card saves a key the Bot never sees, and the shell gets it', async (t) =
   const live = bench.contributors.filter(entry => entry.live)
   assert.equal(live.length, 1)
   assert.deepEqual(Object.keys(live[0].variables), ['DSH_SECRET_DEMO_TOKEN'])
-  assert.equal(live[0].variables.DSH_SECRET_DEMO_TOKEN.description, 'DS Bot secret DEMO_TOKEN: 测试')
+  assert.equal(live[0].variables.DSH_SECRET_DEMO_TOKEN.description, 'Anbot secret DEMO_TOKEN: 测试')
 
   // Asking again only names the variable.
   const again = await bench.tool('request_secret', { name: 'DEMO_TOKEN', purpose: 'x' }, 'b2')
@@ -519,7 +520,7 @@ test('memoized model messages equal the original deep redaction path', async (t)
 })
 
 test('a restarted host resolves its team Sessions and their keys before the first shell call', (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-secrets-'))
   const value = fresh()
   writeFileSync(join(home, 'secrets.json'), JSON.stringify({ version: 1, secrets: [{ name: 'DEMO_TOKEN', value, purpose: 'p', scope: 'all', requestedBy: 'b2', createdAt: 1, updatedAt: 1 }] }))
   const bench = start({ home })
@@ -534,14 +535,14 @@ test('a restarted host resolves its team Sessions and their keys before the firs
 test('a secrets file that cannot be read blocks every write instead of being overwritten', async (t) => {
   // A directory reads as EISDIR on every platform; no chmod games needed. It has to
   // exist before the plugin loads, or the first read has already found the file empty.
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-secrets-'))
   mkdirSync(join(home, 'secrets.json'))
   const bench = start({ home })
   t.after(bench.stop)
   const file = join(home, 'secrets.json')
   const denied = await bench.call('secret-set', { name: 'TEST_TOKEN', value: '12345678' })
   assert.equal(denied.ok, false)
-  assert.match(denied.error.message, /secrets\.json could not be read \(EISDIR\)\. DS Bot does not change it/)
+  assert.match(denied.error.message, /secrets\.json could not be read \(EISDIR\)\. Anbot does not change it/)
   assert.ok(statSync(file).isDirectory())
   // While it stays unreadable, nothing is written; once it is gone, saving works.
   rmSync(file, { recursive: true })
@@ -550,7 +551,7 @@ test('a secrets file that cannot be read blocks every write instead of being ove
 })
 
 test('a secrets file that is not JSON is kept aside, and the store goes on', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-secrets-'))
   writeFileSync(join(home, 'secrets.json'), 'not a secrets file\n')
   const bench = start({ home })
   t.after(bench.stop)
@@ -578,7 +579,7 @@ function stubCordisHost(ctx) {
 }
 
 test('real Cordis ShellEnvRegistry resolves secrets after restart and reload across session shapes', async (t) => {
-  const dshHome = mkdtempSync(join(tmpdir(), 'ds-bot-cordis-secrets-'))
+  const dshHome = mkdtempSync(join(tmpdir(), 'anbot-cordis-secrets-'))
   const team = join(dshHome, 'bot')
   mkdirSync(team, { recursive: true })
   const apiKey = fresh()
@@ -627,7 +628,7 @@ test('real Cordis ShellEnvRegistry resolves secrets after restart and reload acr
   t.after(async () => {
     await active?.dispose?.()
     await ctx.stop?.()
-    rmSync(dshHome, { recursive: true, force: true })
+    removeHome(dshHome)
   })
 
   const collect = agent => ctx.shellEnv.collect({ agent, arguments: { command: 'env' } })
@@ -650,7 +651,7 @@ test('real Cordis ShellEnvRegistry resolves secrets after restart and reload acr
 })
 
 test('read-only host with secrets loaded before store.load does not touch files and picks up external updates', async (t) => {
-  const dshHome = mkdtempSync(join(tmpdir(), 'ds-bot-ro-secrets-'))
+  const dshHome = mkdtempSync(join(tmpdir(), 'anbot-ro-secrets-'))
   const team = join(dshHome, 'bot')
   mkdirSync(team, { recursive: true })
 
@@ -690,7 +691,7 @@ test('read-only host with secrets loaded before store.load does not touch files 
     await fiber.dispose()
     await ctx.stop?.()
     await new Promise(resolve => setTimeout(resolve, 20))
-    rmSync(dshHome, { recursive: true, force: true })
+    removeHome(dshHome)
   })
 
   // Before rt.load(), secrets must not chmod a locked team's secrets.json.

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -40,19 +41,19 @@ const seed = () => ({
 })
 
 async function start(t) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-approval-bound-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-approval-bound-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed()))
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false })
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   await rt.load()
   return { ctx, rt }
 }
 
-test('DS-Bot does not register unguarded team tools for commit, push, deploy, or store review', async (t) => {
+test('Anbot does not register unguarded team tools for commit, push, deploy, or store review', async (t) => {
   const { rt } = await start(t)
   const names = rt.teamTools.map(tool => tool.name)
   for (const name of FORBIDDEN_TEAM_TOOLS) {

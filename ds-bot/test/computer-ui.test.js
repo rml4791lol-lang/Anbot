@@ -7,7 +7,7 @@ import { build } from 'esbuild'
 const { outputFiles } = await build({
   stdin: {
     contents: [
-      "export { ComputerPage, BotComputerCard, ComputerView, PendingAppAccess, AppAccessDock, ComputerIndicator, ComputerCallRow } from './src/client/computer.js'",
+      "export { ComputerPage, BotComputerCard, ComputerView, PendingAppAccess, AppAccessDock, ComputerIndicator, ComputerCallRow } from './src/features/computer/client/computer.js'",
     ].join('\n'),
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
@@ -188,7 +188,7 @@ test('a computer call row names the app and the action', () => {
 
 // The settings scroll container wraps the computer page like every other page.
 test('the computer settings page sits inside the scroll container', () => {
-  const src = new URL('../src/client/settings.js', import.meta.url)
+  const src = new URL('../src/features/settings/client/settings.js', import.meta.url)
   const code = String((process.getBuiltinModule('node:fs')).readFileSync(src))
   // Computer use is a part of Tools; every part renders inside the page's scroll box.
   assert.match(code, /case 'computer': return h\(ComputerPage/)

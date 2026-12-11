@@ -1,4 +1,4 @@
-// Source of DS Bot's characters. Each one is a small 3D model made of
+// Source of Anbot's characters. Each one is a small 3D model made of
 // signed-distance primitives (spheres, ellipsoids, round cones, a torus, extrusions, and
 // the first mascots' design outlines inflated into soft slabs), seen from one fixed
 // three-quarter view and traced into flat layers in a 100-unit box: the body, decals,
@@ -6,7 +6,7 @@
 // capsules laid on the model's front surface and projected the same way, so the near
 // eye is wider than the far one and both lean with the surface.
 //
-//   node dev/characters.mjs                   prints the CHARACTERS block for src/client/characters.js
+//   node dev/characters.mjs                   prints the CHARACTERS block for src/features/avatars/client/characters.js
 //   node dev/characters.mjs --preview a.html  also writes a preview gallery
 import { writeFileSync } from 'node:fs'
 import { BLOSSOM_PETALS, MOON_BODY, SQUIRCLE_BODY, STAR_BODY, WAVE_BODY } from './mascot-outlines.mjs'

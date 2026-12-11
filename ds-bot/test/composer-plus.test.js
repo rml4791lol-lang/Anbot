@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 // component to call the same hooks on every render: one render that calls a hook the
 // previous render did not is an error, and the composer's slot drops the "+" for good.
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/composer.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/composer/client/composer.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom'],
 })

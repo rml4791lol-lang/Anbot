@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -11,6 +11,7 @@ import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deep
 import { createRuntime } from '../index.js'
 import { answerSender } from '../src/host/turns.js'
 import { fakeAttachments, fakeContext } from './fake-ctx.js'
+import { removeHome } from './tmp-home.mjs'
 
 const settle = async (check, ms = 4000) => {
   const until = Date.now() + ms
@@ -37,7 +38,7 @@ const baseSeed = () => ({
 })
 
 async function createLoopRig(t, seed = baseSeed()) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-loop-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-loop-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
 
   const root = new Context()
@@ -153,7 +154,7 @@ async function createLoopRig(t, seed = baseSeed()) {
     stepGate.resolve()
     await ctx.dispose()
     await root.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   await rt.load()
   const tool = (name, args, sessionId) => rt.teamTools.find(def => def.name === name).execute(args, { agent: agents.get(sessionId) })
@@ -242,7 +243,7 @@ test('a failed turn with steered follow-ups pushes only one failure notice per r
 })
 
 test('answerSender is idempotent per exchangeId and per failure requestId while preserving late replies after abandonWork', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-answer-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-answer-'))
   const seed = baseSeed()
   seed.works = {
     'ex-1': { from: 'a', to: 'b', open: [], results: [], at: 1 },
@@ -256,7 +257,7 @@ test('answerSender is idempotent per exchangeId and per failure requestId while 
   const host = await createRestartHost(t, home, new Map())
   t.after(async () => {
     await host.stop()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
 
   const { rt } = host
@@ -294,13 +295,13 @@ test('answerSender is idempotent per exchangeId and per failure requestId while 
 
 test('reconcileEnded does not duplicate replies or request_id failures after the asker moves to a fresh part', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-reconcile-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-reconcile-'))
   const logs = new Map()
   const seed = baseSeed()
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
 
   const first = await createRestartHost(t, home, logs)
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }))
+  t.after(() => removeHome(home))
 
   const request = { kind: 'bot', form: 'relay', role: 'request', exchangeId: 'ex-part-switch', senderName: 'Chief', senderSessionId: 'a' }
   first.rt.openWork('ex-part-switch', { from: 'a', to: 'b' })
@@ -341,8 +342,8 @@ test('reconcileEnded does not duplicate replies or request_id failures after the
 
 test('resumeAll settles already-ended turns from disk without re-running or duplicating replies', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-resume-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-resume-'))
+  t.after(() => removeHome(home))
 
   const seed = baseSeed()
   seed.works = { 'ex-ended': { from: 'a', to: 'b', open: [], results: [], at: 1 } }
@@ -387,8 +388,8 @@ test('resumeAll settles already-ended turns from disk without re-running or dupl
 
 async function checkAttachmentRecovery(t, prefix) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-attachment-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-attachment-'))
+  t.after(() => removeHome(home))
   const services = { attachments: fakeAttachments() }
   const seed = baseSeed()
   seed.works = {
@@ -432,8 +433,8 @@ test('restart keeps the fallback notice with the full attachment-backed reply', 
 
 test('restart settles a completed peer handoff task from disk and replies to the asking Bot', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-task-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-task-'))
+  t.after(() => removeHome(home))
   const seed = baseSeed()
   seed.bots.b.tasks = [{ id: 'task-1', sessionId: 'b-task', title: 'Peer request', origin: 'bot-handoff', status: 'running', exchangeId: 'child' }]
   seed.works = { child: { from: 'a', to: 'b', open: [], results: [], at: 1 } }
@@ -461,7 +462,7 @@ test('restart settles a completed peer handoff task from disk and replies to the
 
 async function checkUnreadTaskReply(t, inInbox) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-task-queued-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-task-queued-'))
   const seed = baseSeed()
   seed.bots.c = { id: 'c', name: 'Reviewer', role: 'Reviewer', sessionId: 'c', createdAt: 3 }
   seed.bots.b.tasks = [{ id: 'task-1', sessionId: 'b-task', title: 'Peer request', origin: 'bot-handoff', status: 'waiting_work', exchangeId: 'request' }]
@@ -484,7 +485,7 @@ async function checkUnreadTaskReply(t, inInbox) {
   const host = await createRestartHost(t, home, logs)
   t.after(async () => {
     await host.stop()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   if (inInbox) host.agentOf('b-task').inbox.nextTurn.push({ source: { kind: 'bot', exchangeId: reply.exchangeId } })
   const reconciliation = t.mock.method(host.rt, 'reconcileTasksAfterRestart')
@@ -504,7 +505,7 @@ test('restart keeps a task active when a child reply is still in the agent inbox
 
 test('restart finds an unread task follow-up in the task’s successor inbox', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-moved-task-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-moved-task-'))
   const seed = baseSeed()
   seed.bots.b.tasks = [{ id: 'task-1', sessionId: 'b-task-new', segments: [{ sessionId: 'b-task-old' }], title: 'Background task', status: 'running' }]
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
@@ -513,7 +514,7 @@ test('restart finds an unread task follow-up in the task’s successor inbox', a
   const host = await createRestartHost(t, home, new Map())
   t.after(async () => {
     await host.stop()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   host.agentOf('b-task-new').inbox.nextTurn.push({ source: { kind: 'bot', exchangeId: args.exchangeId } })
   const reconciliation = t.mock.method(host.rt, 'reconcileTasksAfterRestart')
@@ -527,7 +528,7 @@ test('restart finds an unread task follow-up in the task’s successor inbox', a
 
 test('restart replays an unread Bot reply to the foreground when its task failed', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-failed-task-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-failed-task-'))
   const seed = baseSeed()
   seed.bots.b.tasks = [{ id: 'task-1', sessionId: 'b-task', title: 'Background task', status: 'failed' }]
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
@@ -536,7 +537,7 @@ test('restart replays an unread Bot reply to the foreground when its task failed
   const host = await createRestartHost(t, home, new Map())
   t.after(async () => {
     await host.stop()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   const reconciliation = t.mock.method(host.rt, 'reconcileTasksAfterRestart')
   t.mock.timers.tick(3000)
@@ -547,7 +548,7 @@ test('restart replays an unread Bot reply to the foreground when its task failed
 })
 
 test('answerSender keeps separate continuations for distinct parent works sharing a failed turn', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-parents-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-parents-'))
   const seed = baseSeed()
   seed.bots.c = { id: 'c', name: 'Lead', role: 'Lead', sessionId: 'c', createdAt: 3 }
   seed.works = {
@@ -564,7 +565,7 @@ test('answerSender keeps separate continuations for distinct parent works sharin
   const host = await createRestartHost(t, home, new Map())
   t.after(async () => {
     await host.stop()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
 
   const { rt } = host
@@ -599,8 +600,8 @@ test('answerSender keeps separate continuations for distinct parent works sharin
 
 test('resumeAll checks the upstream work and asker for role=reply continuation turns', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-reply-resume-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-reply-resume-'))
+  t.after(() => removeHome(home))
 
   const seed = baseSeed()
   seed.bots.c = { id: 'c', name: 'Lead', role: 'Lead', sessionId: 'c', createdAt: 3 }
@@ -665,8 +666,8 @@ test('resumeAll checks the upstream work and asker for role=reply continuation t
 
 test('reconcileEnded settles distinct parent works that steered into the same failed turn', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-reconcile-steered-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-reconcile-steered-'))
+  t.after(() => removeHome(home))
 
   const seed = baseSeed()
   seed.bots.c = { id: 'c', name: 'Lead', role: 'Lead', sessionId: 'c', createdAt: 3 }
@@ -709,8 +710,8 @@ test('reconcileEnded settles distinct parent works that steered into the same fa
 // forever. The durable log still holds it, so the next start hands it back.
 test('a completed turn hands a steered request back after a restart', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-reconcile-completed-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-reconcile-completed-'))
+  t.after(() => removeHome(home))
 
   const seed = baseSeed()
   seed.bots.c = { id: 'c', name: 'Lead', role: 'Lead', sessionId: 'c', createdAt: 3 }
@@ -768,8 +769,8 @@ test('a completed turn hands a steered request back after a restart', async (t) 
 // must not be handed back a second time.
 test('a request already deferred before the crash is not handed back twice', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-reconcile-deferred-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-reconcile-deferred-'))
+  t.after(() => removeHome(home))
 
   const seed = baseSeed()
   seed.bots.c = { id: 'c', name: 'Lead', role: 'Lead', sessionId: 'c', createdAt: 3 }
@@ -835,8 +836,8 @@ function completedSteerFixture() {
 }
 
 function completedSteerHome(t, name, seed) {
-  const home = mkdtempSync(join(tmpdir(), `ds-bot-${name}-`))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }))
+  const home = mkdtempSync(join(tmpdir(), `anbot-${name}-`))
+  t.after(() => removeHome(home))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
   writeFileSync(join(home, 'inflight.json'), JSON.stringify({
     turns: { b: { botId: 'b', since: 1, trigger: { role: 'request', exchangeId: 'req-1', senderSessionId: 'a' } } },
@@ -878,7 +879,7 @@ function commitBeforeRecovery(host, req2) {
 test('recovery does not hand a request back again when the normal path delivered it first', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const { seed, logs, req2 } = completedSteerFixture()
-  const home = completedSteerHome(t, 'ds-bot-dedup-reconcile-raced', seed)
+  const home = completedSteerHome(t, 'anbot-dedup-reconcile-raced', seed)
   const host = await createRestartHost(t, home, logs)
   commitBeforeRecovery(host, req2)
   t.mock.timers.tick(3000)
@@ -892,11 +893,13 @@ test('recovery does not hand a request back again when the normal path delivered
 
 test('a deferred delivery that failed is sent again on retry in the same run', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-retry-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-retry-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(baseSeed()))
   const host = await createRestartHost(t, home, new Map())
-  t.after(() => host.stop())
+  t.after(async () => {
+    await host.stop()
+    removeHome(home)
+  })
   const agent = host.agentOf('b')
   const followup = agent.followup
   let follows = 0
@@ -914,14 +917,14 @@ test('a deferred delivery that failed is sent again on retry in the same run', a
 
 test('a concurrent duplicate waits for the delivery already going and shares its failure', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-concurrent-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-concurrent-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(baseSeed()))
   const host = await createRestartHost(t, home, new Map())
   // Stop the host before removing its folder: a background write that lands
   // between the two leaves the directory non-empty and rmdir fails on a busy runner.
   t.after(async () => {
     await host.stop()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   const agent = host.agentOf('b')
   const followup = agent.followup
@@ -943,7 +946,7 @@ test('a concurrent duplicate waits for the delivery already going and shares its
 test('recovery does not hand a request back after its work closed while it checked', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const { seed, logs } = completedSteerFixture()
-  const home = completedSteerHome(t, 'ds-bot-dedup-reconcile-closed', seed)
+  const home = completedSteerHome(t, 'anbot-dedup-reconcile-closed', seed)
   const host = await createRestartHost(t, home, logs)
   const held = holdRecoveryResolve(host)
   t.mock.timers.tick(3000)
@@ -962,8 +965,8 @@ test('recovery does not hand a request back after its work closed while it check
 // A crash between turn/end in the new part and deferred delivery must still recover it.
 test('a steered request carried across a part switch via source.joined is recovered after a crash', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dedup-reconcile-handoff-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dedup-reconcile-handoff-'))
+  t.after(() => removeHome(home))
 
   const seed = baseSeed()
   seed.bots.c = { id: 'c', name: 'Lead', role: 'Lead', sessionId: 'c', createdAt: 3 }
@@ -1027,7 +1030,7 @@ test('a steered request carried across a part switch via source.joined is recove
 test('recovery does not duplicate a request a newly started live turn already owns', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const { seed, logs, req2 } = completedSteerFixture()
-  const home = completedSteerHome(t, 'ds-bot-dedup-reconcile-live-owned', seed)
+  const home = completedSteerHome(t, 'anbot-dedup-reconcile-live-owned', seed)
   const host = await createRestartHost(t, home, logs)
   const held = holdRecoveryResolve(host)
   t.mock.timers.tick(3000)

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -9,15 +10,15 @@ import {
   isBotProjectWorkspaceDir,
   prepareBotProjectWorkspace,
   releaseBotProjectWorkspace,
-} from '../src/host/bot-project-workspace.js'
-import { linkedWorktree } from '../src/host/bot-worktree.js'
-import { install as installExtraFolders } from '../src/host/extra-folders.js'
-import { install as installFolders } from '../src/host/folders.js'
-import { install as installRoster } from '../src/host/roster.js'
+} from '../src/features/files/host/bot-project-workspace.js'
+import { linkedWorktree } from '../src/features/details/host/bot-worktree.js'
+import { install as installExtraFolders } from '../src/features/files/host/extra-folders.js'
+import { install as installFolders } from '../src/features/files/host/folders.js'
+import { install as installRoster } from '../src/features/team/host/roster.js'
 
 function repository(t, relativeFolder = '') {
   const fixture = mkdtempSync(join(tmpdir(), 'anbot-project-workspace-'))
-  t.after(() => rmSync(fixture, { recursive: true, force: true }))
+  t.after(() => removeHome(fixture))
   const root = realpathSync.native(fixture)
   const source = join(root, 'repository', relativeFolder)
   mkdirSync(source, { recursive: true })
@@ -46,13 +47,13 @@ function rosterRuntime(root, team) {
   let resolves = 0
   const ctx = {
     workspaceRegistry: {
-      get: id => id === 'w1' ? { id, path: team, title: 'DS Bot' } : undefined,
-      list: () => [{ id: 'w1', path: team, title: 'DS Bot' }],
+      get: id => id === 'w1' ? { id, path: team, title: 'Anbot' } : undefined,
+      list: () => [{ id: 'w1', path: team, title: 'Anbot' }],
       resolveByPath: async path => {
         resolves += 1
-        return path === team ? { id: 'w1', path: team, title: 'DS Bot' } : undefined
+        return path === team ? { id: 'w1', path: team, title: 'Anbot' } : undefined
       },
-      create: async path => ({ id: 'created', path, title: 'DS Bot' }),
+      create: async path => ({ id: 'created', path, title: 'Anbot' }),
       archiveSession: async id => { archived.push(id) },
     },
     sessionController: {
@@ -174,7 +175,7 @@ test('retry restores a reserved checkout that disappeared after an interrupted s
   const { source, git } = repository(t)
   const rt = { state: {}, save: async () => {} }
   const reserved = await prepareBotProjectWorkspace(rt, { name: 'Retry Bot', source })
-  rmSync(reserved.root, { recursive: true, force: true })
+  removeHome(reserved.root)
   assert.equal(existsSync(reserved.root), false)
   const reused = await prepareBotProjectWorkspace(rt, { name: 'Retry Bot', source })
   assert.equal(reused.reservationId, reserved.reservationId)
@@ -203,7 +204,7 @@ test('automatic provisioning skips a team folder that the commit does not contai
 
 test('automatic provisioning is bounded to repositories with a readable commit', async t => {
   const fixture = mkdtempSync(join(tmpdir(), 'anbot-project-workspace-plain-'))
-  t.after(() => rmSync(fixture, { recursive: true, force: true }))
+  t.after(() => removeHome(fixture))
   const state = {}
   const result = await prepareBotProjectWorkspace({ state, save: async () => { throw new Error('must not save') } }, {
     name: 'Plain Bot', source: fixture,
@@ -215,7 +216,7 @@ test('automatic provisioning is bounded to repositories with a readable commit',
 test('creating and copying Bots provisions distinct project worktrees while an explicit folder stays explicit', async t => {
   const { root, repositoryRoot, source, git } = repository(t)
   const { rt, state, requests, resolves } = rosterRuntime(root, source)
-  const builder = await rt.createBot({ name: 'Builder', pickModel: true })
+  const builder = await rt.createBot({ name: 'Builder' })
 
   assert.equal(builder.workDir, builder.projectWorkspace.workingDir)
   assert.equal(builder.projectWorkspace.root, join(repositoryRoot, '.agents', 'worktrees', builder.projectWorkspace.branch))
@@ -233,7 +234,7 @@ test('creating and copying Bots provisions distinct project worktrees while an e
 
   const explicitDir = join(root, 'explicit')
   mkdirSync(explicitDir)
-  const explicit = await rt.createBot({ name: 'Explicit', workDir: explicitDir, pickModel: true })
+  const explicit = await rt.createBot({ name: 'Explicit', workDir: explicitDir })
   assert.equal(explicit.workDir, explicitDir)
   assert.equal(explicit.projectWorkspace, undefined)
   assert.equal(requests.at(-1).cwd, explicitDir)
@@ -253,12 +254,12 @@ test('a failed Session start reuses its reserved Bot worktree and Session identi
     return create(options)
   }
 
-  await assert.rejects(rt.createBot({ name: 'Retry', pickModel: true }), /Session start interrupted/u)
+  await assert.rejects(rt.createBot({ name: 'Retry' }), /Session start interrupted/u)
   assert.equal(git('worktree', 'list', '--porcelain').match(/^worktree /gmu).length, 2)
   const [reservation] = Object.values(state.projectWorkspaceReservations)
   assert.equal(reservation.status, 'ready')
 
-  const bot = await rt.createBot({ name: 'Retry', pickModel: true })
+  const bot = await rt.createBot({ name: 'Retry' })
   assert.equal(bot.projectWorkspace.root, reservation.root)
   assert.equal(requests.at(-1).sessionId, reservation.sessionId)
   assert.equal(requests.at(-1).cwd, bot.workDir)

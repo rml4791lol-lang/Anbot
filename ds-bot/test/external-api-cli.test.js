@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,7 +13,7 @@ import { discoverEndpoint } from '../bin/ds-bot-cli.mjs'
 
 test('endpoint discovery refuses non-loopback URLs before credentials are sent', t => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-discovery-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   for (const baseUrl of ['http://127.attacker.example', 'http://127.0.0.1.evil.com', 'http://localhost.evil', 'https://localhost', 'http://127.1', 'http://user@localhost', 'invalid']) {
     writeFileSync(join(home, 'api-endpoint.json'), JSON.stringify({ baseUrl }))
     assert.throws(() => discoverEndpoint({ home }), /endpoint/i)
@@ -142,7 +143,7 @@ function startApiServer(followup = 'auto') {
     },
     stop: async () => {
       await ctx.dispose()
-      rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+      removeHome(home)
     },
   }
 }
@@ -159,12 +160,12 @@ async function startCliServer(t, followup = 'auto') {
   })
   h.view = view
   h.token = token
-  h.env = { ...process.env, DS_BOT_HOME: h.home, DS_BOT_API_TOKEN: token }
+  h.env = { ...process.env, ANBOT_HOME: h.home, ANBOT_API_TOKEN: token }
   h.cli = args => cli(h.env, args)
   return h
 }
 
-test('ds-bot CLI subcommands (health, bots, send, event, mcp stdio bridge) work end to end', async (t) => {
+test('anbot CLI subcommands (health, bots, send, event, mcp stdio bridge) work end to end', async (t) => {
   const h = await startCliServer(t)
 
   // 1. health
@@ -189,7 +190,7 @@ test('ds-bot CLI subcommands (health, bots, send, event, mcp stdio bridge) work 
   assert.equal(ev.code, 0, ev.stderr)
   assert.equal(JSON.parse(ev.stdout).status, 'dry_run')
 
-  // 5. ds-bot mcp stdio bridge: real JSON-RPC handshake + tools/list + tools/call over stdin/stdout
+  // 5. anbot mcp stdio bridge: real JSON-RPC handshake + tools/list + tools/call over stdin/stdout
   const mcpResponses = await new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [CLI_PATH, 'mcp'], { env: h.env })
     let out = ''
@@ -203,21 +204,21 @@ test('ds-bot CLI subcommands (health, bots, send, event, mcp stdio bridge) work 
     })
     child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', clientInfo: { name: 'stdio-test', version: '1.0' } } })}\n`)
     child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' })}\n`)
-    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'dsbot_list_bots', arguments: {} } })}\n`)
+    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'anbot_list_bots', arguments: {} } })}\n`)
     child.stdin.end()
   })
 
   const byId = Object.fromEntries(mcpResponses.map(msg => [msg.id, msg]))
-  assert.equal(byId[1].result.serverInfo.name, 'ds-bot')
-  assert.ok(byId[2].result.tools.some(tool => tool.name === 'dsbot_send_to_bot'))
-  assert.equal(byId[2].result.tools.some(tool => tool.name === 'dsbot_write_memory'), false, 'scope without memory:write hides dsbot_write_memory')
+  assert.equal(byId[1].result.serverInfo.name, 'anbot')
+  assert.ok(byId[2].result.tools.some(tool => tool.name === 'anbot_send_to_bot'))
+  assert.equal(byId[2].result.tools.some(tool => tool.name === 'anbot_write_memory'), false, 'scope without memory:write hides anbot_write_memory')
   assert.equal(byId[3].result.structuredContent.bots[0].name, 'Chief')
 
-  // 6. ds-bot-mcp compatibility shim honors DSBOT_MCP_TOKEN and --url
+  // 6. anbot-mcp compatibility shim honors ANBOT_MCP_TOKEN and --url
   const mcpShimPath = fileURLToPath(new URL('../bin/ds-bot-mcp.mjs', import.meta.url))
   const shimResponses = await new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [mcpShimPath, '--url', h.view.mcpUrl], {
-      env: { ...process.env, DSBOT_MCP_TOKEN: h.token },
+      env: { ...process.env, ANBOT_MCP_TOKEN: h.token },
     })
     let out = ''
     let err = ''
@@ -225,10 +226,10 @@ test('ds-bot CLI subcommands (health, bots, send, event, mcp stdio bridge) work 
     child.stderr.on('data', chunk => { err += chunk })
     child.on('error', reject)
     child.on('close', (code) => {
-      if (code !== 0) reject(new Error(`ds-bot-mcp exited ${code}: ${err}`))
+      if (code !== 0) reject(new Error(`anbot-mcp exited ${code}: ${err}`))
       else resolve(out.trim().split('\n').filter(Boolean).map(line => JSON.parse(line)))
     })
-    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'dsbot_list_bots', arguments: {} } })}\n`)
+    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'anbot_list_bots', arguments: {} } })}\n`)
     child.stdin.end()
   })
   assert.equal(shimResponses[0].result.structuredContent.bots[0].name, 'Chief')
@@ -236,7 +237,7 @@ test('ds-bot CLI subcommands (health, bots, send, event, mcp stdio bridge) work 
   // 7. doctor subcommand delegation still works
   const doc = spawnSync(process.execPath, [CLI_PATH, 'doctor', '--home', h.home, '--dsh-version', '0.2.2-rc.1'], { encoding: 'utf8' })
   assert.equal(doc.status, 0, doc.stderr)
-  assert.ok(doc.stdout.includes('ds-bot doctor:'))
+  assert.ok(doc.stdout.includes('anbot doctor:'))
 })
 
 test('CLI exit codes follow the Run status, and --json errors stay machine readable', async (t) => {
@@ -262,7 +263,7 @@ test('CLI exit codes follow the Run status, and --json errors stay machine reada
   assert.match(asked.stdout, /waiting_human \(question\)/)
   assert.match(asked.stdout, /actionId: q_1/)
   assert.match(asked.stdout, /canRespondViaApi: true/)
-  assert.match(asked.stdout, /respond with: ds-bot respond run_[0-9a-f]+ --action-id q_1 --answer "<text>"/)
+  assert.match(asked.stdout, /respond with: anbot respond run_[0-9a-f]+ --action-id q_1 --answer "<text>"/)
   assert.equal((await h.cli(['run', asked.stdout.split(' · ')[0]])).code, 3)
 
   // 2: usage error
@@ -284,7 +285,7 @@ test('CLI exit codes follow the Run status, and --json errors stay machine reada
   assert.deepEqual(JSON.parse(missing.stdout).error, { code: 'run/not-found', message: 'Run not found' })
 
   // 5: a rejected token
-  const denied = await cli({ ...h.env, DS_BOT_API_TOKEN: 'dsb_live_nope' }, ['health', '--json'])
+  const denied = await cli({ ...h.env, ANBOT_API_TOKEN: 'dsb_live_nope' }, ['health', '--json'])
   assert.equal(denied.code, 5)
   assert.equal(denied.stderr, '')
   assert.equal(JSON.parse(denied.stdout).error.code, 'api/unauthorized')
@@ -296,7 +297,7 @@ test('CLI exit codes follow the Run status, and --json errors stay machine reada
   const { token: readOnly } = await h.rt.apiEndpoint('api-token-create', {
     name: 'Read only', scopes: ['read'], targetScope: 'all_public',
   })
-  const scopeDenied = await cli({ ...h.env, DS_BOT_API_TOKEN: readOnly }, ['send', '--bot', 'Chief', '--text', 'hi', '--json'])
+  const scopeDenied = await cli({ ...h.env, ANBOT_API_TOKEN: readOnly }, ['send', '--bot', 'Chief', '--text', 'hi', '--json'])
   assert.equal(scopeDenied.code, 5)
   assert.equal(JSON.parse(scopeDenied.stdout).error.code, 'api/scope-required')
 
@@ -327,8 +328,8 @@ test('--json reports usage errors and a missing endpoint as JSON on stdout', asy
 
   // No endpoint anywhere: a JSON error too, not plain text on stderr.
   const home = mkdtempSync(join(tmpdir(), 'dsb-noendpoint-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
-  const noEndpoint = await cli({ ...process.env, HOME: home, DS_BOT_HOME: home, DS_BOT_API_TOKEN: 'x' }, ['health', '--json'])
+  t.after(() => removeHome(home))
+  const noEndpoint = await cli({ ...process.env, HOME: home, ANBOT_HOME: home, ANBOT_API_TOKEN: 'x' }, ['health', '--json'])
   assert.equal(noEndpoint.code, 1)
   assert.equal(noEndpoint.stderr, '')
   const noEndpointError = JSON.parse(noEndpoint.stdout).error
@@ -346,7 +347,7 @@ test('run --watch --json prints only NDJSON, one event per line', async (t) => {
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   t.after(() => new Promise(resolve => server.close(resolve)))
-  const out = await cli({ ...process.env, DS_BOT_API_TOKEN: 'dsb_live_watch' }, [
+  const out = await cli({ ...process.env, ANBOT_API_TOKEN: 'dsb_live_watch' }, [
     'run', 'n1', '--watch', '--json', '--endpoint', `http://127.0.0.1:${server.address().port}`,
   ])
   assert.equal(out.code, 0, out.stderr)
@@ -521,7 +522,7 @@ test('send --stream leaves at a human card unless --on-human keep follows it', a
   assert.equal(stopped.code, 3, stopped.stderr)
   assert.match(stopped.stdout, /waiting_human \(question\): Proceed\?/)
   assert.match(stopped.stdout, /actionId: q_1/)
-  assert.match(stopped.stdout, /respond with: ds-bot respond run_[0-9a-f]+ --action-id q_1/u)
+  assert.match(stopped.stdout, /respond with: anbot respond run_[0-9a-f]+ --action-id q_1/u)
 
   // keep: stay on the stream through the answer to the Run's end.
   const child = spawn(process.execPath, [CLI_PATH, 'send', '--bot', 'Chief', '--text', 'question', '--stream', '--on-human', 'keep', '--json'], { env: h.env })
@@ -575,7 +576,7 @@ test('run --watch resumes the SSE stream from the last event id', async (t) => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   t.after(() => new Promise(resolve => server.close(resolve)))
   const endpoint = `http://127.0.0.1:${server.address().port}`
-  const env = { ...process.env, DS_BOT_API_TOKEN: 'dsb_live_watch' }
+  const env = { ...process.env, ANBOT_API_TOKEN: 'dsb_live_watch' }
 
   const watched = await cli(env, ['run', 'r1', '--watch', '--endpoint', endpoint])
   assert.equal(watched.code, 0, watched.stderr)
@@ -611,7 +612,7 @@ test('run --watch resumes when the socket dies mid-stream, without repeating eve
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   t.after(() => new Promise(resolve => server.close(resolve)))
 
-  const out = await cli({ ...process.env, DS_BOT_API_TOKEN: 'dsb_live_watch' }, [
+  const out = await cli({ ...process.env, ANBOT_API_TOKEN: 'dsb_live_watch' }, [
     'run', 'd1', '--watch', '--endpoint', `http://127.0.0.1:${server.address().port}`,
   ])
   assert.equal(out.code, 0, out.stderr)
@@ -640,7 +641,7 @@ test('send --stream does not report success when the stream ends without a Run e
   t.after(() => new Promise(resolve => server.close(resolve)))
   const endpoint = `http://127.0.0.1:${server.address().port}`
 
-  const out = await cli({ ...process.env, DS_BOT_API_TOKEN: 'dsb_live_watch' }, [
+  const out = await cli({ ...process.env, ANBOT_API_TOKEN: 'dsb_live_watch' }, [
     'send', '--bot', 'Chief', '--text', 'hi', '--stream', '--endpoint', endpoint,
   ])
   assert.equal(out.code, 0, out.stderr)
@@ -655,7 +656,7 @@ test('send --stream does not report success when the stream ends without a Run e
   })
   await new Promise(resolve => silent.listen(0, '127.0.0.1', resolve))
   t.after(() => new Promise(resolve => silent.close(resolve)))
-  const silentOut = await cli({ ...process.env, DS_BOT_API_TOKEN: 'dsb_live_watch' }, [
+  const silentOut = await cli({ ...process.env, ANBOT_API_TOKEN: 'dsb_live_watch' }, [
     'send', '--bot', 'Chief', '--text', 'hi', '--stream', '--json',
     '--endpoint', `http://127.0.0.1:${silent.address().port}`,
   ])

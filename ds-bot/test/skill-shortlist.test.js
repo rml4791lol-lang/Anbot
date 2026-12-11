@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { install } from '../src/host/prompt.js'
-import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from '../src/host/skill-catalog.js'
-import { fitSkillShortlist, SKILL_SHORTLIST_FALLBACK, SKILL_SHORTLIST_MAX, readSkillShortlist, skillShortlistSection } from '../src/host/skill-shortlist.js'
+import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from '../src/features/skills/host/skill-catalog.js'
+import { fitSkillShortlist, SKILL_SHORTLIST_FALLBACK, SKILL_SHORTLIST_MAX, readSkillShortlist, skillShortlistSection } from '../src/features/skills/host/skill-shortlist.js'
 import { fakeContext } from './fake-ctx.js'
 
 const entry = (name, purpose = `use ${name}`) => ({ name, purpose })
@@ -98,7 +98,7 @@ test('the catalog merges providers by name and never exposes a masked entry', ()
   const capabilities = [{ name: 'team-review', description: 'review the diff' }]
   const catalog = catalogEntries(profile, capabilities)
   assert.deepEqual(catalog.map(skill => skill.name), ['systematic-debugging', 'team-review', 'test-driven-development'])
-  assert.equal(catalog.find(skill => skill.name === 'team-review').provider, 'DS-Bot')
+  assert.equal(catalog.find(skill => skill.name === 'team-review').provider, 'Anbot')
   assert.equal(catalog.find(skill => skill.name === 'test-driven-development').provider, 'filesystem')
 })
 

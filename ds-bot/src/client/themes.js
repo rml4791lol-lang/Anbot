@@ -1,6 +1,6 @@
 import { ACCENT_INKS, INKS, isHex, luminance } from './inks.js'
-import { SHAPES, markupCache, maskCache } from './characters.js'
-import { createSource } from './sources.js'
+import { SHAPES, markupCache, maskCache } from './marks/characters.js'
+import { createSource } from './store.js'
 
 // -------------------------------------------------------------------------
 // Themes. A theme names eight colors per mode; every `--bt-*` variable and the shell
@@ -47,6 +47,14 @@ export function themeVars(mode, dark, accent = mode.accent) {
     '--bt-tag-bg': rgba(mode.text, dark ? 0.09 : 0.06), '--bt-tag-ink': rgba(mode.text, 0.58),
     // Warning text and icon: readable on the card in both modes (ui-standard 2.3).
     '--bt-warn': dark ? '#f0b84a' : '#8a5a00',
+    // The star map's kinds: a place is a file, a command, a page, a find, a sub-agent, a plan.
+    '--bt-k-file': mode.text,
+    '--bt-k-command': dark ? '#3ddc97' : '#0b8f5f',
+    '--bt-k-web': dark ? '#7aa5ff' : '#3565f0',
+    '--bt-k-find': dark ? '#bda5ff' : '#7250e6',
+    '--bt-k-agent': dark ? '#ffa94d' : '#c2560a',
+    '--bt-k-plan': dark ? '#9aa7bd' : '#5b6472',
+    '--bt-k-red': dark ? '#ff7a86' : '#d21f34',
   }
 }
 const declarations = vars => Object.entries(vars).map(([name, value]) => `${name}:${value}`).join(';')

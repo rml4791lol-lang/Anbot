@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -79,7 +80,7 @@ async function team(t, archived = [], state = TEAM, live = ['m1', 'w1', 'w2', 'w
   const rt = createRuntime(ctx, { home })
   let disposed = false
   const stop = async () => { if (!disposed) { disposed = true; await ctx.dispose() } }
-  t.after(async () => { await stop(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await stop(); removeHome(home) })
   const call = async (endpoint, payload = {}) => (await ctx.route.fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
   return { home, registry, call, ctx, rt, stop }
 }

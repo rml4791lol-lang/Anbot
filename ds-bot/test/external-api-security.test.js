@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { request } from 'node:http'
 import { createRuntime } from '../index.js'
-import { isLoopbackHost } from '../src/host/api/auth.js'
+import { isLoopbackHost } from '../src/features/api/host/api/auth.js'
 import { homeLock } from '../src/host/home-lock.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -44,7 +45,7 @@ test('loopback hosts require literal addresses and malformed Host headers return
     bots: { b1: { id: 'b1', name: 'Chief', createdAt: 1 } },
     rooms: {}, exchanges: [], exchangeTurns: {}, revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const view = await rt.apiEndpoint('api-set', { enabled: true, port: 0 })
   assert.equal(view.lanExposed, false)
@@ -71,7 +72,7 @@ test('loopback hosts require literal addresses and malformed Host headers return
 test('failed HTTP authentication returns Retry-After after ten attempts', async t => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-api-auth-limit-'))
   const { ctx, rt } = startHost(home)
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const view = await rt.apiEndpoint('api-set', { enabled: true, port: 0 })
   const { token } = await rt.apiEndpoint('api-token-create', { name: 'Auth limit', scopes: ['read'], targetScope: 'all_public' })
@@ -113,7 +114,7 @@ test('default off, auth rejections, query token rejection, DNS rebinding, and ra
     exchangeTurns: {},
     revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
 
   // Default OFF: no endpoint file, status off
@@ -196,7 +197,7 @@ test('private Bot hard isolation, dynamic privacy flip revocation, and privacy.j
     exchangeTurns: {},
     revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const view = await rt.apiEndpoint('api-set', { enabled: true, port: 0 })
 
@@ -290,7 +291,7 @@ test('read-only host does not bind port and starts automatically upon taking ove
   t.after(async () => {
     otherLock.release()
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   await rt.load()
   await rt.apiReconcile()
@@ -319,7 +320,7 @@ test('API turns do not leak to IM outbound and tag apiVia instead of imVia', asy
     exchangeTurns: {},
     revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const view = await rt.apiEndpoint('api-set', { enabled: true, port: 0 })
   const { token } = await rt.apiEndpoint('api-token-create', {
@@ -346,7 +347,7 @@ test('API group runs queue behind existing IM work without clearing its origin',
     rooms: { r1: { id: 'r1', name: 'Group', members: ['b1'], sessionId: 'r1' } },
     exchanges: [], exchangeTurns: {}, revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   let busy = true
   let cleared = 0
@@ -410,7 +411,7 @@ test('persisted in-flight Runs settle cleanly as stopped on host restart', async
     exchangeTurns: {},
     revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const view = await rt.apiEndpoint('api-set', { enabled: true, port: 0 })
   const { token } = await rt.apiEndpoint('api-token-create', { name: 'Check', scopes: ['read'], targetScope: 'all_public' })
@@ -462,7 +463,7 @@ test('legacy v0.3.9 mcp.json migrates seamlessly into api-config/api-tokens and 
     exchangeTurns: {},
     revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await rt.apiReconcile()
 
@@ -481,7 +482,7 @@ test('legacy v0.3.9 mcp.json migrates seamlessly into api-config/api-tokens and 
   const mcpRes = await fetch(`${view.baseUrl}/mcp`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${legacyToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'dsbot_list_bots', arguments: {} } }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'anbot_list_bots', arguments: {} } }),
   }).then(r => r.json())
   assert.deepEqual(mcpRes.result.structuredContent.bots.map(b => b.id), ['b1'])
   assert.equal((await fetch(`${view.baseUrl}/v1/bots/bp`, { headers: { Authorization: `Bearer ${legacyToken}` } })).status, 404)
@@ -499,7 +500,7 @@ test('legacy v0.3.9 mcp.json migrates seamlessly into api-config/api-tokens and 
   assert.equal(Array.isArray(waited.messages), true)
   assert.equal((await mcp('wait_for_reply', { bot: 'b1', after: -1, timeout: 0 })).result.isError, true)
   assert.equal((await mcp('send_to_bot', { bot: 'bp', text: 'Forbidden' })).result.isError, true)
-  for (const name of ['dsbot_read_memory', 'dsbot_respond_run']) {
+  for (const name of ['anbot_read_memory', 'anbot_respond_run']) {
     assert.equal((await mcp(name, { kind: 'bot', id: 'b1', runId: sent.runId, actionId: 'missing' })).result.isError, true)
   }
   assert.equal((await fetch(`${view.baseUrl}/v1/bots/b1/memory`, { headers })).status, 403)

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -7,7 +8,7 @@ import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 
 // Some routes (OpenCode Go among them) turn down every model request that names no
-// Session. DS Bot's own requests name the Session they serve, and the hooks that act
+// Session. Anbot's own requests name the Session they serve, and the hooks that act
 // on a Session's own rounds still leave them alone.
 
 const TEAM = {
@@ -42,7 +43,7 @@ async function drain(stream) {
 // and then a route that turns down a request without a Session. `respond` gives the
 // text of each answer the route lets through.
 function start() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-session-identity-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-session-identity-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const bench = { tokens: 0, compacted: 0, respond: () => '', requests: [] }
   const compaction = {
@@ -103,7 +104,7 @@ function start() {
     if (bench.requests.some(request => request.model === 'vision' && request.sessionId !== undefined)) {
       for (let tries = 0; tries < 100 && !existsSync(join(home, 'ocr.json')); tries += 1) await new Promise(resolve => setTimeout(resolve, 10))
     }
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { ctx, rt, bench, hook, stop }
 }
@@ -171,7 +172,7 @@ test('image readings skip providers without a key and include the read-only path
   assert.deepEqual(bench.requests.map(request => [request.provider, request.model, request.sessionId]), [['deepseek', 'vision', 'r1']])
 })
 
-test('the Session hooks pass DS Bot\'s own requests through, and still act on a Session\'s own rounds', async (t) => {
+test('the Session hooks pass Anbot\'s own requests through, and still act on a Session\'s own rounds', async (t) => {
   const { rt, hook, stop } = start()
   t.after(stop)
   await rt.load()

@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { createHook } from 'node:async_hooks'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { createApiAuth, normalizeConfig } from '../src/host/api/auth.js'
-import { createApiRoutes, UPLOAD_BODY_LIMIT } from '../src/host/api/routes.js'
+import { createApiAuth, normalizeConfig } from '../src/features/api/host/api/auth.js'
+import { createApiRoutes, UPLOAD_BODY_LIMIT } from '../src/features/api/host/api/routes.js'
 
 function authHarness(t) {
   const home = mkdtempSync(join(tmpdir(), 'dsb-api-limits-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const auth = createApiAuth({ home, botOf: () => undefined, roomOf: () => undefined })
   const created = auth.createToken({ name: 'Limited', targetScope: 'all_public' })
   const req = (token = created.token, address = '127.0.0.1') => ({
@@ -151,7 +152,7 @@ test('legacy raw sha256 tokens still verify asynchronously', async t => {
 test('staged uploads enforce per-token count and byte budgets', async t => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-api-uploads-'))
   const routes = createApiRoutes({ home, ctx: {}, state: {} }, { auth: {}, runs: {}, sseClients: new Set() })
-  t.after(() => { routes.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(() => { routes.dispose(); removeHome(home) })
   const upload = async (keyId, bytes) => {
     const req = Readable.from([bytes])
     req.method = 'POST'

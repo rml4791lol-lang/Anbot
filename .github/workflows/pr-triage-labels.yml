@@ -1,7 +1,9 @@
 name: PR Triage Labels
 
 on:
-  pull_request_target:
+  # GitHub blocks pull_request_target on public repositories by default (enforced 2026-12-02).
+  # pull_request carries a write token for pull requests opened from this repository's own branches.
+  pull_request:
     types: [opened, edited, synchronize]
   issue_comment:
     types: [created]
@@ -21,7 +23,7 @@ jobs:
     name: Sync agent and review labels
     runs-on: ubuntu-latest
     if: >-
-      (github.event_name == 'pull_request_target' && github.event.pull_request.state == 'open' && (github.event.action != 'edited' || github.event.changes.body != null)) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.state == 'open' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.action != 'edited' || github.event.changes.body != null)) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request != null && github.event.issue.state == 'open') ||
       (github.event_name == 'pull_request_review' && github.event.pull_request.state == 'open')
     steps:
@@ -34,7 +36,7 @@ jobs:
               'agent/claude-code',
               'agent/codex',
               'agent/devin',
-              'agent/dsbot',
+              'agent/anbot',
               'agent/other',
             ];
             const REVIEW_STATUS_LABELS = [
@@ -48,7 +50,7 @@ jobs:
               'reviewed-by/claude-code',
               'reviewed-by/codex',
               'reviewed-by/devin',
-              'reviewed-by/dsbot',
+              'reviewed-by/anbot',
               'reviewed-by/other',
             ];
             const TRUSTED_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
@@ -98,7 +100,7 @@ jobs:
               if (/\bclaude[\s_-]*code\b/i.test(text)) return 'claude-code';
               if (/\bcodex\b/i.test(text)) return 'codex';
               if (/\bdevin\b/i.test(text)) return 'devin';
-              if (/\bds[\s_-]*bot\b/i.test(text)) return 'dsbot';
+              if (/\bds[\s_-]*bot\b/i.test(text)) return 'anbot';
               return null;
             }
 
@@ -242,7 +244,7 @@ jobs:
             const { owner, repo } = context.repo;
             const eventName = context.eventName;
 
-            if (eventName === 'pull_request_target') {
+            if (eventName === 'pull_request') {
               const pr = context.payload.pull_request;
               if (!pr || pr.state !== 'open') return;
               const issueNumber = pr.number;

@@ -5,7 +5,7 @@
 // one delivery.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BACKLOG_LIMIT, backlogNote, mergeBacklog, mergeBySession, plainRelay } from '../src/host/backlog.js'
+import { BACKLOG_LIMIT, backlogNote, mergeBacklog, mergeBySession, plainRelay } from '../src/features/exchange/host/backlog.js'
 
 const note = (text, extra = {}) => ({ role: 'request', text, toId: 'b', ...extra })
 

@@ -1,14 +1,20 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test } from 'node:test'
+import { after, test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { install } from '../src/host/tasks.js'
+import { install } from '../src/features/tasks/host/tasks.js'
 import { fakeContext } from './fake-ctx.js'
 
 // The task board is room data: these tests start with the queue every new room has,
 // and the last one drives the panel's two endpoints through a whole runtime.
+
+// The task records provider measures a folder under the home, so the minimal host
+// needs one: the board itself is room data, but install() registers the provider.
+const HOST_HOME = mkdtempSync(join(tmpdir(), 'ds-bot-tasks-host-'))
+after(() => removeHome(HOST_HOME))
 
 function fakeHost(given) {
   const state = given ?? {
@@ -20,6 +26,7 @@ function fakeHost(given) {
   const calls = { save: 0 }
   const rt = {
     state,
+    home: HOST_HOME,
     teamTools: [],
     async load() {},
     async save() { calls.save += 1 },
@@ -53,7 +60,7 @@ const seed = () => ({
 })
 
 async function start(t) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-tasks-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-tasks-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed()))
   const ctx = fakeContext()
   const prompts = []
@@ -75,7 +82,7 @@ async function start(t) {
   const rt = createRuntime(ctx, { home })
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   const call = async (endpoint, payload) => (await route.fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
   const tool = (args, sessionId) => rt.teamTools.find(entry => entry.name === 'group_task').execute(args, { agent: { id: sessionId } })
@@ -258,7 +265,7 @@ test('a member\'s failed turn blocks its open tasks in the group with the reason
   host.emit('gb', 'turn/start', { turn: 3 })
   host.emit('gb', 'turn/end', { turn: 3, reason: { kind: 'error', error: { code: 'QUOTA', status: 402, message: 'Insufficient balance' } } })
   await settle(() => task('Write the draft').blocked.code === 'QUOTA')
-  assert.match(await host.tool({ action: 'show' }, 'ga'), /· Writer · blocked · Write the draft\n {2}blocked by DS Bot: its model call failed \(QUOTA 402\)/)
+  assert.match(await host.tool({ action: 'show' }, 'ga'), /· Writer · blocked · Write the draft\n {2}blocked by Anbot: its model call failed \(QUOTA 402\)/)
 
   host.emit('gb', 'turn/start', { turn: 4 })
   host.emit('gb', 'turn/end', { turn: 4, reason: { kind: 'completed' } })
@@ -284,7 +291,7 @@ test('the user stopping a member blocks its open tasks; a block the Bot set itse
   assert.equal(task('Write the draft').status, 'active')
   assert.equal(task('Write the draft').blocked, undefined)
 
-  // A completed turn lifts only what DS Bot blocked.
+  // A completed turn lifts only what Anbot blocked.
   host.emit('gb', 'turn/end', { turn: 1, reason: { kind: 'completed' } })
   await new Promise(resolve => setTimeout(resolve, 20))
   assert.equal(task('Wait for the data').status, 'blocked')
@@ -305,9 +312,9 @@ test('a turn picked up after a restart that leaves a task untouched blocks it; o
   const { at, ...blocked } = task('Write the draft').blocked
   assert.deepEqual(blocked, { by: 'system', cause: 'restarted', from: 'active' })
   assert.equal(task('Check the facts').status, 'active')
-  assert.match(await host.tool({ action: 'show' }, 'ga'), /blocked by DS Bot: not updated after DeepSeek Harness restarted/)
+  assert.match(await host.tool({ action: 'show' }, 'ga'), /blocked by Anbot: not updated after DeepSeek Harness restarted/)
 
-  // Finishing a task DS Bot blocked leaves no block behind.
+  // Finishing a task Anbot blocked leaves no block behind.
   await host.tool({ action: 'complete', id: task('Write the draft').id, result: 'Draft delivered' }, 'gb')
   assert.equal(task('Write the draft').status, 'done')
   assert.equal(task('Write the draft').blocked, undefined)

@@ -2,20 +2,21 @@
 
 Snapshot: 2026-11-16.
 
-This file is the review ledger for **new** reuse decisions in the AI-OS refactor. It does not replace the root [`NOTICE`](NOTICE), which contains the copyright and full license text for third-party code already distributed with DS-Bot.
+This file is the review ledger for **new** reuse decisions in the AI-OS refactor. It does not replace the root [`NOTICE`](NOTICE), which contains the copyright and full license text for third-party code already distributed with Anbot.
 
 ## Current change
 
-**No third-party source code was copied into DS-Bot by this research change.** The new files are original decision assets. Therefore this change does not add a new copied-code notice.
+This change adopts one third-party code boundary: the host and script-execution halves of `@deepseek-ai/dsh-workflow-ptc` 0.2.2-rc.5 are ported into `ds-bot/src/workflow-engine/` for Anbot's own Workflow engine entry (`ds-bot/workflow-engine`, #67). The port imports no `dsh-workflow-ptc` internal module. Root [`NOTICE`](NOTICE) records the source, the ported files and the MIT text; [`THIRD_PARTY_COMPONENTS.md`](THIRD_PARTY_COMPONENTS.md) and `docs/reuse/code-reuse-registry.json` carry the review evidence; the parity and seam tests are `ds-bot/test/workflow-engine-*.test.js`.
 
 ## Existing adopted boundaries
 
 | Component | Version | License | Boundary | Notice status |
 |---|---|---|---|---|
-| DeepSeek Harness | `0.2.2-rc.1` pinned; upstream `0.2.2-rc.3` inspected | MIT | DS-Bot runs as a DSH plugin and uses documented services | Existing copied/adapted portions are recorded in root `NOTICE` |
+| DeepSeek Harness | `0.2.2-rc.1` pinned; upstream `0.2.2-rc.3` inspected | MIT | Anbot runs as a DSH plugin and uses documented services | Existing copied/adapted portions are recorded in root `NOTICE` |
+| `@deepseek-ai/dsh-workflow-ptc` (DeepSeek Harness) | `0.2.2-rc.5`, commit `9c2670d3bce5275e0d1610272958121af87787bb` | MIT | Direct port of `src/index.ts`, `host.ts`, `runtime.ts`, `guest.ts`, `realm.ts`, `meta.ts` and the guest source into `ds-bot/src/workflow-engine/`; no internal module imported | Root `NOTICE` records the ported files and the DeepSeek Harness MIT text; parity is tested against the base engine |
 | `@modelcontextprotocol/client` / `@modelcontextprotocol/core` | `2.4.0` | Apache-2.0 (npm package metadata and lockfile) | Official SDK dependency for MCP clients | Package license ships in the npm artifact; root `NOTICE` has no dedicated MCP SDK paragraph at this snapshot |
 | Agent Memory Repo format | head `8798cb26` | MIT | Markdown format and memory loop; no runtime code copied | Root `NOTICE` records the format inspiration under “Projects that gave us ideas” |
-| DS-Bot / DSH UI and runtime dependencies | pinned by `package-lock.json` | Per package | Normal npm dependency graph | Continue release-time dependency/license audit; do not infer completeness from this ledger |
+| Anbot / DSH UI and runtime dependencies | pinned by `package-lock.json` | Per package | Normal npm dependency graph | Continue release-time dependency/license audit; do not infer completeness from this ledger |
 
 ## Reference-only projects
 
@@ -35,7 +36,7 @@ The following projects were inspected as source-level references. **No code from
 | LangGraph | `1.2.22`; head `41fb001d` | MIT | Design reference only |
 | LiteLLM | `v1.109.1`; head `8d200a4f` | MIT outside `litellm/enterprise/`; separate enterprise license requiring commercial authorization | Optional external gateway, no copy |
 | MCP specification/SDK/servers | spec `2026-07-28`; SDK/servers `2.4.0` | Apache-2.0/MIT transition; docs CC-BY-4.0 | Official protocol/interface boundary; SDK already used |
-| OpenTelemetry JS | `v3.1.1`; head `5a78e6ae` | Apache-2.0 | Use through DSH `ctx.otel`, not as a direct DS-Bot dependency |
+| OpenTelemetry JS | `v3.1.1`; head `5a78e6ae` | Apache-2.0 | Use through DSH `ctx.otel`, not as a direct Anbot dependency |
 
 ## Notice rules for future adoption
 
@@ -55,16 +56,16 @@ Before merging a copied file:
 1. Record the package/protocol version and official documentation.
 2. Keep the dependency at the package boundary; do not copy internal source.
 3. Confirm the package license and include it in the release dependency audit.
-4. Keep authentication, consent, redaction and failure policy in DS-Bot/DSH, not in an unreviewed adapter.
+4. Keep authentication, consent, redaction and failure policy in Anbot/DSH, not in an unreviewed adapter.
 5. Record when the SDK is used but no source is copied.
 
 ### Extracted module + adapter (C)
 
 1. Keep the extracted module in its own directory with an explicit public interface.
 2. Record the exact source and all modifications.
-3. Do not import a foreign roster, session id or permission result into DS-Bot without translation.
+3. Do not import a foreign roster, session id or permission result into Anbot without translation.
 4. Keep a feature flag and a removal path.
-5. Re-run the adapter's upstream tests and DS-Bot's integration tests.
+5. Re-run the adapter's upstream tests and Anbot's integration tests.
 
 ### AGPL boundary
 

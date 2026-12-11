@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict'
-import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { closeSync, mkdtempSync, openSync, readFileSync, writeFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
 import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { clearTimeout as realClearTimeout, setTimeout as realTimeout } from 'node:timers'
-import { replaceFile } from '../src/host/files.js'
+import { replaceFile } from '../src/features/files/host/files.js'
 
 const folder = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-files-'))
-  t.after(() => { rmSync(dir, { recursive: true, force: true }) })
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-files-'))
+  t.after(() => { removeHome(dir) })
   return dir
 }
 

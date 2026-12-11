@@ -49,7 +49,7 @@ export function parsePorcelain(text) {
   return entries
 }
 
-// 13 from `DS-Bot-wt-13`, `fix/13-bot-durability` or `feat/13-bot-inbox`; '' when neither names one.
+// 13 from `Anbot-wt-13`, `fix/13-bot-durability` or `feat/13-bot-inbox`; '' when neither names one.
 export function issueOf(entry) {
   for (const text of [entry.branch ?? '', entry.path]) {
     const match = /wt-(\d+)/i.exec(text) ?? /(?:fix|feat)\/(\d+)/i.exec(text)

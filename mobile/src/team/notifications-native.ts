@@ -60,7 +60,7 @@ interface NativeNotifications {
 
 function mod(): NativeNotifications | null {
   if (Platform.OS !== 'android') return null
-  return (NativeModules.DsBotNotifications as NativeNotifications | undefined) ?? null
+  return (NativeModules.AnbotNotifications as NativeNotifications | undefined) ?? null
 }
 
 export function isAndroidNotificationsAvailable(): boolean {
@@ -151,7 +151,7 @@ export function onUnifiedPushEvent(listener: (event: UnifiedPushEvent) => void):
   const m = mod()
   if (m === null) return () => {}
   const emitter = new NativeEventEmitter(m as never)
-  const sub = emitter.addListener('dsbotUnifiedPushEvent', (raw: unknown) => {
+  const sub = emitter.addListener('anbotUnifiedPushEvent', (raw: unknown) => {
     const event = raw as Partial<UnifiedPushEvent> | null
     if (event && typeof event.type === 'string') listener(event as UnifiedPushEvent)
   })
@@ -162,6 +162,6 @@ export function onStopKeepalive(listener: () => void): () => void {
   const m = mod()
   if (m === null) return () => {}
   const emitter = new NativeEventEmitter(m as never)
-  const sub = emitter.addListener('dsbotStopKeepalive', () => listener())
+  const sub = emitter.addListener('anbotStopKeepalive', () => listener())
   return () => sub.remove()
 }

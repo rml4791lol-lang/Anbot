@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import telegram from '../src/host/im/platforms/telegram.js'
+import telegram from '../src/features/channels/host/im/platforms/telegram.js'
 import { fakeContext } from './fake-ctx.js'
 
 // A fake Bot API: requests are recorded and answered from `replies`; updates the
@@ -176,7 +177,7 @@ test('a multiline Telegram group mention answers a token form without losing fie
   t.after(async () => {
     await ctx.dispose()
     api.close()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   const conn = await rt.imEndpoint('im-add', { platform: 'telegram', botId: 'a', fields: { token: 'TOKEN' } })
   const saved = rt.state.im.connections[conn.id]
@@ -522,7 +523,7 @@ test('IM runtime forwards captionless video and notifies Bot when >20MB Telegram
   t.after(async () => {
     await ctx.dispose()
     api.close()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   api.replies.getFile = ({ file_id }) => {
     if (file_id === 'v-ok') return { result: { file_id, file_path: 'videos/demo.mp4' } }

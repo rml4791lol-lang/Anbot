@@ -1,14 +1,15 @@
 // Check an installed desktop app that was started with --remote-debugging-port against the
 // Bot state saved before the swap: the same Bots with the same settings, the same groups, the
-// Main Bot's old chat, diagnostics, the update repository, and the GenUI client.
+// Main Bot's old chat, diagnostics, the update repository, and the GenUI client. A setting that
+// is only reported counts the Bots it differs on.
 // Usage: node scripts/verify-install.mjs <debugging port> <saved bot/state.json> [update repository URL]
 // Prints one JSON line of counts and flags; no message text, path or credential.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { REPORTED_FIELDS, STRICT_FIELDS } from './verify-install-fields.mjs'
 
-const SETTINGS = ['name', 'role', 'avatar', 'instructions', 'model', 'effort', 'workDir', 'directWorkDir', 'skillShortlist', 'capabilities']
 const [port, savedFile, repository = 'https://github.com/rml4791lol-lang/Anbot'] = process.argv.slice(2)
 if (!/^\d+$/u.test(port ?? '') || savedFile === undefined) {
   console.error('usage: node scripts/verify-install.mjs <debugging port> <saved bot/state.json> [update repository URL]')
@@ -53,10 +54,13 @@ try {
   assert.deepEqual([...live.keys()].sort(), expectedBots, 'The Bot list changed')
   assert.deepEqual(state.rooms.map(room => room.id).sort(), Object.keys(saved.rooms ?? {}).sort(), 'The group list changed')
   for (const [id, bot] of Object.entries(saved.bots)) {
-    for (const field of SETTINGS) {
+    for (const field of STRICT_FIELDS) {
       assert.ok(JSON.stringify(live.get(id)[field]) === JSON.stringify(bot[field]), `A Bot's ${field} did not survive the update`)
     }
   }
+  const changed = Object.fromEntries(REPORTED_FIELDS
+    .map(field => [field, Object.entries(saved.bots).filter(([id, bot]) => JSON.stringify(live.get(id)[field]) !== JSON.stringify(bot[field])).length])
+    .filter(([, bots]) => bots > 0))
   const history = (await api('chat', { botId: state.mainBotId })).value?.items ?? []
   assert.ok(history.some(row => row.kind === 'user'), 'The Main Bot chat did not open')
   assert.ok((await api('diagnostics')).ok, 'Diagnostics did not answer')
@@ -64,7 +68,7 @@ try {
   assert.equal(update?.repoUrl, repository, 'The update repository changed')
   const genui = await page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.includes('genui')))
   console.log(JSON.stringify({
-    bots: state.bots.length, groups: state.rooms.length, settingsKept: true, historyOpened: true,
+    bots: state.bots.length, groups: state.rooms.length, settingsKept: true, changedSettings: changed, historyOpened: true,
     diagnostics: true, updateRepository: update.repoUrl, genuiLoaded: genui, activeTurns: Object.keys(state.work?.turns ?? {}).length,
   }))
 } finally {

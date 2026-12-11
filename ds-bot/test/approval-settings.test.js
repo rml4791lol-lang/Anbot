@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { install } from '../src/host/permissions.js'
+import { install } from '../src/features/approvals/host/permissions.js'
 
 function setup() {
   const agents = new Map()

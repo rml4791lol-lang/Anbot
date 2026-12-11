@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { createDecipheriv } from 'node:crypto'
 import { createServer } from 'node:http'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { extractLocalMarkdownImages, prepareOutboundReply } from '../src/host/im/outbound-images.js'
-import { adapters } from '../src/host/im/platforms/index.js'
-import feishu from '../src/host/im/platforms/feishu.js'
-import weixin from '../src/host/im/platforms/weixin.js'
-import telegram from '../src/host/im/platforms/telegram.js'
-import discord from '../src/host/im/platforms/discord.js'
-import slack from '../src/host/im/platforms/slack.js'
-import dingtalk from '../src/host/im/platforms/dingtalk.js'
-import qq from '../src/host/im/platforms/qq.js'
+import { extractLocalMarkdownImages, prepareOutboundReply } from '../src/features/channels/host/im/outbound-images.js'
+import { adapters } from '../src/features/channels/host/im/platforms/index.js'
+import feishu from '../src/features/channels/host/im/platforms/feishu.js'
+import weixin from '../src/features/channels/host/im/platforms/weixin.js'
+import telegram from '../src/features/channels/host/im/platforms/telegram.js'
+import discord from '../src/features/channels/host/im/platforms/discord.js'
+import slack from '../src/features/channels/host/im/platforms/slack.js'
+import dingtalk from '../src/features/channels/host/im/platforms/dingtalk.js'
+import qq from '../src/features/channels/host/im/platforms/qq.js'
 import { fakeContext } from './fake-ctx.js'
 import { fakeWsServer } from './fake-ws.js'
 
@@ -401,7 +402,7 @@ test('IM outbound delivers private and group workspace images, blocks traversal/
   t.after(async () => {
     adapters.feishu = realFeishu
     await ctx.dispose()
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(root)
   })
 
   await rt.load()
@@ -584,7 +585,7 @@ test('WeChat sendImage encrypts AES-128-ECB, uploads to CDN, and sends type=2 im
   t.after(() => { handle.stop(); http.closeAllConnections?.(); http.close() })
   await until(() => calls.some(c => c.path === '/ilink/bot/getupdates'))
   const sent = await handle.sendImage({ key: 'u1', kind: 'direct' }, { data: PNG, mediaType: 'image/png', name: 'shot.png' })
-  assert.ok(sent.messageId.startsWith('ds-bot-'))
+  assert.ok(sent.messageId.startsWith('anbot-'))
   const upReq = JSON.parse(calls.find(c => c.path === '/ilink/bot/getuploadurl').buf.toString('utf8'))
   assert.equal(upReq.media_type, 1)
   assert.ok(uploadedCipher && uploadedCipher.byteLength >= PNG.byteLength)
@@ -806,7 +807,7 @@ test('an image-only reply over the QQ upload cap leaves an unavailable notice in
   t.after(async () => {
     adapters.qq = realQq
     await ctx.dispose()
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(root)
   })
 
   await rt.load()

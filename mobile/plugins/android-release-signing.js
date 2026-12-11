@@ -4,10 +4,10 @@
 // when minSdkVersion >= 24, and several OEM pre-install scanners treat an APK without
 // META-INF/*.RSA or v3 as lacking a developer certificate.
 //
-//   DSBOT_ANDROID_KEYSTORE           path of the keystore file
-//   DSBOT_ANDROID_KEYSTORE_PASSWORD  its password
-//   DSBOT_ANDROID_KEY_ALIAS          the key's alias
-//   DSBOT_ANDROID_KEY_PASSWORD       the key's password, when it differs from the store's
+//   ANBOT_ANDROID_KEYSTORE           path of the keystore file
+//   ANBOT_ANDROID_KEYSTORE_PASSWORD  its password
+//   ANBOT_ANDROID_KEY_ALIAS          the key's alias
+//   ANBOT_ANDROID_KEY_PASSWORD       the key's password, when it differs from the store's
 const { withAppBuildGradle, withGradleProperties } = require('expo/config-plugins')
 
 const SCHEMES = `
@@ -17,11 +17,11 @@ const SCHEMES = `
 
 const RELEASE_CONFIG = `
         release {
-            if (System.getenv('DSBOT_ANDROID_KEYSTORE')) {
-                storeFile file(System.getenv('DSBOT_ANDROID_KEYSTORE'))
-                storePassword System.getenv('DSBOT_ANDROID_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('DSBOT_ANDROID_KEY_ALIAS')
-                keyPassword System.getenv('DSBOT_ANDROID_KEY_PASSWORD') ?: System.getenv('DSBOT_ANDROID_KEYSTORE_PASSWORD')
+            if (System.getenv('ANBOT_ANDROID_KEYSTORE')) {
+                storeFile file(System.getenv('ANBOT_ANDROID_KEYSTORE'))
+                storePassword System.getenv('ANBOT_ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANBOT_ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANBOT_ANDROID_KEY_PASSWORD') ?: System.getenv('ANBOT_ANDROID_KEYSTORE_PASSWORD')
             }${SCHEMES}
         }`
 
@@ -35,13 +35,13 @@ androidComponents {
 
 function sign(gradle) {
   let next = gradle
-  if (!(next.includes("System.getenv('DSBOT_ANDROID_KEYSTORE')") && next.includes('enableV3Signing true'))) {
-    const configs = /signingConfigs \{\n(\s*debug \{[^}]*?)(\n\s*\})(?:\n\s*release \{\n\s*if \(System\.getenv\('DSBOT_ANDROID_KEYSTORE'\)\) \{[^}]*\}\n\s*\})?/
-    const release = /(buildTypes \{[\s\S]*?release \{[\s\S]*?)signingConfig (?:signingConfigs\.debug|System\.getenv\('DSBOT_ANDROID_KEYSTORE'\) \? signingConfigs\.release : signingConfigs\.debug)/
+  if (!(next.includes("System.getenv('ANBOT_ANDROID_KEYSTORE')") && next.includes('enableV3Signing true'))) {
+    const configs = /signingConfigs \{\n(\s*debug \{[^}]*?)(\n\s*\})(?:\n\s*release \{\n\s*if \(System\.getenv\('ANBOT_ANDROID_KEYSTORE'\)\) \{[^}]*\}\n\s*\})?/
+    const release = /(buildTypes \{[\s\S]*?release \{[\s\S]*?)signingConfig (?:signingConfigs\.debug|System\.getenv\('ANBOT_ANDROID_KEYSTORE'\) \? signingConfigs\.release : signingConfigs\.debug)/
     if (!configs.test(next) || !release.test(next)) throw new Error('android-release-signing: app/build.gradle has an unexpected layout')
     next = next
       .replace(configs, (_whole, debug, close) => `signingConfigs {\n${debug}${SCHEMES}${close}${RELEASE_CONFIG}`)
-      .replace(release, "$1signingConfig System.getenv('DSBOT_ANDROID_KEYSTORE') ? signingConfigs.release : signingConfigs.debug")
+      .replace(release, "$1signingConfig System.getenv('ANBOT_ANDROID_KEYSTORE') ? signingConfigs.release : signingConfigs.debug")
   }
   if (!next.includes('variant.packaging.jniLibs.excludes.addAll')) {
     next = `${next.trimEnd()}\n${RELEASE_ABI_EXCLUDES}`

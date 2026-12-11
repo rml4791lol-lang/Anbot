@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { trimToolBoundary } from '../src/host/btw.js'
+import { trimToolBoundary } from '../src/features/side-chat/host/btw.js'
 import { fakeContext } from './fake-ctx.js'
 
 const user = text => ({ role: 'user', content: [{ type: 'text', text }] })
@@ -17,6 +18,7 @@ const team = (extra = {}) => ({
   mainBotIds: ['b1'],
   whaleStored: true,
   revision: 3,
+  plan: { id: 'free', since: 1600000000000 },
   bots: {
     b1: {
       id: 'b1', sessionId: 's-now', name: 'Chief', capabilities: [], color: 'deepseek', createdAt: 1,
@@ -153,7 +155,7 @@ async function setup({ state = team(), messages, seq = 4, events, foreignLock = 
   }
   const stopRuntime = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { home, ctx, rt, session, sessions, header, toolHistory, requests, call: callEndpoint, notices: () => notices, stop: stopRuntime }
 }
@@ -281,7 +283,7 @@ test('a restart marks an aside that was still answering as failed', async (t) =>
   t.after(() => env.stop())
   const [live, old] = cardsOf(env.rt)
   assert.equal(live.status, 'failed')
-  assert.equal(live.error, 'DS Bot restarted before this answer finished.')
+  assert.equal(live.error, 'Anbot restarted before this answer finished.')
   assert.equal(typeof live.finishedAt, 'number')
   assert.equal(live.question, 'Still going?')
   assert.equal(old.status, 'done')
@@ -289,7 +291,7 @@ test('a restart marks an aside that was still answering as failed', async (t) =>
   assert.equal(old.finishedAt, 11)
   const file = cardsFile(env.home)
   assert.equal(file[0].status, 'failed')
-  assert.equal(file[0].error, 'DS Bot restarted before this answer finished.')
+  assert.equal(file[0].error, 'Anbot restarted before this answer finished.')
   assert.equal(file[1].status, 'done')
   const saved = JSON.parse(readFileSync(join(env.home, 'state.json'), 'utf8'))
   assert.equal('btwCards' in saved, false)
@@ -389,7 +391,7 @@ test('an earlier part page carries that part\'s cards, read from its file', asyn
   assert.equal(page.value.btw[0].id, 'there')
   // The owning host's lazy read still records the restart this file kept.
   assert.equal(page.value.btw[1].status, 'failed')
-  assert.equal(page.value.btw[1].error, 'DS Bot restarted before this answer finished.')
+  assert.equal(page.value.btw[1].error, 'Anbot restarted before this answer finished.')
   const file = cardsFile(env.home, 'b1', 's-old')
   assert.equal(file[1].status, 'failed')
 })

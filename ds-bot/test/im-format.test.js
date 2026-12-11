@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chunkMarkdown, chunkTelegram, toPlain } from '../src/host/im/format.js'
+import { chunkMarkdown, chunkTelegram, toPlain } from '../src/features/channels/host/im/format.js'
+import { dshUiFence, LAYERED_CARDS } from '../dev/layered-cards.mjs'
+import { dshUiMarkdown, dshUiRead } from '../src/shared/dsh-ui-text.js'
 
 // What Telegram is sent for a message that fits one chunk.
 const toTelegramHtml = (markdown) => {
@@ -442,4 +444,44 @@ test('chunkMarkdown trims the edges of a message cut into several chunks', () =>
   const chunks = chunkMarkdown(`\n\n${body}\n\n${body}\n\n`, 60)
   assert.deepEqual(chunks, [body, body])
   for (const chunk of chunks) assert.ok(Array.from(chunk).length <= 60)
+})
+
+// #162: IM has no renderer for a dsh-ui card. Its fence goes out as the text it reads
+// as, on every platform, and its marker and JSON never go out.
+test('a dsh-ui card goes out as the text it reads as', () => {
+  const card = dshUiFence(LAYERED_CARDS.decision.spec)
+  assert.equal(toTelegramHtml('要你拍板一件事。\n\n' + card), [
+    '要你拍板一件事。',
+    '<b>Bot 技能怎么补</b>: 选一个，我照着做',
+    '- ★ <b>A 先补缺的 3 个</b> — 半天，今晚就能用上',
+    '- B 13 个都绑触发点 — 两天，更完整，但要重测一轮',
+    '- C 先不补 — 缺技能的任务会继续失败',
+    '<b>各自的代价</b>',
+    '- <b>A</b>: 只补发布、对账、排期三个，其余靠通用技能顶着。',
+    '- <b>B</b>: 每个技能都配触发条件，验收要重跑一遍。',
+  ].join('\n'))
+  assert.equal(toPlain(card), [
+    'Bot 技能怎么补: 选一个，我照着做',
+    '- ★ A 先补缺的 3 个 — 半天，今晚就能用上',
+    '- B 13 个都绑触发点 — 两天，更完整，但要重测一轮',
+    '- C 先不补 — 缺技能的任务会继续失败',
+    '各自的代价',
+    '- A: 只补发布、对账、排期三个，其余靠通用技能顶着。',
+    '- B: 每个技能都配触发条件，验收要重跑一遍。',
+  ].join('\n'))
+  // Platforms that take Markdown as it is get the same document, blank lines included.
+  assert.deepEqual(chunkMarkdown(card, 10_000), [dshUiMarkdown(dshUiRead(JSON.stringify(LAYERED_CARDS.decision.spec, null, 2)))])
+})
+
+test('the verbatim lines of a card stay a code block, and a card that is not one goes as written', () => {
+  const work = toTelegramHtml(dshUiFence(LAYERED_CARDS.work.spec))
+  assert.ok(work.endsWith('<pre><code>› node --test probe-shortlists.test.js\nℹ tests 71\nℹ pass 71\nℹ fail 0</code></pre>'), work.slice(-120))
+  assert.doesNotMatch(work, /dsh-ui|"(type|items|details)"/)
+  // What does not parse stays as written, in a code block of its own.
+  const broken = toTelegramHtml('```dsh-ui\n{"items": [{"type": "stat", "label": "Done", "value": "3"}], "ti\n```')
+  assert.equal(broken, 'Done <b>3</b>\n<pre><code>"ti</code></pre>')
+  // An empty card is nothing to send, and other fences are not touched.
+  assert.deepEqual(chunkMarkdown('```dsh-ui\n\n```', 100), [])
+  assert.equal(toPlain('```js\nlet x = 1\n```'), 'let x = 1')
+  assert.equal(toPlain('  ```dsh-ui\n  {"type": "text", "content": "indented"}\n  ```'), '  ```dsh-ui\n  {"type": "text", "content": "indented"}\n  ```')
 })

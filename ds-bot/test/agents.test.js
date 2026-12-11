@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { CATALOG_PACK_TOOLS, GROUP_ONLY_TOOLS, TEAM_TOOLS } from '../src/host/constants.js'
+import { CATALOG_PACK_TOOLS, ENGINE_TOOLS, GROUP_ONLY_TOOLS, TEAM_TOOLS } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
-import { installAgentForks } from '../src/client/agent-fork.js'
+import { installAgentForks } from '../src/features/local-agents/client/agent-fork.js'
 
 const flush = async () => { for (let index = 0; index < 8; index += 1) await Promise.resolve() }
 
@@ -14,7 +15,7 @@ const flush = async () => { for (let index = 0; index < 8; index += 1) await Pro
 // calls and archived Sessions are recorded for the assertions.
 let rt
 function start(team, { config = {}, lock } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-agents-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-agents-'))
   if (team !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   if (lock !== undefined) writeFileSync(join(home, 'state.lock'), JSON.stringify(lock))
   const ctx = fakeContext()
@@ -88,7 +89,7 @@ function start(team, { config = {}, lock } = {}) {
   const createdAgents = payload => (ctx.listeners.get('agent/created') ?? []).map(listener => listener(payload))
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { call, stop, home, created, archived, failArchive, missing, restricted, scoped, renamed, createdAgents, ctx, rt }
 }
@@ -104,7 +105,7 @@ const TEAM = {
   questions: {},
 }
 
-test('add-agent creates one record with a first Session in the DS Bot workspace', async (t) => {
+test('add-agent creates one record with a first Session in the Anbot workspace', async (t) => {
   const { call, stop, created } = start(TEAM)
   t.after(stop)
   await call('state', {})
@@ -389,11 +390,12 @@ test('a corrupt agents field resets instead of crashing the view', async (t) => 
   assert.deepEqual(view.agents, [])
 })
 
-test('TEAM_TOOLS names exactly the tools ds-bot defines for Bot sessions', async (t) => {
-  // read_browser exists only in the Desktop profile; the flag stands in for it.
+test('TEAM_TOOLS names exactly the tools anbot defines for Bot sessions', async (t) => {
+  // read_browser exists only in the Desktop profile; the flag stands in for it. read_document
+  // and the engine's tools exist only while their capability is on, which is off here.
   const { stop } = start(TEAM, { config: { browser: true } })
   t.after(stop)
-  assert.deepEqual(rt.teamTools.map(d => d.name).sort(), [...TEAM_TOOLS].filter(name => name !== 'read_document').sort())
+  assert.deepEqual(rt.teamTools.map(d => d.name).sort(), [...TEAM_TOOLS].filter(name => !['read_document', ...ENGINE_TOOLS].includes(name)).sort())
 })
 
 test('agent-session honors a known workspace and falls back to the team workspace', async (t) => {
@@ -447,8 +449,10 @@ test('a Bot Session gets the team tools in its own scope; a DSH Agent Session ge
   })
   await flush()
   // Main Bot m1 in a team with no groups and no catalog packs omits group-only tools
-  // (keeping create_group), delete_group, group_relay, and catalog pack tools.
-  const prunedForGrouplessMain = new Set(['read_browser', 'read_document', 'group_relay', 'delete_group', ...GROUP_ONLY_TOOLS, ...CATALOG_PACK_TOOLS])
+  // (keeping create_group), delete_group, group_relay, and catalog pack tools. lead_goal
+  // is served to a lead only, and m1 is the first Main Bot; advisor_adopt only to a Bot
+  // whose advisor is on, and this Bot has none.
+  const prunedForGrouplessMain = new Set(['read_browser', 'read_document', 'group_relay', 'delete_group', 'lead_goal', 'advisor_adopt', ...GROUP_ONLY_TOOLS, ...CATALOG_PACK_TOOLS, ...ENGINE_TOOLS])
   assert.deepEqual(scoped.filter(entry => entry.sessionId === 'm1').map(entry => entry.name).sort(),
     [...TEAM_TOOLS].filter(name => !prunedForGrouplessMain.has(name)).sort())
   assert.equal(restricted.length, 0)

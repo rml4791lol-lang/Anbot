@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import { format } from 'node:util'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
+import { removeHome } from './tmp-home.mjs'
 
 // Only the magic bytes matter to the reader; the rest of a fixture need not decode.
 const file = (magic, size = 32) => Buffer.concat([magic, Buffer.alloc(size, 7)])
@@ -59,12 +60,12 @@ function start(home) {
   return { call, stop, ctx }
 }
 
-const makeHome = () => mkdtempSync(join(tmpdir(), 'ds-bot-avlib-'))
+const makeHome = () => mkdtempSync(join(tmpdir(), 'anbot-avlib-'))
 
 test('an image whose index write failed is not treated as an imported duplicate', async (t) => {
   const home = makeHome()
   const { call, stop } = start(home)
-  t.after(async () => { await stop(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await stop(); removeHome(home) })
   const index = join(home, 'avatars', 'index.json')
   mkdirSync(index, { recursive: true })
   const result = (await call('avatar-import', { items: [{ name: 'first.png', image: pngUrl }, { name: 'again.png', image: pngUrl }] })).value
@@ -81,9 +82,8 @@ test('an image whose index write failed is not treated as an imported duplicate'
 
 test('a photo imported once is kept, and the same photo again does not make a second entry', async (t) => {
   const home = makeHome()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
   const { call, stop } = start(home)
-  t.after(stop)
+  t.after(async () => { await stop(); removeHome(home) })
 
   const first = await call('avatar-import', { items: [{ name: 'team.png', image: pngUrl }] })
   assert.equal(first.ok, true)
@@ -110,9 +110,8 @@ test('a photo imported once is kept, and the same photo again does not make a se
 
 test('a batch import partly succeeds: the good photos land, and the bad one is named', async (t) => {
   const home = makeHome()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
   const { call, stop } = start(home)
-  t.after(stop)
+  t.after(async () => { await stop(); removeHome(home) })
 
   const result = await call('avatar-import', {
     items: [
@@ -140,7 +139,6 @@ test('a batch import partly succeeds: the good photos land, and the bad one is n
 
 test('the library outlives a restart, a Bot that is deleted, and a Bot that changes its look', async (t) => {
   const home = makeHome()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
   const first = start(home)
   await first.call('avatar-import', { items: [{ name: 'team.png', image: pngUrl }] })
   const entry = (await first.call('avatar-library', {})).value.items[0]
@@ -159,16 +157,15 @@ test('the library outlives a restart, a Bot that is deleted, and a Bot that chan
   // A new host on the same data reads the library again.
   await first.stop()
   const second = start(home)
-  t.after(second.stop)
+  t.after(async () => { await second.stop(); removeHome(home) })
   assert.equal((await second.call('avatar-library', {})).value.items.length, 1)
   assert.equal((await second.call('avatar-library', {})).value.items[0].image, pngUrl)
 })
 
 test('a photo that leaves the library leaves the Bots that use it alone', async (t) => {
   const home = makeHome()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
   const { call, stop } = start(home)
-  t.after(stop)
+  t.after(async () => { await stop(); removeHome(home) })
 
   await call('avatar-import', { items: [{ name: 'team.png', image: pngUrl }] })
   const entry = (await call('avatar-library', {})).value.items[0]
@@ -187,9 +184,8 @@ test('a photo that leaves the library leaves the Bots that use it alone', async 
 
 test('the library files are named by their content, and none is left half-written', async (t) => {
   const home = makeHome()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
   const { call, stop } = start(home)
-  t.after(stop)
+  t.after(async () => { await stop(); removeHome(home) })
 
   await call('avatar-import', { items: [{ name: 'team.png', image: pngUrl }] })
   const files = readdirSync(join(home, 'avatars', 'files'))
@@ -201,9 +197,8 @@ test('the library files are named by their content, and none is left half-writte
 
 test('imports that overlap all land, and none is lost to another one', async (t) => {
   const home = makeHome()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
   const { call, stop } = start(home)
-  t.after(stop)
+  t.after(async () => { await stop(); removeHome(home) })
 
   // Ten imports at once: each reads the index and writes it back, so without a queue
   // the ones that overlap would drop each other's photos.
@@ -225,9 +220,8 @@ test('the library answers page by page, so a big library is not one huge reply',
   // A batch may import several images in the same millisecond.
   t.mock.method(Date, 'now', () => 1_800_000_000_000)
   const home = makeHome()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
   const { call, stop } = start(home)
-  t.after(stop)
+  t.after(async () => { await stop(); removeHome(home) })
 
   const photos = Array.from({ length: 60 }, (_, index) => ({
     name: `photo-${index}.png`,
@@ -258,9 +252,8 @@ test('a page reads at most 8 photos at once and keeps the newest-first order whe
   let now = 1_800_000_000_000
   t.mock.method(Date, 'now', () => now++)
   const home = makeHome()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
   const { call, stop } = start(home)
-  t.after(stop)
+  t.after(async () => { await stop(); removeHome(home) })
 
   const photos = Array.from({ length: 20 }, (_, index) => ({
     name: `photo-${index}.png`,
@@ -299,11 +292,10 @@ test('a page reads at most 8 photos at once and keeps the newest-first order whe
 
 test('another dsh that holds the team cannot change the library, but may read it', async (t) => {
   const home = makeHome()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
   // The test runner's parent process: alive, on this host, and not this process.
   writeFileSync(join(home, 'state.lock'), JSON.stringify({ pid: process.ppid, host: hostname(), token: 'other' }))
   const { call, stop } = start(home)
-  t.after(stop)
+  t.after(async () => { await stop(); removeHome(home) })
 
   // The window that only reads the team may look at the library.
   assert.equal((await call('avatar-library', {})).ok, true)
@@ -316,9 +308,8 @@ test('another dsh that holds the team cannot change the library, but may read it
 
 test('a Bot cannot reach the library: no tool offers it', async (t) => {
   const home = makeHome()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
   const { stop } = start(home)
-  t.after(stop)
+  t.after(async () => { await stop(); removeHome(home) })
 
   const names = rt.teamTools.map(d => d.name)
   assert.equal(names.some(name => /avatar|library|photo/i.test(name)), false)

@@ -1,6 +1,6 @@
-import { countCards, heldCardKey } from './sources.js'
-import { noteClientError } from './diagnostics.js'
-import { chatOfSession } from './draft-keep.js'
+import { countCards, heldCardKey } from '../features/reply-view/client.sources.js'
+import { noteClientError } from '../features/feedback/client.diagnostics.js'
+import { chatOfSession } from '../features/composer/client.draft-keep.js'
 
 // The actions every window that draws the Bot views shares: dialogs and panels (the `ui`
 // source), requests to the host, and the notes the transcript keeps. The shell around the
@@ -90,7 +90,18 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     openTeamOverview: () => { ui.set(state => ({ ...state, teamOverview: true, teamActivity: false, teamBoardOpen: false, details: null, view: 'details', renaming: false, tab: null, side: null, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, settings: null, memory: null })) },
     closeTeamOverview: () => { ui.set(state => (state.teamOverview ? { ...state, teamOverview: false } : state)) },
     teamOverviewInsights: fresh => call('team-overview-insights', { fresh: fresh === true }),
+    // The workbench's modules; a write answers the whole list again.
+    modules: () => call('modules'),
+    setModule: (id, patch) => call('module-set', { id, ...patch }),
+    // Anbot's own record of how its turns went: the day in one object, one target's turns,
+    // and where the raw files are. Each read answers whether the switch is on.
+    insightSummary: () => call('insight-summary'),
+    insightExpand: body => call('insight-expand', body),
+    insightRaw: body => call('insight-raw', body),
     sites: () => call('sites'),
+    knowledgeList: body => call('knowledge-list', body),
+    knowledgeSearch: body => call('knowledge-search', body),
+    knowledgeRead: id => call('knowledge-read', { id }),
     siteSave: body => call('site-save', body),
     siteArchive: (id, archived = true) => call('site-archive', { id, archived }),
     siteGroupSave: body => call('site-group-save', body),
@@ -165,6 +176,10 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     stopTask: (botId, taskId) => after(call('bot-stop-task', { botId, taskId })),
     sendTask: (botId, taskId, text) => after(call('bot-task-send', { botId, taskId, text })),
     readTask: (botId, taskId, cursor, steps = false) => call('bot-task-read', { botId, taskId, ...(cursor ? { cursor } : {}), ...(steps ? { steps: true } : {}) }),
+    // The finished work orders of one Bot: the tickets it was handed and the ones it
+    // handed on, and one of them with the whole of its ask and its result.
+    workOrders: (botId) => call('bot-work-orders', { botId }),
+    workOrder: (botId, id) => call('bot-work-order', { botId, id }),
     moveToBackground: (botId, sessionId, expectedTurn) => after(call('bot-move-to-background', {
       botId,
       ...(sessionId ? { sessionId } : {}),
@@ -236,8 +251,6 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     saveSection: payload => after(call('section-save', payload)),
     reorderSections: ids => after(call('section-order', { ids })),
     deleteSection: id => after(call('section-delete', { id })),
-    beginSectionRename: id => ui.set(state => ({ ...state, renameSection: id })),
-    endSectionRename: () => ui.set(state => (state.renameSection ? { ...state, renameSection: null } : state)),
     deleteRoom: id => after(call('delete-room', { id })),
     openMenu: (menu) => { ui.set(state => ({ ...state, menu, palette: null })) },
     closeMenu: () => { ui.set(state => (state.menu ? { ...state, menu: null } : state)) },
@@ -245,6 +258,9 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     closeExchange: () => { ui.set(state => (state.exchange ? { ...state, exchange: null } : state)) },
     closeOverlay: () => { ui.set(state => ({ ...state, newChat: null, newChatSection: null, exchange: null, details: state.newChat || state.exchange ? state.details : null })) },
     createBot: payload => after(call('create-bot', payload)),
+    // The draft card (#98): Agree creates the Bot from the draft as it stands; Forget it drops the draft.
+    proposalAgree: id => after(call('proposal-agree', { id })),
+    proposalDrop: id => after(call('proposal-drop', { id })),
     // The avatar library: photos the user imported once, kept by the host.
     avatarLibrary: (options = {}) => call('avatar-library', options),
     importAvatars: items => call('avatar-import', { items }),
@@ -273,12 +289,29 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     providerModels: body => call('provider-models', body),
     saveProviderModels: body => call('provider-models-save', body),
     removeProvider: provider => after(call('provider-remove', { provider })),
+    // The account (account.js): its status is read by the first screen and the account menu;
+    // a sign-in changes the models, so the team is read again after it.
+    accountStatus: (options) => call('account-status', options ?? {}),
+    accountSendCode: email => call('account-send-code', { email }),
+    accountSignIn: body => after(call('account-sign-in', body)),
+    accountLogin: body => after(call('account-login', body)),
+    accountRegister: body => after(call('account-register', body)),
+    accountRegisterCode: email => call('account-register-code', { email }),
+    accountPrepare: () => after(call('account-prepare', {})),
+    accountSignOut: () => after(call('account-sign-out', {})),
     // After a failed turn: the Bot answers the user's last unanswered message, which is never sent again.
     resume: botId => after(call('resume', { botId })),
+    // A fresh part of a Bot's chat, or of a group's conversations, that keeps the
+    // identity: the host reviews memory first, then moves the part on (issue #43).
+    newPart: target => after(call('new-part', target)),
     retryWithModel: payload => after(call('retry-with-model', payload)),
     folders: () => call('folders'),
     folderPick: () => call('folder-pick'),
     folderList: path => call('folder-list', { path: path ?? '' }),
+    matters: (viewer) => call('matters', viewer ? { viewer } : {}),
+    matterOptions: () => call('matter-options', {}),
+    matterCreate: payload => call('matter-create', payload),
+    matterComplete: id => call('matter-complete', { id }),
     setTeamWorkspace: path => after(call('team-workspace', { path })),
     deleteBot: id => after(call('delete-bot', { id })),
     releasePrivate: id => after(call('private-release', { id })),
@@ -420,6 +453,8 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     pluginsSourceRemove: id => after(call('plugins-source-remove', { id })),
     pluginsRetry: () => after(call('plugins-retry', {})),
     schedules: () => call('schedules'),
+    // The plans page reads one record; the signal stops the read when the page closes.
+    plan: signal => call('plan', null, signal),
     scheduleCreate: task => call('schedule-create', task),
     scheduleDelete: (sessionId, id) => call('schedule-delete', { sessionId, id }),
     schedulePause: (sessionId, id, active) => call('schedule-pause', { sessionId, id, active }),
@@ -436,6 +471,8 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     runStats: (botId, sessionId) => call('run-stats', { botId, ...(sessionId === undefined ? {} : { sessionId }) }),
     // `summarize` starts a summary when the entries changed; `regenerate` always does.
     memoryView: (id, flags = {}) => call('memory-view', { ...memoryOf(id), ...flags }),
+    // The memory library page's one read: every Bot's, every group's and the team's.
+    memoryLibrary: () => call('memory-library', {}),
     memoryAsk: (id, text) => call('memory-ask', { ...memoryOf(id), text }),
     memoryLayer: (id, entry, always) => call('memory-layer', { ...memoryOf(id), topic: entry.topic, text: entry.text, always }),
     memoryMove: (id, entry, to) => call('memory-move', { ...memoryOf(id), scope: entry.scope, topic: entry.topic, text: entry.text, to }),

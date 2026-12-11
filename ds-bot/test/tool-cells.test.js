@@ -11,9 +11,9 @@ const { outputFiles } = await build({
     contents: [
       "export { ToolCell, TriggerCell, callTree, CellEmpty, Bubbles } from './src/client/cells.js'",
       "export { stackReplies } from './src/shared/group-replies.js'",
-      "export { QuestionDock, SettledQuestion } from './src/client/questions.js'",
-      "export { SecretDock } from './src/client/secret-card.js'",
-      "export { countCards } from './src/client/sources.js'",
+      "export { QuestionDock, SettledQuestion } from './src/features/questions/client/questions.js'",
+      "export { SecretDock } from './src/features/secrets/client/secret-card.js'",
+      "export { countCards } from './src/features/reply-view/client/sources.js'",
       "export { ViewMenuList, WidgetView, WidgetDock, SettledView, AnsweredView, ClosedView } from './src/client/widget-cell.js'",
     ].join('\n'),
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
@@ -44,7 +44,7 @@ class FakeObserver {
   observe() {}
   disconnect() { this.off = true }
 }
-// The markdown the host's renderer is given, and what DS Bot's copy controls write.
+// The markdown the host's renderer is given, and what Anbot's copy controls write.
 const markdownTexts = []
 const copiedTexts = []
 const clipboard = {}
@@ -254,11 +254,33 @@ const BRANCHES = [
   ['forget', { args: { scope: 'Chief' }, content: 'Removed from Chief memory.' }, /Memory updated/],
   ['bot_remember', { args: { scope: 'Chief' }, content: 'Saved to Chief memory.' }, /Memory updated/],
   ['bot_forget', { args: { scope: 'Chief' }, content: 'Removed from Chief memory.' }, /Memory updated/],
+  ['propose_bot', { args: { name: 'Writer' }, content: 'Proposed Writer under Chief as proposal proposal-1. The card is in the chat; the Bot is created only when the user agrees.' }, /Drafted Writer/],
 ]
 const rosterFor = callId => team({ questions: { chief: question(callId) }, secretRequests: { chief: [request(callId)] } })
 
+test('a started background task is a chip that opens the task, and a delegated goal is one too', () => {
+  const opened = []
+  const actions = {
+    openTask: (...args) => opened.push(['task', ...args]),
+    openExchange: (...args) => opened.push(['exchange', ...args]),
+  }
+  const started = show(call('task_start', 'direct', { content: 'Started background task "Rewrite the deck" (task-1). It runs on its own; this chat stays free.' }), { actions })
+  const chip = find(started, node => node.props?.className === 'bt-work-chip')
+  assert.equal(text(chip), 'Rewrite the deckJust created')
+  chip.props.onClick()
+  assert.deepEqual(opened, [['task', chief.id, chief.id, 'task-1']])
+  assert.ok(emptied(show(call('task_start', 'direct', { content: 'No such task.', isError: true }))))
+  assert.ok(emptied(show(call('task_start', 'running', { running: true }))))
+  const delegated = show(call('delegate_work', 'direct', { args: { to: 'Writer', goal: 'Rewrite the deck' }, content: 'Delegated.' }), { actions })
+  const goal = findAll(delegated, node => node.props?.className === 'bt-work-chip')
+  assert.equal(goal.length, 1)
+  assert.equal(text(goal[0]), 'Rewrite the deckJust created')
+  goal[0].props.onClick()
+  assert.deepEqual(opened.at(-1), ['exchange', chief.id, writer.id])
+})
+
 test('every call ToolCell draws shows the same nested in a PTC program as on its own', () => {
-  assert.equal(BRANCHES.length, 17)
+  assert.equal(BRANCHES.length, 18)
   for (const [name, options, expected] of BRANCHES) {
     const native = shown(call(name, 'direct', options), { roster: rosterFor('direct') })
     assert.match(native, expected, `${name} on its own`)
@@ -309,6 +331,34 @@ test('each sub-call shows its own state, not its program\'s', () => {
   assert.match(shown(program([refused, posted])), /Couldn't post in the group.*Posted in.*Ops/)
 })
 
+// #98: a propose_bot call draws the draft card from the record the host keeps, so the card
+// changes as the record does. A call still running has no record yet and draws nothing.
+test('a propose_bot call draws the draft card of its record, and nothing before the record', () => {
+  const record = {
+    id: 'proposal-1', state: 'proposed', name: 'Writer', leads: ['chief'], by: 'chief', sessionId: chief.id, callId: 'p-call', createdAt: 1, updatedAt: 1,
+    why: 'One Bot for every draft.', skills: [], changes: [],
+    spec: { domain: 'Writes the copy', notResponsible: 'No images', inputs: 'The brief', deliverables: 'A draft', dod: 'Fits the brief', escalation: 'Asks the lead', stopRules: 'Stops when the brief changes' },
+    firstTasks: [
+      { task: 'First draft', done: 'Fits the brief', evidence: 'The draft file' },
+      { task: 'Second draft', done: 'Fits the brief', evidence: 'The draft file' },
+    ],
+  }
+  const roster = team({ proposals: { 'proposal-1': record } })
+  const actions = { send() {}, proposalAgree() {}, proposalDrop() {} }
+  const out = text(show(call('propose_bot', 'p-call', { args: { name: 'Writer' } }), { roster, actions }))
+  assert.match(out, /I would set it up like this.*Writes the copy.*One Bot for every draft\..*Agree.*Change something.*Forget it/)
+  // Before the record exists the call is still running and draws nothing.
+  const running = { args: { name: 'Writer' }, running: true }
+  const waiting = ToolCell(props(call('propose_bot', 'p-call', running), { roster: team(), actions }))
+  assert.ok(emptied(waiting))
+  effects = []
+  // The record lands while the call is still open: the card is there already.
+  assert.match(text(show(call('propose_bot', 'p-call', running), { roster, actions })), /I would set it up like this/)
+  // A refusal leaves one line, the reason the host gave.
+  const refused = shown(call('propose_bot', 'p-call', { args: { name: 'Writer' }, content: 'Not proposed: A Bot called Writer is already on the team.' }), { roster: team(), actions })
+  assert.equal(refused, 'A Bot called Writer is already on the team.')
+})
+
 test('a program with no known sub-call draws nothing, as before', () => {
   assert.ok(emptied(ToolCell(props(program([])))))
   assert.ok(emptied(ToolCell(props(program([call('bash', 'program:ptc:1'), call('read_file', 'program:ptc:2')])))))
@@ -341,6 +391,7 @@ test('every call that draws nothing leaves only the empty mark, so its seat can 
     call('request_secret', 's-call', { args: { name: 'DEMO_TOKEN' } }),
     call('browser_handoff', 'h-call'),
     call('create_bot', 'c-call', { args: { name: 'Nobody' } }),
+    call('propose_bot', 'p-call', { args: { name: 'Writer' }, running: true }),
     call('ask_user_question', 'aq-call', { args: { questions: [{ question: 'Ship it?' }] }, running: true }),
     call('remember', 'm-call', { running: true }),
   ]) {
@@ -1258,8 +1309,8 @@ test('a Retry after a failed turn shows as one event line', () => {
   assert.equal(text(out), 'Went on after the failed turn')
 })
 
-// #718: a folded message's cut code block is drawn by DS Bot, so no copy control
-// exists that holds only the part shown; DS Bot's own is bound to the whole
+// #718: a folded message's cut code block is drawn by Anbot, so no copy control
+// exists that holds only the part shown; Anbot's own is bound to the whole
 // block, and a short block keeps the host's normal rendering and copy.
 test('a folded code block leaves no copy of only its shown part', async () => {
   const inner = Array.from({ length: 40 }, (_, index) => `line ${index + 1}`).join('\n')
@@ -1274,7 +1325,7 @@ test('a folded code block leaves no copy of only its shown part', async () => {
   const out = bubble([`Here:\n\`\`\`js\n${inner}\n\`\`\``])
   // The markdown the host renders holds no fence, so it can draw no copy of the part.
   assert.ok(markdownTexts.length > 0 && markdownTexts.every(given => !given.includes('```')))
-  // DS Bot draws the part the preview keeps, and its copy holds the whole block.
+  // Anbot draws the part the preview keeps, and its copy holds the whole block.
   assert.equal(text(find(out, item => item.type === 'pre')), 'line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8')
   const [copy] = copyOf(out)
   assert.equal(copyOf(out).length, 1)

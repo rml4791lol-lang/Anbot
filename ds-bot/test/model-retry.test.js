@@ -4,7 +4,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { createUserMessage, LlmAdapter } from '@deepseek-ai/dsh-llm'
 import * as dshSession from '@deepseek-ai/dsh-session'
-import { createModelRetry } from '../src/host/model-retry.js'
+import { createModelRetry } from '../src/features/models/host/model-retry.js'
 
 const original = { provider: 'retry-test', model: 'original' }
 const alternate = { provider: 'retry-test', model: 'alternate' }

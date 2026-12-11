@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { manualDirectory } from '../src/host/manual-skills.js'
+import { manualDirectory } from '../src/features/skills/host/manual-skills.js'
 import { fakeApproval, fakeContext } from './fake-ctx.js'
 
 let rt
@@ -36,7 +37,7 @@ function seed({ diary, privateBot, archives = [], picked, openPart = false }) {
 
 async function start({ services = {}, privateBot = true, archives, memberPick = false, openPart = false } = {}) {
   // The native realpath, as fs/promises uses: on Windows the JS one keeps 8.3 short names.
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-privacy-')))
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-privacy-')))
   const dsh = join(root, 'dsh')
   const home = join(dsh, 'bot')
   const team = join(home, 'workspace')
@@ -68,7 +69,7 @@ async function start({ services = {}, privateBot = true, archives, memberPick = 
     }
     return agents.get(sessionId)
   }
-  const registry = new Map([['w1', { id: 'w1', path: team, title: 'DS Bot' }]])
+  const registry = new Map([['w1', { id: 'w1', path: team, title: 'Anbot' }]])
   let created = 0
   Object.assign(ctx, {
     llm: { listProviders: () => [], listModels: async () => [], resolveModelInfo: async () => ({}) },
@@ -77,7 +78,7 @@ async function start({ services = {}, privateBot = true, archives, memberPick = 
       list: () => [...registry.values()],
       resolveByPath: async path => [...registry.values()].find(workspace => workspace.path === path),
       create: async (path) => {
-        const workspace = { id: 'w-new', path, title: 'DS Bot' }
+        const workspace = { id: 'w-new', path, title: 'Anbot' }
         registry.set(workspace.id, workspace)
         return workspace
       },
@@ -121,7 +122,7 @@ async function start({ services = {}, privateBot = true, archives, memberPick = 
     await ctx.dispose()
     if (previousHome === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previousHome
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(root)
   }
   // Loading once fills the Session-owner indexes.
   await tool('list_bots', {}, 'a')
@@ -269,6 +270,8 @@ test('other Bots cannot reach a private Bot through the tools between Bots', asy
     ['message_bot', { to: '@diary', message: 'hi' }, 'b'],
     ['message_bot', { to: P, message: 'hi' }, 'b'],
     ['stop_bot', { bot: 'Diary' }, 'a'],
+    ['delete_bot', { bot: 'Diary' }, 'a'],
+    ['set_main_bot', { bot: 'Diary' }, 'a'],
     ['attach_capability', { bot: 'Diary', name: 'x' }, 'a'],
     ['detach_capability', { bot: 'Diary', name: 'x' }, 'a'],
     ['update_bot', { bot: 'Diary', instructions: 'x' }, 'a'],
@@ -644,10 +647,13 @@ test('the archived memory of a Bot whose protection is lifted opens; another arc
   ctx.sessionController.create = async () => ({ sessionId: `0000000${++created}-1111-4222-8333-444444444444` })
   const ledgerDir = join(root, 'ledger')
   mkdirSync(ledgerDir)
+  await rt.load()
+  // Writer becomes a lead, so the reader and the archives stay out of the Anbot-direct cap.
+  await rt.setMain('b', true)
   const ledger = await rt.createBot({ name: 'Ledger', workDir: ledgerDir })
   await rt.updateBot(ledger.id, { private: true })
   const scratch = await rt.createBot({ name: 'Scratch', workDir: project })
-  const reader = (await rt.createBot({ name: 'Reader' })).id
+  const reader = (await rt.createBot({ name: 'Reader', managers: ['b'] })).id
   for (const id of [P, ledger.id, scratch.id]) {
     mkdirSync(join(home, 'memory', 'bots', id), { recursive: true })
     writeFileSync(join(home, 'memory', 'bots', id, 'MEMORY.md'), `memory of ${id}`)
@@ -688,9 +694,12 @@ test('an archive whose log row could not be written is still kept closed to a wa
   ctx.sessionController.create = async () => ({ sessionId: `0000000${++created}-1111-4222-8333-444444444444` })
   const ledgerDir = join(root, 'ledger')
   mkdirSync(ledgerDir)
+  await rt.load()
+  // Writer becomes a lead, so the reader and the archive stay out of the Anbot-direct cap.
+  await rt.setMain('b', true)
   const ledger = await rt.createBot({ name: 'Ledger', workDir: ledgerDir })
   await rt.updateBot(ledger.id, { private: true })
-  const reader = (await rt.createBot({ name: 'Reader' })).id
+  const reader = (await rt.createBot({ name: 'Reader', managers: ['b'] })).id
   mkdirSync(join(home, 'memory', 'bots', ledger.id), { recursive: true })
   writeFileSync(join(home, 'memory', 'bots', ledger.id, 'MEMORY.md'), 'books')
   // A change log that cannot be read stops the archive's row, after the memory has moved.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { createSource, heldCardKey } from '../src/client/sources.js'
+import { createSource, heldCardKey } from '../src/features/reply-view/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 
 // Keep each component's hook state across renders. The tool-cell tests cover where
@@ -11,12 +11,12 @@ import { teamActions } from '../src/client/team-actions.js'
 const { outputFiles } = await build({
   stdin: {
     contents: [
-      "export { useDockHold } from './src/client/card-hold.js'",
-      "export { PendingQuestion, SettledQuestion } from './src/client/questions.js'",
-      "export { SecretCard } from './src/client/secret-card.js'",
+      "export { useDockHold } from './src/shared/card-hold.js'",
+      "export { PendingQuestion, SettledQuestion } from './src/features/questions/client/questions.js'",
+      "export { SecretCard } from './src/features/secrets/client/secret-card.js'",
       "export { PendingView, AnsweredReply, SettledView } from './src/client/widget-cell.js'",
-      "export { AnsweredCell } from './src/client/questions.js'",
-      "export { HandoffCall, HandoffDock, PendingHandoff, SettledHandoff } from './src/client/handoff-card.js'",
+      "export { AnsweredCell } from './src/features/questions/client/questions.js'",
+      "export { HandoffCall, HandoffDock, PendingHandoff, SettledHandoff } from './src/features/dispatch/client/handoff-card.js'",
       "export { CellEmpty } from './src/client/cell-empty.js'",
     ].join('\n'),
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
@@ -567,7 +567,7 @@ test('an answered handoff keeps its title and how it ended, and nothing to press
 })
 
 // The reply node as DSH 0.2.2-rc.1 builds it from a recorded ask_user answer: its
-// question pairs carry no options, the text still holds ds-bot's payload.
+// question pairs carry no options, the text still holds anbot's payload.
 test('an answered question card reads its options from the reply text when DSH drops them', () => {
   const text = JSON.stringify({ kind: 'answer_to_pending_question', tool: 'ask_user', callId: 'call-2-1', questions: [{ id: 'q1', question: '接下来先做哪个？', options: [{ label: '写正文' }, { label: '改标题' }, { label: '先停' }], multiSelect: false }], answers: [{ id: 'q1', selected: ['改标题'] }] })
   const cell = AnsweredCell({ node: { data: { callId: 'call-2-1', outcome: 'answered', text, questions: [{ id: 'q1', question: '接下来先做哪个？' }], answers: [{ id: 'q1', selected: ['改标题'] }] } } })

@@ -17,7 +17,7 @@ await installHooks()
 
 Object.defineProperty(process, 'platform', { value: 'darwin' })
 
-const root = mkdtempSync(join(tmpdir(), 'ds-bot-update-once-'))
+const root = mkdtempSync(join(tmpdir(), 'anbot-update-once-'))
 const resources = join(root, 'resources')
 const bundle = join(root, 'Applications', 'Anbot.app')
 mkdirSync(join(bundle, 'Contents', 'MacOS'), { recursive: true })
@@ -50,7 +50,7 @@ globalThis.fetch = async (url, options) => {
   if (target.endsWith('.zip')) return new Response(zip, { status: 200 })
   return realFetch(url, options)
 }
-process.env.DS_BOT_UPDATE_URL = feed
+process.env.ANBOT_UPDATE_URL = feed
 
 const winEvent = (win) => {
   win.webContents.mainFrame.url = win.url
@@ -60,7 +60,7 @@ const winEvent = (win) => {
 const downloaded = async (win) => {
   const event = winEvent(win)
   for (let tries = 0; tries < 600; tries += 1) {
-    const seen = await state.ipc.get('ds-bot:app-update-state')(event)
+    const seen = await state.ipc.get('anbot:app-update-state')(event)
     if (seen.phase === 'downloaded') return seen
     await new Promise(resolve => { setTimeout(resolve, 10) })
   }

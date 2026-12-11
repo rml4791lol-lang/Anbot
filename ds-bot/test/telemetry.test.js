@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, test } from 'node:test'
-import { BUCKETS, ERROR_CODES, TELEMETRY_BASE, TELEMETRY_KEYS, UPDATE_PHASES, USAGE_KEYS, anonymousId, forgetAnonymousId, install, telemetryEnabled, telemetryUrl, utcDay } from '../src/host/telemetry.js'
+import { BUCKETS, ERROR_CODES, TELEMETRY_BASE, TELEMETRY_KEYS, UPDATE_PHASES, USAGE_KEYS, anonymousId, forgetAnonymousId, install, telemetryEnabled, telemetryUrl, utcDay } from '../src/features/telemetry/host/telemetry.js'
 
 const realFetch = globalThis.fetch
 // What the suite's preload set (reporting off, a refused local address); every test puts
@@ -50,8 +51,8 @@ const defaultEntries = () => [
 ]
 
 function dir(t) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-telemetry-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-telemetry-'))
+  t.after(() => removeHome(home))
   return home
 }
 

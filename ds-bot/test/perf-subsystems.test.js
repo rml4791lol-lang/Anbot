@@ -1,37 +1,38 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawn } from 'node:child_process'
 import { EventEmitter } from 'node:events'
-import { chmodSync, existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { mountBrowserPlugin } from '../src/host/browser/mount.js'
-import { createSession } from '../src/host/browser/session.js'
-import { runIsolatedScript } from '../src/host/browser/script-runner.js'
-import { ClaudeEngine } from '../src/host/local-agents/claude.js'
-import { AcpEngine } from '../src/host/local-agents/acp.js'
-import { CodexEngine } from '../src/host/local-agents/codex.js'
-import { LoopbackMcp } from '../src/host/local-agents/mcp.js'
-import { lineSplitter } from '../src/host/local-agents/lines.js'
-import { terminateChild } from '../src/host/local-agents/discover.js'
-import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
-import { install as installLocalAgents } from '../src/host/local-agents/index.js'
-import { install as installMail } from '../src/host/connectors/mail/index.js'
-import { connectGmail, connectImap } from '../src/host/connectors/mail/transport.js'
-import { createGateway } from '../src/host/connectors/gateway.js'
-import qq from '../src/host/im/platforms/qq.js'
-import slack from '../src/host/im/platforms/slack.js'
-import weixin from '../src/host/im/platforms/weixin.js'
-import discord from '../src/host/im/platforms/discord.js'
-import wecom from '../src/host/im/platforms/wecom.js'
-import { install as installIm } from '../src/host/im/index.js'
-import { shrink } from '../src/host/preview-worker.js'
-import { previewImage } from '../src/host/preview.js'
+import { mountBrowserPlugin } from '../src/features/browser/host/browser/mount.js'
+import { createSession } from '../src/features/browser/host/browser/session.js'
+import { runIsolatedScript } from '../src/features/browser/host/browser/script-runner.js'
+import { ClaudeEngine } from '../src/features/local-agents/host/local-agents/claude.js'
+import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
+import { CodexEngine } from '../src/features/local-agents/host/local-agents/codex.js'
+import { LoopbackMcp } from '../src/features/local-agents/host/local-agents/mcp.js'
+import { lineSplitter } from '../src/features/local-agents/host/local-agents/lines.js'
+import { terminateChild } from '../src/features/local-agents/host/local-agents/discover.js'
+import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
+import { install as installLocalAgents } from '../src/features/local-agents/host/local-agents/index.js'
+import { install as installMail } from '../src/features/connectors/host/connectors/mail/index.js'
+import { connectGmail, connectImap } from '../src/features/connectors/host/connectors/mail/transport.js'
+import { createGateway } from '../src/features/connectors/host/connectors/gateway.js'
+import qq from '../src/features/channels/host/im/platforms/qq.js'
+import slack from '../src/features/channels/host/im/platforms/slack.js'
+import weixin from '../src/features/channels/host/im/platforms/weixin.js'
+import discord from '../src/features/channels/host/im/platforms/discord.js'
+import wecom from '../src/features/channels/host/im/platforms/wecom.js'
+import { install as installIm } from '../src/features/channels/host/im/index.js'
+import { shrink } from '../src/features/channels/host/preview-worker.js'
+import { previewImage } from '../src/features/channels/host/preview.js'
 import { createCatalogManager, hasExecutable } from '../src/host/plugins/catalog.js'
 import { defaultRegistryUrl } from '../src/host/plugins/registry-url.js'
-import { install as installDeepseekServices } from '../src/host/deepseek-services.js'
+import { install as installDeepseekServices } from '../src/features/deepseek-services/host/deepseek-services.js'
 import { createAutoSearchProvider } from '../web-search.js'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
@@ -218,7 +219,7 @@ test('runIsolatedScript aborts promptly on signal and clearTimeout cancels callb
 
 test('ClaudeSession.kill captures child before clearing so SIGKILL escalation fires on SIGTERM-ignoring process', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-claude-kill-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(dir))
   const holdScript = 'if (process.platform !== "win32") process.on("SIGTERM", () => {}); setInterval(() => {}, 1000)'
 
   const engine = new ClaudeEngine(
@@ -418,9 +419,9 @@ test('mcp-stdio delivers response for piped one-shot stdin request after immedia
   await mcp.listen()
   t.after(() => mcp.close())
 
-  const bridgePath = fileURLToPath(new URL('../src/host/local-agents/mcp-stdio.js', import.meta.url))
+  const bridgePath = fileURLToPath(new URL('../src/features/local-agents/host/local-agents/mcp-stdio.js', import.meta.url))
   const child = spawn(process.execPath, [bridgePath], {
-    env: { ...process.env, DSBOT_MCP_URL: mcp.url, DSBOT_MCP_TOKEN: mcp.token },
+    env: { ...process.env, ANBOT_MCP_URL: mcp.url, ANBOT_MCP_TOKEN: mcp.token },
     stdio: ['pipe', 'pipe', 'pipe'],
   })
   let stdout = ''
@@ -494,7 +495,7 @@ test('LocalAgentAdapter cleans up dsb-probe temp dir, preserves suspended sessio
 
 test('local-agents install deduplicates concurrent probeVersions and aborts superseded force probeSignIns', async (t) => {
   const binDir = mkdtempSync(join(tmpdir(), 'dsb-fake-cli-'))
-  t.after(() => rmSync(binDir, { recursive: true, force: true }))
+  t.after(() => removeHome(binDir))
   if (process.platform === 'win32') {
     writeFileSync(join(binDir, 'claude.cmd'), '@echo off\r\necho 1.0.0\r\n')
   } else {
@@ -567,15 +568,15 @@ test('local-agents install deduplicates concurrent probeVersions and aborts supe
 // ============================================================================
 
 test('connectors/mail Google OAuth callback delivers complete 200 HTML without TCP RST and dispose aborts in-flight beginGoogle', async (t) => {
-  const prevId = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-  const prevSecret = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = 'google-client-id'
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-client-secret'
+  const prevId = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+  const prevSecret = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = 'google-client-id'
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-client-secret'
   t.after(() => {
-    if (prevId === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = prevId
-    if (prevSecret === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = prevSecret
+    if (prevId === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = prevId
+    if (prevSecret === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = prevSecret
   })
 
   const writtenSecrets = new Map()
@@ -1207,7 +1208,7 @@ test('wecom stops on permanent auth errcode and retries with backoff on transien
 test('im/index.js sends typing for IM-originated DM and group turns while suppressing Desktop turns', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] })
   const home = mkdtempSync(join(tmpdir(), 'dsb-im-typing-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const typed = []
   const disposers = []
   const sessionEventListeners = []
@@ -1270,7 +1271,7 @@ test('im/index.js sends typing for IM-originated DM and group turns while suppre
     sendUser: async (req) => { sentUsers.push(req) },
     own: (obj, key) => (obj && Object.hasOwn(obj, key) ? obj[key] : undefined),
   }
-  const { adapters } = await import('../src/host/im/platforms/index.js')
+  const { adapters } = await import('../src/features/channels/host/im/platforms/index.js')
   const origTelegram = adapters.telegram
   adapters.telegram = {
     id: 'telegram',
@@ -1321,7 +1322,7 @@ test('im/index.js sends typing for IM-originated DM and group turns while suppre
 
 test('im/index.js failedSends evicts oldest images when buffered image bytes exceed 20 MB cap', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-im-failed-img-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const disposers = []
   const sessionEventListeners = []
   let adapterHandlers
@@ -1379,7 +1380,7 @@ test('im/index.js failedSends evicts oldest images when buffered image bytes exc
     mobileEndpoint: async (_ep, { path }) => ({ mime: 'image/png', bytes: bigPngB64, path }),
     own: (obj, key) => (obj && Object.hasOwn(obj, key) ? obj[key] : undefined),
   }
-  const { adapters } = await import('../src/host/im/platforms/index.js')
+  const { adapters } = await import('../src/features/channels/host/im/platforms/index.js')
   const origTelegram = adapters.telegram
   adapters.telegram = {
     id: 'telegram',
@@ -1493,7 +1494,7 @@ test('computer/index.js cursor-wait aborts cleanly, onBotDelete cleans maps, and
   const rt = createRuntime(ctx, { home, pluginFetch: async () => { throw new Error('offline') } })
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   await rt.load()
 
@@ -1629,13 +1630,13 @@ test('plugins catalog hasExecutable handles POSIX X_OK, Windows PATHEXT, and sep
     assert.equal(r3, r1, 'force: false must reuse in-flight force: true load')
     assert.ok(r3.entries.some(e => e.id === 'fresh-live-plugin-2'))
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    removeHome(dir)
   }
 })
 
 test('plugins setSlot disables a browser DSH bundle we enabled when switching away', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-plug-slot-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const bundle = {
     name: 'dsh-ego-browser',
     official: false,

@@ -142,5 +142,5 @@ curl -s -H "Authorization: Bearer $ADMIN_TOKEN" https://relay.an520.fun/anbot-te
 ```
 
 `counts` holds only codes from `shared/payload.ts`; `usage` only the buckets `0`, `1-5`,
-`6-20`, `20+`. Both lists are mirrored in `ds-bot/src/host/telemetry.js` and checked by
+`6-20`, `20+`. Both lists are mirrored in `ds-bot/src/features/telemetry/host/telemetry.js` and checked by
 `telemetry/test/server.test.ts` and `ds-bot/test/telemetry.test.js`.

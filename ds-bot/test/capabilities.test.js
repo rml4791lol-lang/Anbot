@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -8,7 +9,7 @@ import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deep
 import { createUserMessage, LlmAdapter } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { createRuntime } from '../index.js'
-import { expandCapabilityNames, validateCapabilityName } from '../src/host/capabilities.js'
+import { expandCapabilityNames, validateCapabilityName } from '../src/features/skills/host/capabilities.js'
 import { fakeContext } from './fake-ctx.js'
 
 let rt
@@ -114,7 +115,7 @@ async function setup({ state = team(), secret, beforeLoad } = {}) {
       ctx.dispose()
       await rt.scheduleCapabilitiesReconcile()
       await new Promise(resolve => setImmediate(resolve))
-      rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+      removeHome(home)
     },
   }
 }
@@ -697,7 +698,7 @@ test('capability tool descriptions and attach results explain approval', async t
     { name: 'blocked' },
     { agent: { id: 'worker' } },
   )
-  assert.ok(attached.endsWith(' The user must allow blocked in DS Bot settings before it can work.'))
+  assert.ok(attached.endsWith(' The user must allow blocked in Anbot settings before it can work.'))
 })
 
 test('a deleted Bot drops only a pending local MCP it alone asked for', async t => {
@@ -1163,7 +1164,7 @@ test('a Bot shortlist masks the other profile skills in its Agent scope', async 
   assert.equal(mounts.some(mount => mount.sessionId === 'bare'), false)
 })
 
-test('a shortlist keeps MCPs mounted and mounts a shortlisted DS-Bot skill without a manual attachment', async t => {
+test('a shortlist keeps MCPs mounted and mounts a shortlisted Anbot skill without a manual attachment', async t => {
   const env = await setup()
   t.after(() => env.dispose())
   const { ctx, rt, mounts, skills } = env

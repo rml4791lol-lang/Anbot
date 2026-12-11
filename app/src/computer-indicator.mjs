@@ -19,7 +19,7 @@ export function createComputerIndicator({ BrowserWindow, screen, html, ipcMain, 
   let win = null
   // One listener for the indicator's whole life: a listener per open() would
   // multiply each click on reopen. The check pins it to the current window.
-  ipcMain?.on?.('ds-bot:computer-indicator:act', (event, action, botId) => {
+  ipcMain?.on?.('anbot:computer-indicator:act', (event, action, botId) => {
     if (event?.sender !== win?.webContents) return
     onAction(String(action ?? ''), botId === '' || botId === undefined || botId === null ? null : String(botId))
   })

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { agentsAnswer, agentsProblem, agentsRequest, applyEdits, LEARNING, parseJson, skillEvidenceProblem, skillProblem, withoutReviewedAgentsRecords } from '../src/host/learning.js'
+import { agentsAnswer, agentsProblem, agentsRequest, applyEdits, LEARNING, parseJson, skillEvidenceProblem, skillProblem, withoutReviewedAgentsRecords } from '../src/features/memory-tidy/host/learning.js'
 import { fakeContext } from './fake-ctx.js'
 
 const TEAM = {
@@ -146,7 +147,7 @@ function verifiedAgentsSeed(t) {
 }
 
 function start({ replies = [], config = {}, history = {}, seed = TEAM, learningSeed = {} } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-learning-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-learning-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(JSON.parse(JSON.stringify(seed))))
   if (Object.keys(learningSeed).length > 0) {
     mkdirSync(join(home, 'learning'), { recursive: true })
@@ -214,7 +215,7 @@ function start({ replies = [], config = {}, history = {}, seed = TEAM, learningS
   const teamState = () => JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { ctx, home, call, requests, history, learningPath, learningState, teamState, rt, stop }
 }
@@ -283,10 +284,10 @@ const evidenceCreateReply = JSON.stringify({
 })
 
 function projectFolder(t, { git = true, agents = '# Project\n- Existing rule\n' } = {}) {
-  const folder = mkdtempSync(join(tmpdir(), 'ds-bot-project-'))
+  const folder = mkdtempSync(join(tmpdir(), 'anbot-project-'))
   if (git) mkdirSync(join(folder, '.git'))
   if (agents !== null) writeFileSync(join(folder, 'AGENTS.md'), agents)
-  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(folder))
   return folder
 }
 

@@ -52,6 +52,18 @@ Where a default-branch HEAD differs from the latest release, the source evidence
 - **Integration:** **Product authority.** No external project may replace the Bot/team authority or create a second control center.
 - **Decision:** Keep and evolve DS-Bot as the product and organization layer.
 
+### `@deepseek-ai/dsh-workflow-ptc` (ported Workflow engine)
+- **Official docs:** `packages/workflow/workflow-ptc/README.md`; the `@deepseek-ai/dsh-workflow` service definition in `packages/workflow/workflow/src/index.ts`.
+- **Repository:** https://github.com/deepseek-ai/deepseek-harness
+- **Inspected:** `0.2.2-rc.5`, commit `9c2670d3bce5275e0d1610272958121af87787bb`, committed 2026-11-18
+- **License:** MIT (package `license` field and repository LICENSE)
+- **Runtime/dependencies:** TypeScript ESM DSH plugin; peer packages `dsh-agent`, `dsh-llm`, `dsh-session`, `dsh-subagent`, `dsh-tools`, `dsh-workflow`, `dsh-ptc-runtime`, `dsh-sandbox`, `dsh-sandbox-policy`, `dsh-working-directory`.
+- **Core source reviewed:** `src/index.ts`, `host.ts`, `runtime.ts`, `guest.ts`, `realm.ts`, `meta.ts`, `types.ts`, `guest-types.ts`, `guest-source.ts`.
+- **Tests reviewed:** `tests/workflow-ptc.spec.ts`, `tests/host.spec.ts`, `tests/guest.spec.ts`, `tests/meta.spec.ts`, `tests/realm.spec.ts`, `tests/integration.spec.ts`; local parity and seam tests in `ds-bot/test/workflow-engine-parity.test.js` and `workflow-engine-seams.test.js`.
+- **Integration:** **A. Direct port.** The port lives in `ds-bot/src/workflow-engine/` and is loaded through `ds-bot/workflow-engine`; no `dsh-workflow-ptc` internal module is imported. Local divergences are the TypeScript-to-JavaScript rewrite, the embedded guest source generated from `guest.mjs`, the plugin entry wrapper, and the seven inert config switches.
+- **Known boundaries:** the DSH modules carry no stability promise, so each DSH upgrade re-ports the two halves and re-runs parity; the port adds no journal, resume, escalate, holes, world, report or budget behavior.
+- **Decision:** Accepted for Anbot's Workflow engine entry (#67, ADR-032); the root `NOTICE` records the source and MIT text.
+
 ## Agent and organization candidates
 
 ### NousResearch/hermes-agent
@@ -147,7 +159,7 @@ Where a default-branch HEAD differs from the latest release, the source evidence
 - **License:** MIT
 - **Source reviewed:** `SPEC.md` (58 lines), `README.md`, `skills/`.
 - **Format contract:** `MEMORY.md` entry point, one bullet per fact, open metadata in `[key: value; ...]`, `[[topic]]` cross-links and source/added provenance.
-- **Integration:** **B/D, already adopted as a format contract** in `ds-bot/src/host/memory.js` and `memory-entries.js`.
+- **Integration:** **B/D, already adopted as a format contract** in `ds-bot/src/features/memory/host/memory.js` and `memory-entries.js`.
 - **Limitations:** it is a format/spec, not a complete memory runtime; the inspected repository contains no implementation engine or tests. DS-Bot adds scopes, BM25, journal, snapshots, review, tidy and undo.
 - **Decision:** Keep compatibility. No runtime dependency or new code copy.
 
@@ -177,7 +189,7 @@ Where a default-branch HEAD differs from the latest release, the source evidence
 - **Tests:** `tests/indexer.test.mjs`, `indexer-readonly.test.mjs`, `indexer-upsert-drift.test.mjs`, `provider-indexing.test.mjs`, Session detail/query tests.
 - **Reusable mechanisms observed:** FTS5 external-content tables, BM25 ordering, cursor/drift tracking, message/tool/subagent/workflow relations and read-only index builds.
 - **Limitations:** AGPL; a separate Electron app/provider schema; not directly compatible with DS-Bot's DSH-owned session index.
-- **Reuse mode:** **D. Already independently implemented in `ds-bot/src/host/chat-index.js`.**
+- **Reuse mode:** **D. Already independently implemented in `ds-bot/src/features/search/host/chat-index.js`.**
 - **Decision:** Do not copy or link. Keep DS-Bot's trigram FTS5/BM25 and safe LIKE fallback.
 
 ## Workflow, model and observability candidates
@@ -235,7 +247,7 @@ Where a default-branch HEAD differs from the latest release, the source evidence
 - **Official servers:** https://github.com/modelcontextprotocol/servers; release `v2.4.0`, head `e1dc4b18dbb9`
 - **License:** Apache-2.0/MIT transition; specifications and documentation have separate terms, with documentation under CC-BY-4.0.
 - **Runtime/dependencies:** TypeScript SDK requires Node `>=20`; DS-Bot already pins `@modelcontextprotocol/client` `2.4.0`.
-- **Integration:** **B, already adopted with version drift.** DS-Bot's `capabilities.js` and local-agent adapter use DSH MCP plus the official client SDK. DSH supplies `packages/mcp/mcp-client`; however, `ds-bot/src/host/local-agents/mcp.js` still hand-writes an `initialize`/`tools/list`/`tools/call` server pinned to protocol `2025-03-26`, while the official client supports the `2026-07-28` modern era. The dependency lock also contains DSH's older client and DS-Bot's `2.4.0` package, so one transport/auth plane must be selected.
+- **Integration:** **B, already adopted with version drift.** DS-Bot's `capabilities.js` and local-agent adapter use DSH MCP plus the official client SDK. DSH supplies `packages/mcp/mcp-client`; however, `ds-bot/src/features/local-agents/host/local-agents/mcp.js` still hand-writes an `initialize`/`tools/list`/`tools/call` server pinned to protocol `2025-03-26`, while the official client supports the `2026-07-28` modern era. The dependency lock also contains DSH's older client and DS-Bot's `2.4.0` package, so one transport/auth plane must be selected.
 - **Limitations:** mixed-license transition requires per-contribution review if source is copied; MCP servers are separate products and must be selected through tool/authentication policy. The modern spec uses stateless requests and per-request capability negotiation; the legacy `initialize` protocol must not be presented as current.
 - **Decision:** Protocol/SDK is the source of truth. Replace the hand-written loopback server with the official `@modelcontextprotocol/server` SDK and keep only the per-session token/DSH `onCall` adapter. Use DSH `mcp-client` for outbound servers. Do not vendor a server implementation into the product.
 

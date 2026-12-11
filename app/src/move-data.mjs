@@ -13,7 +13,7 @@ const { mkdir, rename, rm, rmdir, writeFile } = disk.promises
 // leave their temporary folders only when they were cut short.
 const LEFT_BEHIND = [/^bot[\\/]state\.lock$/u, /^\.import(-check)?-\d+$/u]
 // Marks a staging folder as this app's, so that only those are removed.
-const MARK = '.ds-bot-moving'
+const MARK = '.anbot-moving'
 
 /** The folder that an update or uninstall replaces: on macOS the whole .app bundle. */
 export function installFolder(exe, platform = process.platform) {

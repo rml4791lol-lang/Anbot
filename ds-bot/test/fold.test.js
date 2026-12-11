@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
 
 const bundle = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/fold.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/reply-view/client/fold.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'node', write: false,
   external: ['react'],
 })
@@ -159,7 +159,7 @@ test('a folded preview also yields the whole code block it cut', () => {
   assert.equal(view.head, `Here:\n\`\`\`\n${lines(8)}\n\`\`\``)
   assert.equal(view.code, inner)
   // The markdown before the block, and the part of the block the preview keeps:
-  // the half block is drawn by DS Bot, so the host's copy control never sees it.
+  // the half block is drawn by Anbot, so the host's copy control never sees it.
   assert.equal(view.prose, 'Here:')
   assert.equal(view.codeHead, lines(8))
   // A block that never closes yields to the end of the text.

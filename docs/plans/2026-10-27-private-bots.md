@@ -29,7 +29,7 @@
 ### 其他 Bot 看不到什么
 
 - `list_bots` 只向其他 Bot 显示隐私 Bot 的名字、角色和隐私状态，不显示它的指令、当前工作、模型或文件夹。
-- 其他 Bot 不能向它发 `message_bot`，不能用 `stop_bot` 或 `update_bot` 操作它，不能用 `attach_capability` 或 `detach_capability` 改它的能力，也不能通过 `bot_recall`、`bot_remember`、`bot_forget` 读取或修改它的记忆。
+- 其他 Bot 不能向它发 `message_bot`，不能用 `stop_bot`、`delete_bot`、`set_main_bot` 或 `update_bot` 操作它（隐私 Bot 只由用户删除），不能用 `attach_capability` 或 `detach_capability` 改它的能力，也不能通过 `bot_recall`、`bot_remember`、`bot_forget` 读取或修改它的记忆。
 - 文件工具、图片读取、`glob`、`grep`、`working_directory`、`subagent` / `subagent_fork` 的 `cwd` 和会话查询会检查目标；命中隐私 Bot 的文件夹、记忆或会话就拒绝。其他 Bot 做跨会话搜索时必须给出经过检查的安全会话或父会话 id，不能做未过滤的全局搜索。
 - 会话目标会沿 `parentSession` 追踪；隐私 Bot 的子 agent Session 也同样关闭。
 - 团队状态文件、共享聊天索引、记忆变更日志和暂存文件也对其他 Bot 关闭。存在隐私 Bot 或其保留的归档时，其他 Bot 不能在数据位置做目录遍历搜索，也不能直接读取其中的共享数据文件；自己的文件夹、总工作区和团队共享记忆仍可正常使用。
@@ -63,7 +63,7 @@
 
 ## 已知限制
 
-- DSH 的文件沙箱不限制读取。文件工具和目录搜索的路径检查是在 DS Bot 的工具钩子里做的，不是系统安全边界。
+- DSH 的文件沙箱不限制读取。文件工具和目录搜索的路径检查是在 Anbot 的工具钩子里做的，不是系统安全边界。
 - shell 命令只能按其中出现的路径和会话标识做保守检查。动态拼接路径、通过相对路径向上走、遍历未直接写出隐私路径的父目录等方式仍可能绕过检查。能够执行 shell 的模型，最终仍可能读取当前系统账号有权限读取的文件，也能直接写共享文件夹而不经过文件夹外写入批准。
 - 网络工具保持可用，所以隐私 Bot 仍可能把内容发到外部服务；是否允许这类任务，仍由用户按 Bot 的权限和工具配置判断。
 - 路径检查偏保守：包含隐私会话标识的路径，以及与受保护位置同前缀的个别路径，可能被一并拒绝。

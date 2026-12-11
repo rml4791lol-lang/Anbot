@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { accessSync, constants, mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { accessSync, constants, mkdirSync, mkdtempSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -22,7 +23,7 @@ const POSIX_ONLY = process.platform === 'win32' ? 'needs a POSIX shell and symli
 
 function entry(overrides = {}) {
   return {
-    path: '/tmp/DS-Bot-wt-1',
+    path: '/tmp/Anbot-wt-1',
     branch: 'feat/1-example',
     head: 'a'.repeat(40),
     detached: false,
@@ -82,10 +83,10 @@ test('the three classes cover every input exactly once', () => {
   const { rows, counts } = classify(
     [
       entry(),
-      entry({ path: '/tmp/DS-Bot-wt-2', dirty: 1 }),
-      entry({ path: '/tmp/DS-Bot-wt-3', mtimeMs: NOW - 2 * MINUTE }),
-      entry({ path: '/tmp/DS-Bot-wt-4', merged: false, ahead: 1 }),
-      entry({ path: '/tmp/DS-Bot-wt-5', exists: false }),
+      entry({ path: '/tmp/Anbot-wt-2', dirty: 1 }),
+      entry({ path: '/tmp/Anbot-wt-3', mtimeMs: NOW - 2 * MINUTE }),
+      entry({ path: '/tmp/Anbot-wt-4', merged: false, ahead: 1 }),
+      entry({ path: '/tmp/Anbot-wt-5', exists: false }),
     ],
     { now: NOW, lockMinutes: 45 },
   )
@@ -118,7 +119,7 @@ test('porcelain blocks carry path, HEAD, branch and the detached/bare markers', 
     'HEAD ' + head('a'),
     'branch refs/heads/main',
     '',
-    'worktree /private/tmp/dsbot-base',
+    'worktree /private/tmp/anbot-base',
     'HEAD ' + head('b'),
     'detached',
     '',
@@ -129,16 +130,16 @@ test('porcelain blocks carry path, HEAD, branch and the detached/bare markers', 
   ].join('\n')
   assert.deepEqual(parsePorcelain(text), [
     { path: '/repo', head: head('a'), branch: 'main', detached: false, bare: false },
-    { path: '/private/tmp/dsbot-base', head: head('b'), branch: null, detached: true, bare: false },
+    { path: '/private/tmp/anbot-base', head: head('b'), branch: null, detached: true, bare: false },
     { path: '/srv/mirror.git', head: head('c'), branch: null, detached: false, bare: true },
   ])
 })
 
 test('the issue comes from wt-<n> or fix|feat/<n>, and stays empty otherwise', () => {
-  assert.equal(issueOf({ path: '/repo/DS-Bot-wt-13', branch: 'fix/13-bot-durability' }), '13')
-  assert.equal(issueOf({ path: '/repo/DS-Bot-wt-t17', branch: 'feat/17-local-gate' }), '17')
-  assert.equal(issueOf({ path: '/repo/DS-Bot-wt-agentskills', branch: 'docs/agent-skills-setup' }), '')
-  assert.equal(issueOf({ path: '/private/tmp/dsbot-base', branch: null }), '')
+  assert.equal(issueOf({ path: '/repo/Anbot-wt-13', branch: 'fix/13-bot-durability' }), '13')
+  assert.equal(issueOf({ path: '/repo/Anbot-wt-t17', branch: 'feat/17-local-gate' }), '17')
+  assert.equal(issueOf({ path: '/repo/Anbot-wt-agentskills', branch: 'docs/agent-skills-setup' }), '')
+  assert.equal(issueOf({ path: '/private/tmp/anbot-base', branch: null }), '')
 })
 
 test('--apply is rejected instead of acting like a dry run', () => {
@@ -169,7 +170,7 @@ function makeRepo(t) {
   writeFileSync(join(repo, 'a.txt'), 'a\n')
   git('add', 'a.txt')
   git('commit', '-m', 'init')
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   return { root, repo, git }
 }
 

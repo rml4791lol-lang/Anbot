@@ -28,7 +28,7 @@ runInNewContext(bundle.outputFiles[0].text, {
   },
   queueMicrotask,
 })
-const { Bubbles, ChatRows, ThinkingRow, syncGroupChains, claimLines, GroupMessage, TriggerCell, earlierClosedKey, mergeEarlierPage, earlierItems } = module.exports
+const { Bubbles, ChatRows, ThinkingRow, syncGroupChains, claimLines, GroupMessage, TriggerCell, earlierClosedKey, mergeEarlierPage, earlierItems, pendingRowsOf } = module.exports
 
 const roster = { byId: { b: { id: 'b', name: 'Writer' } }, roomsById: {} }
 const MINUTE = 60_000
@@ -46,6 +46,13 @@ test('stored duplicate bubbles stay visible, with reactions on indexes 1 and 3',
   ])
   assert.deepEqual(bubbles.map(bubble => bubble.props.live), [false, false, false, false, true])
   assert.deepEqual(bubbles.map(bubble => bubble.props.lead), [null, null, null, null, 'avatar'])
+})
+
+test('the group cell leaves the typing rows to the status bar', () => {
+  assert.deepEqual([...pendingRowsOf({ workStatus: 'full' }, ['b'])], ['b'], 'the older row still names the member')
+  assert.deepEqual([...pendingRowsOf({ workStatus: 'compact' }, ['b'])], ['b'])
+  assert.deepEqual([...pendingRowsOf({}, ['b'])], [], 'the status bar speaks for the member')
+  assert.deepEqual([...pendingRowsOf(undefined, ['b'])], [])
 })
 
 test('whitespace variants stay separate bubbles', () => {

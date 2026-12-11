@@ -1,4 +1,5 @@
 import { fileChunks } from '../src/shared/file-chunks.js'
+import { removeHome } from './tmp-home.mjs'
 import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -8,17 +9,17 @@ import { pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { MAX_AVATAR_IMAGE } from '../src/host/constants.js'
-import { API_VERSION, CAPABILITIES, roomItems } from '../src/host/mobile.js'
+import { API_VERSION, CAPABILITIES, roomItems } from '../src/features/channels/host/mobile.js'
 import { fakeAttachments, fakeContext } from './fake-ctx.js'
 import jpeg from 'jpeg-js'
 import { PNG } from 'pngjs'
-import { shrink } from '../src/host/preview-worker.js'
+import { shrink } from '../src/features/channels/host/preview-worker.js'
 
 // A team with no model: Sessions are made in memory, a group round runs on answers
 // played back through the session/event listeners, and `history` holds the events
 // each Session's page reads, oldest first.
 function start(config = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-mobile-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-mobile-'))
   const ctx = fakeContext({ services: { attachments: fakeAttachments(config.attachmentDirectory) } })
   const sent = []
   const history = {}
@@ -83,7 +84,7 @@ function start(config = {}) {
   }
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { ctx, rt, call, emit, relay, answer, sent, history, routes, stop }
 }
@@ -120,9 +121,11 @@ function reader(response) {
   }
 }
 
-async function team(call) {
+async function team(call, { makeWriterMain = true } = {}) {
   const chief = (await call('state', {})).value.mainBotId
   const writer = (await call('create-bot', { name: 'Writer' })).value
+  // A user's message calls Main Bots only (ADR-018); Writer answers the user here.
+  if (makeWriterMain) await call('set-main', { id: writer.id, main: true })
   const room = (await call('create-room', { name: 'Launch', members: [chief, writer.id] })).value
   await call('update-room', { id: room.id, mode: 'everyone' })
   return { chief, writer, room }
@@ -334,7 +337,8 @@ test('invalid group avatars leave the group and its other settings unchanged', a
 test('the user can rename and set the primary Main Bot photo without changing its identity', async (t) => {
   const { ctx, call, rt, stop } = start()
   t.after(stop)
-  const { chief, writer } = await team(call)
+  // This test is about the primary Main Bot alone; Writer stays an ordinary Bot.
+  const { chief, writer } = await team(call, { makeWriterMain: false })
   const group = (await call('create-room', { members: [chief, writer.id] })).value
   const before = (await call('state', {})).value.bots.find(bot => bot.id === chief)
   const titles = new Map()
@@ -500,7 +504,7 @@ test('a phone stages photos one by one, then send puts them in one message with 
   const { call, sent, stop } = start()
   const { chief } = await team(call)
   const pixel = Buffer.from('ffd8ffe000104a464946', 'hex').toString('base64')
-  assert.deepEqual(await call('stage-image', { mediaType: 'text/html', data: pixel }), { ok: false, error: { code: 'bot/invalid', message: 'This is not a photo DS Bot can send', details: {} } })
+  assert.deepEqual(await call('stage-image', { mediaType: 'text/html', data: pixel }), { ok: false, error: { code: 'bot/invalid', message: 'This is not a photo Anbot can send', details: {} } })
   const first = (await call('stage-image', { mediaType: 'image/jpeg', data: pixel })).value.id
   const second = (await call('stage-image', { mediaType: 'image/png', data: pixel })).value.id
   const before = sent.length
@@ -677,8 +681,8 @@ test('file-download sends a presented file back to the phone, and disambiguates 
   const { chief } = await team(call)
   const part1 = (await call('state', {})).value.bots.find(bot => bot.id === chief).sessionId
   const part2 = 's-file-part-2'
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-file-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-file-'))
+  t.after(() => removeHome(dir))
   const path1 = join(dir, 'report-v1.pdf')
   const path2 = join(dir, 'report-v2.pdf')
   writeFileSync(path1, Buffer.from('%PDF-1.4 part1'))
@@ -759,8 +763,8 @@ test('file-download resolves presented files in active and archived group member
   const storedRoom = rt.state.rooms[room.id]
   const pastMember = 's-room-member-1'
   const activeMember = 's-room-member-2'
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-group-file-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-group-file-'))
+  t.after(() => removeHome(dir))
   const pastPath = join(dir, 'past.txt')
   const activePath = join(dir, 'active.txt')
   writeFileSync(pastPath, Buffer.from('from archived member segment'))
@@ -817,9 +821,9 @@ test('markdown-image serves workspace images and blocks traversal, unowned sessi
   const { call, rt, stop } = start()
   t.after(stop)
   const { chief } = await team(call)
-  const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-md-img-'))
-  t.after(() => rmSync(workDir, { recursive: true, force: true }))
-  const outsideFile = join(tmpdir(), `ds-bot-outside-${Date.now()}.png`)
+  const workDir = mkdtempSync(join(tmpdir(), 'anbot-md-img-'))
+  t.after(() => removeHome(workDir))
+  const outsideFile = join(tmpdir(), `anbot-outside-${Date.now()}.png`)
   writeFileSync(outsideFile, Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
   t.after(() => rmSync(outsideFile, { force: true }))
 
@@ -863,8 +867,8 @@ test('markdown-image resolves archived part workspaces, returns rev, allows grou
   const { call, ctx, history, rt, stop } = start()
   t.after(stop)
   const { chief, room } = await team(call)
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-md-parts-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-md-parts-'))
+  t.after(() => removeHome(root))
   const oldDir = join(root, 'old')
   const newDir = join(root, 'new')
   const roomDir = join(root, 'room')
@@ -954,7 +958,7 @@ test('files larger than the secure message limit download through bounded chunks
   const { chief } = await team(call)
   const sessionId = (await call('state', {})).value.bots.find(bot => bot.id === chief).sessionId
   const dir = mkdtempSync(join(tmpdir(), 'dsb-file-chunks-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const bytes = randomBytes(17 * 1024 * 1024 + 13)
   const path = join(dir, 'large.bin')
   writeFileSync(path, bytes)
@@ -1004,7 +1008,7 @@ test('file attachment chunks round-trip through the same client iterator', async
 
 test('file attachment ranges read each byte once and locate history once', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-attachment-ranges-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const { call, ctx, history, rt, stop } = start({ attachmentDirectory: dir })
   t.after(stop)
   const { chief } = await team(call)
@@ -1047,7 +1051,7 @@ test('file attachment ranges read each byte once and locate history once', async
 
 test('empty disk attachments return an empty final chunk', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-empty-attachment-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const { call, ctx, history, stop } = start({ attachmentDirectory: dir })
   t.after(stop)
   const { chief } = await team(call)

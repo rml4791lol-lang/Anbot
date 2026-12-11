@@ -3,21 +3,24 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { PUBLISH_ISSUE } from './issue-report.js'
-import { install as installBtw } from './btw.js'
-import { install as installSide } from './side.js'
-import { handoffReply, questionReply, viewReply } from './parts.js'
+import { PUBLISH_ISSUE } from '../features/feedback/host.js'
+import { install as installBtw } from '../features/side-chat/host.js'
+import { installMatters } from '../features/matters/host.js'
+import { install__side as installSide } from '../features/side-chat/host.js'
+import { handoffReply, questionReply, viewReply } from '../features/checkpoints/host.js'
 import { threadCurrentOfPart, threadOfPart, corruptSession, lostChatError } from './threads.js'
 import { validateViewAnswer } from 'deep-view/core'
-import { readTeamBoardLines, teamBoardArchiveSignature, teamBoardDir, readTeamBoardArchive } from './team-board-feed.js'
-import { readTaskLedger } from './task-ledger.js'
-import { buildTeamActivity } from './team-activity.js'
-import { buildTaskDetail, redactCredentialText, taskSessionIds } from './task-detail.js'
-import { redactDeep } from './secrets.js'
-import { createBotSpecAccess } from './bot-spec.js'
-import { observeGitWorktreeStatus, probeBotWorktree } from './bot-worktree.js'
-import { observeBotRuntime } from './bot-runtime-view.js'
-import { createWorktreeHold } from './worktree-hold.js'
+import { readTeamBoardLines, teamBoardArchiveSignature, teamBoardDir, readTeamBoardArchive } from '../features/team-board/host.js'
+import { readTaskLedger } from '../features/tasks/host.js'
+import { readSessionEvents } from '../features/star-map/host.js'
+import { buildTeamActivity } from '../features/team-board/host.js'
+import { buildTaskDetail, redactCredentialText, taskSessionIds } from '../features/tasks/host.js'
+import { redactDeep } from '../features/secrets/host.js'
+import { createBotSpecAccess } from '../features/bot-spec/host.js'
+import { ACCOUNT_UNSET } from '../features/account/host.js'
+import { observeGitWorktreeStatus, probeBotWorktree } from '../features/details/host.js'
+import { observeBotRuntime } from '../features/details/host.js'
+import { createWorktreeHold } from '../features/checkpoints/host.js'
 import { BACKGROUND_AFTER_MAX_SEC, COLORS, EXTRA_COLORS, ROUTE } from './constants.js'
 
 const STAGED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
@@ -53,7 +56,7 @@ const LANGUAGES = {
 const RUN_STATS = ['sessionStats', 'tokenUsage', 'contextPressure']
 
 const invalid = message => Object.assign(new Error(message), { code: 'bot/invalid' })
-// Programming and file system errors are DS Bot's own faults, logged with their stack;
+// Programming and file system errors are Anbot's own faults, logged with their stack;
 // any other error is a refusal whose message is meant for the user.
 const isInternal = error => error instanceof TypeError || error instanceof ReferenceError || error instanceof RangeError
   || error instanceof SyntaxError || (typeof error?.code === 'string' && /^E[A-Z_]+$/.test(error.code))
@@ -66,13 +69,14 @@ const USER_FACING_CODES = new Set(['SESSION_RESET'])
 export function errorCode(error) {
   if (typeof error?.code === 'string' && error.code.startsWith('bot/')) return error.code
   // A code the client already words for the user travels as it is, like the group's
-  // own SESSION_RESET: it says what happened, not that DS Bot broke.
+  // own SESSION_RESET: it says what happened, not that Anbot broke.
   if (typeof error?.code === 'string' && USER_FACING_CODES.has(error.code)) return error.code
   return isInternal(error) ? 'bot/internal' : 'bot/refused'
 }
 
 export function install(rt) {
   installBtw(rt)
+  installMatters(rt)
   installSide(rt)
   const { ctx, state } = rt
   const botSpec = createBotSpecAccess(rt)
@@ -85,6 +89,8 @@ export function install(rt) {
     const lower = uiLocale.toLowerCase()
     return LANGUAGES[lower] ?? LANGUAGES[lower.split('-')[0]] ?? uiLocale
   }
+  // The raw tag, for words that come from the interface dictionaries rather than a prompt.
+  rt.uiLocale = () => uiLocale
 
   // Photos staged by `stage-image`, kept until the message that names them is sent.
   const staged = new Map()
@@ -116,7 +122,7 @@ export function install(rt) {
   // changes the view without a new revision.
   const modelsKey = () => `${rt.cachedCatalog().map(entry => `${entry.ref}${entry.needsKey ? '!' : ''}${entry.reasoning ? `:${JSON.stringify(entry.reasoning)}` : ''}`).join(',')}|${rt.cachedDefault() ?? ''}`
   const publicCards = cards => Object.fromEntries(Object.entries(cards ?? {}).map(([sessionId, { imOrigin, ...card }]) => [sessionId, card]))
-  const view = () => ({
+  const view = (grades = rt.growthDex?.gradesFor?.() ?? {}) => ({
     revision: state.revision,
     workspaceId: state.workspaceId ?? null,
     // `mainBotId` is the first Main Bot, which the sidebar shows as its tile.
@@ -124,17 +130,25 @@ export function install(rt) {
     mainBotIds: state.mainBotIds,
     // `sessionId` is the Bot's current own-chat part; `parts` its earlier ones.
     // `waiting`: the Bot holds its greeting until the user picks its model or fixes
-    // what failed it. `blocked`: the facts of a failure only the user can fix (turns.js).
+    // what failed it. The first Main Bot is never asked to pick: it takes the default
+    // model once one is usable, and holds only a hello the user's message waits behind.
+    // `blocked`: the facts of a failure only the user can fix (turns.js).
     bots: Object.values(state.bots).map(({ segments, kickoff, openParts, tasks: _rawTasks, taskSpec: _taskSpec, checkpoints: _checkpoints, checkpointPreviews: _checkpointPreviews, checkpointRestore: _checkpointRestore, workflowEvidence: _workflowEvidence, ...bot }) => {
       const tail = rt.chatTail(rt.chatOf(bot.id))
       const botTasks = rt.taskViewOf?.(state.bots[bot.id]) ?? []
+      // The column's ring and the dex card read the same host-computed grade.
       return {
         ...bot, sessionId: rt.chatOf(bot.id), parts: (segments ?? []).map(segment => segment.sessionId),
+        ...(grades[bot.id] === undefined ? {} : { grade: grades[bot.id] }),
         ...(botTasks.length > 0 ? { tasks: botTasks } : {}),
         ...(kickoff ? { waiting: true } : {}),
         // `engine` is the Bot's local-agent route, present only on abots.
         ...(rt.localAgentBadge?.(bot.model ?? bot.appliedModel) !== undefined ? { engine: rt.localAgentBadge(bot.model ?? bot.appliedModel) } : {}),
         ...(tail ? { lastAt: tail.lastAt, preview: tail.preview } : {}),
+        // A lead's six acceptance facts (#112); false for every professional Bot.
+        leadAccepted: rt.leadAcceptanceOf?.(bot.id)?.accepted === true,
+        // "New" (#98): a Bot that came from a draft no Goal has given a task yet.
+        ...(rt.isNewBot?.(bot.id) === true ? { isNew: true } : {}),
       }
     }),
     // `sessionId` is the group's own Session's current part, `ownParts` its earlier
@@ -150,6 +164,9 @@ export function install(rt) {
     exchangeTurns: state.exchangeTurns,
     questions: publicCards(state.questions),
     views: publicCards(state.views),
+    // Bot drafts by id (#98). The card in a chat reads its record here, so it follows
+    // proposed → created / dropped instead of showing fixed text.
+    proposals: rt.proposalsView?.() ?? {},
     closedCards: state.closedCards ?? {},
     // Aside answers of each Bot's current part, newest first. Not part of the
     // model-visible history; earlier parts send their cards on their own pages.
@@ -166,7 +183,7 @@ export function install(rt) {
     // How the secrets file is stored and whether this process can read it now.
     secretStore: rt.secretStoreStatus(),
     capabilities: rt.capabilityLibraryView(),
-    // The names a Bot may put in its shortlist: DSH's live catalog plus DS-Bot
+    // The names a Bot may put in its shortlist: DSH's live catalog plus Anbot
     // skill capabilities, already merged and labelled by the host.
     skillCatalog: rt.skillCatalogView?.() ?? [],
     newBotSkillCatalog: rt.newBotSkillCatalogView?.() ?? [],
@@ -202,7 +219,7 @@ export function install(rt) {
   // running; `work`: per Bot, the turn it runs and its tool; per group, the members whose
   // turn there runs; the approvals waiting; per Bot, who it waits for to hand back work;
   // and per Session, when its running turn began.
-  const live = () => ({
+  const live = (grades) => ({
     secretStore: rt.secretStoreStatus(),
     secrets: rt.secretsView(),
     activity: rt.activityView(),
@@ -226,10 +243,17 @@ export function install(rt) {
     // other dsh can quit while this window stays open and this host takes the lock
     // over — so a window learns that it may write again without a reload.
     readOnly: rt.readOnly() ?? null,
+    // A grade can change without a save when the 180-day window leaves a day behind;
+    // the state revision does not move, so the same letters ride on live() for the
+    // unchanged poll. Computed once per answer with the same read model as the page.
+    grades: grades ?? rt.growthDex?.gradesFor?.() ?? {},
     // Computer use live state: per-Bot control, leases, pending app cards and holds.
     // Named apart from the state view's `computer`: the live answer merges into the
     // same object and would wipe its `enabled` and `provider` fields.
     computerLive: rt.computerLive?.() ?? {},
+    // Advisor opinions and their adoptions: the chat cards and the star map read them
+    // here, so a look shows without reading the session log again.
+    advisor: rt.advisorView?.() ?? { opinions: {}, adoptions: {} },
     // Browser holds (handoffs and takeovers) change without bumping state.revision,
     // so they ride on live() to reconcile unchanged-revision polls.
     browserHolds: rt.browserChannel?.holdSnapshot?.() ?? {},
@@ -250,16 +274,21 @@ export function install(rt) {
   let liveCache = null
   let activityArchiveCache = { key: null, lines: [], warnings: [] }
   const activityLedgerCache = new Map()
-  const liveAnswer = () => {
-    const value = live()
+  const liveAnswer = (grades) => {
+    const value = live(grades)
     const json = JSON.stringify(value)
     if (liveCache?.json === json) return liveCache
     return liveCache = { key: `${liveRun}:${++liveSeq}`, value, json }
   }
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
-  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'account-status', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'skill-ledger', 'skill-ledger-view', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'memory-library', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'bot-library', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'workflow-mounts', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'session-events', 'bot-routes', 'bot-card', 'bot-work-orders', 'bot-work-order', 'dex-list', 'dex-detail', 'dex-evidence', 'lead-acceptance', 'plan', 'intent-config', 'intent-usage', 'workflow-engine', 'advisor-config', 'advisor-usage', 'insight-summary', 'insight-expand', 'insight-raw'])
   READS.add('chatgpt')
+  // The knowledge base page only reads (knowledge.js).
+  for (const read of ['knowledge-list', 'knowledge-read', 'knowledge-search']) READS.add(read)
+  // The account is set up on the user's own computer only; a paired phone or a browser
+  // device may not reach these.
+  const ACCOUNT_WRITES = new Set(['account-send-code', 'account-sign-in', 'account-login', 'account-register', 'account-register-code', 'account-prepare', 'account-sign-out'])
 
   const teamActivitySnapshot = (now = Date.now()) => {
     const since = now - 7 * 24 * 60 * 60 * 1000
@@ -450,13 +479,23 @@ export function install(rt) {
       await rt.refresh()
       const readOnly = rt.readOnly()
       if (readOnly !== undefined && !READS.has(endpoint)) return fail(readOnly, 'bot/read-only')
+      if (remote && ACCOUNT_WRITES.has(endpoint)) return fail('The account is set up on the computer', 'bot/refused')
       switch (endpoint) {
+        case 'session-events': {
+          const sessionId = String(body.sessionId ?? '')
+          if (sessionId === '') return fail('A session is required', 'bot/invalid')
+          await rt.load()
+          return ok(readModelPayload(await readSessionEvents(rt, sessionId, body.cursor)))
+        }
         case 'state': {
           if (typeof body.locale === 'string' && /^[a-z]{2,3}(-[\w-]+)?$/i.test(body.locale)) uiLocale = body.locale
           if (readOnly === undefined) await rt.bootstrap()
           await rt.catalog()
           await rt.loadSecrets()
-          const answer = liveAnswer()
+          // One evidence pass for the answer, whether it is a full view or the live
+          // fields of an unchanged poll.
+          const grades = rt.growthDex?.gradesFor?.() ?? {}
+          const answer = liveAnswer(grades)
           const { api: _, ...remoteLive } = answer.value
           const liveValue = remote ? remoteLive : answer.value
           if (body.since === state.revision && (body.models === undefined || body.models === modelsKey())) {
@@ -464,13 +503,13 @@ export function install(rt) {
             return ok({ revision: state.revision, unchanged: true, liveKey: answer.key, ...liveValue })
           }
           // A phone asks for photos by reference and fetches each once (`avatar`).
-          const out = { ...view(), liveKey: answer.key, ...liveValue }
+          const out = { ...view(grades), liveKey: answer.key, ...liveValue }
           return ok(body.avatars === 'ref' ? rt.slimAvatars(out) : out)
         }
         case 'team-overview-insights':
           await rt.load()
           if (body.fresh === true && typeof rt.captureProjectChanges === 'function') {
-            await rt.captureProjectChanges({ all: true }).catch(error => rt.warn?.('ds-bot: project change refresh failed: %s', error?.message ?? error))
+            await rt.captureProjectChanges({ all: true }).catch(error => rt.warn?.('anbot: project change refresh failed: %s', error?.message ?? error))
           }
           return ok(await rt.overviewInsights(body.fresh === true))
         case 'sites':
@@ -526,6 +565,34 @@ export function install(rt) {
           return ok(await rt.saveProviderModels(body))
         case 'provider-remove':
           return ok(await rt.removeProvider(String(body.provider ?? '')))
+        // The account service the app was packaged with (account.js). A build without one
+        // answers a status the first screen and the account menu can read, and refuses the
+        // writes that need it.
+        case 'account-status':
+          // A paired phone or a browser reads what this computer knows; it does not make it
+          // ask the service anew.
+          return ok(typeof rt.accountStatus === 'function' ? await rt.accountStatus(remote ? { fresh: false } : body) : ACCOUNT_UNSET)
+        case 'account-send-code':
+          if (typeof rt.accountSendCode !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountSendCode(body))
+        case 'account-sign-in':
+          if (typeof rt.accountSignIn !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountSignIn(body))
+        case 'account-login':
+          if (typeof rt.accountLogin !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountLogin(body))
+        case 'account-register':
+          if (typeof rt.accountRegister !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountRegister(body))
+        case 'account-register-code':
+          if (typeof rt.accountRegisterCode !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountRegisterCode(body))
+        case 'account-prepare':
+          if (typeof rt.accountPrepare !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountPrepare())
+        case 'account-sign-out':
+          if (typeof rt.accountSignOut !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountSignOut())
         case 'duplicate-bot':
           await rt.load()
           return ok(await rt.duplicateBot(body.id))
@@ -536,6 +603,22 @@ export function install(rt) {
         case 'exchange': {
           await rt.load()
           return ok(rt.exchangesOf(body.a, body.b))
+        }
+        case 'matter-options': {
+          await rt.load()
+          return ok(await rt.matterOptions())
+        }
+        case 'matter-complete': {
+          await rt.load()
+          return ok(await rt.completeMatterSession(body))
+        }
+        case 'matter-create': {
+          await rt.load()
+          return ok(await rt.createMatter(body))
+        }
+        case 'matters': {
+          await rt.load()
+          return ok(await rt.mattersView(body))
         }
         case 'exchange-text': {
           await rt.load()
@@ -575,6 +658,65 @@ export function install(rt) {
         }
         case 'bot-runtime':
           return ok(readModelPayload(await observeBotRuntime(rt, body.botId, body.sessionId)))
+        // Adopt the installed preset a Bot's saved copy was made from, after it changed.
+        case 'preset-update': {
+          await rt.load()
+          const bot = rt.botOf(String(body.botId ?? ''))
+          if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
+          if (bot.presetBinding !== undefined) await rt.refreshBotPreset(bot.presetBinding)
+          return ok(true)
+        }
+        // A lead's paths for the lead page (#94, #95): group Goals first, then its own, by createdAt.
+        case 'bot-routes': {
+          await rt.load()
+          const leadId = String(body.leadId ?? '')
+          if (rt.botOf(leadId) === undefined) return fail('Unknown Bot', 'bot/not-found')
+          return ok(rt.routesOf(leadId))
+        }
+        // The dex (#93): a read model over the roster and the growth evidence.
+        case 'dex-list':
+          await rt.load()
+          return ok(readModelPayload(rt.growthDex.list(body)))
+        case 'dex-detail':
+          await rt.load()
+          return ok(readModelPayload(rt.growthDex.detail(body.id)))
+        case 'dex-evidence':
+          await rt.load()
+          return ok(readModelPayload(rt.growthDex.evidencePage(body.id, body.page, body.pageSize)))
+        case 'dex-remark':
+          await rt.load()
+          return ok(await rt.growthDex.setRemark(body.id, body.text))
+        // A lead's six acceptance facts (#112): each item with the records that carry it.
+        case 'lead-acceptance': {
+          await rt.load()
+          const botId = String(body.botId ?? '')
+          if (rt.botOf(botId) === undefined) return fail('Unknown Bot', 'bot/not-found')
+          return ok(rt.leadAcceptanceOf(botId))
+        }
+        // One professional Bot's card (#96): its tasks, their evidence, skills, the
+        // last line of its own chat and its grade.
+        case 'bot-card': {
+          await rt.load()
+          const botId = String(body.id ?? '')
+          if (rt.botOf(botId) === undefined) return fail('Unknown Bot', 'bot/not-found')
+          return ok(rt.botCardOf(botId))
+        }
+        // The finished work orders of one Bot: the tickets it was handed and the ones
+        // it handed on, and one of them with the whole of its ask and its result.
+        case 'bot-work-orders': {
+          await rt.load()
+          const botId = String(body.botId ?? '')
+          if (rt.botOf(botId) === undefined) return fail('Unknown Bot', 'bot/not-found')
+          return ok(readModelPayload(await rt.workOrdersOf(botId)))
+        }
+        case 'bot-work-order': {
+          await rt.load()
+          const botId = String(body.botId ?? '')
+          if (rt.botOf(botId) === undefined) return fail('Unknown Bot', 'bot/not-found')
+          const order = await rt.workOrderOf(botId, String(body.id ?? ''))
+          if (order === undefined) return fail('No such work order', 'bot/not-found')
+          return ok(readModelPayload(order))
+        }
         case 'bot-worktree-takeover':
           await workspaceHold.change(body.botId, true)
           return ok(workspaceHold.view(body.botId))
@@ -611,6 +753,10 @@ export function install(rt) {
         case 'workflow-run-cancel':
           await rt.load()
           return ok(readModelPayload(await rt.workflowRunStop(body.runId)))
+        // A run Anbot's engine stopped at its budget goes on under a higher ceiling (#74).
+        case 'workflow-run-continue':
+          await rt.load()
+          return ok(readModelPayload(await rt.workflowRunBudgetContinue(body)))
         case 'workflow-run-dismiss':
           await rt.load()
           return ok(rt.workflowRunDismiss(body.runId))
@@ -620,12 +766,29 @@ export function install(rt) {
         case 'workflow-run-again':
           await rt.load()
           return ok(readModelPayload(await rt.workflowRunAgain(body)))
+        // A run continues from where it stopped, by the Bot that ran it (workflow-journal.js).
+        case 'workflow-run-resume':
+          await rt.load()
+          return ok(readModelPayload(await rt.workflowRunResume(body)))
         case 'workflow-definitions':
-          return ok(readModelPayload(rt.workflowDefinitionsView()))
+          await rt.load()
+          return ok(readModelPayload(rt.workflowDefinitionsView({ botId: typeof body.botId === 'string' ? body.botId : undefined })))
         case 'workflow-definition':
-          return ok(readModelPayload(rt.workflowDefinitionView(body.id)))
+          await rt.load()
+          return ok(readModelPayload(rt.workflowDefinitionView(body.id, body)))
         case 'workflow-definition-remove':
-          return ok(rt.workflowDefinitionRemove(body.id))
+          await rt.load()
+          return ok(rt.workflowDefinitionRemove(body))
+        // The workflows one Bot mounts, and the interface's add, change and remove.
+        case 'workflow-mounts':
+          await rt.load()
+          return ok(readModelPayload(rt.workflowMountsView(typeof body.botId === 'string' ? body.botId : undefined)))
+        case 'workflow-mount':
+          await rt.load()
+          return ok(readModelPayload(await rt.workflowMount(body)))
+        case 'workflow-unmount':
+          await rt.load()
+          return ok(readModelPayload(await rt.workflowUnmount(body)))
         // DSH's own whole-log figures for the current part of a Bot's chat, the ones its
         // status bar shows; a window without that bar shows them in the Bot's details.
         // Local CLI agents run many internal tool steps inside one DSH turn, so their
@@ -659,6 +822,21 @@ export function install(rt) {
         case 'usage':
           await rt.load()
           return ok(await rt.usageView({ timeZone: typeof body.timeZone === 'string' ? body.timeZone.slice(0, 64) : undefined }))
+        // Anbot's own record of how its turns went: the day in one object, one target's
+        // turns, and where the raw files are. Each layer answers on its own, and `raw`
+        // only names files — the records themselves are for export or "open folder".
+        case 'insight-summary': {
+          await rt.load()
+          return ok(await rt.insightsView.summary())
+        }
+        case 'insight-expand': {
+          await rt.load()
+          return ok(await rt.insightsView.expand(body))
+        }
+        case 'insight-raw': {
+          await rt.load()
+          return ok(await rt.insightsView.raw(body))
+        }
         case 'team-activity': {
           await rt.load()
           return ok(readModelPayload(teamActivitySnapshot()))
@@ -706,14 +884,67 @@ export function install(rt) {
           return ok(rt.groupRelayReplies(body.sessionId, body.preview))
         case 'create-bot': {
           await rt.bootstrap()
-          const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model: body.model, effort: body.effort, workDir: body.workDir, section: body.section, sectionId: body.sectionId, skillShortlist: body.skills, agentPreset: body.agentPreset, spec: body.spec })
+          // A model this request names must be one a Bot can run on now, as the two
+          // team tools already require; no model named keeps the create as it was.
+          const model = body.model ? await rt.runnableModel(body.model) : body.model
+          const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model, effort: body.effort, workDir: body.workDir, section: body.section, sectionId: body.sectionId, skillShortlist: body.skills, agentPreset: body.agentPreset, preset: body.preset, spec: body.spec, category: body.category, managers: body.managers })
+          // The user chose this Bot's folder themselves: it is trusted from here on.
+          rt.trustBotFolders?.(bot)
           return ok(bot)
+        }
+        // The draft card's two actions, which only the user can press (#98): user-channel
+        // calls, never a Bot tool. Agree is also the user's approval of what the card asked
+        // for: a working folder of its own, a local agent.
+        case 'proposal-agree': {
+          await rt.load()
+          if (typeof body.id !== 'string' || body.id.trim() === '') return fail('Name the draft to agree to', 'bot/invalid')
+          return ok(readModelPayload(await rt.agreeProposal(body.id.trim())))
+        }
+        case 'proposal-drop': {
+          await rt.load()
+          if (typeof body.id !== 'string' || body.id.trim() === '') return fail('Name the draft to drop', 'bot/invalid')
+          return ok(readModelPayload(await rt.dropProposal(body.id.trim())))
         }
         case 'agent-presets':
           return ok(await rt.agentPresetChoices())
-        case 'update-bot':
+        // The professional Bot library: built-in entries and the user's own.
+        case 'bot-library':
           await rt.load()
-          return ok(await rt.updateBot(body.id, body.skills === undefined ? body : { ...body, skillShortlist: body.skills }))
+          return ok(rt.libraryView())
+        case 'delete-bot-library':
+          await rt.load()
+          try {
+            await rt.deleteBotLibraryEntry(String(body.id ?? ''))
+          } catch (error) {
+            return fail(error.message, 'bot/invalid')
+          }
+          await rt.save()
+          return ok(rt.libraryView())
+        case 'update-bot': {
+          await rt.load()
+          const model = body.model ? await rt.runnableModel(body.model) : body.model
+          // A model change re-judges the Bot on the model it now runs: the two letters let the
+          // panel say so, including the case where coming back to a model restores a grade.
+          // Read before the write, and only for a call that names a model.
+          const gradeBefore = body.model === undefined || typeof rt.growthDex?.detail !== 'function'
+            ? undefined
+            // A Bot this read model does not know is refused by updateBot itself, with its own code.
+            : (() => { try { return rt.growthDex.detail(String(body.id ?? ''))?.grade?.letter } catch { return undefined } })()
+          const bot = await rt.updateBot(body.id, body.skills === undefined ? { ...body, model } : { ...body, model, skillShortlist: body.skills })
+          // A folder the user set for the Bot is trusted; another change trusts nothing new.
+          if (body.workDir !== undefined || body.extraDirs !== undefined) rt.trustBotFolders?.(bot)
+          if (gradeBefore === undefined) return ok(bot)
+          const since = bot.modelSince?.[bot.model]
+          return {
+            ...ok(bot),
+            regrade: {
+              model: typeof bot.model === 'string' ? bot.model : null,
+              before: gradeBefore ?? null,
+              after: rt.growthDex?.detail?.(bot.id)?.grade?.letter ?? null,
+              since: Number.isFinite(since) ? since : null,
+            },
+          }
+        }
         // The Bot's job contract, written on its own. A field left out keeps its saved
         // text, an empty field is cleared, and `null` clears the contract. It is read
         // back with the Bot in `state`.
@@ -746,6 +977,24 @@ export function install(rt) {
           await rt.load()
           if (typeof body.roomId !== 'string' || body.roomId.trim() === '' || await rt.resumeRoomPause?.(body.roomId.trim()) !== true) return fail('That group is not paused', 'bot/stale')
           return ok(true)
+        // A fresh part the user asks for (issue #43): a Bot's chat, or every
+        // conversation in a group. The Bot keeps its identity: what the part holds is
+        // reviewed into memory first, then the part moves on with a handoff note while
+        // the earlier one stays archived and searchable. It is a user action only; no
+        // Bot has a tool for it.
+        case 'new-part': {
+          await rt.load()
+          const botId = typeof body.botId === 'string' && body.botId !== '' ? body.botId : undefined
+          const roomId = typeof body.roomId === 'string' && body.roomId !== '' ? body.roomId : undefined
+          if (botId === undefined && roomId === undefined) return fail('Nothing to do', 'bot/invalid')
+          const result = await rt.startFreshPart?.({
+            ...(botId !== undefined ? { botId } : {}),
+            ...(roomId !== undefined ? { roomId } : {}),
+          })
+          // The part moves on in the background: its handoff note is a model call, and a
+          // Bot at work finishes its turn first. Its progress shows as the switching state.
+          return ok({ started: result?.started === true, reason: result?.reason ?? 'unknown', review: result?.review ?? 'skipped' })
+        }
         // The repair card's Retry, once the user fixed what failed the Bot's turn.
         case 'resume': {
           await rt.load()
@@ -784,7 +1033,7 @@ export function install(rt) {
         case 'create-room': {
           await rt.load()
           const room = await rt.createRoom({ members: Array.isArray(body.members) ? body.members : [], name: body.name, avatar: body.avatar, section: body.section, sectionId: body.sectionId, ...(typeof body.admin === 'string' ? { admin: body.admin } : {}) })
-          if (body.greet === true) await rt.greetRoom(room.id).catch(error => rt.warn('ds-bot: greeting in %s failed: %s', room.name, error))
+          if (body.greet === true) await rt.greetRoom(room.id).catch(error => rt.warn('anbot: greeting in %s failed: %s', room.name, error))
           return ok(room)
         }
         case 'update-room': {
@@ -804,6 +1053,8 @@ export function install(rt) {
             section: body.section,
             sectionId: body.sectionId,
           })
+          // A folder the user set for the group is trusted for the members there.
+          if (body.workDir !== undefined || body.extraDirs !== undefined) rt.trustRoomFolders?.(rt.roomOf(room.id) ?? room)
           return ok({ room: view().rooms.find(entry => entry.id === room.id), changes })
         }
         // The user ticks, removes, or clears completed shared to-dos in the group's
@@ -1000,6 +1251,52 @@ export function install(rt) {
         case 'schedule-pause':
           await rt.load()
           return ok(await rt.scheduleEndpoint(endpoint, body))
+        case 'modules':
+        case 'module-set':
+          await rt.load()
+          return ok(await rt.modulesEndpoint(endpoint, body))
+        case 'knowledge-list':
+        case 'knowledge-read':
+        case 'knowledge-search':
+          await rt.load()
+          return ok(await rt.knowledgeEndpoint(endpoint, body))
+        case 'plan':
+          return ok(await rt.planView())
+        case 'intent-config':
+          await rt.load()
+          return ok(rt.intentConfig({ botId: typeof body.botId === 'string' ? body.botId : undefined }))
+        case 'intent-usage':
+          await rt.load()
+          return ok(rt.intentUsage())
+        case 'intent-set':
+          await rt.load()
+          return ok(await rt.intentSet(body))
+        case 'intent-correct':
+          await rt.load()
+          return ok(await rt.intentCorrect(body))
+        // The advisor is configured, asked and adopted from the user's channel: no Bot tool writes it.
+        case 'advisor-config':
+        case 'advisor-usage': {
+          await rt.load()
+          const bot = rt.botOf(String(body.botId ?? ''))
+          if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
+          return ok(endpoint === 'advisor-config' ? rt.advisorConfigOf(bot.id) : rt.advisorUsageOf(bot.id))
+        }
+        case 'advisor-set':
+        case 'advisor-review':
+        case 'advisor-adopt': {
+          await rt.load()
+          const bot = rt.botOf(String(body.botId ?? ''))
+          if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
+          if (endpoint === 'advisor-set') return ok(await rt.advisorSet(bot.id, body))
+          if (endpoint === 'advisor-review') return ok(await rt.advisorReview({ botId: bot.id, sessionId: typeof body.sessionId === 'string' && body.sessionId !== '' ? body.sessionId : undefined, trigger: 'manual' }))
+          return ok(await rt.advisorAdopt(body))
+        }
+        case 'workflow-engine':
+          return ok(rt.workflowEngineView())
+        case 'memory-library':
+          await rt.load()
+          return ok(await rt.memoryLibraryView())
         case 'memory-view':
         case 'memory-ask':
         case 'memory-pin':
@@ -1043,7 +1340,7 @@ export function install(rt) {
         case 'stage-image': {
           const mediaType = String(body.mediaType ?? '')
           const data = typeof body.data === 'string' ? body.data : ''
-          if (!STAGED_TYPES.has(mediaType) || data === '' || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return fail('This is not a photo DS Bot can send', 'bot/invalid')
+          if (!STAGED_TYPES.has(mediaType) || data === '' || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return fail('This is not a photo Anbot can send', 'bot/invalid')
           const now = Date.now()
           sweepStaged(now)
           const bytes = Buffer.byteLength(data, 'utf8')
@@ -1254,6 +1551,8 @@ export function install(rt) {
           const taskId = String(body.taskId ?? '')
           const task = (bot.tasks ?? []).find(item => item?.id === taskId)
           if (task === undefined) return fail('Unknown task', 'bot/not-found')
+          // A follow-up is the user's words: they go into the task of a Main Bot only.
+          if (rt.isProfessionalBot?.(bot.id)) throw rt.userChannelRefusal(bot.id)
           const text = String(body.text ?? '').trim()
           if (text === '') return fail('Message text is required', 'bot/invalid')
           return ok(await rt.deliverToTask(taskId, { text, role: 'task-followup', note: 'User follow-up' }))
@@ -1263,6 +1562,21 @@ export function install(rt) {
           const bot = rt.botOf(String(body.botId ?? ''))
           if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
           return ok(await rt.taskPage(bot.id, String(body.taskId ?? ''), body.cursor, body.steps === true))
+        }
+        // The skill ledger of one Bot: newest first, at most 200 rows.
+        case 'skill-ledger': {
+          await rt.load()
+          const bot = rt.botOf(String(body.botId ?? ''))
+          if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
+          return ok(rt.skillLedgerView(bot.id))
+        }
+        // The turn file of one Bot: its newest turns, the missed ones apart, and one
+        // line per skill. Read-only, like the ticket rows above.
+        case 'skill-ledger-view': {
+          await rt.load()
+          const bot = rt.botOf(String(body.botId ?? ''))
+          if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
+          return ok(rt.skillLedgerTurns(bot.id))
         }
         case 'deepseek-services':
         case 'deepseek-services-config':
@@ -1319,6 +1633,22 @@ export function install(rt) {
     return undefined
   }
 
+  // The Session is a professional Bot's, and a professional Bot never talks with the
+  // user (ADR-018): the user's words are refused, and the user is told which Bot to
+  // talk to instead. A group's own chat is the group's, not the Bot whose Session
+  // carries it: even with a professional admin, its round routes to the Main Bots.
+  const refuseProfessional = (sessionId, ref, past) => {
+    // An older part of a group is still the group's chat.
+    if (past?.roomId !== undefined) return
+    // The group's own Session is the group's, even when a professional Bot's chat
+    // carries it: the round routes the user's line to the Main Bots. A member Session
+    // inside the group is not the group's own.
+    const room = rt.roomOf(sessionId) ?? (ref === undefined ? undefined : rt.roomOf(ref))
+    if (room !== undefined && sessionId === rt.sessionOfRoom(room)) return
+    const botId = rt.chatOwners.get(sessionId) ?? rt.taskOwners?.get(sessionId)?.botId ?? rt.groupOwners.get(sessionId)?.botId
+    if (rt.isProfessionalBot?.(botId)) throw rt.userChannelRefusal(botId)
+  }
+
   async function sendUser({ sessionId: ref, content, requestId: providedRequestId, mode = 'queue' }) {
     const callerSupplied = providedRequestId !== undefined
     const requestId = providedRequestId ?? randomUUID()
@@ -1328,6 +1658,7 @@ export function install(rt) {
       ?? (room !== undefined ? rt.sessionOfRoom(room)
         : past !== undefined ? rt.sessionOfRoom(rt.roomOf(past.roomId)) : ref)
     const ownerBotId = rt.chatOwners.get(sessionId)
+    refuseProfessional(sessionId, ref, past)
     if (await rt.isAdmittedForSend?.({ ref, sessionId, requestId, callerSupplied })) return
     if (ownerBotId !== undefined && !rt.groupOwners.has(sessionId) && !rt.taskOwners?.has(sessionId)) {
       const bot = rt.botOf(ownerBotId)
@@ -1370,6 +1701,8 @@ export function install(rt) {
   // earlier part of its own chat means the current one.
   async function answerQuestion(sessionRef, questionId, answer, requestId) {
     const sessionId = ownThreadTarget(sessionRef) ?? sessionRef
+    // No card of a professional Bot should be open; a stale one is not a way in (ADR-018).
+    refuseProfessional(sessionId)
     const question = rt.own(state.questions, sessionId)
     if (question === undefined || question.id !== questionId) throw Object.assign(new Error('This question is no longer open'), { code: 'bot/stale' })
     const reply = questionReply(question, answer)
@@ -1391,6 +1724,7 @@ export function install(rt) {
 
   async function answerView(sessionRef, viewId, action, values, requestId) {
     const sessionId = ownThreadTarget(sessionRef) ?? sessionRef
+    refuseProfessional(sessionId)
     const pending = rt.own(state.views, sessionId)
     if (pending === undefined || pending.id !== viewId) throw Object.assign(new Error('This view is no longer open'), { code: 'bot/stale' })
     const checked = validateViewAnswer(pending.view, action, values)
@@ -1435,7 +1769,7 @@ export function install(rt) {
       status: 200,
       headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
     }),
-  }), 'ds-bot: team board config')
+  }), 'anbot: team board config')
 
   // The board's lines, merged from the one file each Bot owns. A boot reads this on
   // mount and on focus, and `no-store` keeps a check from being answered by a stale copy.
@@ -1455,7 +1789,7 @@ export function install(rt) {
         headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
       })
     },
-  }), 'ds-bot: team board feed')
+  }), 'anbot: team board feed')
 
   // An exact Fetch route on the shared /api channel; the browser authenticates with its session cookie.
   ctx.effect(() => ctx.connection.fetch.register({
@@ -1468,7 +1802,7 @@ export function install(rt) {
       const result = await handle(String(body?.endpoint ?? ''), body?.payload, request.signal)
       return new Response(JSON.stringify(result), { status: 200, headers: { 'content-type': 'application/json' } })
     },
-  }), 'ds-bot: api route')
+  }), 'anbot: api route')
 
 
   ctx.effect(() => {
@@ -1483,5 +1817,5 @@ export function install(rt) {
       stagedBytes = 0
       return Promise.all([rt.btwDispose?.(), rt.sideDispose?.(), recovery])
     }
-  }, 'ds-bot: load state')
+  }, 'anbot: load state')
 }

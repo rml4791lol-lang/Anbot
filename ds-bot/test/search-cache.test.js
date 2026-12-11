@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { searchGroupBook } from '../src/host/group-search.js'
-import { install } from '../src/host/ledger.js'
-import { searchTextFor } from '../src/host/search-text.js'
+import { searchGroupBook } from '../src/features/search/host/group-search.js'
+import { install } from '../src/features/exchange/host/ledger.js'
+import { searchTextFor } from '../src/features/search/host/search-text.js'
 
 // Reference search behavior without the lowercase cache.
 function oldGroupSearch(records, query, options) {

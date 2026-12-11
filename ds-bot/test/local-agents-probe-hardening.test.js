@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { EventEmitter } from 'node:events'
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { LlmRuntime } from '@deepseek-ai/dsh-llm'
-import { AcpEngine } from '../src/host/local-agents/acp.js'
-import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
-import { CodexEngine } from '../src/host/local-agents/codex.js'
+import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
+import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
+import { CodexEngine } from '../src/features/local-agents/host/local-agents/codex.js'
 import {
   cleanEnv,
   probeEnv,
@@ -19,9 +20,9 @@ import {
   runProbeCommand,
   terminateChild,
   withProbeEnv,
-} from '../src/host/local-agents/discover.js'
-import { ENGINES } from '../src/host/local-agents/engines.js'
-import { install as installLocalAgents } from '../src/host/local-agents/index.js'
+} from '../src/features/local-agents/host/local-agents/discover.js'
+import { ENGINES } from '../src/features/local-agents/host/local-agents/engines.js'
+import { install as installLocalAgents } from '../src/features/local-agents/host/local-agents/index.js'
 import { fakeContext } from './fake-ctx.js'
 
 function makeNodeScript(dir, name, body) {
@@ -93,7 +94,7 @@ test('probeEnv injects MISE_OFFLINE=1 without affecting cleanEnv, and respects e
 
   // Real subprocess verification for probeVersion and probeSignIn.
   const root = mkdtempSync(join(tmpdir(), 'dsb-mise-env-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const versionEcho = makeNodeScript(root, 'echo-mise-version.mjs', 'console.log("mise=" + String(process.env.MISE_OFFLINE))')
   const signInEcho = makeNodeScript(root, 'echo-mise-signin.mjs', `
     const val = process.env.MISE_OFFLINE
@@ -114,7 +115,7 @@ test('probeEnv injects MISE_OFFLINE=1 without affecting cleanEnv, and respects e
 
 test('runProbeCommand force-kills SIGTERM-ignoring child and grandchild processes on timeout, abort, and output overflow', { skip: process.platform === 'win32' }, async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'dsb-forcekill-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
 
   const pidFile = join(root, 'pids.json')
   const sigFile = join(root, 'sigterm.log')
@@ -181,7 +182,7 @@ test('runProbeCommand force-kills SIGTERM-ignoring child and grandchild processe
 
 test('probeVersion, probeSignIn fallback, and terminateChild force-kill SIGTERM-ignoring processes', { skip: process.platform === 'win32' }, async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'dsb-probe-kill-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
 
   const makeHangingScript = (name, pidFile, sigFile) => makeNodeScript(root, name, `
     import { appendFileSync, writeFileSync } from 'node:fs'
@@ -319,7 +320,7 @@ test('ACP model probe injects MISE_OFFLINE=1 while live session keeps cleanEnv, 
   })
 
   const root = mkdtempSync(join(tmpdir(), 'dsb-acp-epoch-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const envLog = join(root, 'env-log.jsonl')
   const readyRefresh = join(root, 'ready-refresh')
   const readyLive = join(root, 'ready-live')

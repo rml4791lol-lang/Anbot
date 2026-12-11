@@ -481,6 +481,20 @@ test('navigation guard rejects the app origin and popup tabs work before relay a
   assert.equal(manager.sync('a')[1].url, 'http://127.0.0.1:43118/popup')
 })
 
+test('a redirect of a frame is stopped, and only the page redirect is reported to the tab', t => {
+  const { manager, changes } = fixture()
+  t.after(() => manager.dispose())
+  const entry = manager.create('a')
+  const refusals = () => changes.filter(change => change.type === 'refused')
+  let prevented = false
+  entry.view.webContents.emit('will-redirect', { isMainFrame: false, preventDefault() { prevented = true } }, 'http://127.0.0.1:43117/settings')
+  assert.equal(prevented, true)
+  assert.equal(refusals().length, 0, 'a frame of the page does not put a refusal on the tab')
+  entry.view.webContents.emit('will-redirect', { isMainFrame: true, preventDefault() {} }, 'http://127.0.0.1:43117/settings')
+  assert.equal(refusals().length, 1)
+  assert.equal(refusals()[0].refused, 'own-window')
+})
+
 test('saved active tabs restore their tab id and URL', async t => {
   const statePath = join(mkdtempSync(join(tmpdir(), 'bot-views-state-')), 'bot-views.json')
   t.after(() => rmSync(statePath, { force: true }))
@@ -682,8 +696,8 @@ test('BotViews debounces async persistence, skips bounds-only place() writes, an
 })
 
 test('BotViews enforces maxLiveViews LRU eviction safely with real createBotBrowsers, ownership isolation, and transparent read/reload', async t => {
-  const { createBotBrowsers } = await import('../../ds-bot/src/client/bot-browsers.js')
-  const { createSource } = await import('../../ds-bot/src/client/sources.js')
+  const { createBotBrowsers } = await import('../../ds-bot/src/features/browser/client/bot-browsers.js')
+  const { createSource } = await import('../../ds-bot/src/features/reply-view/client/sources.js')
   const listeners = new Set()
   const { manager, views, changes } = fixture({
     maxLiveViews: 2,
@@ -924,4 +938,61 @@ test('BotViews ignores did-stop-loading emitted during eviction/close and preser
   await navPromise
   assert.equal(navResolved, true)
   assert.equal(await manager2.operate('a', 'read', { tabId: 'T2', script: 'ok' }), 'http://127.0.0.1:43118/2-new:ok')
+})
+
+test('a navigation the app refuses is reported to the client', async t => {
+  const { manager, changes, views } = fixture()
+  t.after(() => manager.dispose())
+  manager.create('a', { tabId: 'A' })
+  const stop = (url) => {
+    const event = { isMainFrame: true, url, prevented: false, preventDefault() { this.prevented = true } }
+    views[0].webContents.emit('will-frame-navigate', event)
+    return event
+  }
+  // The app's own Host: the page stays where it was, and the client is told why.
+  const own = stop('http://127.0.0.1:43117/api')
+  assert.equal(own.prevented, true)
+  const refused = changes.filter(change => change.type === 'refused')
+  assert.equal(refused.length, 1)
+  assert.equal(refused[0].botId, 'a')
+  assert.equal(refused[0].tabId, 'A')
+  assert.equal(refused[0].refused, 'own-window')
+  // Another address the app refuses is reported as such.
+  const other = stop('http://user:pass@example.com/')
+  assert.equal(other.prevented, true)
+  assert.equal(changes.filter(change => change.type === 'refused').at(-1).refused, 'not-allowed')
+  // A page that may open is not reported.
+  const allowed = stop('https://example.com/')
+  assert.equal(allowed.prevented, false)
+  assert.equal(changes.filter(change => change.type === 'refused').length, 2)
+  // An address the user types is refused the same way.
+  await assert.rejects(() => manager.operate('a', 'navigate', { tabId: 'A', url: 'http://127.0.0.1:43117/' }), /not allowed/u)
+  assert.equal(changes.filter(change => change.type === 'refused').at(-1).refused, 'own-window')
+})
+
+test('a refusal on a dormant tab keeps the address it was put to sleep on', async t => {
+  const { manager, changes } = fixture({ maxLiveViews: 1 })
+  t.after(() => manager.dispose())
+  manager.create('a', { tabId: 'A', url: 'https://example.com/a' })
+  manager.create('a', { tabId: 'B', url: 'https://example.com/b' })
+  // B took the only live slot, so A has no view: it is dormant, on the address it had.
+  await assert.rejects(() => manager.operate('a', 'navigate', { tabId: 'A', url: 'http://127.0.0.1:43117/' }), /not allowed/u)
+  const refused = changes.filter(change => change.type === 'refused').at(-1)
+  assert.equal(refused.tabId, 'A')
+  assert.equal(refused.refused, 'own-window')
+  assert.equal(refused.url, 'https://example.com/a')
+})
+
+test('a view says so while the load it was made with is under way, and not after it', async t => {
+  const { manager, changes, views } = fixture()
+  t.after(() => manager.dispose())
+  manager.create('a', { tabId: 'A', url: 'https://example.com/' })
+  assert.equal(changes.at(-1).type, 'created')
+  assert.equal(changes.at(-1).firstLoad, true)
+  assert.equal(manager.sync('a')[0].firstLoad, true)
+  await new Promise(resolve => setImmediate(resolve))
+  views[0].webContents.emit('page-title-updated')
+  assert.equal(changes.at(-1).type, 'changed')
+  assert.equal(changes.at(-1).firstLoad, false)
+  assert.equal(manager.sync('a')[0].firstLoad, false)
 })

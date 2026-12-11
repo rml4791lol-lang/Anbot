@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -23,7 +24,7 @@ const baseTeam = () => ({
 })
 
 function start(saved, existingHome) {
-  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'ds-bot-todos-'))
+  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'anbot-todos-'))
   if (saved !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(saved))
   const ctx = fakeContext()
   let sessions = 0
@@ -56,7 +57,7 @@ function start(saved, existingHome) {
   const exec = id => ({ agent: { id, session: { id } } })
   const stop = async ({ keep = false } = {}) => {
     await ctx.dispose()
-    if (!keep) rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    if (!keep) removeHome(home)
   }
   return { call, tool, exec, stop, home, rt }
 }

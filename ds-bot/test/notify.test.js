@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { NOTIFY_KEY, badgeOf, noticeText, notificationRows, notifyKind, readNotifyPrefs, writeNotifyPrefs } from '../src/client/notify.js'
+import { NOTIFY_KEY, badgeOf, mayNotify, noticeText, notificationRows, notifyKind, readNotifyPrefs, writeNotifyPrefs } from '../src/features/notify/client/notify.js'
 
 // #1504: a window the user is not looking at says a Bot answered, or a card waits on
 // them. What may leave the app is the conversation's name and one line, never the message.
@@ -37,7 +37,7 @@ test('the switches and the mute win over the event', () => {
 test('what goes out is the name and one line', () => {
   assert.deepEqual(noticeText({ title: 'Writer', kind: 'reply' }), { title: 'Writer', body: 'A new reply is waiting' })
   assert.deepEqual(noticeText({ title: 'Ops', kind: 'question' }), { title: 'Ops', body: 'Waiting for your answer' })
-  assert.equal(noticeText({ title: '   ', kind: 'reply' }).title, 'DS Bot')
+  assert.equal(noticeText({ title: '   ', kind: 'reply' }).title, 'Anbot')
   assert.equal(noticeText({ title: 'x'.repeat(200), kind: 'reply' }).title.length, 60)
 })
 
@@ -50,7 +50,7 @@ test('the switches default to on with nothing muted, and survive bad storage', (
   const muted = writeNotifyPrefs(off, { mute: { id: 's-9', on: true } })
   assert.deepEqual(muted, { enabled: false, muted: { 's-9': true } })
   assert.deepEqual(writeNotifyPrefs(muted, { mute: { id: 's-9', on: false } }), { enabled: false, muted: {} })
-  assert.equal(NOTIFY_KEY, 'ds-bot:notify')
+  assert.equal(NOTIFY_KEY, 'anbot:notify')
 })
 
 test('the badge counts conversations with something new', () => {
@@ -143,4 +143,15 @@ test('indexed approvals match the reference on seeded randomized snapshots', () 
     assert.deepEqual(notificationRows(input), referenceRows(input), `trial ${trial}`)
     assert.equal(JSON.stringify(notificationRows(input)), JSON.stringify(referenceRows(input)), `trial ${trial}`)
   }
+})
+
+test('Anbot and a 负责人 may raise a system notification; a professional Bot never does (t189, t214)', () => {
+  const roster = { mainBotId: 'anbot', mainBotIds: ['anbot', 'lead'] }
+  assert.equal(mayNotify(roster, { id: 'anbot', group: false }), true)
+  assert.equal(mayNotify(roster, { id: 'lead', group: false }), true)
+  assert.equal(mayNotify(roster, { id: 'research', group: false }), false)
+  // A group chat keeps its own rule in notifyKind (questions only).
+  assert.equal(mayNotify(roster, { id: 'room', group: true }), true)
+  assert.equal(mayNotify({ mainBotId: 'anbot' }, { id: 'anbot', group: false }), true)
+  assert.equal(mayNotify({}, { id: 'anbot', group: false }), false)
 })

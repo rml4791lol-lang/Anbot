@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -44,14 +45,16 @@ test('the ten professional recommendations are editable and use only bundled Ski
     assert.ok(preset.instructions.includes(preset.acceptance), `${preset.id}.instructions acceptance`)
     assert.ok(preset.instructions.includes(preset.output), `${preset.id}.instructions output`)
     for (const skill of preset.skills) {
-      assert.doesNotThrow(() => readFileSync(new URL(`../src/host/skills/${skill.name}/SKILL.md`, import.meta.url), 'utf8'), `${preset.id}: ${skill.name}`)
+      assert.doesNotThrow(() => readFileSync(new URL(`../src/features/skills/host/skills/${skill.name}/SKILL.md`, import.meta.url), 'utf8'), `${preset.id}: ${skill.name}`)
     }
   }
 })
 
-function start({ presets, registry, saved = TEAM, failSession = false } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-agent-preset-'))
+function start({ presets, registry, saved = TEAM, failSession = false, home: givenHome, restoreDshHome = process.env.DSH_HOME } = {}) {
+  const home = givenHome ?? mkdtempSync(join(tmpdir(), 'anbot-agent-preset-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(saved))
+  const previousDshHome = restoreDshHome
+  process.env.DSH_HOME = home
   const services = registry !== undefined ? { agentPresets: registry }
     : presets === undefined ? {} : { agentPresets: { list: async () => presets } }
   const ctx = fakeContext({ services })
@@ -80,7 +83,9 @@ function start({ presets, registry, saved = TEAM, failSession = false } = {}) {
   rt.warn = (...args) => { warnings.push(format(...args)); return warn(...args) }
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    if (previousDshHome === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previousDshHome
+    if (givenHome === undefined) removeHome(home)
   }
   return { rt, created, archived, relay, warnings, stop, home }
 }
@@ -123,7 +128,7 @@ test('a Bot binds the requested native preset without changing the relay default
   const { rt, created, stop } = start({ presets: [{ id: 'standard' }, { id: 'minimal', name: 'Minimal' }] })
   t.after(stop)
   await rt.load()
-  const bot = await rt.createBot({ name: 'Reviewer', agentPreset: 'minimal', pickModel: true })
+  const bot = await rt.createBot({ name: 'Reviewer', agentPreset: 'minimal' })
   assert.equal(bot.agentPreset, 'minimal')
   assert.equal(rt.state.bots[bot.id].agentPreset, 'minimal')
   await rt.createSession('Reviewer · fresh', { agentPreset: bot.agentPreset })
@@ -136,7 +141,7 @@ test('an explicit missing or broken preset refuses to create a Session', async (
   t.after(stop)
   await rt.load()
   for (const agentPreset of ['missing', 'broken', {}]) {
-    await assert.rejects(rt.createBot({ name: 'Reviewer', agentPreset, pickModel: true }), /preset/i)
+    await assert.rejects(rt.createBot({ name: 'Reviewer', agentPreset }), /preset/i)
   }
   assert.equal(created.length, 0)
   assert.equal(Object.values(rt.state.bots).some(bot => bot.name === 'Reviewer'), false)
@@ -155,7 +160,7 @@ test('a failed Agent startup archives its new Session and releases its preset', 
   const { rt, created, archived, stop } = start({ registry, failSession: true })
   t.after(stop)
   await rt.load()
-  await assert.rejects(rt.createBot({ name: 'Reviewer', agentPreset: 'ptc', pickModel: true }), /Agent startup failed/u)
+  await assert.rejects(rt.createBot({ name: 'Reviewer', agentPreset: 'ptc' }), /Agent startup failed/u)
   assert.equal(created.length, 1)
   assert.deepEqual(archived, ['new1'])
   assert.equal(active.size, 0)
@@ -177,10 +182,14 @@ test('an owned preset is recreated on restart without persisting its plugin conf
     }
   }
   const first = registry()
-  const one = start({ registry: first })
+  const home = mkdtempSync(join(tmpdir(), 'anbot-agent-preset-'))
+  // Every runtime restores the same value, whatever order the after hooks run in.
+  const originalDshHome = process.env.DSH_HOME
+  t.after(() => removeHome(home))
+  const one = start({ registry: first, home, restoreDshHome: originalDshHome })
   t.after(one.stop)
   await one.rt.load()
-  const bot = await one.rt.createBot({ name: 'Reviewer', agentPreset: 'ptc', pickModel: true })
+  const bot = await one.rt.createBot({ name: 'Reviewer', agentPreset: 'ptc' })
   assert.equal(bot.agentPreset, 'ptc')
   assert.match(bot.presetBinding.id, /^anbot-preset-/u)
   assert.equal(one.created[0].agentPreset, bot.presetBinding.id)
@@ -188,17 +197,17 @@ test('an owned preset is recreated on restart without persisting its plugin conf
   assert.doesNotMatch(raw, /fixture-only/u)
   const saved = JSON.parse(raw)
   const second = registry()
-  const two = start({ registry: second, saved })
+  const two = start({ registry: second, saved, home, restoreDshHome: originalDshHome })
   t.after(two.stop)
   await two.rt.load()
   assert.equal(second.active.get(bot.presetBinding.id)?.plugins[0].name, 'fixture-plugin')
   const third = registry('- name: changed-plugin')
-  const three = start({ registry: third, saved })
+  const three = start({ registry: third, saved, home, restoreDshHome: originalDshHome })
   t.after(three.stop)
   await three.rt.load()
-  assert.equal(third.active.size, 0)
-  await assert.rejects(three.rt.ensureBotPreset(bot.presetBinding), /changed/u)
-  await assert.rejects(three.rt.resolveAgent(three.rt.chatOf(bot.id)), /preset ptc changed/u)
+  // The copy opens with what it remembers, not the changed baseline.
+  assert.equal(third.active.get(bot.presetBinding.id)?.plugins[0].name, 'fixture-plugin')
+  assert.equal(three.rt.botPresetNotice(bot.presetBinding.id)?.state, 'changed')
 })
 
 test('a group round calls group_relay directly when the Session declares it', async (t) => {

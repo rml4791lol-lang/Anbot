@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -15,7 +16,9 @@ let rt
 // Chief, the admin of group 'r1', speaks there from 'ga'; Writer from 'gb'; Tester from 'gc'.
 const seed = (room = {}, extraRooms = {}, bots = {}, top = {}) => ({
   version: 1,
-  mainBotIds: ['a'],
+  // These rounds test the group machinery, and a user's message calls Main Bots only
+  // (ADR-018), so every member that answers the user is a Main Bot here.
+  mainBotIds: ['a', 'b', 'c'],
   bots: {
     a: { id: 'a', name: 'Chief', role: 'Boss', sessionId: 'a', createdAt: 1, ...bots.a },
     b: { id: 'b', name: 'Writer', role: 'Write', sessionId: 'b', createdAt: 2, ...bots.b },
@@ -33,7 +36,7 @@ const seed = (room = {}, extraRooms = {}, bots = {}, top = {}) => ({
 })
 
 async function start(t, room, services, extraRooms, bots, llm, top, files = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-work-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-work-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed(room, extraRooms, bots, top)))
   for (const [name, value] of Object.entries(files)) writeFileSync(join(home, name), JSON.stringify(value))
   const selected = []
@@ -74,7 +77,7 @@ async function start(t, room, services, extraRooms, bots, llm, top, files = {}) 
   rt = createRuntime(ctx, { home })
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   let seq = 0
   const turns = new Map()
@@ -124,6 +127,9 @@ async function start(t, room, services, extraRooms, bots, llm, top, files = {}) 
   await tool('list_bots', {}, 'a')
   return { home, ctx, agentOf, emit, emitScoped, tool, call, begin, finish, round, say, takePost, selected }
 }
+
+// A test about an ordinary member's own rights starts with Writer and Tester ordinary.
+const startOrdinary = (t, room, services, extraRooms, bots, llm, files) => start(t, room, services, extraRooms, bots, llm, { mainBotIds: ['a'] }, files)
 
 // The save before a group post runs on a timer; waiting with setImmediate starves it.
 const until = async (check, ms = 3000) => {
@@ -203,12 +209,15 @@ test('a group Session made before the member\'s level applied gets it on the nex
   const host = await start(t, { members: ['a', 'b'], sessions: { a: 'ga', b: 'gb' } }, undefined, undefined,
     { b: { model: 'deepseek/v4-flash', effort: 'low', appliedModel: 'deepseek/v4-flash', appliedEffort: 'low' } }, llm)
   await host.call('state', {})
-  // The group Session gets the member's level once; the own chat is not re-selected.
-  // The group's own Session is selected on its own, and may reach the list before or
-  // after 'gb': the order between the two is not what this test is about.
+  // The group Session gets the member's level once, and the member's own chat is not
+  // selected again. The group's own Session is selected on its own, and may reach the
+  // list before or after 'gb': the order between the two is not what this test is about.
   await settle(() => host.selected.some(entry => entry.sessionId === 'gb'))
   assert.deepEqual(host.selected.filter(entry => entry.sessionId === 'gb'), [{ sessionId: 'gb', provider: 'deepseek', model: 'v4-flash', reasoningEffort: 'low' }])
-  assert.ok(host.selected.every(entry => entry.sessionId !== 'ga'))
+  assert.ok(host.selected.every(entry => entry.sessionId !== 'b'))
+  // The Main Bot had no model: it takes the default on this read, so its group Session
+  // is selected for it as well.
+  assert.deepEqual(host.selected.filter(entry => entry.sessionId === 'ga'), [{ sessionId: 'ga', provider: 'deepseek', model: 'v4-flash' }])
 })
 
 test('a member\'s group Session runs on the member\'s model and thinking level', async (t) => {
@@ -249,7 +258,7 @@ test('delegate_work from a member the round moved on from calls the other member
 })
 
 test('delegate_work from a group does not reach a Bot outside it', async (t) => {
-  const host = await start(t, { members: ['a', 'b'], sessions: { a: 'ga', b: 'gb' } })
+  const host = await startOrdinary(t, { members: ['a', 'b'], sessions: { a: 'ga', b: 'gb' } })
   await assert.rejects(host.tool('delegate_work', { to: 'Tester', goal: '帮忙测一下' }, 'ga'),
     { message: 'Not sent: Tester is not in "Ops", and work for this group stays in it. Ask the user to add Tester to the group, or add it yourself with update_group first.' })
   await assert.rejects(host.tool('delegate_work', { to: 'Tester', goal: '帮忙测一下' }, 'gb'),
@@ -743,9 +752,13 @@ test('a late post that calls a member reaches it every time, with no count to st
 const logLines = host => JSON.parse(readFileSync(join(host.home, 'state.json'), 'utf8')).rooms.r1.log
 const busyRound = async (t, room, services) => {
   const host = await start(t, room, services)
+  // Only a Main Bot answers the user by name (ADR-018): Writer is one for the opening,
+  // then ordinary again, which is what its later posts in these tests are about.
+  await host.call('set-main', { id: 'b', main: true })
   const first = host.round('c1', host.say('@Writer 整理文档'))
   await settle(() => host.agentOf('gb').calls.length === 1)
   host.begin('gb')
+  await host.call('set-main', { id: 'b', main: false })
   host.emit('gb', 'tool/call', { callId: 'k1', name: 'pwsh', arguments: '{}' })
   await settle(() => true)
   return { host, first }
@@ -922,7 +935,7 @@ test('a long post still calls a member named in its opening', async (t) => {
 
 test('an ordinary member\'s long post calls the member it names past the preview', async (t) => {
   const store = fakeAttachments()
-  const host = await start(t, {}, { attachments: store })
+  const host = await startOrdinary(t, {}, { attachments: store })
   const message = `${filler(LONG_HEAD)}@Tester 看一下${filler(MESSAGE_INLINE_MAX)}`
   const posted = await host.tool('post_to_group', { group: 'Ops', message }, 'b')
   assert.match(posted, /^Posted in "Ops"\. Members reply there/)
@@ -942,7 +955,7 @@ test('an ordinary member\'s long post calls the member it names past the preview
 })
 
 test('an ordinary member\'s long post that names nobody still calls nobody', async (t) => {
-  const host = await start(t, {}, { attachments: fakeAttachments() })
+  const host = await startOrdinary(t, {}, { attachments: fakeAttachments() })
   const message = filler(MESSAGE_INLINE_MAX + 1)
   const posted = await host.tool('post_to_group', { group: 'Ops', message }, 'b')
   assert.match(posted, /Nobody answers it: your post only calls the members you name with @Name\./)
@@ -956,7 +969,7 @@ test('an ordinary member\'s long post that names nobody still calls nobody', asy
 })
 
 test('an ordinary member\'s long @all past the preview still calls nobody', async (t) => {
-  const host = await start(t, {}, { attachments: fakeAttachments() })
+  const host = await startOrdinary(t, {}, { attachments: fakeAttachments() })
   const message = `${filler(LONG_HEAD)}@all 看一下${filler(MESSAGE_INLINE_MAX)}`
   assert.ok(message.indexOf('@all') >= LONG_HEAD)
   const posted = await host.tool('post_to_group', { group: 'Ops', message }, 'b')
@@ -970,7 +983,7 @@ test('an ordinary member\'s long @all past the preview still calls nobody', asyn
 })
 
 test('a long post does not call a name that sits in code past the preview', async (t) => {
-  const host = await start(t, {}, { attachments: fakeAttachments() })
+  const host = await startOrdinary(t, {}, { attachments: fakeAttachments() })
   const message = `${filler(LONG_HEAD)}\n\`@Tester\`\n${filler(MESSAGE_INLINE_MAX)}`
   assert.ok(message.indexOf('@Tester') > LONG_HEAD)
   assert.ok(message.length > MESSAGE_INLINE_MAX)
@@ -1060,7 +1073,7 @@ test('a post with no round running keeps the old way: queued, no logged mark', a
 
 // A member posts into a group it is in; nobody answers a post that names nobody.
 test('an ordinary member posts into its group from its own chat; nobody answers', async (t) => {
-  const host = await start(t)
+  const host = await startOrdinary(t)
   const posted = await host.tool('post_to_group', { group: 'Ops', message: '文档有了新进展' }, 'b')
   assert.match(posted, /Nobody answers it: your post only calls the members you name with @Name\.$/)
   assert.equal(host.agentOf('r1').calls.length, 1)
@@ -1107,7 +1120,7 @@ test('a post from a Bot with brackets in its name reaches the group and its memb
 })
 
 test('a member post that names only itself calls nobody', async (t) => {
-  const host = await start(t)
+  const host = await startOrdinary(t)
   const rejected = await host.tool('post_to_group', { group: 'Ops', message: '@Writer 记一下', report_back: true }, 'b')
   assert.match(rejected, /Nobody would answer: your post only calls the members you name/)
   assert.equal(host.agentOf('r1').calls.length, 0)
@@ -1123,7 +1136,7 @@ test('a member post that names only itself calls nobody', async (t) => {
 })
 
 test('a member post with @all calls nobody', async (t) => {
-  const host = await start(t)
+  const host = await startOrdinary(t)
   await host.tool('post_to_group', { group: 'Ops', message: '@all 看一下文档' }, 'b')
   const first = host.round('c1', host.takePost())
   await settle(() => first() !== undefined)
@@ -1133,7 +1146,7 @@ test('a member post with @all calls nobody', async (t) => {
 })
 
 test('a member post that names nobody is rejected with report_back', async (t) => {
-  const host = await start(t)
+  const host = await startOrdinary(t)
   const posted = await host.tool('post_to_group', { group: 'Ops', message: '快看文档', report_back: true }, 'b')
   assert.match(posted, /Nobody would answer: your post only calls the members you name/)
   assert.equal(host.agentOf('r1').calls.length, 0)
@@ -1170,7 +1183,7 @@ test('a member post that calls nobody does not pick the speakers over a user mes
 })
 
 test('a member cannot post into a group it is not in', async (t) => {
-  const host = await start(t, {}, undefined, {
+  const host = await startOrdinary(t, {}, undefined, {
     r2: { id: 'r2', name: 'Lab', members: ['a', 'c'], mode: 'admin', admin: 'a', named: true, sessions: {}, log: [], seq: 0, seen: {} },
   })
   const posted = await host.tool('post_to_group', { group: 'Lab', message: '看一下' }, 'b')
@@ -1212,7 +1225,7 @@ test('the user stops a member\'s work in a group, and the group shows it', async
 })
 
 // #592: stopping only the round left a member the round moved on from working. The round
-// runs in DS Bot, not in the group's Session, so the Session has nothing to cancel.
+// runs in Anbot, not in the group's Session, so the Session has nothing to cancel.
 test('one press stops the group\'s round and every member at work there, and nothing elsewhere', async (t) => {
   const host = await start(t)
   assert.equal((await host.call('stop-room-work', { roomId: 'r1' })).value, false)
@@ -1790,7 +1803,7 @@ test('the team view says when each Session\'s running turn began, for the clock 
 // 公开#124: a Bot deleted while it worked stayed "thinking" until DSH restarted, and the
 // Bot that had asked it something never heard back.
 test('deleting a working Bot clears its activity and tells the Bots waiting for its reply', async (t) => {
-  const host = await start(t)
+  const host = await startOrdinary(t)
   host.emit('b', 'turn/start', { turn: 1 })
   host.emit('b', 'user/message', { content: [{ type: 'text', text: '[Message from Chief]\nwrite the docs' }], source: { kind: 'bot', role: 'request', senderSessionId: 'a', senderName: 'Chief', exchangeId: 'x1', hop: 1 } })
   host.emit('b', 'tool/call', { callId: 'k1', name: 'pwsh', arguments: '{}' })
@@ -1840,6 +1853,25 @@ test('in-round tool work that finishes before the grace without @Caller still wa
     ['Writer', '查清楚了，是缺少环境变量 FOO，需要决定用哪个默认值。'],
     ['Chief', '默认设成 bar。'],
   ])
+})
+
+// An archived Bot takes no new work, also not the call that was waiting for it: a member
+// archived while the batch it asked for still runs is not called back when that batch ends.
+test('a caller archived while its batch runs is not called back when the batch ends', async (t) => {
+  const host = await start(t)
+  const first = host.round('c1', host.say('@Writer 让 Tester 读一下构建日志'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.finish('gb', '@Tester 去读一下构建日志')
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  // A Main Bot cannot be archived; the round has called Writer already.
+  await host.call('set-main', { id: 'b', main: false })
+  assert.equal((await host.call('set-flags', { id: 'b', archived: true })).ok, true)
+  host.begin('gc')
+  host.finish('gc', '看清楚了：缺环境变量 FOO。')
+  await settle(() => first() !== undefined)
+  assert.equal(host.agentOf('gb').calls.length, 1, 'the archived caller is not called again')
+  assert.deepEqual(first().replies.map(reply => reply.name), ['Writer', 'Tester'])
 })
 
 // #872: Chief calls Writer in a step line and goes on with its own part. Writer's
@@ -2590,7 +2622,7 @@ test('a batch wake brings the images and files of a result line along', async (t
 // Three Bots call one member: a call of another Bot stays a call of its own, answered by
 // its own turn, and wakes only the Bot that made it.
 test('a member three Bots called answers each call in a turn of its own and wakes each caller once', async (t) => {
-  const host = await start(t, { members: ['a', 'b', 'c', 'd'], sessions: { a: 'ga', b: 'gb', c: 'gc', d: 'gd' } }, undefined, undefined, { d: {} })
+  const host = await start(t, { members: ['a', 'b', 'c', 'd'], sessions: { a: 'ga', b: 'gb', c: 'gc', d: 'gd' } }, undefined, undefined, { d: {} }, undefined, { mainBotIds: ['a', 'b', 'c', 'd'] })
   const first = host.round('c1', host.say('@Chief @Tester @Reviewer 各自给 Writer 安排一件事'))
   await settle(() => ['ga', 'gc', 'gd'].every(id => host.agentOf(id).calls.length === 1))
   host.begin('ga')
@@ -2785,7 +2817,7 @@ test('a reply announcing work with nothing running is marked, with its missing l
   const first = host.round('c1', host.say('@Writer 导出报告'))
   await settle(() => host.agentOf('gb').calls.length === 1)
   host.begin('gb')
-  const missing = join(tmpdir(), `ds-bot-977-${process.pid}-${Date.now()}`, 'report.pptx')
+  const missing = join(tmpdir(), `anbot-977-${process.pid}-${Date.now()}`, 'report.pptx')
   const long = `正在导出报告到 [report.pptx](<${missing}>)，稍后汇报。${'背景：这一页要沿用上一版的样式和图表。'.repeat(12)}`
   host.finish('gb', long)
   await settle(() => first() !== undefined)
@@ -2796,9 +2828,9 @@ test('a reply announcing work with nothing running is marked, with its missing l
 
 // A member that started real work or handed work to a peer is not marked, and an existing file in a spaced folder passes.
 test('work that did run, a peer handoff and an existing file in a spaced folder carry no marker (#977)', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-977-file-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  const spaced = join(root, 'DS Bot')
+  const root = mkdtempSync(join(tmpdir(), 'anbot-977-file-'))
+  t.after(() => removeHome(root))
+  const spaced = join(root, 'Anbot')
   mkdirSync(spaced, { recursive: true })
   const done = join(spaced, 'report.pptx')
   writeFileSync(done, 'x')
@@ -2820,16 +2852,16 @@ test('work that did run, a peer handoff and an existing file in a spaced folder 
 })
 
 // #977 review: the check must use the Session's own folder, the one its header reports
-// or DS Bot gave it. A group's folder outranks the member's own, and neither is the team
+// or Anbot gave it. A group's folder outranks the member's own, and neither is the team
 // folder the old code fell back to.
 test('a relative file link is checked in the group folder (#977)', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-977-room-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-977-room-'))
   const group = join(root, 'group')
   const member = join(root, 'member')
   mkdirSync(join(group, 'out'), { recursive: true })
   mkdirSync(member, { recursive: true })
   writeFileSync(join(group, 'out', 'report.pptx'), 'x')
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const host = await start(t, { workDir: group }, {}, {}, { b: { workDir: member } })
   const first = host.round('c1', host.say('@Writer 导出报告'))
   await settle(() => host.agentOf('gb').calls.length === 1)
@@ -2841,11 +2873,11 @@ test('a relative file link is checked in the group folder (#977)', async (t) => 
 })
 
 test('a relative file link is checked in the member\'s own folder (#977)', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-977-member-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-977-member-'))
   const member = join(root, 'member')
   mkdirSync(join(member, 'out'), { recursive: true })
   writeFileSync(join(member, 'out', 'report.pptx'), 'x')
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const host = await start(t, {}, {}, {}, { b: { workDir: member } })
   const first = host.round('c1', host.say('@Writer 导出报告'))
   await settle(() => host.agentOf('gb').calls.length === 1)
@@ -2857,8 +2889,8 @@ test('a relative file link is checked in the member\'s own folder (#977)', async
 })
 
 test('a late reply and post_to_group keep missing-file claims when opening a group round', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-977-post-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-977-post-'))
+  t.after(() => removeHome(root))
   const host = await start(t, {}, {}, {}, { a: { workDir: root } })
   const missing = join(host.home, 'missing-report.md')
   await rt.lateRoomReply('gb', {}, `Report is at [missing-report.md](<${missing}>).`)
@@ -2957,7 +2989,7 @@ test('after a restart a batch nobody finished is dropped without waking anyone',
   assert.equal(host.agentOf('r1').calls.length, 0)
 })
 
-// The round runs in DS Bot, not inside the group_relay call: the call returns at once, so
+// The round runs in Anbot, not inside the group_relay call: the call returns at once, so
 // the group's Session is free and DSH cuts nothing short.
 test('the relay call returns at once and the round goes on without it', async (t) => {
   const host = await start(t)
@@ -3262,13 +3294,13 @@ test('stopping, deleting, or restarting a group settles pending roomReports inst
   await rt.settleRoomReports(undefined, { startup: true })
   await settle(() => host4.agentOf('a').calls.length === 1)
   const queuedMsg = text(host4.agentOf('a').calls[0])
-  assert.match(queuedMsg, /did not start before DS Bot restarted/)
+  assert.match(queuedMsg, /did not start before Anbot restarted/)
   assert.doesNotMatch(queuedMsg, /不该泄露的旧历史回答/)
   assert.deepEqual(rt.state.roomReports ?? {}, {})
 })
 
 test('ordinary member post_to_group without @mention stays quiet and rejects report_back: true (#1894)', async (t) => {
-  const host = await start(t)
+  const host = await startOrdinary(t)
   const quiet = await host.tool('post_to_group', { group: 'Ops', message: '同步一下进展，无需回复' }, 'b')
   assert.match(quiet, /Nobody answers it/)
   assert.deepEqual(rt.state.roomReports ?? {}, {})
@@ -3311,7 +3343,7 @@ test('mid-round post_to_group held by idlePaused reports paused instead of hangi
 
 test('deleting a working group member settles pending roomReports cleanly (#1894)', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const host = await start(t)
+  const host = await startOrdinary(t)
   await host.tool('post_to_group', { group: 'Ops', message: '@Writer 跑个耗时检查' }, 'a')
   const round = host.round('c1', host.takePost())
   await settle(() => host.agentOf('gb').calls.length === 1)
@@ -3621,7 +3653,7 @@ test('startup settleRoomReports keeps queued reports still present in roomAgent.
   rt.state.roomReports['rep-vanished'] = { id: 'rep-vanished', roomId: 'r1', botId: 'a', name: 'Chief', status: 'queued', fromSeq: 2, passed: [], failed: [], at: Date.now() }
   await rt.settleRoomReports(undefined, { startup: true })
   await settle(() => host.agentOf('a').calls.length === 1)
-  assert.match(text(host.agentOf('a').calls[0]), /did not start before DS Bot restarted/, 'vanished sibling report must settle even while another relay survives in inbox')
+  assert.match(text(host.agentOf('a').calls[0]), /did not start before Anbot restarted/, 'vanished sibling report must settle even while another relay survives in inbox')
   assert.equal(rt.state.roomReports['rep-vanished'], undefined)
   assert.equal(rt.state.roomReports[reportId]?.status, 'queued', 'surviving relay must stay queued')
 
@@ -3634,7 +3666,7 @@ test('startup settleRoomReports keeps queued reports still present in roomAgent.
   await settle(() => round() !== undefined)
   await settle(() => host.agentOf('a').calls.length === 2)
   assert.match(text(host.agentOf('a').calls[1]), /Writer: 重载后正常完成。/)
-  assert.doesNotMatch(text(host.agentOf('a').calls[1]), /did not start before DS Bot restarted/)
+  assert.doesNotMatch(text(host.agentOf('a').calls[1]), /did not start before Anbot restarted/)
 
   // 3) Plugin reload AFTER user/message was already emitted (old plugin's roomInbox was lost):
   //    startup must NOT strand the report forever.
@@ -3649,7 +3681,7 @@ test('startup settleRoomReports keeps queued reports still present in roomAgent.
   rt.state.roomReports['rep-after-um'] = { id: 'rep-after-um', roomId: 'r1', botId: 'a', name: 'Chief', status: 'queued', fromSeq: 3, passed: [], failed: [], at: Date.now() }
   await rt.settleRoomReports(undefined, { startup: true })
   await settle(() => host.agentOf('a').calls.length === 3)
-  assert.match(text(host.agentOf('a').calls[2]), /did not start before DS Bot restarted/)
+  assert.match(text(host.agentOf('a').calls[2]), /did not start before Anbot restarted/)
   assert.equal(rt.state.roomReports['rep-after-um'], undefined)
 
   // 4) Plugin reload DURING DSH preStep window (status: 'running', turn/start emitted, NO user/message yet):
@@ -3671,7 +3703,7 @@ test('startup settleRoomReports keeps queued reports still present in roomAgent.
   roomAgent.status = 'idle'
   releasePreStep()
   await settle(() => host.agentOf('a').calls.length === 4)
-  assert.match(text(host.agentOf('a').calls[3]), /did not start before DS Bot restarted/)
+  assert.match(text(host.agentOf('a').calls[3]), /did not start before Anbot restarted/)
   assert.equal(rt.state.roomReports['rep-prestep'], undefined)
 })
 
@@ -3735,7 +3767,7 @@ test('startup settleRoomReports does not re-insert a relay consumed while resolv
   await settle(() => host.agentOf('a').calls.length === 2)
   const texts = host.agentOf('a').calls.map(text)
   assert.ok(texts.some(msg => msg.includes('Writer: 并发恢复后正常完成。')), 'Ops report must settle cleanly instead of hanging on a stale re-inserted relay')
-  assert.ok(texts.some(msg => msg.includes('did not start before DS Bot restarted')), 'Lab vanished report must still settle')
+  assert.ok(texts.some(msg => msg.includes('did not start before Anbot restarted')), 'Lab vanished report must still settle')
   assert.deepEqual(rt.state.roomReports ?? {}, {})
 })
 
@@ -3963,8 +3995,8 @@ test('pause notices reflect cycle vs zero-work causes, alreadyPaused re-announce
 })
 
 test('mid-turn group member part switch resolves live activeSid, turnChanges by turn, and real Session header for claimsOf', async (t) => {
-  const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-claims-'))
-  t.after(() => rmSync(workDir, { recursive: true, force: true }))
+  const workDir = mkdtempSync(join(tmpdir(), 'anbot-claims-'))
+  t.after(() => removeHome(workDir))
   writeFileSync(join(workDir, 'report.md'), '# ok\n')
   const changeSummary = {
     turn: 1, cwd: workDir, total: 1, added: 4, deleted: 0,
@@ -4008,11 +4040,11 @@ test('mid-turn group member part switch resolves live activeSid, turnChanges by 
 })
 
 test('group member part switch in parts.js migrates pending state.questions and state.views to the fresh part', async (t) => {
-  const dir1 = mkdtempSync(join(tmpdir(), 'ds-bot-dir1-'))
-  const dir2 = mkdtempSync(join(tmpdir(), 'ds-bot-dir2-'))
+  const dir1 = mkdtempSync(join(tmpdir(), 'anbot-dir1-'))
+  const dir2 = mkdtempSync(join(tmpdir(), 'anbot-dir2-'))
   t.after(() => {
-    rmSync(dir1, { recursive: true, force: true })
-    rmSync(dir2, { recursive: true, force: true })
+    removeHome(dir1)
+    removeHome(dir2)
   })
   const host = await start(t, { workDir: dir2 })
   const gbAgent = host.agentOf('gb')

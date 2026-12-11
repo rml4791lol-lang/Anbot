@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { execFile } from 'node:child_process'
 import fs from 'node:fs'
 import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
@@ -11,8 +12,8 @@ import { homeLock } from '../src/host/home-lock.js'
 import { fakeContext } from './fake-ctx.js'
 
 const tempHome = (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-lock-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-lock-'))
+  t.after(() => removeHome(home))
   return home
 }
 

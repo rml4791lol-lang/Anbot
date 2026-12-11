@@ -1,11 +1,12 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
+import { removeHome } from '../tmp-home.mjs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn, spawnSync } from 'node:child_process'
-import { diffDigest } from '../../src/host/task-evidence.js'
-import { buildTaskDetail } from '../../src/host/task-detail.js'
-import { buildTeamActivity } from '../../src/host/team-activity.js'
+import { diffDigest } from '../../src/features/tasks/host/task-evidence.js'
+import { buildTaskDetail } from '../../src/features/tasks/host/task-detail.js'
+import { buildTeamActivity } from '../../src/features/team-board/host/team-activity.js'
 import { snapshotTargets } from './fixtures/dsh-invariant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -51,8 +52,8 @@ function prepareWorktree(runRoot) {
   mkdirSync(seed)
   checked(REPO, `git archive HEAD | tar -x -C ${JSON.stringify(seed)}`)
 
-  const sourceMcp = join(PLUGIN, 'src/host/local-agents/mcp.js')
-  const seedMcp = join(seed, 'ds-bot/src/host/local-agents/mcp.js')
+  const sourceMcp = join(PLUGIN, 'src/features/local-agents/host/local-agents/mcp.js')
+  const seedMcp = join(seed, 'ds-bot/src/features/local-agents/host/local-agents/mcp.js')
   cpSync(sourceMcp, seedMcp)
   cpSync(join(HERE, 'fixtures'), join(seed, 'ds-bot/test/acceptance/fixtures'), { recursive: true })
   replaceOnce(seedMcp, "    .filter(tool => tool.name.startsWith('mcp__'))\n", '')
@@ -74,7 +75,7 @@ function prepareWorktree(runRoot) {
     baselineText,
     repairedText,
     expectedDiffDigest: diffDigest([{
-      path: 'ds-bot/src/host/local-agents/mcp.js',
+      path: 'ds-bot/src/features/local-agents/host/local-agents/mcp.js',
       oldText: baselineText,
       newText: repairedText,
     }]),
@@ -242,7 +243,7 @@ function sessionFact(summary) {
 }
 
 export async function runRealityGate() {
-  const runRoot = mkdtempSync(join(tmpdir(), 'ds-bot-reality-gate-'))
+  const runRoot = mkdtempSync(join(tmpdir(), 'anbot-reality-gate-'))
   const home = join(runRoot, 'dsh-home')
   mkdirSync(home)
   const children = []
@@ -259,7 +260,7 @@ export async function runRealityGate() {
       id: 'forge-diff',
       kind: 'diff',
       label: 'Forge repaired the actual MCP inventory filter',
-      path: 'ds-bot/src/host/local-agents/mcp.js',
+      path: 'ds-bot/src/features/local-agents/host/local-agents/mcp.js',
       expect: { digest: worktree.expectedDiffDigest },
     }
     const repairCommand = {
@@ -273,7 +274,7 @@ export async function runRealityGate() {
       repairDiff,
       repairCommand,
       edit: {
-        path: 'ds-bot/src/host/local-agents/mcp.js',
+        path: 'ds-bot/src/features/local-agents/host/local-agents/mcp.js',
         oldText: "  const facts = tools\n    .map(tool => ({",
         newText: "  const facts = tools\n    .filter(tool => tool.name.startsWith('mcp__'))\n    .map(tool => ({",
       },
@@ -374,7 +375,7 @@ export async function runRealityGate() {
         scenarioPassed: true,
         proves: [
           'production DSH AgentLoop turns and durable Session events',
-          'real DSH tool dispatch for DS Bot goal, handoff and review tools',
+          'real DSH tool dispatch for Anbot goal, handoff and review tools',
           'same isolated DSH_HOME across two OS child processes',
           'same Prism task and attempt identity with one post-restart pickup',
         ],
@@ -464,6 +465,6 @@ export async function runRealityGate() {
         await Promise.race([new Promise(resolve => run.child.once('exit', resolve)), sleep(2000)])
       }
     }
-    rmSync(runRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+    removeHome(runRoot)
   }
 }

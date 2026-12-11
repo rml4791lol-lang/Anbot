@@ -5,7 +5,7 @@ import { setLang, weekdayShort } from '../ui/i18n.ts'
 import { workPhrase } from '../ui/phrases.ts'
 
 test('settledQuestionPicks preserves option letters and custom slot from host answer item', () => {
-  // Exact shape emitted by ds-bot/src/host/parts.js displayItems for kind: 'answer' (ask_user)
+  // Exact shape emitted by ds-bot/src/features/checkpoints/host/parts.js displayItems for kind: 'answer' (ask_user)
   const answerItem = {
     kind: 'answer' as const,
     at: 1794466440000,
@@ -29,7 +29,7 @@ test('settledQuestionPicks preserves option letters and custom slot from host an
 })
 
 test('handoffTitleOf decodes host browser_handoff answer reasons in both languages', () => {
-  // Exact shape emitted by ds-bot/src/host/parts.js readReply for answer_to_pending_handoff
+  // Exact shape emitted by ds-bot/src/features/checkpoints/host/parts.js readReply for answer_to_pending_handoff
   const handoff = { callId: 'call_1', reason: 'verification', note: '', outcome: 'done' as const }
   setLang('zh')
   assert.equal(handoffTitleOf(handoff.reason), '需要验证')
@@ -64,7 +64,7 @@ test('stripLongNote preserves leading indentation and relayReplyText decodes arc
   setLang('zh')
   assert.equal(roundEventText('Beacon', 'done'), 'Beacon 做完了')
   assert.equal(roundEventText('Beacon', 'stopped'), '你停下了 Beacon 的工作')
-  // Archived group-chat parts in ds-bot/src/host/parts.js emit { kind: 'relay', reply: { kind, ... } }
+  // Archived group-chat parts in ds-bot/src/features/checkpoints/host/parts.js emit { kind: 'relay', reply: { kind, ... } }
   assert.equal(relayReplyText({ kind: 'failed', name: 'Beacon', text: '额度用尽' }), 'Beacon 无法回答：额度用尽')
   assert.equal(relayReplyText({ kind: 'admin-passed', name: 'Beacon' }), 'Beacon 没有回答，也没有叫谁；用 @名字 叫一个成员来回答')
   assert.equal(relayReplyText({ kind: 'paused', idle: true, name: 'Beacon', names: ['Coder'], count: 6 }), 'Beacon、Coder 来回 6 次没有进展，先停下了。你发言后继续')

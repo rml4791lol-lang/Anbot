@@ -1,26 +1,27 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
-import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
-import { AcpEngine, stdioBridgePath } from '../src/host/local-agents/acp.js'
-import { CodexEngine, unwrapShellCommand } from '../src/host/local-agents/codex.js'
-import { JsonRpcPeer, wireProcess } from '../src/host/local-agents/jsonrpc.js'
-import { ClaudeEngine } from '../src/host/local-agents/claude.js'
-import { LoopbackMcp } from '../src/host/local-agents/mcp.js'
-import { cleanEnv } from '../src/host/local-agents/discover.js'
-import { ENGINES, engineOf, validateCustom, validateOverride, validateModels, parseModelLine, formatModelLine, isLocalAgentRoute, cliMode, acpMode } from '../src/host/local-agents/engines.js'
-import { AGENT_BADGES, agentAvatar, badgeOf, isLocalRoute } from '../src/client/agent-routes.js'
+import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
+import { AcpEngine, stdioBridgePath } from '../src/features/local-agents/host/local-agents/acp.js'
+import { CodexEngine, unwrapShellCommand } from '../src/features/local-agents/host/local-agents/codex.js'
+import { JsonRpcPeer, wireProcess } from '../src/features/local-agents/host/local-agents/jsonrpc.js'
+import { ClaudeEngine } from '../src/features/local-agents/host/local-agents/claude.js'
+import { LoopbackMcp } from '../src/features/local-agents/host/local-agents/mcp.js'
+import { cleanEnv } from '../src/features/local-agents/host/local-agents/discover.js'
+import { ENGINES, engineOf, validateCustom, validateOverride, validateModels, parseModelLine, formatModelLine, isLocalAgentRoute, cliMode, acpMode } from '../src/features/local-agents/host/local-agents/engines.js'
+import { AGENT_BADGES, agentAvatar, badgeOf, isLocalRoute } from '../src/shared/agent-routes.js'
 import { INKS } from '../src/client/inks.js'
-import { install as partsInstall } from '../src/host/parts.js'
-import { install as modelsInstall } from '../src/host/models.js'
-import { install as localAgentsInstall } from '../src/host/local-agents/index.js'
+import { install as partsInstall } from '../src/features/checkpoints/host/parts.js'
+import { install as modelsInstall } from '../src/features/models/host/models.js'
+import { install as localAgentsInstall } from '../src/features/local-agents/host/local-agents/index.js'
 import { fakeContext } from './fake-ctx.js'
 
 const FIXTURE = name => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url))
@@ -322,7 +323,7 @@ test('a first turn replays the conversation, a later one sends only the delta', 
   assert.equal(records.s1.handedId, 'm2')
 })
 
-test('each DS Bot Session maps to its own CLI session', async (t) => {
+test('each Anbot Session maps to its own CLI session', async (t) => {
   const records = {}
   const adapter = makeAdapter({ records })
   t.after(() => adapter.dispose())
@@ -371,11 +372,11 @@ test('a permission prompt bridges to approve_agent_action and fails closed', asy
   const allowed = await collect(adapter.stream(options('s1', [user('m1', 'ask-permission'), toolResult('m2', ask.calls[0].id, JSON.stringify({ decision: 'allow' }))])))
   assert.match(allowed.text, /allowed via allow-once/)
 })
-test('a call to the dsbot server is allowed once without asking; other servers still ask', async (t) => {
+test('a call to the anbot server is allowed once without asking; other servers still ask', async (t) => {
   const adapter = makeAdapter()
   t.after(() => adapter.dispose())
   const team = await collect(adapter.stream(options('s1', [user('m1', 'team-permission')])))
-  // The MCP call itself reaches DS Bot's tools; no approval card in between.
+  // The MCP call itself reaches Anbot's tools; no approval card in between.
   assert.equal(team.calls[0]?.name, 'message_bot', JSON.stringify(team))
   const done = await collect(adapter.stream(options('s1', [user('m1', 'team-permission'), toolResult('m2', team.calls[0].id, 'River: pong')])))
   assert.match(done.text, /allowed via allow-once; tool said: River: pong/)
@@ -413,7 +414,7 @@ test('acp: a stalled prompt fails instead of ending normally or being replayed',
   const record = join(dir, 'requests.jsonl')
   const adapter = makeAdapter({ acpArgs: ['--record', record] })
   t.after(() => adapter.dispose())
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   await collect(adapter.stream(options('s1', [user('m0', 'hello')])))
   const engine = adapter.engine('local-acp-fake')
   const exited = once(engine.child, 'exit')
@@ -689,11 +690,11 @@ test('acp: cancelled wire replies and notices are isolated until the next prompt
 test('env sanitization drops agent and key variables', () => {
   process.env.ACP_BACKEND = 'windsurf'
   process.env.OPENAI_API_KEY = 'sk-test'
-  process.env.DS_BOT_HOME = '/x'
+  process.env.ANBOT_HOME = '/x'
   const env = cleanEnv({ EXTRA: '1' })
   assert.equal(env.ACP_BACKEND, undefined)
   assert.equal(env.OPENAI_API_KEY, undefined)
-  assert.equal(env.DS_BOT_HOME, undefined)
+  assert.equal(env.ANBOT_HOME, undefined)
   assert.equal(env.EXTRA, '1')
   const pathKey = Object.keys(env).find(key => key.toUpperCase() === 'PATH')
   assert.ok(pathKey)
@@ -701,7 +702,7 @@ test('env sanitization drops agent and key variables', () => {
 })
 
 test('env sanitization matches the explicit denylist and host prefixes case-insensitively', () => {
-  const keys = ['openai_api_key', 'anthropic_auth_token', 'acp_backend', 'ds_bot_fixture_variable', 'dsh_fixture_variable', 'antigravity_fixture_variable', 'agy_fixture_variable', 'deepseek_fixture_variable']
+  const keys = ['openai_api_key', 'anthropic_auth_token', 'acp_backend', 'anbot_fixture_variable', 'dsh_fixture_variable', 'antigravity_fixture_variable', 'agy_fixture_variable', 'deepseek_fixture_variable']
   const before = keys.map(key => [key, process.env[key]])
   try {
     for (const key of keys) process.env[key] = 'fake-env-value'
@@ -722,7 +723,7 @@ test('env sanitization matches the explicit denylist and host prefixes case-inse
 // Homebrew must also find its `#!/usr/bin/env node` there.
 test('agent env PATH includes the folders CLIs are found in', { skip: process.platform === 'win32' }, () => {
   const saved = { HOME: process.env.HOME, PATH: process.env.PATH }
-  const home = mkdtempSync(join(tmpdir(), 'dsbot-home-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-home-'))
   mkdirSync(join(home, '.local', 'bin'), { recursive: true })
   process.env.HOME = home
   process.env.PATH = '/usr/bin:/bin'
@@ -806,7 +807,7 @@ test('an override is validated before it is stored', () => {
   assert.throws(() => validateOverride({ command: 'a b' }), /Command must be/)
   assert.throws(() => validateOverride({ env: { 'NOT A KEY': 'x' } }), /not an environment variable name/)
   // The prefixes the host owns are the ones an override must not reach.
-  for (const key of ['DSH_HOME', 'DS_BOT_STATE', 'ANBOT_HOME']) {
+  for (const key of ['DSH_HOME', 'ANBOT_STATE', 'ANBOT_HOME']) {
     assert.throws(() => validateOverride({ env: { [key]: '/tmp' } }), /reserved by Anbot/, key)
   }
   assert.throws(() => validateOverride({ args: ['a\nb'] }), /must not contain newlines/)
@@ -840,7 +841,7 @@ test('acp: full access allows and read-only refuses a change without a card', as
   const full = makeAdapter({ preset: 'danger-full-access', acpArgs: ['--cursor-modes'] })
   const readOnly = makeAdapter({ preset: 'read-only', acpArgs: ['--cursor-modes'] })
   t.after(() => Promise.all([full, readOnly].map(adapter => adapter.dispose())))
-  // Cursor has no bypass mode: the preset is kept by DS Bot's own answer.
+  // Cursor has no bypass mode: the preset is kept by Anbot's own answer.
   const allowed = await collect(full.stream(options('s1', [user('m1', 'ask-permission')])))
   assert.equal(allowed.calls.length, 0)
   assert.match(allowed.text, /allowed via allow-once/)
@@ -861,7 +862,7 @@ test('model review preserves read-only denials and suppresses full-access preset
   }
 })
 
-test('devin: a call to the dsbot server is allowed once without asking; other servers still ask', async (t) => {
+test('devin: a call to the anbot server is allowed once without asking; other servers still ask', async (t) => {
   const adapter = makeAdapter()
   t.after(() => adapter.dispose())
   const team = await collect(adapter.stream(options('s1', [user('m1', 'devin-team')])))
@@ -1030,7 +1031,7 @@ test('codex app-server: thread start and resume send the fields Codex reads', as
       assert.equal(params.approvalPolicy, approvalPolicy, `${preset} ${phase}: approvalPolicy`)
       assert.equal(params.cwd, records.s1.cwd, `${preset} ${phase}: cwd`)
       assert.equal(params.model, 'gpt-5.1-codex', `${preset} ${phase}: model`)
-      const server = params.config?.mcp_servers?.dsbot
+      const server = params.config?.mcp_servers?.anbot
       assert.match(server?.url ?? '', /^http:\/\/127\.0\.0\.1:\d+\//, `${preset} ${phase}: MCP url`)
       assert.match(server?.http_headers?.Authorization ?? '', /^Bearer \S+$/, `${preset} ${phase}: MCP auth`)
       for (const wrong of ['sandbox_mode', 'approval_policy', 'developer_instructions', 'mcp_servers']) {
@@ -1051,7 +1052,7 @@ test('codex: a thread opens with the permission preset, instructions and tool se
   assert.equal(params.sandbox, 'read-only')
   assert.equal(params.approvalPolicy, 'on-request')
   assert.match(params.developerInstructions, /be brief/)
-  const server = params.config.mcp_servers.dsbot
+  const server = params.config.mcp_servers.anbot
   assert.match(server.url, /^http:\/\/127\.0\.0\.1:/)
   assert.match(server.http_headers.Authorization, /^Bearer /)
 })
@@ -1100,13 +1101,13 @@ test('an engine without levels reports none', async (t) => {
 })
 
 // Codex 0.153+ asks before every MCP tool call under on-request (#1089).
-test('codex app-server: approves tool calls on DS Bot\'s own MCP server, refuses others', async (t) => {
+test('codex app-server: approves tool calls on Anbot\'s own MCP server, refuses others', async (t) => {
   const adapter = makeAdapter()
   t.after(() => adapter.dispose())
   const answer = async (sessionId, text) => JSON.parse((await collect(adapter.stream(options(sessionId, [user('m1', text)], { provider: 'local-codex-cli' })))).text)
-  assert.deepEqual(await answer('s1', 'elicit dsbot mcp_tool_call'), { action: 'accept', content: null, _meta: null })
+  assert.deepEqual(await answer('s1', 'elicit anbot mcp_tool_call'), { action: 'accept', content: null, _meta: null })
   assert.deepEqual(await answer('s2', 'elicit github mcp_tool_call'), { error: -32601 })
-  assert.deepEqual(await answer('s3', 'elicit dsbot form'), { error: -32601 })
+  assert.deepEqual(await answer('s3', 'elicit anbot form'), { error: -32601 })
 })
 
 test('claude stream-json: thinking, activity line, usage', async (t) => {
@@ -1119,7 +1120,7 @@ test('claude stream-json: thinking, activity line, usage', async (t) => {
   assert.ok(out.usage.inputTokens === 10)
 })
 
-test('a write to a CLI that has exited does not throw out of DS Bot', async () => {
+test('a write to a CLI that has exited does not throw out of Anbot', async () => {
   const unheard = []
   const hear = error => unheard.push(error)
   process.on('uncaughtException', hear)
@@ -1361,13 +1362,13 @@ test('claude: a saved conversation the CLI no longer has starts over with the hi
 
 // A CLI that exits before init for another reason keeps its id (above); only a
 // conversation the CLI reports missing is dropped.
-test('claude: print mode asks DS Bot for permission and lets team tools through', async (t) => {
+test('claude: print mode asks Anbot for permission and lets team tools through', async (t) => {
   const adapter = makeAdapter()
   t.after(() => adapter.dispose())
   await collect(adapter.stream(options('s1', [user('m1', 'hello')], { provider: 'local-claude-code' })))
   const args = adapter.engines.get('local-claude-code').sessions.get('s1').child.spawnargs
   assert.equal(args[args.indexOf('--permission-prompt-tool') + 1], 'stdio')
-  assert.equal(args[args.indexOf('--allowedTools') + 1], 'mcp__dsbot')
+  assert.equal(args[args.indexOf('--allowedTools') + 1], 'mcp__anbot')
 })
 
 // A CLI that exits before init leaves a dead bridge: the retry must start a
@@ -1391,7 +1392,7 @@ test('claude: the retry replays the input the dead CLI never read', async (t) =>
   t.after(() => adapter.dispose())
   const history = [user('m1', 'fix the login')]
   await assert.rejects(collect(adapter.stream(options('s1', history, { provider: 'local-claude-code' }))), error => error.code === 'LOCAL_AGENT_EXIT')
-  // The same full history comes back, as DS Bot resends the conversation.
+  // The same full history comes back, as Anbot resends the conversation.
   const out = await collect(adapter.stream(options('s1', history, { provider: 'local-claude-code', signal: AbortSignal.timeout(15_000) })))
   assert.equal(out.finish.kind, 'stop')
   assert.match(readFileSync(`${runs}.prompts`, 'utf8'), /fix the login/)
@@ -1424,7 +1425,7 @@ test('claude: an explicit retry includes the message from a pre-init stall', asy
   const records = {}
   const adapter = makeAdapter({ records, claude: FIXTURE('fake-claude-flaky.mjs'), claudeArgs: [runs, '', '', '--stall-first'] })
   t.after(() => adapter.dispose())
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const asked = user('m1', 'fix the login')
   const request = messages => options('s1', messages, { provider: 'local-claude-code' })
@@ -1501,7 +1502,7 @@ test('the adapter\'s MCP server lists the current turn\'s tools (#1061)', async 
   const adapter = makeAdapter()
   const live = { pending: new Map(), push: () => {} }
   const connect = async (mcp) => {
-    const client = new Client({ name: 'ds-bot-list-test', version: '1' })
+    const client = new Client({ name: 'anbot-list-test', version: '1' })
     await client.connect(new StreamableHTTPClientTransport(new URL(mcp.url), { requestInit: { headers: { Authorization: `Bearer ${mcp.token}` } } }))
     return client
   }
@@ -2072,7 +2073,7 @@ test('AcpEngine.ensure deduplicates concurrent startups and cleans up after fail
   assert.equal(findCalls, 2)
 })
 
-test('ownToolCall auto-approves generic mcp__dsbot__ and dsbot: calls without leaking to unrelated names', async (t) => {
+test('ownToolCall auto-approves generic mcp__anbot__ and anbot: calls without leaking to unrelated names', async (t) => {
   const adapter = makeAdapter()
   t.after(() => adapter.dispose())
 
@@ -2107,7 +2108,7 @@ test('ClaudeEngine can_use_tool deny sends required message string (#1539)', asy
 
 test('stdioBridgePath extracts .asar bridges into a private directory and leaves unpacked files alone', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-asar-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const asarDir = join(dir, 'app.asar')
   const unpackedDir = join(dir, 'app.asar.unpacked')
   mkdirSync(asarDir, { recursive: true })
@@ -2118,7 +2119,7 @@ test('stdioBridgePath extracts .asar bridges into a private directory and leaves
   writeFileSync(unpackedSource, '// unpacked\n')
 
   const extracted = stdioBridgePath(asarSource)
-  t.after(() => rmSync(dirname(extracted), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(extracted)))
   assert.notEqual(extracted, asarSource)
   assert.equal(stdioBridgePath(asarSource), extracted)
   assert.equal(readFileSync(extracted, 'utf8'), '// bridge\n')
@@ -2153,7 +2154,7 @@ test('ACP session/load falls back to stdio or plain sessions without dropping cl
 
 test('clearing reasoningEffort restores ACP thought_level after session/load and Host restart', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-effort-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
 
   for (const [tag, extra] of [['bare', []], ['with-options', ['--load-thought-level']]]) {
     const records = {}
@@ -2210,7 +2211,7 @@ test('legacy ACP agents switch models via session/set_model and fail on unknown 
 
 test('switching ACP models resets effort tracking cleanly and ignores unapplied efforts', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-model-effort-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const records = {}
   const stateFile = join(dir, 'state.json')
   const adapter = makeAdapter({ records, acpArgs: ['--thought-levels', '--load-thought-level', '--model-resets-thought', `--state-file=${stateFile}`] })
@@ -2238,7 +2239,7 @@ test('switching ACP models resets effort tracking cleanly and ignores unapplied 
 
 test('ACP compaction clears persisted effort so Host restart reapplies reasoningEffort cleanly', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-compact-effort-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const records = {}
   const stateFile = join(dir, 'state.json')
   const args = ['--thought-levels', `--state-file=${stateFile}`]
@@ -2265,7 +2266,7 @@ test('ACP compaction clears persisted effort so Host restart reapplies reasoning
 
 test('resuming an ACP session keeps its saved defaultEffort over another workspace default for the same model', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-ws-effort-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const lowWs = join(dir, 'low-ws')
   const normalWs = join(dir, 'normal-ws')
   mkdirSync(lowWs, { recursive: true })
@@ -2586,7 +2587,7 @@ test('AcpEngine cwdPerProcess does not close a worker while another open is in-f
   t.after(async () => {
     await engine.close()
     await Promise.all([...children].map(child => waitExited(child).catch(() => {})))
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+    removeHome(dir)
   })
 
   // Case 1: first ephemeral session closes while a second ephemeral open on the same worker is still pending.
@@ -2724,7 +2725,7 @@ test('AcpEngine cwdPerProcess retires workers when concurrent opens fail after f
   t.after(async () => {
     await engine.close()
     await Promise.all([...children].map(child => waitExited(child).catch(() => {})))
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+    removeHome(dir)
   })
 
   // Case A: persistent s1 is forgotten while s2's newSession is in-flight; when s2 then fails,
@@ -2890,7 +2891,7 @@ test('stream reports live thoughts, tool activities and end-of-stream idle to th
     ['s1', 'text', 'ok: The conversation so far (oldest first):\n\nUser: inspect files', false],
     ['s1', 'idle', null, false],
   ])
-  // A request DS Bot makes for itself never reports live turn activity.
+  // A request Anbot makes for itself never reports live turn activity.
   seen.length = 0
   assert.equal(await adapter.compact('s1'), 'done')
   assert.deepEqual(seen, [])
@@ -2919,7 +2920,7 @@ test('Devin and Cursor recorded ACP team-MCP streams emit only team-marked activ
   const devin = await collect(adapter.stream(options('s1', [user('m1', 'devin-team')])))
   assert.equal(devin.calls[0]?.name, 'message_bot')
   assert.deepEqual(seen.filter(([, type]) => type === 'activity' || type === 'status'), [
-    ['s1', 'activity', '▸ Calling message_bot from dsbot', true],
+    ['s1', 'activity', '▸ Calling message_bot from anbot', true],
   ])
   assert.deepEqual(seen.at(-1), ['s1', 'idle', null, false])
 
@@ -2927,7 +2928,7 @@ test('Devin and Cursor recorded ACP team-MCP streams emit only team-marked activ
   const cursor = await collect(adapter.stream(options('s2', [user('m1', 'team-permission')])))
   assert.equal(cursor.calls[0]?.name, 'message_bot')
   assert.deepEqual(seen.filter(([, type]) => type === 'activity' || type === 'status'), [
-    ['s2', 'activity', '▸ dsbot: message_bot', true],
+    ['s2', 'activity', '▸ anbot: message_bot', true],
   ])
   assert.deepEqual(seen.at(-1), ['s2', 'idle', null, false])
 })
@@ -2954,7 +2955,7 @@ test('codex app-server ignores non-tool items and unwraps shell -lc wrappers', (
 
 test('acp: when session/load fails and falls back to session/new, adapter replays history and instructions and resets stale context', async (t) => {
   const record = join(mkdtempSync(join(tmpdir(), 'dsb-acp-resume-drop-')), 'prompts.jsonl')
-  t.after(() => rmSync(dirname(record), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(record)))
   const records = {}
   const messages = [
     system('sys', 'You are Kai. Team memory: user prefers pnpm.'),
@@ -2995,7 +2996,7 @@ test('acp: when session/load fails and falls back to session/new, adapter replay
 
 test('codex: when thread/resume fails and falls back to thread/start, adapter sends developerInstructions and replays history', async (t) => {
   const record = join(mkdtempSync(join(tmpdir(), 'dsb-codex-resume-drop-')), 'params.jsonl')
-  t.after(() => rmSync(dirname(record), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(record)))
   const records = {}
   const messages = [
     system('sys', 'You are Kai. Team memory: always run lint.'),
@@ -3033,14 +3034,14 @@ test('codex: when thread/resume fails and falls back to thread/start, adapter se
 
 test('replay keeps full group memory snapshot and assistant tool-call markers, and digest keeps newest messages', async (t) => {
   const record = join(mkdtempSync(join(tmpdir(), 'dsb-acp-replay-')), 'prompts.jsonl')
-  t.after(() => rmSync(dirname(record), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(record)))
   const adapter = makeAdapter({ acpArgs: ['--record', record] })
   t.after(() => adapter.dispose())
   const longGroupMem = `## Group memory\n${'Remember project milestone detail. '.repeat(120)}TAIL_MARKER`
   assert.ok(longGroupMem.length > 3_500)
   const msgs = [
     system('sys', 'You are Kai.'),
-    { id: 'gm', role: 'user', content: [{ type: 'text', text: longGroupMem }], source: { kind: 'ds-bot-group-memory' } },
+    { id: 'gm', role: 'user', content: [{ type: 'text', text: longGroupMem }], source: { kind: 'anbot-group-memory' } },
     user('u1', 'Inspect auth.js'),
     { id: 'a1', role: 'assistant', content: [{ type: 'tool-call', id: 'tc1', name: 'read_file', arguments: { path: 'src/auth.js' } }] },
     toolResult('t1', 'tc1', 'file contents here'),
@@ -3063,7 +3064,7 @@ test('replay keeps full group memory snapshot and assistant tool-call markers, a
 
 test('failed CLI resume preserves a >2000-char request followed by a clock message, bounds memory updates, and rejects dropped resume during maintenance', async (t) => {
   const record = join(mkdtempSync(join(tmpdir(), 'dsb-acp-clock-replay-')), 'prompts.jsonl')
-  t.after(() => rmSync(dirname(record), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(record)))
   const records = {}
   const first = makeAdapter({ records })
   try {
@@ -3078,7 +3079,7 @@ test('failed CLI resume preserves a >2000-char request followed by a clock messa
     id: `mu-${i}`,
     role: 'user',
     content: [{ type: 'text', text: `Memory update #${i}: ${'m'.repeat(1_500)}` }],
-    source: { kind: 'ds-bot-memory-update' },
+    source: { kind: 'anbot-memory-update' },
   }))
   const second = makeAdapter({ records, acpArgs: ['--fail-load', '--record', record] })
   t.after(() => second.dispose())
@@ -3099,7 +3100,7 @@ test('failed CLI resume preserves a >2000-char request followed by a clock messa
   // Maintenance (`note()`) on a dropped resume must fail without creating an orphan blank CLI session,
   // and must clean up both the live entry and the spawned engine session/process without leaking.
   const maintAcpRecord = join(mkdtempSync(join(tmpdir(), 'dsb-acp-maint-fail-')), 'rpc.jsonl')
-  t.after(() => rmSync(dirname(maintAcpRecord), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(maintAcpRecord)))
   const third = makeAdapter({ records, acpArgs: ['--fail-load', '--record', maintAcpRecord] })
   t.after(() => third.dispose())
   await assert.rejects(
@@ -3116,7 +3117,7 @@ test('failed CLI resume preserves a >2000-char request followed by a clock messa
   // authorized memory snapshot instead of replaying a bounded suffix of deltas over a
   // stale frozen snapshot, so older deleted entries never resurrect.
   const freshRecord = join(mkdtempSync(join(tmpdir(), 'dsb-acp-fresh-mem-')), 'prompts.jsonl')
-  t.after(() => rmSync(dirname(freshRecord), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(freshRecord)))
   const staleSnap = '# Your memory\n\n## Your memory (MEMORY.md)\n- Deploy to staging\n- Keep logs short'
   const currentSnap = '# Your memory\n\n## Your memory (MEMORY.md)\n- Keep logs short\n- Always run lint\n- Keep literal $& and $$100 intact'
   const freshAdapter = makeAdapter({
@@ -3128,8 +3129,8 @@ test('failed CLI resume preserves a >2000-char request followed by a clock messa
   const freshOut = await collect(freshAdapter.stream(options('s1', [
     system('sys', `You are Kai.\n\n${staleSnap}`),
     user('m1', 'hello'),
-    { id: 'gm-old', role: 'user', content: [{ type: 'text', text: '# Group memory\n- Old deleted group note' }], source: { kind: 'ds-bot-group-memory' } },
-    { id: 'mu-del', role: 'user', content: [{ type: 'text', text: 'Memory update: removed Deploy to staging' }], source: { kind: 'ds-bot-memory-update' } },
+    { id: 'gm-old', role: 'user', content: [{ type: 'text', text: '# Group memory\n- Old deleted group note' }], source: { kind: 'anbot-group-memory' } },
+    { id: 'mu-del', role: 'user', content: [{ type: 'text', text: 'Memory update: removed Deploy to staging' }], source: { kind: 'anbot-memory-update' } },
     ...manyUpdates.slice(0, 6),
     user('m2', 'What is our deployment plan?'),
   ])))
@@ -3146,7 +3147,7 @@ test('failed CLI resume preserves a >2000-char request followed by a clock messa
   // On Codex fallback thread/start (after thread/resume fails), startup developerInstructions
   // itself must already carry the refreshed memory (excluding deleted entries and preserving $&/$$).
   const codexRecord = join(mkdtempSync(join(tmpdir(), 'dsb-codex-fresh-mem-')), 'params.jsonl')
-  t.after(() => rmSync(dirname(codexRecord), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(codexRecord)))
   const codexRecords = {}
   const codexFirst = makeAdapter({ records: codexRecords, codexArgs: ['--record', codexRecord] })
   try {
@@ -3174,7 +3175,7 @@ test('failed CLI resume preserves a >2000-char request followed by a clock messa
   // Codex maintenance (`note()`) on a failed resume must reject without calling thread/start
   // (no orphan blank thread created) and clean up live + engine thread entries.
   const maintCodexRecord = join(mkdtempSync(join(tmpdir(), 'dsb-codex-maint-fail-')), 'rpc.jsonl')
-  t.after(() => rmSync(dirname(maintCodexRecord), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(maintCodexRecord)))
   const codexMaint = makeAdapter({ records: codexRecords, codexArgs: ['--fail-resume', '--record', maintCodexRecord] })
   t.after(() => codexMaint.dispose())
   await assert.rejects(

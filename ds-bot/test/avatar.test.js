@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { readAvatar } from '../src/host/avatar.js'
+import { readAvatar } from '../src/features/avatars/host/avatar.js'
 import { MAX_AVATAR_IMAGE } from '../src/host/constants.js'
 
 // Only the magic bytes matter to the reader; the rest of a fixture need not decode.
@@ -17,8 +18,8 @@ const pngUrl = asDataUrl('image/png', PNG)
 const jpegUrl = asDataUrl('image/jpeg', JPEG)
 
 const tempDir = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-avatar-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-avatar-'))
+  t.after(() => removeHome(dir))
   return dir
 }
 
@@ -50,7 +51,7 @@ test('a path starting with ~ expands to the home folder', async () => {
     assert.ok(error.message.includes(homedir()), 'the expanded home path is shown')
     return true
   })
-  const missing = 'ds-bot-avatar-does-not-exist.png'
+  const missing = 'anbot-avatar-does-not-exist.png'
   await assert.rejects(readAvatar(`~/${missing}`), (error) => {
     assert.ok(error.message.includes(join(homedir(), missing)))
     return true

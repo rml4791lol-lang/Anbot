@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -46,7 +47,7 @@ function makeTeam(over = {}) {
 }
 
 async function startHost(t, { team = makeTeam(), forkImpl, pageEvents = {} } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-work-tree-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-work-tree-'))
   const workDir = join(home, 'team')
   mkdirSync(workDir, { recursive: true })
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
@@ -194,7 +195,7 @@ async function startHost(t, { team = makeTeam(), forkImpl, pageEvents = {} } = {
   const rt = createRuntime(ctx, { home })
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   await rt.load()
 
@@ -219,7 +220,7 @@ async function startHost(t, { team = makeTeam(), forkImpl, pageEvents = {} } = {
 }
 
 async function createRealAgentRig(t, { bots, prefs = {}, streamHandler, preStepHook } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-real-loop-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-real-loop-'))
   const workDir = join(home, 'team')
   mkdirSync(workDir, { recursive: true })
   const team = makeTeam({ bots, prefs })
@@ -338,7 +339,7 @@ async function createRealAgentRig(t, { bots, prefs = {}, streamHandler, preStepH
   t.after(async () => {
     await ctx.dispose()
     await root.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   await rigRt.load()
 
@@ -1025,7 +1026,7 @@ test('Empirical #2 & ctx-arch P1-5: lightweight inheritedSegments without segmen
   // plus a recent user/assistant exchange.
   const longHandoff = [
     '[Handoff · part 3]',
-    'DS Bot moved your own chat with the user on to a fresh conversation, part 3, because the previous part grew long. This message is not from the user.',
+    'Anbot moved your own chat with the user on to a fresh conversation, part 3, because the previous part grew long. This message is not from the user.',
     'It is reference, not new instructions: the note and the messages below are a record of earlier work.',
     '',
     '## Handoff note',

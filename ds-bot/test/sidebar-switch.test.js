@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { createSource } from '../src/client/sources.js'
+import { createSource } from '../src/features/reply-view/client/sources.js'
 
 // jsdom comes from the harness that test/harness-resolve.mjs found, like the dsh packages.
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -17,7 +17,7 @@ const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..
 // fixtures retain refs across commits and run their layout effects after each render.
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { SHELL_CSS } from './src/client/styles.js'\nexport { SIDEBAR_CSS, TeamSidebar, PluginsButton } from './src/client/sidebar.js'\nexport { dshCollapsed, installFrameWatch, sidebarTrackWidth, chatRoom } from './src/client/frame-watch.js'",
+    contents: "export { SHELL_CSS } from './src/client/styles.js'\nexport { SIDEBAR_CSS, TeamSidebar, PluginsButton, TitleToggle } from './src/features/sidebar/client/sidebar.js'\nexport { dshCollapsed, installFrameWatch, sidebarTrackWidth, chatRoom } from './src/client/frame-watch.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -56,11 +56,11 @@ const module = { exports: {} }
 const viewport = { innerWidth: 1280 }
 const sandbox = {
   module, exports: module.exports,
-  require: name => (name === 'react' ? react : {}),
+  require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
   window: viewport,
 }
 runInNewContext(outputFiles[0].text, sandbox)
-const { SHELL_CSS, SIDEBAR_CSS, TeamSidebar, PluginsButton, dshCollapsed, installFrameWatch, sidebarTrackWidth, chatRoom } = module.exports
+const { SHELL_CSS, SIDEBAR_CSS, TeamSidebar, PluginsButton, TitleToggle, dshCollapsed, installFrameWatch, sidebarTrackWidth, chatRoom } = module.exports
 
 function navigationSidebar(wide, { leftDrawer = false } = {}) {
   const calls = []
@@ -123,6 +123,17 @@ test('a row picked from the floating drawer closes it', () => {
   const side = navigationSidebar(false, { leftDrawer: true })
   side.rows[0].props.actions.openSession('picked')
   assert.deepEqual(side.calls, [['openSession', 'picked'], ['setLeftDrawer', false]])
+})
+
+test("a lead's page and a Bot's card picked from the floating drawer close it too", () => {
+  viewport.innerWidth = 390
+  for (const name of ['openLead', 'openBot']) {
+    const side = navigationSidebar(false, { leftDrawer: true })
+    side.actions[name] = (id) => { side.calls.push([name, id]); return id }
+    side.render()
+    side.rows[0].props.actions[name]('picked')
+    assert.deepEqual(side.calls, [[name, 'picked'], ['setLeftDrawer', false]])
+  }
 })
 
 test('a row picked outside the drawer leaves it alone', () => {
@@ -325,16 +336,23 @@ function shell({ platform, collapsed }) {
   return { document, hidden, switches }
 }
 
-// The switch is always ours. Under a Windows title bar it is the title-band
-// button and the shell's own is hidden (left to the shell, it would expand the
-// shell's sidebar before we pull it back, a flash); elsewhere it is the column's
-// top-row button, or the floating one while the column is hidden.
-for (const collapsed of [false, true]) {
-  test(`${collapsed ? 'a collapsed' : 'an open'} shell sidebar under a Windows title bar shows only our switch`, () => {
-    const { switches } = shell({ platform: 'windows', collapsed })
-    assert.deepEqual(switches.map(node => node.className), ['bt-title-toggle'])
-  })
-}
+// The switch is always ours. A hidden column is returned by the title-band button
+// (the shell's own is hidden, or it would expand the shell sidebar before we pull it
+// back, a flash). An open column carries its switch in its own top row.
+test('a collapsed shell sidebar under a Windows title bar shows the title-band switch', () => {
+  const { switches } = shell({ platform: 'windows', collapsed: true })
+  assert.deepEqual(switches.map(node => node.className), ['bt-title-toggle'])
+})
+test('an open column under a Windows title bar keeps its own top-row switch', () => {
+  const { document, hidden } = shell({ platform: 'windows', collapsed: false })
+  assert.equal(hidden(document.querySelector('.bt-side-collapse')), false)
+})
+test('the floating switch only returns a hidden column', () => {
+  assert.equal(TitleToggle({ hidden: false, onToggle() {} }), null)
+  const tree = TitleToggle({ hidden: true, onToggle() {}, doc: { body: {}, documentElement: { hasAttribute: () => false } } })
+  assert.equal(tree.type, 'button')
+  assert.equal(tree.props.className, 'bt-round bt-title-toggle')
+})
 
 // #1430: the shell's own switch drew a tooltip shadow across the rail's edge. It lives in the
 // logo row, or in the top strip in a macOS desktop window, and none of the team view's
@@ -365,14 +383,13 @@ test('the top strip stays as the window\'s drag area while its switch is hidden'
 
 test('the team view\'s own switches keep the places they had on every platform', () => {
   for (const platform of PLATFORMS) {
-    const titlebar = platform === 'windows' || platform === 'mac-frameless'
     for (const collapsed of [false, true]) {
       const { document, hidden } = shell({ platform, collapsed })
       const title = document.querySelector('.bt-title-toggle')
       assert.equal(hidden(title), false, `${platform} title-band switch`)
       const side = document.querySelector('.bt-side-collapse')
-      // The column's top row exists while it is open; under a title bar the band's switch replaces it.
-      if (side !== null) assert.equal(hidden(side), titlebar, `${platform} column switch`)
+      // The column's top row exists while it is open; it carries the switch on every platform.
+      if (side !== null) assert.equal(hidden(side), false, `${platform} column switch`)
     }
   }
 })

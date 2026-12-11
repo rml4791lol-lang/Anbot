@@ -4,7 +4,7 @@
 - 适用：所有 Bot 会话（私聊、群聊、分段）以及给 Bot 写 instructions 的人
 - 相关：`docs/plans/2026-10-10-bot-runtime.md`（预设/模型/档位/能力）、`ds-bot/src/host/prompt.js`（运行时规则）
 
-这份文档回答三个问题：Bot 怎么跑起来、47 个工具什么时候用、怎么写一个不跑偏的 Bot。
+这份文档回答三个问题：Bot 怎么跑起来、60 个工具什么时候用、怎么写一个不跑偏的 Bot。
 
 ## 1. 运行契约
 
@@ -28,26 +28,31 @@
 
 **预算。** 每个 Bot 每小时自动开轮上限默认关闭（T6'，按 Bot 开启）；用户消息不受限。
 
-**权限。** Main Bot 可以创建、修改、删除其他 Bot 与群；普通 Bot 只能改自己。能力（MCP/技能包）按 Bot 挂载，改别人的能力需 Main Bot。
+**权限。** Main Bot 可以创建、修改、删除其他 Bot 与群；删一个专业 Bot 用 `delete_bot`：先把整个团队的重建清单写成 JSON 并返回路径，再在确认卡上点名该 Bot 请用户同意，一次删一个；默认是软归档（可在卡片上 restore），只有用户明确要求 `permanent: true` 才永久删除；唯一的例外是聊天确认卡上已披露的“管群 Bot 无法归档、改为永久删除”。Main Bot 不能删 Main Bot，隐私 Bot 只由用户删除；外部 API/MCP 来源可以跳过确认卡直接删（token 需带 `team:manage`，响应里返回重建清单路径），但目标管理群时不会静默回退，而是拒绝并要求 `permanent: true`；后台任务不能调它。任何 Main Bot 都能用 `set_main_bot` 升降另一个 Bot 的 Main Bot 身份（2026-12-08 的决定）：不能降自己，还在管专业 Bot 的先交接（见工具的下一步提示），团队至少留一个 Main Bot；升为 Main 时 `managers` 在同一次保存里清掉。普通 Bot 只能改自己。Anbot（第一个主 Bot）还可以把用户一句话要的 Bot 整理成草案（`propose_bot`），用户在卡片上同意后才建；旧的建 Bot 表单和 `create_bot` 这条路暂时并存。能力（MCP/技能包）按 Bot 挂载，改别人的能力需 Main Bot。
 
 **团队看板 feed。** 写侧一人一文件：每个 Bot 用 `update_team_board` 整份覆盖 `<DSH_ATLAS_STATE_DIR 或 ~/Desktop/Atlas/任务标准规范规则/状态>/board/<bot名>.json`，只动自己那份，别人那份不碰。文件内容是数组（一人多行），单对象也接受（读侧 `Array.isArray ? flatten : [obj]`）；每条 8 键 `bot / kind / what / number / evidence / needs / default / deadline / at`，缺字段存 null，`kind` 只认 `delivery` / `decision` / `blocked`。读侧由宿主提供 `GET /api/bot/team-board.feed.json`（`ROUTE='/api/bot'`，`cache-control: no-store`）：扫目录、按 `at` 倒序、每个 Bot 最多 3 条；坏 JSON 与未知 `kind` 跳过并 `warn`，空目录返回空 feed。外壳成功 `{ ok: true, value: { lines: [...] } }`，失败 `{ ok: false, error }`。浏览器侧尚未消费这条 feed（`client.js` 里 0 处引用），接 UI 属于另一次待批的改动。
 
-## 2. 工具目录（47 个）
+## 2. 工具目录（60 个）
 
 ### 团队
 
 | 工具 | 何时用 | 何时别用 | 边界 |
 |---|---|---|---|
 | `list_bots` | 需要知道谁存在、谁在做什么、谁是 Main、模型是什么 | 不要凭记忆列队友 | 返回真实运行状态 |
-| `create_bot` | 用户要一个长期专职的 Bot | 一次性活不要建 Bot | 先 `list_bots` 查重；带 name、role、instructions |
+| `list_professional_bots` | 要按需建 Bot、先看库里有没有对口的条目 | 不要凭记忆列条目 | 内置条目和用户自己的条目分组；只读 |
+| `create_bot` | 用户要一个长期专职的 Bot | 一次性活不要建 Bot | 先 `list_bots` 查重；带 name、role、instructions；从库条目建时带 `preset`，名字和文字可省；用户用一句话提的需求走 `propose_bot` |
+| `propose_bot` | Anbot 在自己的聊天里，把用户一句话要的 Bot 整理成草案 | 现成 Bot 能做就 `delegate_work`，不建；一次性活不建；负责人和群、后台任务里不可用 | 只交草案，卡片上用户同意才建；`leads` 是现有主 Bot（第一个拥有它）；Anbot 直属只要 research 或 thinking、最多 3 个；本地 agent、新负责人、花钱或外部账号只能放进 `ask`，最多一问 |
+| `revise_bot_proposal` | Anbot 按用户在草案卡上说的话改草案 | 不要用它建 Bot 或改已同意、已作废的草案 | 只传要改的字段，宿主记进 `changes`；不带 `id` 是这个聊天里最新的草案 |
 | `update_bot` | 改自己或（Main）别人的名字、角色、模型、档位、目录、instructions | 不要用它代替 `create_bot` | 普通 Bot 只能改自己 |
+| `delete_bot` | 用户要清掉一个专业 Bot | 用户没点名就别删；一次一个 | 先写重建清单；普通聊天/群聊来源让用户在确认卡上同意，外部 API/MCP 来源跳过确认卡（token 需带 `team:manage`、返回清单路径）；默认软归档（可 restore），`permanent: true` 才永久删除；唯一例外是聊天卡披露的“管群 Bot 无法归档、改为永久删除”，外部来源遇到这种目标则拒绝并要求 `permanent: true`；不能删 Main Bot；隐私 Bot 只由用户删；后台任务不可用；永久删除时记忆归档 |
+| `set_main_bot` | 把一个 Bot 升成 Main Bot，或取消它的 Main Bot 角色 | 不要拿它绕过交接 | 任何 Main Bot 可调；不能降自己；还在管专业 Bot 的 Main 先交接（工具给出两步做法）；升为 Main 在 roster 的同一次保存里清掉 managers；至少留一个 Main Bot；`primary: true` 放到侧栏首位（即 Anbot 位） |
 | `list_bot_models` | 要 provider/model 引用、某模型支持的思考档位 | 不要猜模型名 | 档位只有在模型支持时才生效 |
 | `delegate_work` | 对方必须做一件具体的事，或回答一个具体问题 | 不道谢、不回执、不转发状态（那些用 `note_bot`） | 开一件可追踪的 work（#W…），对方最终回复自动回来并关闭它；对方忙时按 `when` 下一 step 读到或排队；`deliver_to: "user"` 让对方直接回答用户；不要轮询 |
 | `ask_back` | 做委派来的工作时被卡住，需要派活方拍板 | 不要拿它问与这件 work 无关的事 | 只在你正在做的那件 work 上可用；对方答 `answer_work` 或取消后继续；同一件 work 连续追问、或两次追问都没有实际进展，会被停下等用户 |
 | `answer_work` | 回答队友 `ask_back` 的提问，让那件 work 继续 | 不要替它做那件工作 | 只对你派出、正在等回答的 work 有效；同一时刻有多件在等时带 `work_id` |
 | `cancel_work` | 你派出的活不再需要 | 不要用它催进度 | 按 work 编号（#W…）、work id 或 Bot 名取消；中止正在跑的执行，静默记账，不叫醒对方、不会有回复 |
 | `note_bot` | 只让对方下次知道的事实：收尾、状态、FYI | 不要用它要对方做事 | 静默投递，不叫醒、不会有回复；群里不发，直接说一句不带 @ 的话即可 |
-| `prepare_ds_bot_issue` | 用户要报 Anbot 的 bug，且已读过 `report-ds-bot-issue` 技能 | 不要自己发布、不要写没复现步骤的报告 | 只在私聊可用；准备一份可审阅的待提交正文，供用户确认，本身不发布任何东西 |
+| `prepare_anbot_issue` | 用户要报 Anbot 的 bug，且已读过 `report-anbot-issue` 技能 | 不要自己发布、不要写没复现步骤的报告 | 只在私聊可用；准备一份可审阅的待提交正文，供用户确认，本身不发布任何东西 |
 | `read_inbox` | 每轮开头看静默通知（profile 更新、停止回执）；有需要自己做的才动手 | 不要用它等 reply/request，那些仍会叫醒你 | 默认只读未读、从旧到新、`limit` ≤ 20；已读位置写在 cursor 文件，不再算未读；`gaps` 列出写盘失败造成的缺口区间，全部写成功时为空数组 |
 | `update_team_board` | 交付完、等用户决策、卡住时，把一行写进团队看板自己的那条 | 不要替别的 Bot 写，也不要当日志堆 | 每次整份覆盖自己那一份文件；看板只显示每人最新 3 条；`kind` 只认 delivery / decision / blocked，缺字段存 null |
 | `record_project_change` | 项目有真实改动、决策、检查点或验证结果，需要写入可追溯记录时 | 不要记录寒暄、计划或编造进展 | 追加式账本；写明谁、何时、做了什么、为什么、涉及文件、实际证据和改前 / 改后；不写用户工作树 |
@@ -71,6 +76,7 @@
 |---|---|---|---|
 | `group_goal` | 群要跑一个带阶段与验收的目标 | 单个任务不要开 goal | 状态：drafting/active/paused/needs-review/complete/stopped；阶段或目标可带 typed `checks`（command/artifact/diff），pass 与 complete 要新鲜的匹配证据，证据失效会把已完成的 goal 打回 needs-review；空闲提醒上限 2 次；改变 Goal 时带 `request_id` 可安全重放 |
 | `group_task` | 群成员要登记、推进群里的活 | 不要拿它替代群聊或 `group_goal` 的阶段 | open/update/complete/cancel/show；只在群会话里可用，outside a group it refuses |
+| `lead_goal` | 负责人在自己的对话里管自己的 Goal：接目标、拆阶段、派活、盯进度、验收 | 专业 Bot、群会话和后台任务里不要找它 | draft/start/revise/task/pass/rework/complete/pause/resume/stop/show；规则同 `group_goal`；只在负责人自己的对话里可用 |
 
 ### 记忆
 
@@ -80,6 +86,12 @@
 | `bot_recall` | 需要早前结论或用户偏好 | 不要用记忆替代工具取证 | 默认查自己的、团队的、群里的；`scope` 指到 `own`/`group`/`team`/某个 Bot；召回结果要标注来源 |
 | `bot_forget` | 用户要求删除，或记忆已过期 | 不要清空别人写的记忆 | 删整条、不可逆，改动日志留副本；只错了一部分时用 `bot_remember` 的 `replace` |
 | `read_own_chat` | 需要精确旧措辞、完整清单、旧分段里的细节 | 不要用它重读当前会话已有的内容 | 返回行带锚点，可 `around` |
+
+### 知识
+
+| 工具 | 何时用 | 何时别用 | 边界 |
+|---|---|---|---|
+| `read_knowledge` | 要说清 Anbot 怎么用、某个功能怎么做，或要找一份手册、技术文档 | 不要用它查用户的个人资料（不在这里），也不要凭印象讲 Anbot 的功能 | 只读 Anbot 自带的手册和技术文档（anbot 范围）；不带参数是列表，`query` 搜索，`id` 读整篇，长文按提示用 `from` 接着读 |
 
 ### 能力（MCP / 技能包）
 
@@ -115,6 +127,22 @@
 | `task_stop` | 后台任务不再需要 | 不要用它催进度 | 连同它启动的后台 shell 一起停 |
 | `task_list` | 想知道本对话有哪些后台任务、各自状态 | 不要用它读报告 | 只列本对话的 |
 | `task_read` | 要看某个后台任务的完整报告或最新回复 | 不要用它轮询进度 | 只读本对话自己的任务 |
+
+### 工作流
+
+| 工具 | 何时用 | 何时别用 | 边界 |
+|---|---|---|---|
+| `workflow_list` | 要看清自己挂了哪些已保存的工作流、各自的参数、来源和内容哈希 | 不要把它当定义编辑器 | 只列挂在这个 Bot 上的定义；项目里或全局的文件在挂载后变了，会写明要重新挂 |
+| `workflow_run` | 任务符合一个已挂载定义的「何时使用」时，按名字在后台启动它 | 不要拿它代替临时 `workflow`；不要运行没挂上的定义 | 只有挂上的定义能启动；模型发起的启动一律过确认卡，卡上写名字、说明、参数、来源和内容哈希；群聊和子代理里没有 |
+| `workflow_resume` | 用户要接着跑一次中途停下的运行（应用关了、模型报错、被停止）时，从它停下的那一步续跑 | 运行已经跑完时改用再跑一次；不要续跑别的 Bot 的运行 | 已经完成的子代理不重跑；模型发起的续跑过确认卡，卡上写从第几步接着跑；只在引擎开着日志和续跑时存在，群聊和子代理里没有 |
+| `workflow_answer` | 自己跑的某个工作流里有子代理提问、对话里出现了提问卡时，把答案交回给它 | 不要在提问已经超时、作废或没有卡时调用；不要回答别的 Bot 的运行 | 答案原文是那次 `escalate` 调用的结果；只在引擎开着提问时存在；群聊和子代理里没有 |
+| `workflow_fill_hole` | 自己跑的工作流停在洞上、对话里出现了补写卡时，把缺的那一步代码补上 | 不要补名单之外的洞；不要补别的 Bot 的运行 | 代码在同一个受限进程里执行，只多看得到 `scope` 的绑定，不能调用 `hole`；只在引擎开着长出时存在；群聊和子代理里没有 |
+
+### 顾问
+
+| 工具 | 何时用 | 何时别用 | 边界 |
+|---|---|---|---|
+| `advisor_adopt` | 照着顾问的意见改完，记下自己采纳了哪几条 | 不要用来请顾问再看一次 | 只在开了顾问的 Bot 里有；意见 id 和零基条目号来自送进这一轮的顾问意见 |
 
 ## 3. 写 Bot instructions 的模板
 

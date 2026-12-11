@@ -1,4 +1,4 @@
-// Check a packaged app: copy files that end in .asar with its copy of a user's folders, process an image with its sharp, convert a Word document with its LibreOffice engine, then start it on throwaway folders with the ds-bot mock model, choose a model,
+// Check a packaged app: copy files that end in .asar with its copy of a user's folders, process an image with its sharp, convert a Word document with its LibreOffice engine, then start it on throwaway folders with the anbot mock model, choose a model,
 // send a message, wait for the reply, then close the window the way a user does: the window hides
 // and the app goes on. The window comes back when the app is started again, and the app ends the
 // way the tray's Quit ends it. Fails on a page error or a non-zero exit.
@@ -44,7 +44,9 @@ if (!existsSync(executable)) {
     join('primary-runtime', 'dependencies', 'node', 'bin', windows ? 'node.exe' : 'node'),
     join('office-skills', 'office', 'SKILL.md'),
     join(unpacked, 'node_modules', '@deepseek-ai', 'libreoffice-kit', 'lib', 'cli.js'),
-    join(unpacked, 'node_modules', 'ds-bot', 'office.js'),
+    // The Bot team, and the dependencies it runs on, as plain files beside the asar.
+    join('ds-bot-seed', 'node_modules', 'ds-bot', 'office.js'),
+    join('ds-bot-seed', 'node_modules', 'playwright-core', 'package.json'),
   ]
   const missing = required.filter((entry) => !existsSync(join(resources, entry)))
   // macOS carries the signed "DSH Computer Use" helper outside the asar, in a
@@ -64,7 +66,7 @@ if (!existsSync(executable)) {
   }
 }
 
-const work = realpathSync.native(mkdtempSync(join(realpathSync.native(tmpdir()), 'ds-bot-packed-')))
+const work = realpathSync.native(mkdtempSync(join(realpathSync.native(tmpdir()), 'anbot-packed-')))
 mkdirSync(join(work, 'home'))
 mkdirSync(join(work, 'shell'))
 // CDP cannot answer the native first-close dialog. The notice has its own tests; this check
@@ -145,6 +147,9 @@ function runInHost(app, what, script, timeout) {
     const { createRequire } = require('node:module')
     ${linux ? "assert.equal(process.versions.electron, undefined, 'the Linux Host must not run in Electron')" : ''}
     const appRequire = createRequire(${JSON.stringify(join(resources, linux ? 'app' : 'app.asar', 'package.json'))})
+    // The Bot team runs from the app's data directory, so its own dependencies ship with the seed
+    // beside the asar rather than inside it.
+    const seedRequire = createRequire(${JSON.stringify(join(resources, 'ds-bot-seed', 'node_modules', 'ds-bot', 'package.json'))})
   `
   const result = spawnSync(linux ? hostExecutable(resources) : app, ['-e', prelude + script], {
     cwd: work, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', NODE_PATH: '' },
@@ -243,7 +248,7 @@ function checkOffice(app) {
 // every browser tool failed before it did anything.
 function checkPlaywright(app) {
   runInHost(app, 'Playwright', `
-    const { chromium } = createRequire(appRequire.resolve('ds-bot/package.json'))('playwright-core')
+    const { chromium } = seedRequire('playwright-core')
     assert.equal(typeof chromium.connectOverCDP, 'function')
     console.log('check-packed: the browser plugins find Playwright')
   `, 30_000)
@@ -398,6 +403,7 @@ async function chat(cdp) {
   // DSH shows a preview notice once per profile; it would keep the focus away from the composer.
   const dismissNotice = () => evaluate("[...document.querySelectorAll('[role=dialog] button')].find(node => /^(Continue|继续)$/u.test(node.textContent.trim()))?.click()")
   const text = needle => `document.body.innerText.includes(${JSON.stringify(needle)})`
+  const box = "[...document.querySelectorAll('[role=textbox][contenteditable=true], textarea')].at(-1)"
   await cdp.call('Runtime.enable')
   await cdp.call('Log.enable')
   await until("document.querySelector('.bt-tile, .bt-row')", 'the team')
@@ -408,17 +414,15 @@ async function chat(cdp) {
   await dismissNotice()
   const main = await evaluate("fetch('api/bot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: 'state', payload: {} }) }).then(r => r.json()).then(r => r.value.mainBotId)")
   await evaluate(`document.querySelector(${JSON.stringify(`[data-bot-id="${main}"]`)}).click()`)
-  await until("document.querySelector('.bt-model-chip:not(.bt-model-chip-quiet)')", 'the model choice')
-  await evaluate("document.querySelector('.bt-model-chip:not(.bt-model-chip-quiet)').click()")
-  // The mock model's greeting for a new team.
-  await until(text('先让团队帮你做哪块'), 'the greeting')
+  // The first Main Bot takes a model by itself and sends no hello: its chat opens on the
+  // composer, and the check writes there.
+  await until(`Boolean(${box})`, 'the composer')
   await dismissNotice()
   // Click the composer through the input pipeline. A bare focus() is not enough where no window
   // manager gives the window focus (xvfb in CI): the text and the Enter would go nowhere.
-  const box = "[...document.querySelectorAll('[role=textbox][contenteditable=true], textarea')].at(-1)"
   const focusCheck = "document.hasFocus() && ((document.activeElement?.isContentEditable ?? false) || document.activeElement?.tagName === 'TEXTAREA')"
-  // A greeting that just arrived leaves the composer rebinding: for a moment the field is
-  // not editable, so a click lands on it but does not focus it. The probe and the click are
+  // A chat that just opened leaves the composer rebinding for a moment: the field is not
+  // editable, so a click lands on it but does not focus it. The probe and the click are
   // separate round trips, so keep probing and click only where the field itself is on top
   // until the field holds focus.
   const probe = `(() => {

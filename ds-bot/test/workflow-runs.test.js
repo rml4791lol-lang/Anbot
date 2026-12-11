@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { apply } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
-import { install, runView } from '../src/host/workflow-runs.js'
-import { formatDefinition, listDefinitions, parseDefinition, readDefinition, removeDefinition, saveDefinition, slugOf, validDefinitionId } from '../src/host/workflow-definitions.js'
+import { install, runView } from '../src/features/workflow/host/workflow-runs.js'
+import { install as installBudget } from '../src/features/workflow/host/workflow-budget.js'
+import { formatDefinition, listDefinitions, parseDefinition, readDefinition, removeDefinition, saveDefinition, slugOf, validDefinitionId } from '../src/features/workflow/host/workflow-definitions.js'
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
 const NOT_IN_BACKGROUND = 'In Anbot a workflow runs in the background so the chat stays free. Call workflow again with run_in_background: true.'
@@ -60,6 +62,8 @@ function fixture({ runs, permission, home, jobs = {}, logs = {}, usage = {}, ser
     ...(readOnly === undefined ? {} : { readOnly: () => readOnly }),
   }
   install(rt)
+  // The budget half (workflow-budget.js) rides on the run record this module keeps.
+  installBudget(rt)
   const listeners = name => ctx.listeners.get(name) ?? []
   return {
     ctx, rt, state, killed, saves, listeners,
@@ -416,7 +420,7 @@ test('a run that needs a look leaves the live list once dismissed', async () => 
 })
 
 test('the client channel reads runs, stops them and carries them with the live state', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-workflow-runs-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-workflow-runs-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     mainBotIds: ['m1'],
@@ -441,7 +445,7 @@ test('the client channel reads runs, stops them and carries them with the live s
   const register = ctx.connection.fetch.register
   ctx.connection.fetch.register = (options) => { routes[options.path] = options; return register(options) }
   apply(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const call = async (endpoint, payload) => (await routes['/api/bot'].fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
   await tick()
   const run = await call('workflow-run', { runId: 'r-live', sessionId: 'm1c' })
@@ -460,9 +464,76 @@ test('the client channel reads runs, stops them and carries them with the live s
   assert.equal((await call('workflow-run-dismiss', { runId: 'r-live' })).error.code, 'bot/invalid')
 })
 
+test('the channel mounts, lists and unmounts workflows, reports a missing file, and refuses writes on a read-only host', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-workflow-mounts-'))
+  mkdirSync(join(home, 'workflows'), { recursive: true })
+  writeFileSync(join(home, 'workflows', 'survey.wf.js'), formatDefinition({
+    name: 'Survey', description: 'Read notes', params: { topic: { type: 'string', required: true } }, script: 'return 1',
+  }), 'utf8')
+  writeFileSync(join(home, 'state.json'), JSON.stringify({
+    version: 1, mainBotIds: ['m1'], revision: 3,
+    bots: { m1: { id: 'm1', sessionId: 'm1c', name: 'Chief', instructions: '', createdAt: 1 } },
+    rooms: {}, exchanges: [], exchangeTurns: {}, questions: {},
+  }))
+  const ctx = fakeContext({ services: { jobs: { get: () => ({ id: 'j1', status: 'running' }), kill: () => 'requested' } } })
+  ctx.sessionController = { resolveAgent: async sessionId => ({ agent: { session: { id: sessionId } } }), page: async () => ({ records: [], hasMore: false }) }
+  const routes = {}
+  const register = ctx.connection.fetch.register
+  ctx.connection.fetch.register = (options) => { routes[options.path] = options; return register(options) }
+  apply(ctx, { home })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
+  const call = async (endpoint, payload) => (await routes['/api/bot'].fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
+  await tick()
+  assert.deepEqual(await call('workflow-mounts', { botId: 'm1' }), { ok: true, value: [] })
+  // The write body reaches the Bot's record: name, definition id, source and mode.
+  const mounted = await call('workflow-mount', { botId: 'm1', id: 'survey', name: 'Survey', source: 'global', mode: 'catalog' })
+  assert.equal(mounted.ok, true)
+  assert.deepEqual([mounted.value.name, mounted.value.definitionId, mounted.value.source, mounted.value.mode, mounted.value.valid],
+    ['Survey', 'survey', 'global', 'catalog', true])
+  const saved = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
+  assert.deepEqual(saved.bots.m1.workflowMounts.map(item => [item.name, item.definitionId, item.source, item.mode]),
+    [['Survey', 'survey', 'global', 'catalog']])
+  const listed = await call('workflow-mounts', { botId: 'm1' })
+  assert.deepEqual(listed.value.map(item => [item.name, item.mode, item.valid]), [['Survey', 'catalog', true]])
+  // The file goes away: the mount is invalid for that reason, and the channel says so.
+  removeDefinition(join(home, 'workflows'), 'survey')
+  const missing = await call('workflow-mounts', { botId: 'm1' })
+  assert.deepEqual([missing.value[0].valid, missing.value[0].invalidReason], [false, 'missing'])
+  // Unmounting goes by name, and the body reaches it too.
+  const removed = await call('workflow-unmount', { botId: 'm1', name: 'Survey' })
+  assert.equal(removed.ok, true)
+  assert.deepEqual((await call('workflow-mounts', { botId: 'm1' })).value, [])
+
+  // A host that only reads the team: the list answers, both writes are refused before
+  // they reach the Bot record. A fresh lock from another host is enough to be read-only.
+  const lockedHome = mkdtempSync(join(tmpdir(), 'anbot-workflow-mounts-locked-'))
+  writeFileSync(join(lockedHome, 'state.json'), JSON.stringify({
+    version: 1, mainBotIds: ['m1'], revision: 3,
+    bots: { m1: { id: 'm1', sessionId: 'm1c', name: 'Chief', instructions: '', createdAt: 1 } },
+    rooms: {}, exchanges: [], exchangeTurns: {}, questions: {},
+  }))
+  writeFileSync(join(lockedHome, 'state.lock'), JSON.stringify({ pid: 1, host: 'another-host', token: 'held', since: Date.now() }))
+  const lockedCtx = fakeContext({ services: { jobs: { get: () => ({ id: 'j1', status: 'running' }), kill: () => 'requested' } } })
+  lockedCtx.sessionController = ctx.sessionController
+  const lockedRoutes = {}
+  const lockedRegister = lockedCtx.connection.fetch.register
+  lockedCtx.connection.fetch.register = (options) => { lockedRoutes[options.path] = options; return lockedRegister(options) }
+  apply(lockedCtx, { home: lockedHome })
+  t.after(async () => { await lockedCtx.dispose(); removeHome(lockedHome) })
+  const lockedCall = async (endpoint, payload) => (await lockedRoutes['/api/bot'].fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
+  await tick()
+  assert.equal((await lockedCall('workflow-mounts', { botId: 'm1' })).ok, true)
+  const refusedMount = await lockedCall('workflow-mount', { botId: 'm1', name: 'Survey', mode: 'always' })
+  assert.equal(refusedMount.ok, false)
+  assert.equal(refusedMount.error.code, 'bot/read-only')
+  const refusedUnmount = await lockedCall('workflow-unmount', { botId: 'm1', name: 'Survey' })
+  assert.equal(refusedUnmount.ok, false)
+  assert.equal(refusedUnmount.error.code, 'bot/read-only')
+})
+
 test('saved workflow definitions round-trip as .wf.js files, guard names, and ask before overwriting', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-wf-defs-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-wf-defs-'))
+  t.after(() => removeHome(dir))
   assert.equal(slugOf('Competitor issue survey'), 'competitor-issue-survey')
   assert.equal(slugOf('竞品调研 2026'), '竞品调研-2026')
   assert.equal(slugOf('con'), 'con-wf')
@@ -480,7 +551,11 @@ test('saved workflow definitions round-trip as .wf.js files, guard names, and as
   assert.equal(parsed.name, 'Check /* tricky */')
   assert.equal(parsed.description, 'handles */ safely')
   assert.deepEqual(parsed.phases, [{ title: 'Pick', detail: 'sample' }])
-  assert.deepEqual(parsed.args, { repos: ['a', 'b'] })
+  // A new definition declares its input as params with defaults; it writes no `args`.
+  assert.equal(raw.includes('"args"'), false)
+  assert.deepEqual(parsed.params, {
+    repos: { type: 'array', default: ['a', 'b'] },
+  })
   assert.equal(parsed.script, "phase('Pick')\nreturn args.repos.length")
   // Save, detect name collision, overwrite explicitly, list, read and remove.
   const first = await saveDefinition(dir, { name: 'Daily check', description: 'v1', phases: [{ title: 'Read' }], script: 'return 1' })
@@ -504,8 +579,8 @@ test('saved workflow definitions round-trip as .wf.js files, guard names, and as
 })
 
 test('saving a run writes a .wf.js definition, and running again goes through tools.execute without asking', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-again-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-again-'))
+  t.after(() => removeHome(home))
   const executed = []
   let f
   const tools = {
@@ -573,8 +648,8 @@ test('saving a run writes a .wf.js definition, and running again goes through to
 })
 
 test('a rerun and a saved definition reuse the meta the run started with, not the phases on screen', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-meta-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-meta-'))
+  t.after(() => removeHome(home))
   // A script that declares no phase: the screen shows one column named after the run.
   const script = "return await agent('look', { label: 'looker' })"
   const started = { name: 'Loose look', description: 'One look around', whenToUse: 'When unsure' }
@@ -602,4 +677,239 @@ test('a rerun and a saved definition reuse the meta the run started with, not th
   await fresh.rt.workflowRunView('r1')
   const afterRestart = await fresh.rt.workflowRunSave({ runId: 'r1', name: 'Loose look again' })
   assert.deepEqual([afterRestart.definition.phases, afterRestart.definition.whenToUse], [[], 'When unsure'])
+})
+
+// Budgets (#74): a run keeps the ceiling it started with, and what it used is measured.
+test('a temporary script runs under the Bot\'s default budget, and its used count is what the ended members measured', async () => {
+  const f = fixture({ jobs: { 'job-1': 'running' }, usage: { c1: { uncachedInputTokens: 10, outputTokens: 5, cacheReadTokens: 2 }, c2: { uncachedInputTokens: 30, outputTokens: 10 } } })
+  f.state.bots.bot.workflowBudget = 50
+  const call = { name: 'workflow', agent: f.agent('chat'), callId: 'c1', arguments: { script: 'return 1', meta: { name: 'survey' }, run_in_background: true } }
+  assert.equal((await f.decide(call)).kind, 'ask')
+  f.event('chat', startEvent('r1', 1, 1000))
+  f.result(call, { isError: false, value: { kind: 'background', jobId: 'job-1', runId: 'r1' } })
+  f.event('chat', memberStart('r1', 1, 'picker', 'Pick', 'c1', 1100))
+  f.event('chat', memberEnd('r1', 1, 'completed', 1500))
+  f.event('chat', memberStart('r1', 2, 'reader', 'Pick', 'c2', 1600))
+  // One member ended at 17 tokens; the other is still going and is not counted yet.
+  const view = await f.rt.workflowRunView('r1')
+  assert.deepEqual([view.budget, view.limit, view.used], [50, 50, 17])
+  // The live list the chat card polls says the same three numbers.
+  const live = f.rt.workflowLiveView().find(run => run.id === 'r1')
+  assert.deepEqual([live.budget, live.limit, live.used], [50, 50, 17])
+  f.event('chat', memberEnd('r1', 2, 'completed', 1800))
+  f.event('chat', runEnd('r1', 'completed', 1900))
+  const ended = await f.rt.workflowRunView('r1')
+  // The card's used count and the record's token total are one measurement.
+  assert.deepEqual([ended.tokens, ended.used, ended.limit], [57, 57, 50])
+  // The index keeps the ceiling the run started with; what was used is read back, not stored.
+  const row = f.state.workflow.runs.find(entry => entry.id === 'r1')
+  assert.deepEqual([row.budget, row.used, row.limit], [50, undefined, undefined])
+})
+
+test('without a budget a run\'s views say nothing of one', async () => {
+  const f = fixture({ jobs: { 'job-1': 'running' }, usage: { c1: { outputTokens: 5 } } })
+  const call = { name: 'workflow', agent: f.agent('chat'), callId: 'c1', arguments: { script: 'return 1', meta: { name: 'survey' }, run_in_background: true } }
+  await f.decide(call)
+  f.event('chat', startEvent('r1', 1, 1000))
+  f.result(call, { isError: false, value: { kind: 'background', jobId: 'job-1', runId: 'r1' } })
+  f.event('chat', memberStart('r1', 1, 'picker', 'Pick', 'c1', 1100))
+  f.event('chat', memberEnd('r1', 1, 'completed', 1500))
+  const view = await f.rt.workflowRunView('r1')
+  assert.equal(view.tokens, 5)
+  for (const key of ['budget', 'limit', 'used', 'asking', 'reached']) assert.equal(key in view, false, key)
+  const live = f.rt.workflowLiveView().find(run => run.id === 'r1')
+  for (const key of ['budget', 'limit', 'used', 'asking', 'reached']) assert.equal(key in live, false, key)
+})
+
+test('a rerun of a temporary script takes the Bot\'s current default, or the budget named for that run', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-budget-again-'))
+  t.after(() => removeHome(home))
+  const script = 'return 1'
+  const logs = { chat: [
+    { type: 'tool/call', seq: 1, time: 1000, data: { callId: 'c1', name: 'workflow', arguments: JSON.stringify({ script, meta: { name: 'Look', description: 'One look' }, run_in_background: true }) } },
+    startEvent('r1', 2, 1000),
+    runEnd('r1', 'completed', 2000),
+  ] }
+  const kept = { id: 'r1', botId: 'bot', sessionId: 'chat', name: 'Look', status: 'completed', at: 1000, endedAt: 2000, budget: 30 }
+  let f
+  const executed = []
+  const tools = { execute: async (request) => {
+    const call = request.calls[0]
+    executed.push(call.id)
+    const runId = `run-${executed.length}`
+    const exec = { name: call.name, agent: request.agent, callId: call.id, arguments: JSON.parse(call.arguments) }
+    f.event('chat', startEvent(runId, executed.length, 5000))
+    f.result(exec, { isError: false, value: { runId } })
+    return { results: [{ callId: call.id, result: { isError: false, value: { runId } } }] }
+  } }
+  f = fixture({ home, logs, runs: [kept], services: { tools } })
+  await tick()
+  // The Bot's default is read when the rerun starts, not the one the first run had.
+  f.state.bots.bot.workflowBudget = 50
+  await f.rt.workflowRunAgain({ runId: 'r1' })
+  await f.rt.workflowRunAgain({ runId: 'r1', budget: 80 })
+  delete f.state.bots.bot.workflowBudget
+  await f.rt.workflowRunAgain({ runId: 'r1' })
+  await tick(120)
+  assert.deepEqual(f.state.workflow.runs.map(entry => [entry.id, entry.budget]), [['run-3', undefined], ['run-2', 80], ['run-1', 50], ['r1', 30]])
+})
+
+test('a rerun of a saved definition takes the budget its header has now, and none once it is cleared', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-budget-def-'))
+  t.after(() => removeHome(home))
+  const executed = []
+  let f
+  const tools = { execute: async (request) => {
+    const call = request.calls[0]
+    const exec = { name: call.name, callId: call.id, agent: request.agent, arguments: JSON.parse(call.arguments) }
+    executed.push(exec.arguments)
+    const decision = await f.decide(exec)
+    assert.deepEqual(decision, { kind: 'allow' })
+    const runId = `run-${executed.length + 1}`
+    f.event(request.agent.id, startEvent(runId, executed.length, 5000))
+    const value = { kind: 'background', jobId: `job-${executed.length + 1}`, runId }
+    f.result(exec, { isError: false, value })
+    return { results: [{ callId: call.id, result: { isError: false, value } }] }
+  } }
+  const script = 'return 1'
+  const logs = { chat: [
+    { type: 'tool/call', seq: 1, time: 1000, data: { callId: 'c1', name: 'workflow', arguments: JSON.stringify({ script, meta: { name: 'Survey', description: 'Check repos' }, run_in_background: true }) } },
+    startEvent('r1', 2, 1000),
+    runEnd('r1', 'completed', 2000),
+  ] }
+  const kept = { id: 'r1', botId: 'bot', sessionId: 'chat', name: 'Survey', status: 'completed', at: 1000, endedAt: 2000, budget: 30_000 }
+  f = fixture({ home, logs, runs: [kept], services: { tools } })
+  await tick()
+  await f.rt.workflowRunSave({ runId: 'r1', name: 'Repo survey', description: 'Check repos' })
+  // The definition's header lost its budget: its rerun has no ceiling, not the old run's.
+  await f.rt.workflowRunSave({ runId: 'r1', name: 'Repo survey', budget: null, overwrite: true })
+  const bare = await f.rt.workflowRunAgain({ runId: 'r1' })
+  assert.equal(bare.id, 'run-2')
+  assert.equal('budget' in f.state.workflow.runs.find(entry => entry.id === 'run-2'), false)
+  // A budget written back on the definition is the one the next rerun starts under.
+  await f.rt.workflowRunSave({ runId: 'r1', budget: 80_000, overwrite: true })
+  const raised = await f.rt.workflowRunAgain({ runId: 'r1' })
+  assert.equal(raised.id, 'run-3')
+  assert.equal(f.state.workflow.runs.find(entry => entry.id === 'run-3').budget, 80_000)
+})
+
+test('a saved definition keeps the budget its run had, unless the save names another', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-budget-save-'))
+  t.after(() => removeHome(home))
+  const logs = { chat: [
+    { type: 'tool/call', seq: 1, time: 1000, data: { callId: 'c1', name: 'workflow', arguments: JSON.stringify({ script: 'return 1', meta: { name: 'Look', description: 'One look' }, run_in_background: true }) } },
+    startEvent('r1', 2, 1000),
+    runEnd('r1', 'completed', 2000),
+  ] }
+  const kept = { id: 'r1', botId: 'bot', sessionId: 'chat', name: 'Look', status: 'completed', at: 1000, endedAt: 2000, budget: 30_000 }
+  const f = fixture({ home, logs, runs: [kept] })
+  await tick()
+  const saved = await f.rt.workflowRunSave({ runId: 'r1', name: 'Budgeted look' })
+  assert.equal(saved.definition.budget, 30_000)
+  // `null` saves the definition without one; a number saves that one.
+  const cleared = await f.rt.workflowRunSave({ runId: 'r1', name: 'Budgeted look', budget: null, overwrite: true })
+  assert.equal(cleared.definition.budget, undefined)
+  const raised = await f.rt.workflowRunSave({ runId: 'r1', name: 'Budgeted look', budget: 90_000, overwrite: true })
+  assert.equal(raised.definition.budget, 90_000)
+  // What is not a whole positive token count is refused before anything is written.
+  for (const budget of [-1, 0, 1.5, 'many']) {
+    await assert.rejects(f.rt.workflowRunSave({ runId: 'r1', name: 'Budgeted look', budget, overwrite: true }), { code: 'bot/invalid' })
+  }
+  assert.equal(readDefinition(join(home, 'workflows'), 'budgeted-look').budget, 90_000)
+})
+
+test('a start hands the engine its budget, and the model\'s own script the Bot\'s default, which the waiting card shows', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-budget-engine-'))
+  t.after(() => removeHome(home))
+  const script = 'return 1'
+  const logs = { chat: [
+    { type: 'tool/call', seq: 1, time: 1000, data: { callId: 'c1', name: 'workflow', arguments: JSON.stringify({ script, meta: { name: 'Look', description: 'One look' }, run_in_background: true }) } },
+    startEvent('r1', 2, 1000),
+    runEnd('r1', 'completed', 2000),
+  ] }
+  const kept = { id: 'r1', botId: 'bot', sessionId: 'chat', name: 'Look', status: 'completed', at: 1000, endedAt: 2000, budget: 30 }
+  // What the engine would be handed when the start reaches it.
+  const handed = []
+  let f
+  let fail = false
+  const tools = { execute: async (request) => {
+    const call = request.calls[0]
+    handed.push(f.rt.workflowBudgetService.forStart(request.agent.id, JSON.parse(call.arguments).script))
+    if (fail) throw new Error('no engine')
+    const runId = `run-${handed.length}`
+    const exec = { name: call.name, agent: request.agent, callId: call.id, arguments: JSON.parse(call.arguments) }
+    f.event('chat', startEvent(runId, handed.length, 5000))
+    f.result(exec, { isError: false, value: { runId } })
+    return { results: [{ callId: call.id, result: { isError: false, value: { runId } } }] }
+  } }
+  f = fixture({ home, logs, runs: [kept], services: { tools } })
+  await tick()
+  // A rerun of a script without a definition takes the Bot's default as it is now.
+  f.state.bots.bot.workflowBudget = 30
+  await f.rt.workflowRunAgain({ runId: 'r1' })
+  // Nothing handed until the engine asks, and once it has, the start's budget is spent.
+  assert.deepEqual(handed, [30])
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+  // A start that does not reach the engine leaves nothing behind.
+  fail = true
+  await assert.rejects(f.rt.workflowRunAgain({ runId: 'r1' }), /no engine/)
+  assert.deepEqual(handed, [30, 30])
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+  // A script the model wrote itself asks first, and the card shows the Bot's default. Its
+  // budget is armed when the user answers the approval, never while the card waits.
+  delete f.state.bots.bot.workflowBudget
+  const own = { name: 'workflow', agent: f.agent('chat'), callId: 'own-1', arguments: { script, meta: { name: 'Look' }, run_in_background: true } }
+  assert.equal((await f.decide(own)).kind, 'ask')
+  assert.equal('workflow' in (f.rt.workflowRunCallDetail('chat', 'own-1') ?? {}), false)
+  f.state.bots.bot.workflowBudget = 50
+  assert.equal((await f.decide({ ...own, callId: 'own-2' })).kind, 'ask')
+  assert.equal(f.rt.workflowRunCallDetail('chat', 'own-2').workflow.budget, 50)
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+  f.event('chat', { type: 'approval/asked', data: { id: 'ask-2', toolName: 'workflow', callId: 'own-2' } })
+  f.event('chat', { type: 'approval/decided', data: { id: 'ask-2', outcome: 'allowed-once' } })
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), 50)
+  // A refused or unanswered call takes its budget with it.
+  f.decide({ ...own, callId: 'own-3' })
+  f.event('chat', { type: 'approval/asked', data: { id: 'ask-3', toolName: 'workflow', callId: 'own-3' } })
+  f.event('chat', { type: 'approval/decided', data: { id: 'ask-3', outcome: 'rejected' } })
+  f.result({ ...own, callId: 'own-3' }, { isError: true, error: { message: 'denied' } })
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+})
+
+test('a budget for a start the model asked for is armed when the user answers, not while the card waits', async (t) => {
+  const f = fixture({})
+  f.state.bots.bot.workflowBudget = 50
+  const script = 'return 1'
+  const own = { name: 'workflow', agent: f.agent('chat'), callId: 'wait-1', arguments: { script, meta: { name: 'Look' }, run_in_background: true } }
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  t.after(() => t.mock.timers.reset())
+  assert.equal((await f.decide(own)).kind, 'ask')
+  f.event('chat', { type: 'approval/asked', data: { id: 'ask-1', toolName: 'workflow', callId: 'wait-1' } })
+  // The card waits, so no engine may take the budget yet.
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+  // Approval may outlast the arm's life; the arm's clock starts at the answer.
+  t.mock.timers.tick(31 * 60_000)
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+  f.event('chat', { type: 'approval/decided', data: { id: 'ask-1', outcome: 'allowed-once' } })
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), 50)
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined, 'handed once')
+})
+
+test('a run stopped at its budget ends as stopped, and says the budget is why', async () => {
+  const f = fixture({ jobs: { 'job-1': 'running' }, runs: [{ id: 'r1', botId: 'bot', sessionId: 'chat', name: 'survey', status: 'running', jobId: 'job-1', at: 1000, budget: 50 }] })
+  // The engine's word that the run is at its ceiling.
+  const atBudget = (used, limit) => f.listeners('anbot-workflow/budget')[0]({ id: 'r1', meta: { name: 'survey' } }, { used, limit })
+  atBudget(60, 50)
+  let view = await f.rt.workflowRunView('r1')
+  assert.deepEqual([view.status, view.limit, view.asking.used, view.asking.limit], ['running', 50, 60, 50])
+  // A run that is over is not asked about any more.
+  await f.rt.workflowRunStop('r1')
+  f.event('chat', runEnd('r1', 'cancelled', 2000))
+  view = await f.rt.workflowRunView('r1')
+  assert.deepEqual([view.status, view.reason, view.budget, view.limit, 'asking' in view], ['cancelled', 'budget', 50, 50, false])
+  assert.equal('budgetAsk' in f.state.workflow.runs[0], false)
+  // The word of an engine about a run that is over, or one it does not keep, changes nothing.
+  atBudget(70, 50)
+  f.listeners('anbot-workflow/budget')[0]({ id: 'r-other' }, { used: 1, limit: 1 })
+  assert.equal('asking' in (await f.rt.workflowRunView('r1')), false)
 })

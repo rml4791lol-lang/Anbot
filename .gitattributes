@@ -5,3 +5,6 @@
 app/test/fixtures/** -text
 # Windows shims as npm and pnpm write them, with CRLF.
 ds-bot/test/fixtures/windows-shims/** -text
+
+# The star-fold goldens are compared with the writer's bytes, which are LF on every platform.
+ds-bot/test/fixtures/star-fold/** text eol=lf

@@ -5,11 +5,11 @@
 
 ## 为什么
 
-DS Bot 的 Bot 团队具备长期记忆、独立工作区、独立浏览器、本地 Agent CLI、多 Bot 群聊协作和后台任务，但过去只能通过桌面界面、手机 App 或 IM 驱动。
+Anbot 的 Bot 团队具备长期记忆、独立工作区、独立浏览器、本地 Agent CLI、多 Bot 群聊协作和后台任务，但过去只能通过桌面界面、手机 App 或 IM 驱动。
 
 - `POST /api/bot` 属于内部前端通道，依赖 DSH 浏览器会话 Cookie，且包含删 Bot、读写 Secrets、电脑操控等全权管理能力，不适合对外开放。
 - 外部编码 Agent、本地自动化脚本和监控服务需要一份版本化、最小权限、可追踪完成态的稳定接口，并且要把「受用户授权的指令调用」与「不可信的外部事件投递」按信任等级分开。
-- 服务由持 `state.lock` 的 DS Bot 宿主进程直接用 `node:http` 提供，不依赖 DSH 网页端端口或 Cookie，不修改 DSH，桌面应用与插件版行为一致。
+- 服务由持 `state.lock` 的 Anbot 宿主进程直接用 `node:http` 提供，不依赖 DSH 网页端端口或 Cookie，不修改 DSH，桌面应用与插件版行为一致。
 
 ## 已定的行为
 
@@ -30,7 +30,8 @@ DS Bot 的 Bot 团队具备长期记忆、独立工作区、独立浏览器、�
   - Scopes：`read`、`message`、`event:ingest`、`memory:write`、`approval`（需二次确认）、`team:manage`（需二次确认）。
   - 目标范围：`selected`（默认，显式勾选 Bot 与群）或 `all_public`（所有非隐私 Bot 与群）。
   - **隐私 Bot 硬规则**：`all_public` 永远不包含隐私 Bot；未获显式确认授权的隐私 Bot 在所有列表不可见且按 ID 访问返回 `404`；普通 Bot 切为隐私后，未显式勾选它的已有 Token 立即失效。
-- **永不暴露的禁区**：不开放读写 Secrets 明文或模型 API Key、删除 Bot、修改隐私开关、修改全局电脑操控开关、通过 API 或手机/远程端创建或修改 Token 自身。
+- **可触发且受保护的动作**：删除 Bot 可以通过外部 API/MCP 触发并直接执行，不需要确认卡；token 必须带 `team:manage`（现有高风险 scope，创建时二次确认），撤销后立即失效。token 的 target range 仍只约束 Run 的目标，不约束删除对象。服务端保留三道保护：不能删 Main Bot、隐私 Bot 只由用户删、先写团队重建清单并在响应里返回清单路径。
+- **永不暴露的禁区**：不开放读写 Secrets 明文或模型 API Key、修改隐私开关、修改全局电脑操控开关、通过 API 或手机/远程端创建或修改 Token 自身。
 - **宿主文件保护**：无论团队是否存在隐私 Bot，Bot 自身的文件与 Shell 工具均不得读取或修改 `api-tokens.json`、`api-audit.jsonl`、`api-config.json`、`api-runs.json`。
 - **与 IM 隔离**：API 发起的消息带独立 `api:<keyId>:<runId>` 来源标记，聊天记录标注 `via API · <Token名>`，绝不向已连接的 IM 渠道跨源外发。
 - **限流与审计**：支持按 Token 可选配置最大并发 Run 数与每分钟请求上限，超限返回 `429`（含 `Retry-After`）；`<home>/api-audit.jsonl`（`0600`，保留最近 5,000 条）仅记录时间、Token 元信息、方法、路径、目标、状态码与耗时，不记录 Token 原文、消息正文或模型回复。
@@ -44,15 +45,15 @@ DS Bot 的 Bot 团队具备长期记忆、独立工作区、独立浏览器、�
 - **多协议同核复用**：
   - REST + SSE：`/v1/health`、`/v1/capabilities`、`/v1/bots*`、`/v1/groups*`、`/v1/runs*`、`/v1/uploads`、`/v1/files/{fileRef}`、`/v1/*/memory*`、`/v1/events/stream`、`/v1/events`（外部不可信事件入月度账本，带 `trust: 'external_untrusted'`、`(source, eventId)` 去重与 `dryRun`）。
   - MCP Streamable HTTP（`/mcp`）：按 Token Scope 动态裁剪工具与只读资源。
-  - 薄层本地 CLI（`ds-bot`）：`ds-bot mcp`（stdio 桥）、`ds-bot send`（`--stream`；遇人工卡片默认 exit 3，`--on-human keep` 继续等待）、`ds-bot runs`、`ds-bot run <runId>`（`--cancel`；`--watch` 走 Run 的 SSE，断线带 `Last-Event-ID` 续传）、`ds-bot respond <runId> --action-id …`（`--choice`、`--answer`、`--action --values`）、`ds-bot history --bot|--group`（`--limit`、`--cursor`）、`ds-bot bots`、`ds-bot groups`、`ds-bot event`、`ds-bot health`（保留 `ds-bot doctor`）。退出码：0 已完成、3 等待人工、4 失败或停止、5 令牌或权限、6 尚未结束、2 用法错误、1 其他；`--json` 时错误输出 `{"error":{"code","message"}}` 到 stdout。
-  - 可单独开关的 OpenAI 兼容层：`/compat/openai/v1/models`、`POST /compat/openai/v1/chat/completions`（流式与非流式，响应头带 `X-DSBot-Run-Id`、`X-DSBot-Status`）。
+  - 薄层本地 CLI（`anbot`）：`anbot mcp`（stdio 桥）、`anbot send`（`--stream`；遇人工卡片默认 exit 3，`--on-human keep` 继续等待）、`anbot runs`、`anbot run <runId>`（`--cancel`；`--watch` 走 Run 的 SSE，断线带 `Last-Event-ID` 续传）、`anbot respond <runId> --action-id …`（`--choice`、`--answer`、`--action --values`）、`anbot history --bot|--group`（`--limit`、`--cursor`）、`anbot bots`、`anbot groups`、`anbot event`、`anbot health`（保留 `anbot doctor`）。退出码：0 已完成、3 等待人工、4 失败或停止、5 令牌或权限、6 尚未结束、2 用法错误、1 其他；`--json` 时错误输出 `{"error":{"code","message"}}` 到 stdout。
+  - 可单独开关的 OpenAI 兼容层：`/compat/openai/v1/models`、`POST /compat/openai/v1/chat/completions`（流式与非流式，响应头带 `X-Anbot-Run-Id`、`X-Anbot-Status`）。
 
 ## 不做什么
 
 - 不修改 DSH，不复用 DSH 浏览器 Cookie 或未公开内部路由。
 - 不默认公网开放，不内置公网内网穿透或云中继。
 - 不把外部调用方注册进 Bot 花名册作为假 Bot。
-- 不开放 Secrets 明文、删除 Bot、解除隐私保护或远程管理 API Token。
+- 不开放 Secrets 明文、解除隐私保护或远程管理 API Token；删除 Bot 可以触发，但需要 token 带 `team:manage`，且 Main Bot 与隐私 Bot 受保护，先写重建清单、结果里返回清单路径。
 
 ## 已知限制
 

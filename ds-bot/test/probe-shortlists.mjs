@@ -2,9 +2,9 @@
 //
 // `update_bot` validates a shortlist against the union of
 //   1. the host skill catalog (the DSH profile providers), and
-//   2. the Bot's live Agent catalog: DS-Bot skills saved as capabilities
+//   2. the Bot's live Agent catalog: Anbot skills saved as capabilities
 //      (`capabilities.items[].kind === 'skill'`), skills shipped in
-//      `src/host/skills/`, and skills an installed DSH plugin registers in the
+//      `src/features/skills/host/skills/`, and skills an installed DSH plugin registers in the
 //      Agent scope (a `skills/<name>/SKILL.md` asset, or `ctx.skills.register()`
 //      with a literal `name: '<skill>'`).
 //
@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url'
 import { Context } from '@deepseek-ai/cordis'
 import SkillRegistry from '@deepseek-ai/dsh-skill'
 import * as FsSkill from '@deepseek-ai/dsh-skill-filesystem'
-import { catalogEntries, validateShortlistAgainstCatalog } from '../src/host/skill-catalog.js'
+import { catalogEntries, validateShortlistAgainstCatalog } from '../src/features/skills/host/skill-catalog.js'
 
 const argv = process.argv.slice(2)
 const positional = []
@@ -77,7 +77,7 @@ function listDirs(path) {
   }
 }
 
-// Layer 2a: DS-Bot capabilities saved as skills on the team state.
+// Layer 2a: Anbot capabilities saved as skills on the team state.
 function capabilitySkillNames() {
   const state = readJson(statePath)
   const items = state?.capabilities?.items ?? {}
@@ -90,8 +90,8 @@ function capabilitySkillNames() {
   return names
 }
 
-// Layer 2b: skills shipped with DS-Bot itself.
-const builtinRoot = fileURLToPath(new URL('../src/host/skills/', import.meta.url))
+// Layer 2b: skills shipped with Anbot itself.
+const builtinRoot = fileURLToPath(new URL('../src/features/skills/host/skills/', import.meta.url))
 function builtinSkillNames() {
   const names = new Map()
   for (const name of listDirs(builtinRoot)) {
@@ -205,7 +205,7 @@ const botLists = parsed.cases ?? parsed
 
 const ctx = new Context()
 await ctx.plugin(SkillRegistry)
-await ctx.plugin(FsSkill, { providerName: 'ds-bot-profile' })
+await ctx.plugin(FsSkill, { providerName: 'anbot-profile' })
 
 const profile = await ctx.skills.list({ cwd })
 const catalog = catalogEntries(profile)

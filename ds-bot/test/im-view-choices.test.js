@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { imViewChoices } from '../src/host/im/view-choices.js'
+import { imViewChoices } from '../src/features/channels/host/im/view-choices.js'
 
 test('IM views map confirms, options and action buttons to validated answers', () => {
   assert.deepEqual(imViewChoices({ type: 'confirm', id: 'ok' }).map(choice => choice.values), [{ confirmed: true }, { confirmed: false }])

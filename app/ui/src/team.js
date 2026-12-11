@@ -7,7 +7,7 @@ import { workPhrase } from '../../../ds-bot/src/client/cells.js'
 import { language } from '../../../ds-bot/src/client/i18n.js'
 import { toolState } from '../../../ds-bot/src/client/mark.js'
 import { noteLeft, setUnread, sharedMap, toggleReaction } from '../../../ds-bot/src/client/shared-map.js'
-import { createSource, EMPTY_ROSTER, indexRoster } from '../../../ds-bot/src/client/sources.js'
+import { createSource, EMPTY_ROSTER, indexRoster } from '../../../ds-bot/src/features/reply-view/client/sources.js'
 import { STORAGE, migrateStorage } from '../../../ds-bot/src/client/storage.js'
 import { teamActions } from '../../../ds-bot/src/client/team-actions.js'
 import { currentPart } from '../../../ds-bot/src/client/text.js'
@@ -294,7 +294,7 @@ export function createTeam() {
     const read = () => {
       void pull().catch((error) => {
         if (stopped) return
-        console.warn('[ds-bot] state', error)
+        console.warn('[anbot] state', error)
         if (!roster.getSnapshot().ready) actions.reportError(error, 'state')
       })
     }

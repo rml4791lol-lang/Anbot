@@ -4,33 +4,38 @@ import { MarkdownText, writeClipboard } from './dsh-primitives.js'
 import { inkText } from './inks.js'
 import { linkMentions, normalizeFileLinks, mentionTarget, dayLabel, contentText, stripHeader, stripInternalText, stripToolCallTags, isHiddenTurn, isRelayContext, toolName, toolArgs, elapsedLabel, clockLabel, messageClock } from './text.js'
 import { SmileIcon, ReplyIcon, DotsIcon, CheckIcon, DownloadIcon, CopyIcon, GoalIcon, MemoryIcon } from './icons.js'
-import { ChangesCard } from './changes-card.js'
-import { goalEventText } from './goal.js'
+import { ChangesCard } from '../features/checkpoints/client.changes-card.js'
+import { goalEventText } from '../features/goals/client.goal.js'
 import { colorOf, toolState, BotMark, RoomAvatar } from './mark.js'
+import { Elapsed, Shimmer, toolActivity, workPhrase } from '../features/ui-kit/client.work.js'
 import { CellEmpty } from './cell-empty.js'
-import { AskUserCell, SettledQuestion } from './questions.js'
+import { AskUserCell, SettledQuestion } from '../features/questions/client.questions.js'
 import { AnsweredReply, ClosedView, WidgetCell } from './widget-cell.js'
-import { SecretToolCell } from './secret-card.js'
-import { ConnectorToolCell, MailToolCell } from './connectors.js'
-import { HandoffCall } from './handoff-card.js'
-import { WorkflowReviewCell } from './workflow-run.js'
-import { AppAccessCall, ComputerCallRow, ComputerHandoffCall } from './computer.js'
+import { SecretToolCell } from '../features/secrets/client.secret-card.js'
+import { ConnectorToolCell, MailToolCell } from '../features/connectors/client.connectors.js'
+import { HandoffCall } from '../features/dispatch/client.handoff-card.js'
+import { ProposalCall } from '../features/proposals/client.proposal-card.js'
+import { WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell } from '../features/workflow/client.workflow-run.js'
+import { AppAccessCall, ComputerCallRow, ComputerHandoffCall } from '../features/computer/client.computer.js'
 import { mdLabels, t } from './i18n.js'
 import { call } from './api.js'
-import { failureLabel } from './diagnostics.js'
-import { turnReasoning, thinkingStep, opensReply, stepActivity } from './turn-reasoning.js'
+import { failureLabel } from '../features/feedback/client.diagnostics.js'
+import { turnReasoning, thinkingStep, opensReply, stepActivity } from '../features/reply-view/client.turn-reasoning.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
-import { FOLD_AT, FOLD_HUGE, stripLongNote, useFold } from './fold.js'
-import { ReplyGuide } from './reading.js'
+import { ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
+import { FOLD_AT, FOLD_HUGE, stripLongNote, useFold } from '../features/reply-view/client.fold.js'
+import { ReplyGuide } from '../features/reply-view/client.reading.js'
 import { noHover, useViewport, viewBottom } from './motion.js'
-import { BtwCardView } from './btw.js'
-import { partIndexOf, withBtwRows } from './btw-model.js'
-import { ViaTag } from './user-message.js'
+import { BtwCardView } from '../features/side-chat/client.btw.js'
+import { AdvisorNoteLine } from '../features/advisor/client.advisor.js'
+import { partIndexOf, withBtwRows } from '../features/side-chat/client.btw-model.js'
+import { ViaTag } from '../features/reply-view/client.user-message.js'
 import { layoutOf, thinkingShown } from './themes.js'
+import { workStatusOf } from '../features/dispatch/client.work-status.js'
 import { isAcknowledgementOnlyText } from '../shared/idle-text.js'
-import { AnswerQuestionLink } from './answer-question-link.js'
+import { actionReading } from '../shared/dsh-ui-text.js'
+import { AnswerQuestionLink } from '../features/questions/client.answer-question-link.js'
 import { lruGet, lruSet, memo, useRosterPick } from './memo.js'
-
 export { clockLabel }
 
 // -------------------------------------------------------------------------
@@ -41,7 +46,7 @@ const useNullUi = () => null
 const EMPTY_PICKED = []
 const ASSISTANT_ROSTER_FIELDS = ['bots', 'byId', 'roomsById', 'exchangeTurns', 'prefs']
 const TRIGGER_ROSTER_FIELDS = ['bots', 'byId', 'roomsById', 'exchangeTurns', 'prefs', 'closedCards']
-export const TOOL_ROSTER_FIELDS = ['bots', 'byId', 'rooms', 'roomsById', 'exchangeTurns', 'prefs', 'closedCards', 'questions', 'views', 'secrets', 'secretRequests', 'connectors', 'connectorRequests', 'mailRequests', 'browser', 'computer']
+export const TOOL_ROSTER_FIELDS = ['bots', 'byId', 'rooms', 'roomsById', 'exchangeTurns', 'prefs', 'closedCards', 'questions', 'views', 'secrets', 'secretRequests', 'connectors', 'connectorRequests', 'mailRequests', 'browser', 'computer', 'proposals', 'models']
 
 const sameStringList = (a, b) => a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, i) => item === b[i]))
 
@@ -619,7 +624,7 @@ const scrollParent = (node) => {
 }
 
 function EarlierUser({ row, actions }) {
-  const { shown, folded, control, code, codeHead } = useFold(row.text ?? '')
+  const { shown, folded, control, code, codeHead } = useFold(actionReading(row.text) ?? row.text ?? '')
   const body = row.text && shown !== '' ? h(MarkdownText, { text: shown, labels: mdLabels(), variant: 'compact' }) : null
   const area = foldArea(body, code, codeHead, actions)
   return h('div', { className: 'bt-urow' }, h('div', { className: 'bt-ububble', 'data-folded': folded || undefined, 'data-text-interaction-source': body || code !== undefined ? '' : undefined },
@@ -808,6 +813,7 @@ function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, onBtwDel
       return h(RelayEvent, { key, reply, bot: speaker, sessionId, actions })
     }
     case 'event': {
+      if (row.role === 'advisor') return h(AdvisorNoteLine, { key, count: row.count })
       if (row.role === 'report') return h(GroupEvent, { key, prefix: t('Replies from'), room: roster.roomsById[row.roomId], name: t('a group chat'), roster, actions })
       const other = roster.byId[row.botId] ?? { id: row.botId, name: row.name ?? t('a Bot'), color: 'gray' }
       const prefix = {
@@ -860,6 +866,10 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
     : (body ?? h(CellEmpty))
 
   function triggerBody() {
+    // The notes an advisor hands the model are model context, not a transcript row.
+    if (source.kind === ADVISOR_SOURCE_KIND) return null
+    // The notes the user adopted are shown as one line, not as the message they carry.
+    if (source.advisor !== undefined) return h(AdvisorNoteLine, { count: Array.isArray(source.advisor.itemIndexes) ? source.advisor.itemIndexes.length : 0 })
     if (source.kind === 'bot') {
       // A part opens with its handoff package, so the earlier parts go right above it.
       if (source.handoff === true) return h(EarlierParts, { sessionId, roster, actions })
@@ -869,6 +879,8 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
       // The secret card itself shows what the user did; the note to the Bot stays out.
       if (source.role === 'secret' || deferred) return null
       if (source.role === 'note' || source.role === 'cancelled' || source.silent === true) return null
+      // A self-repair note (PR #223) is an English instruction to Anbot, not something to show.
+      if (source.role === 'self-repair') return null
       // A profile notice is the user's edit landing in the Bot's chat, not a peer
       // message: show it as an event, with no exchange to open.
       if (source.role === 'update') return h('div', { className: 'bt-event' }, t('Profile updated'))
@@ -894,8 +906,13 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
       if (source.role === 'report') {
         return h(GroupEvent, { prefix: t('Replies from'), room: roster.roomsById[source.roomId], name: t('a group chat'), roster, actions })
       }
+      // A workflow's subagent asks its Bot, or the script waits for a hole: the card says
+      // what waits, and the Bot's answer or fill is its own tool call below.
+      if (source.role === 'question' || source.role === 'hole') {
+        return h(WorkflowAskCard, { ask: source.role === 'hole' ? source.workflowHole : source.workflowQuestion, sessionId, actions })
+      }
       // A request carried on keeps its role, but its message line was shown already.
-      if (source.role === 'resume' || source.resumed === true) return h('div', { className: 'bt-event' }, t('Picked up its work after a restart'))
+      if (source.role === 'resume' || source.resumed === true) return h('div', { className: 'bt-event' }, '程序重新打开后，接着做之前没做完的事')
       if (source.role === 'retry' || source.retried === true) return h('div', { className: 'bt-event' }, t('Asked to make the tool call it wrote as text'))
       // The repair card's Retry: the user's message is not sent again, nor is the note to the Bot.
       if (source.role === 'continue') return h('div', { className: 'bt-event' }, t('Went on after the failed turn'))
@@ -1016,106 +1033,10 @@ export function TurnTailCell({ turn: location, sessionId, useTurnClock, useUi, a
     fresh ? h(NewDivider) : null)
 }
 
-export function Shimmer({ children }) {
-  return h('span', { className: 'bt-shimmer' }, children)
-}
+// The shimmer, the elapsed time and the work phrases are drawn by the panel, the sidebar
+// and the team board too; they live in features/ui-kit/client.work.js.
+export { Elapsed, PHRASES, Shimmer, workPhrase } from '../features/ui-kit/client.work.js'
 
-// The time since `at`, from 1s. It ticks on its own whole seconds, so its parent does
-// not render again each second.
-export function Elapsed({ at, className, bare = false }) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    let timer = 0
-    const tick = () => {
-      const time = Date.now()
-      setNow(time)
-      timer = setTimeout(tick, 1000 - (((time - at) % 1000) + 1000) % 1000)
-    }
-    tick()
-    return () => clearTimeout(timer)
-  }, [at])
-  return h('span', { className }, `${bare ? '' : '· '}${elapsedLabel(Math.max(1000, now - at))}`)
-}
-
-// Status phrases. A running tool names what it does; otherwise one
-// phrase is drawn from the pool each time the activity changes.
-export const PHRASES = {
-  thinking: ['Thinking about it', 'Weighing the options', 'Working out a plan', 'Sorting out the details'],
-  working: ['On it', 'Busy with it', 'Moving ahead', 'Taking care of it', 'Making headway'],
-}
-const TOOL_PHRASES = [
-  [/^cua(_driver_native__|$)|^computer_/, 'Using the computer'],
-  [/web_?search|search_?web/i, 'Searching online'],
-  [/fetch|browse|browser|web/i, 'Reading a page'],
-  [/shell|bash|pwsh|powershell|exec|command|terminal/i, 'Running shell commands'],
-  [/^(read|view|cat)\b|read_/i, 'Opening a file'],
-  [/grep|glob|list_dir|^ls$|find|search/i, 'Looking through files'],
-  [/write|edit|patch|apply|replace/i, 'Writing changes'],
-  [/image|photo|draw/i, 'Working on an image'],
-]
-const GROUP_PHRASES = { create_group: 'Creating a group', update_group: 'Updating the group', delete_group: 'Deleting the group', post_to_group: 'Posting in the group' }
-function toolActivity(name, arg, findBot, self) {
-  switch (name) {
-    case 'ask_user': return null
-    case 'request_secret': return null
-    case 'list_secrets': return { label: t('Checking the keys'), state: 'searching' }
-    case 'ask_user_question': return { label: t('Waiting for your answer'), state: 'alert' }
-    case 'group_relay': return { relay: true, state: 'orbit' }
-    case 'message_bot':
-    case 'delegate_work': {
-      const target = findBot(arg('to'))
-      return { label: target ? t('Delegating to {name}', { name: target.name }) : t('Delegating to another Bot'), state: 'sending' }
-    }
-    case 'ask_back':
-      return { label: t('Asking a teammate'), state: 'sending' }
-    case 'answer_work':
-      return { label: t('Answering a teammate'), state: 'sending' }
-    case 'cancel_work': {
-      const target = findBot(arg('target'))
-      return { label: target ? t('Cancelling work for {name}', { name: target.name }) : t('Cancelling delegated work'), state: 'sending' }
-    }
-    case 'note_bot': {
-      const target = findBot(arg('to'))
-      return { label: target ? t('Leaving a note for {name}', { name: target.name }) : t('Leaving a note'), state: 'sending' }
-    }
-    case 'stop_bot': {
-      const target = findBot(arg('bot'))
-      return { label: target ? t('Stopping {name}', { name: target.name }) : t('Stopping another Bot'), state: 'sending' }
-    }
-    case 'create_bot': return { label: t('Creating {name}', { name: arg('name') ?? t('a Bot') }), state: 'sending' }
-    case 'update_bot': {
-      const target = findBot(arg('name')) ?? findBot(arg('bot')) ?? (arg('bot') ? undefined : self)
-      return { label: t('Updating {name}', { name: target?.name ?? t('a Bot') }), state: 'sending' }
-    }
-    case 'list_bots': return { label: t('Checking the team'), state: 'searching' }
-    case 'read_group_chat': return { label: t('Reading {name}', { name: arg('group') ?? t('a group chat') }), state: 'searching' }
-    case 'read_own_chat': return { label: t('Looking back through the chat'), state: 'searching' }
-    case 'workflow': return { label: t('Running a workflow'), state: 'working' }
-    case 'bot_remember':
-    case 'remember': return { label: t('Saving to memory'), state: 'working' }
-    case 'bot_forget':
-    case 'forget': return { label: t('Updating memory'), state: 'working' }
-    case 'bot_recall':
-    case 'recall': return { label: t('Checking memory'), state: 'searching' }
-    default:
-      if (GROUP_PHRASES[name]) return { label: t(GROUP_PHRASES[name]), state: 'sending' }
-      const phrase = TOOL_PHRASES.find(([pattern]) => pattern.test(name))?.[1]
-      return { label: phrase ? t(phrase) : null, state: toolState(name) }
-  }
-}
-
-// What a Bot busy elsewhere is doing: what it said in the step it is on, its running
-// call's own description, else the kind of tool and what it works on. `doing` is a work
-// entry, or just a tool name.
-export function workPhrase(doing) {
-  const { tool, said, note, target, switching, folder } = typeof doing === 'string' ? { tool: doing } : doing ?? {}
-  if (switching) return folder === true ? t('Switching working folder') : t('Moving to a fresh conversation')
-  const own = (said || note)?.replace(/[\s.。…]+$/u, '')
-  if (own) return own
-  if (!tool) return t('Thinking about it')
-  const label = toolActivity(tool, () => undefined, () => undefined)?.label ?? t('On it')
-  return target ? `${label} · ${target}` : label
-}
 
 // Transcript rows report what is in flight to the one activity row at the tail.
 function useLiveNote(actions, sessionId, id, entry) {
@@ -1180,6 +1101,11 @@ function RelayEvent({ reply, bot, room, sessionId, actions, latestPaused = false
     return h('div', { className: 'bt-event' },
       t('{name} did not answer or call anyone; call a member with @Name', { name: bot.name }))
   }
+  // An @ that named an archived member: nobody came, and this says why.
+  if (reply.kind === 'archived') {
+    return h('div', { className: 'bt-event', role: 'status' },
+      t('{names}: archived, so it takes no new work. Restore it on its card to call it again.', { names: (reply.names ?? []).join(t(' and ')) }))
+  }
   // Bots that went back and forth without progress. LEGACY: rounds from when groups
   // paused at a relay limit.
   if (reply.kind === 'paused') {
@@ -1216,6 +1142,10 @@ function RelayEvent({ reply, bot, room, sessionId, actions, latestPaused = false
 // Rows a later call closed do not change: each is read from the group's book once per page.
 const MAX_SETTLED_ROWS = 120
 export const settledRows = new Map()
+
+// The status bar speaks for the members at work; where it is the chosen look, the group cell
+// leaves the old "is typing…" rows out so one member never shows two lines.
+export const pendingRowsOf = (prefs, pending) => (workStatusOf(prefs) === 'star' ? [] : pending)
 
 function GroupReplies({ sessionId, callId, done, content, roster, actions, useRoster, useUi, useWork }) {
   const [live, setLive] = useState({ replies: [], speaking: [] })
@@ -1313,7 +1243,8 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
   }
   // Every member answering in the round is typing; what each is doing comes as text,
   // so the cell redraws only when that changes.
-  const pending = range !== undefined ? (view?.open ? view.speaking ?? [] : []) : done ? [] : live.speaking
+  const prefs = roster?.prefs
+  const pending = pendingRowsOf(prefs, range !== undefined ? (view?.open ? view.speaking ?? [] : []) : done ? [] : live.speaking)
   const doing = JSON.parse(useWork?.(work => JSON.stringify(pending.map((id) => {
     const tool = work.bots?.[id]?.tool
     return tool ? [tool, workPhrase(work.bots[id])] : []
@@ -1337,7 +1268,7 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
       const bot = roster.byId[reply.botId] ?? { id: reply.botId, name: reply.name, color: reply.color ?? 'gray' }
       if (reply.kind === 'user') {
         return h('div', { key: `user-${index}`, className: 'bt-urow' },
-          h('div', { className: 'bt-ububble', 'data-text-interaction-source': '' }, h(MarkdownText, { text: reply.text, labels: mdLabels(), variant: 'compact' })),
+          h('div', { className: 'bt-ububble', 'data-text-interaction-source': '' }, h(MarkdownText, { text: actionReading(reply.text) ?? reply.text, labels: mdLabels(), variant: 'compact' })),
           (reply.via !== undefined || Number.isFinite(time)) ? h('div', { className: 'bt-utime', title: clockLabel(time) }, ...(reply.via !== undefined ? [h(ViaTag, { key: 'via', via: reply.via })] : []), Number.isFinite(time) ? messageClock(time) : null) : null)
       }
       if (reply.kind === 'goal') {
@@ -1363,7 +1294,22 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
 // its sub-calls, so a call draws by its own name wherever it sits in the tree. A workflow
 // start draws only while it waits for the user's word, or when it was refused.
 const isComputerCall = name => name === 'cua' || name?.startsWith('cua_driver_native__') === true
-const DRAWN = new Set(['message_bot', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'update_bot', 'group_relay', 'create_group', 'update_group', 'delete_group', 'post_to_group', 'ask_user', 'request_secret', 'request_connector', 'mail_send', 'ask_user_question', 'show_view', 'browser_handoff', 'read_group_chat', 'bot_remember', 'bot_forget', 'remember', 'forget', 'workflow'])
+const DRAWN = new Set(['message_bot', 'delegate_work', 'task_start', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'propose_bot', 'update_bot', 'group_relay', 'create_group', 'update_group', 'delete_group', 'post_to_group', 'ask_user', 'request_secret', 'request_connector', 'mail_send', 'ask_user_question', 'show_view', 'browser_handoff', 'read_group_chat', 'bot_remember', 'bot_forget', 'remember', 'forget', 'workflow', 'workflow_run'])
+
+// The host's task_start result names the work and its id. A chip is that
+// work, opened in the task reader; anything else (a refusal, a running call)
+// draws nothing.
+export function taskChipOf(text) {
+  const match = /^(?:Started|Queued|Reusing existing) background task "([^"]*)" \(([^)]+)\)/.exec(String(text ?? '').trim())
+  if (!match || match[1] === '') return null
+  return { title: match[1], id: match[2] }
+}
+
+function WorkChip({ title, label, onOpen }) {
+  return h('button', { type: 'button', className: 'bt-work-chip', onClick: () => onOpen?.() },
+    h('span', { className: 'bt-work-chip-title' }, title),
+    h('span', { className: 'bt-work-chip-state' }, label))
+}
 // Calls whose card a dock above the composer carries when the call is not drawn.
 const CARDS = new Set(['ask_user', 'request_secret', 'request_connector', 'mail_send', 'show_view', 'browser_handoff', 'computer_handoff'])
 
@@ -1453,7 +1399,23 @@ function renderCall(call, { sessionId, roster, actions, useRoster, useUi, useWor
       if (done && call.isError) return h('div', { className: 'bt-event' }, t("Couldn't delegate to {name}", { name: target.name }))
       const result = done ? contentText(call.content) : ''
       const paused = /^Paused work\b/.test(result)
-      return h(EventLine, { prefix: paused ? t('Paused delegation to') : t('Delegated to'), bots: [target], onOpen: bot => bot.id && actions.openExchange(self?.id ?? sessionId, bot.id), whole: true })
+      const open = bot => bot.id && actions.openExchange(self?.id ?? sessionId, bot.id)
+      const line = h(EventLine, { prefix: paused ? t('Paused delegation to') : t('Delegated to'), bots: [target], onOpen: open, whole: true })
+      const goal = typeof arg('goal') === 'string' ? arg('goal').trim() : ''
+      if (!done || paused || goal === '') return line
+      return h(Fragment, null, line, h('div', { className: 'bt-event' }, h(WorkChip, {
+        title: goal, label: t('Just created'), onOpen: () => open(target),
+      })))
+    }
+    case 'task_start': {
+      if (!done || call.isError) return h(CellEmpty)
+      const chip = taskChipOf(contentText(call.content))
+      if (chip === null) return h(CellEmpty)
+      return h('div', { className: 'bt-event' }, h(WorkChip, {
+        title: chip.title,
+        label: t('Just created'),
+        onOpen: () => actions.openTask?.(sessionId, self?.id ?? sessionId, chip.id),
+      }))
     }
     case 'note_bot': {
       const target = findBot(arg('to')) ?? { name: arg('to') ?? '…', color: 'gray' }
@@ -1473,7 +1435,15 @@ function renderCall(call, { sessionId, roster, actions, useRoster, useUi, useWor
     }
     case 'answer_work': {
       if (done && call.isError) return h('div', { className: 'bt-event' }, t("Couldn't answer work"))
-      return h('div', { className: 'bt-event' }, t('Answered teammate'))
+      // Who answered whom (t213/t214): the chat's own Bot answered the Bot that asked.
+      // The result reads "Answered <name> on work #W…"; the work number stays hidden.
+      const answered = /^Answered (.+?) on work\b/.exec(done ? contentText(call.content) : '')
+      const whom = answered ? (findBot(answered[1])?.name ?? answered[1]) : ''
+      const who = self?.name ?? ''
+      const line = who !== '' && whom !== '' ? `${who} 回复了${whom}`
+        : whom !== '' ? `回复了${whom}`
+          : who !== '' ? `${who} 回复了问它的 Bot` : t('Answered teammate')
+      return h('div', { className: 'bt-event' }, line)
     }
     case 'stop_bot': {
       const target = findBot(arg('bot')) ?? { name: arg('bot') ?? '…', color: 'gray' }
@@ -1489,6 +1459,9 @@ function renderCall(call, { sessionId, roster, actions, useRoster, useUi, useWor
       const target = findBot(arg('name')) ?? findBot(arg('bot')) ?? (arg('bot') ? undefined : self)
       return done && target ? h(EventLine, { prefix: t('Updated'), bots: [target], onOpen: bot => actions.openSession(bot.id) }) : h(CellEmpty)
     }
+    // The card comes from the team's record of the draft; the revise call only moves it.
+    case 'propose_bot':
+      return h(ProposalCall, { sessionId, callId: call.callId, call, roster, actions })
     case 'group_relay':
       return h(GroupReplies, { sessionId, callId: call.callId, done, content: call.content, roster, actions, useRoster, useUi, useWork })
     case 'create_group':
@@ -1526,6 +1499,8 @@ function renderCall(call, { sessionId, roster, actions, useRoster, useUi, useWor
       return h(ComputerHandoffCall, { sessionId, callId: call.callId, roster, actions, heldCards, hooks })
     case 'workflow':
       return h(WorkflowReviewCell, { call, sessionId, useWork, actions })
+    case 'workflow_run':
+      return h(WorkflowRunReviewCell, { call, sessionId, useWork, actions })
     case 'ask_user_question': {
       if (!done) return h(CellEmpty)
       let parsed = null

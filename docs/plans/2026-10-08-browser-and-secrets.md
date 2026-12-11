@@ -2,7 +2,7 @@
 
 - 日期：2026-10-08 建立，后续持续更新
 - 相关：[浏览器插件](2026-10-21-browser-plugins.md) · [连接器](2026-11-04-connectors.md) · [搜索来源摘要](2026-11-14-search-summaries.md) · [密钥的静态加密](2026-11-12-encrypted-secrets.md)
-- 代码：`ds-bot/src/host/browser.js`、`src/client/bot-browsers.js`、`app/src/bot-browser.mjs`、`app/src/bot-views.mjs`、`src/client/read-page.js`、`ds-bot/web-search.js`、`src/host/secrets.js`
+- 代码：`ds-bot/src/features/browser/host/browser.js`、`src/client/bot-browsers.js`、`app/src/bot-browser.mjs`、`app/src/bot-views.mjs`、`src/client/read-page.js`、`ds-bot/web-search.js`、`src/host/secrets.js`
 
 ## 为什么
 

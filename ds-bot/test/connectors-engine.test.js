@@ -2,10 +2,11 @@
 // real node:http upstream, and mail on fake transports. No network leaves the
 // test process (fakes listen on 127.0.0.1 or answer in memory).
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { execFile } from 'node:child_process'
 import { createServer } from 'node:http'
 import { EventEmitter } from 'node:events'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -13,15 +14,15 @@ import { promisify } from 'node:util'
 
 const execFileP = promisify(execFile)
 
-process.env.DS_BOT_GITHUB_OAUTH_CLIENT_ID = 'test-gh-client'
+process.env.ANBOT_GITHUB_OAUTH_CLIENT_ID = 'test-gh-client'
 
 const { createRuntime } = await import('../index.js')
 const { fakeContext } = await import('./fake-ctx.js')
-const oauth = await import('../src/host/connectors/oauth.js')
-const { createGateway } = await import('../src/host/connectors/gateway.js')
-const { validateCapabilityName } = await import('../src/host/capabilities.js')
-const { mailSecretName } = await import('../src/host/connectors/mail/presets.js')
-const { connectImap } = await import('../src/host/connectors/mail/transport.js')
+const oauth = await import('../src/features/connectors/host/connectors/oauth.js')
+const { createGateway } = await import('../src/features/connectors/host/connectors/gateway.js')
+const { validateCapabilityName } = await import('../src/features/skills/host/capabilities.js')
+const { mailSecretName } = await import('../src/features/connectors/host/connectors/mail/presets.js')
+const { connectImap } = await import('../src/features/connectors/host/connectors/mail/transport.js')
 
 const addressAt = domain => `${'me'}@${domain}`
 
@@ -51,8 +52,8 @@ const AS = {
 }
 const notFound = () => new Response('not found', { status: 404 })
 
-const { imapOptions } = await import('../src/host/connectors/mail/transport.js')
-const { IMAP_ID } = await import('../src/host/connectors/mail/presets.js')
+const { imapOptions } = await import('../src/features/connectors/host/connectors/mail/transport.js')
+const { IMAP_ID } = await import('../src/features/connectors/host/connectors/mail/presets.js')
 
 test('discovery follows WWW-Authenticate, well-known, and the MCP origin fallback', async () => {
   // WWW-Authenticate points at the PRM; the PRM names the AS.
@@ -330,7 +331,7 @@ test('refresh is single-flight, rotates the refresh token, and invalid_grant mea
   const home = teamHome({ connectors: { notion: { oauth: { authorizationServerUrl: 'https://as.test', resource: 'https://mcp.test/mcp', scope: 's' }, client: { via: 'dcr', clientId: 'dcr-1' } } } })
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load(); await rt.loadSecrets()
   await rt.secretEndpoint('secret-set', { name: 'CONNECTOR_NOTION_REFRESH', value: 'RT-1', scope: [] })
   let grants = 0
@@ -386,7 +387,7 @@ test('refresh uses the client that signed in: cimd, catalog, and legacy inferenc
     const rt = createRuntime(ctx, { home, github })
     await rt.load(); await rt.loadSecrets()
     await rt.secretEndpoint('secret-set', secret)
-    return { rt, done: async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) } }
+    return { rt, done: async () => { await ctx.dispose(); removeHome(home) } }
   }
   // A CIMD sign-in refreshes with the published document id.
   {
@@ -444,7 +445,7 @@ test('read-only windows never refresh', async (t) => {
   const home = teamHome({ connectors: { notion: { oauth: { authorizationServerUrl: 'https://as.test' }, client: { via: 'dcr', clientId: 'c' } } } })
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load(); await rt.loadSecrets()
   await rt.secretEndpoint('secret-set', { name: 'CONNECTOR_NOTION_REFRESH', value: 'RT-0', scope: [] })
   rt.readOnly = () => 'The team is open elsewhere'
@@ -460,12 +461,12 @@ test('connector-set offFor yields deny prefixes; empty client id keeps the token
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await rt.connectorEndpoint('connector-set', { id: 'notion', offFor: ['m1'] })
   assert.deepEqual(rt.connectorOffFor('m1'), ['mcp__notion__'])
   assert.deepEqual(rt.connectorOffFor('other'), [])
-  // No DS_BOT_GITHUB_OAUTH_CLIENT_ID at sign-in → token form only. (Set above,
+  // No ANBOT_GITHUB_OAUTH_CLIENT_ID at sign-in → token form only. (Set above,
   // so here check the empty case through the row error path.)
   await assert.rejects(rt.connectorEndpoint('connector-connect', { id: 'nonexistent' }), /No such connector/)
 })
@@ -477,7 +478,7 @@ test('custom connectors get unique ids that never collide with the catalog', asy
   ctx.get = name => name === 'loader' ? { import: async () => ({ default: plugin }), unwrapExports: e => e.default } : undefined
   const list = mounts(ctx)
   const rt = createRuntime(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await rt.connectorEndpoint('connector-add', { name: 'GitHub Mirror', url: 'https://mcp.example.com/x' })
   const second = await rt.connectorEndpoint('connector-add', { name: 'Notion', url: 'https://mcp.example.com/y' })
@@ -504,7 +505,7 @@ test('import scan returns env names only and never writes the source files', asy
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }); rmSync(fakeHome, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home); removeHome(fakeHome) })
   await rt.load()
   const realHome = process.env.HOME
   const realAppData = process.env.APPDATA
@@ -548,7 +549,7 @@ test('mail_search reconnects once after an idle drop or an unusable cached sessi
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false, mail: { connect: factory } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await rt.connectorEndpoint('mail-account-add', { address: addressAt('qq.com'), password: 'CODE' })
   const search = rt.teamTools.find(d => d.name === 'mail_search')
@@ -584,7 +585,7 @@ test('an idle ImapFlow error cannot crash the engine and the next search logs in
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false, mail: { connect: factory } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await rt.connectorEndpoint('mail-account-add', { address: addressAt('qq.com'), password: 'CODE' })
   assert.doesNotThrow(() => clients[0].emit('error', new Error('Socket timeout')))
@@ -601,7 +602,7 @@ test('mail add updates the same address and keeps its verified session for tools
     made.push({ account, password: deps.password, session })
     return session
   } } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const first = await rt.connectorEndpoint('mail-account-add', { address: addressAt('qq.com'), password: 'FIRST' })
   const id = first.accounts[0].id
@@ -636,7 +637,7 @@ test('concurrent adds for one address share verification and its result', async 
     await gate.promise
     return fakeSession()
   } } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const first = rt.connectorEndpoint('mail-account-add', { address: addressAt('qq.com'), password: 'CODE' })
   await started.promise
@@ -660,7 +661,7 @@ test('mail account add verifies before saving; a bad code fails cleanly; send ne
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false, mail: { connect: factory } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   // 163 preset picked from the address; wrong code → clean error, nothing saved.
   await assert.rejects(rt.connectorEndpoint('mail-account-add', { address: addressAt('163.com'), password: 'WRONG' }), /app password|authorization code|refused/i)
@@ -735,7 +736,7 @@ test('mail add explains refused and unsafe logins in plain words', async (t) => 
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false, mail: { connect: factory } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await assert.rejects(rt.connectorEndpoint('mail-account-add', { address: addressAt('qq.com') }), /Enter the authorization code or app password/)
   mode = 'flag'
@@ -753,7 +754,7 @@ test('mail account remove drops the secret and unregisters the tools', async (t)
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false, mail: { connect: async () => fakeSession() } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await rt.connectorEndpoint('mail-account-add', { address: addressAt('qq.com'), password: 'PASSP' })
   assert.ok(rt.teamTools.some(d => d.name === 'mail_send'))
@@ -769,7 +770,7 @@ test('removing one of two rows for the same address keeps the shared secret', as
   const home = teamHome({ connectors: { mail: { accounts: { ma: row('ma'), mb: row('mb') } } } })
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false, mail: { connect: async () => fakeSession() } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load(); await rt.loadSecrets()
   await rt.secretEndpoint('secret-set', { name: mailSecretName(address, 'PASSWORD'), value: 'PASSP', scope: [] })
   await rt.connectorEndpoint('mail-account-remove', { id: 'ma' })
@@ -786,7 +787,7 @@ test('163 and 126 presets send the IMAP ID identity', () => {
   for (const domain of ['163.com', '126.com']) {
     const options = imapOptions({ address: `${'me'}@${domain}`, imap: { host: `imap.${domain}`, port: 993, secure: true } }, { password: 'x' })
     assert.deepEqual(options.id, IMAP_ID)
-    assert.equal(options.id.vendor, 'DS Bot')
+    assert.equal(options.id.vendor, 'Anbot')
   }
 })
 
@@ -857,7 +858,7 @@ test('connector-sign-in-code refuses a wrong state and accepts the pasted URL or
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const internals = rt.connectorsInternals
   internals.pendings.set('notion', {
@@ -886,7 +887,7 @@ test('OAuth loopback keeps an error listener after binding, including repeated e
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await rt.connectorEndpoint('connector-connect', { id: 'notion' })
   const listener = rt.connectorsInternals.pendings.get('notion').listener
@@ -897,15 +898,15 @@ test('OAuth loopback keeps an error listener after binding, including repeated e
 })
 
 test('Google sign-in without an address still reaches the browser flow', async (t) => {
-  const oldId = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-  const oldSecret = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
+  const oldId = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+  const oldSecret = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
   t.after(() => {
-    if (oldId === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = oldId
-    if (oldSecret === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
+    if (oldId === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = oldId
+    if (oldSecret === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
   })
   const home = teamHome()
   const ctx = fakeContext()
@@ -913,22 +914,22 @@ test('Google sign-in without an address still reaches the browser flow', async (
     if (String(url).includes('oauth-authorization-server')) return json(AS)
     return notFound()
   } } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const view = await rt.connectorEndpoint('mail-account-add', { google: true })
   assert.ok(new URL(view.pending[0].url).searchParams.get('redirect_uri').startsWith('http://127.0.0.1:'))
 })
 
 test('Google loopback catches a rejected sign-in callback instead of an unhandled rejection', async (t) => {
-  const oldId = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-  const oldSecret = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
+  const oldId = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+  const oldSecret = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
   t.after(() => {
-    if (oldId === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = oldId
-    if (oldSecret === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
+    if (oldId === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = oldId
+    if (oldSecret === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
   })
   const home = teamHome()
   const ctx = fakeContext()
@@ -936,7 +937,7 @@ test('Google loopback catches a rejected sign-in callback instead of an unhandle
     if (String(url).includes('oauth-authorization-server')) return json(AS)
     return notFound()
   } } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const view = await rt.connectorEndpoint('mail-account-add', { address: addressAt('gmail.com'), google: true })
   const callback = new URL(view.pending[0].url).searchParams.get('redirect_uri')
@@ -947,15 +948,15 @@ test('Google loopback catches a rejected sign-in callback instead of an unhandle
 
 test('Google sign-in retries get a fresh URL and a success clears the pending row', async (t) => {
   const address = 'retry@example.com'
-  const oldId = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-  const oldSecret = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
+  const oldId = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+  const oldSecret = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
   t.after(() => {
-    if (oldId === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = oldId
-    if (oldSecret === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
+    if (oldId === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = oldId
+    if (oldSecret === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
   })
   const home = teamHome()
   const ctx = fakeContext()
@@ -966,7 +967,7 @@ test('Google sign-in retries get a fresh URL and a success clears the pending ro
     if (u.includes('userinfo')) return json({ email: address })
     return notFound()
   } } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const first = await rt.connectorEndpoint('mail-account-add', { google: true })
   const second = await rt.connectorEndpoint('mail-account-add', { google: true })
@@ -994,7 +995,7 @@ test('Google sign-in retries get a fresh URL and a success clears the pending ro
 })
 
 test('Google mailbox refresh reports success and failure without credentials or addresses', async () => {
-  const { install } = await import('../src/host/connectors/mail/index.js')
+  const { install } = await import('../src/features/connectors/host/connectors/mail/index.js')
   const logs = []
   const secrets = new Map()
   const address = addressAt('gmail.com')
@@ -1041,7 +1042,7 @@ test('gmail transport: search, read, draft, send, modify, trash, and one refresh
     if (u.includes('/trash')) return json({})
     return json({})
   }
-  const { connectGmail } = await import('../src/host/connectors/mail/transport.js')
+  const { connectGmail } = await import('../src/features/connectors/host/connectors/mail/transport.js')
   const gmail = connectGmail({ address: addressAt('gmail.com') }, { token: () => 'G1', fetch: fakeFetch, refresh: async () => { refreshes += 1; return true } })
   const rows = await gmail.search({ subject: 'x' })
   assert.equal(rows.length, 1)
@@ -1059,7 +1060,7 @@ test('mail_draft never creates a send card', async (t) => {
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false, mail: { connect: async () => fakeSession() } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await rt.connectorEndpoint('mail-account-add', { address: addressAt('qq.com'), password: 'PASSP' })
   const draft = rt.teamTools.find(d => d.name === 'mail_draft')
@@ -1071,7 +1072,7 @@ test('mail_send refuses attachments outside the working folder', async (t) => {
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false, mail: { connect: async () => fakeSession() } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await rt.connectorEndpoint('mail-account-add', { address: addressAt('qq.com'), password: 'PASSP' })
   const send = rt.teamTools.find(d => d.name === 'mail_send')
@@ -1093,7 +1094,7 @@ test('manual client fallback keeps and closes the original OAuth callback listen
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await rt.connectorEndpoint('connector-connect', { id: 'notion' })
   const first = rt.connectorsInternals.pendings.get('notion')
@@ -1113,7 +1114,7 @@ test('loading oauth does not load @modelcontextprotocol/client at import time', 
       if (specifier === '@modelcontextprotocol/client') throw new Error('MCP client loaded at import time')
       return next(specifier, context)
     } })
-    await import(${JSON.stringify(new URL('../src/host/connectors/oauth.js', import.meta.url).href)})
+    await import(${JSON.stringify(new URL('../src/features/connectors/host/connectors/oauth.js', import.meta.url).href)})
   `
   await execFileP(process.execPath, ['--input-type=module', '-e', script])
 })

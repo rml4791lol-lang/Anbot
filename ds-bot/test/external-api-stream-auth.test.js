@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { EventEmitter } from 'node:events'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { createApiAuth } from '../src/host/api/auth.js'
-import { createApiRoutes } from '../src/host/api/routes.js'
-import { createOpenAiHandler } from '../src/host/api/openai.js'
+import { createApiAuth } from '../src/features/api/host/api/auth.js'
+import { createApiRoutes } from '../src/features/api/host/api/routes.js'
+import { createOpenAiHandler } from '../src/features/api/host/api/openai.js'
 
 for (const transport of ['events', 'run', 'openai']) {
   for (const change of ['paused', 'revoked', 'scopes']) {
@@ -33,13 +34,13 @@ for (const transport of ['events', 'run', 'openai']) {
       const clients = new Set()
       const routes = createApiRoutes(rt, { auth, runs, sseClients: clients })
       const req = transport === 'openai'
-        ? new Readable({ autoDestroy: false, read() { this.push(JSON.stringify({ model: 'dsbot/bot/b1', stream: true, messages: [{ role: 'user', content: 'Go' }] })); this.push(null) } })
+        ? new Readable({ autoDestroy: false, read() { this.push(JSON.stringify({ model: 'anbot/bot/b1', stream: true, messages: [{ role: 'user', content: 'Go' }] })); this.push(null) } })
         : new EventEmitter()
       req.method = transport === 'openai' ? 'POST' : 'GET'
       req.headers = {}
       let output = ''
       const res = { writableEnded: false, writeHead() {}, write(value) { output += value }, end() { this.writableEnded = true } }
-      t.after(() => { req.emit('close'); routes.dispose(); rmSync(home, { recursive: true, force: true }) })
+      t.after(() => { req.emit('close'); routes.dispose(); removeHome(home) })
       if (transport === 'openai') {
         const handler = createOpenAiHandler({ auth, runs, sseClients: clients, service: { sendToBot: async () => ({ run }) } })
         await handler.handleOpenAi(req, res, new URL('http://localhost/compat/openai/v1/chat/completions'), principal, {})

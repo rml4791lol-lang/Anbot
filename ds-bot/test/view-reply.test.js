@@ -1,20 +1,23 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { normalizeView, VIEW_BYTE_LIMIT, viewBytes } from 'deep-view/core'
-import { goalProvider } from '../src/host/goal-skills.js'
-import { ISSUES_URL } from '../src/host/diagnostics.js'
-import { replyText } from '../src/host/parts.js'
+import { goalProvider } from '../src/features/skills/host/goal-skills.js'
+import { ISSUES_URL } from '../src/features/feedback/host/diagnostics.js'
+import { replyText } from '../src/features/checkpoints/host/parts.js'
 import { fakeContext } from './fake-ctx.js'
 
 let rt
 
 const TEAM = {
   version: 1,
-  mainBotIds: ['chief'],
+  // Writer shows and answers view cards in these tests, and the user talks with
+  // Main Bots only (ADR-018), so it is a Main Bot here.
+  mainBotIds: ['chief', 'writer'],
   bots: {
     chief: { id: 'chief', name: 'Chief', role: 'Lead', sessionId: 'chief', createdAt: 1 },
     writer: {
@@ -35,7 +38,7 @@ const CHOICES = { type: 'options', id: 'pick', options: [{ label: 'A' }, { label
 const METER = { type: 'metric', label: '进度', value: '70%' }
 
 async function start() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-views-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-views-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const ctx = fakeContext()
   const sent = []
@@ -79,14 +82,14 @@ async function start() {
   return {
     ctx, emit, show, call, team, sent,
     failFlush(error) { flushError = error },
-    stop: async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) },
+    stop: async () => { await ctx.dispose(); removeHome(home) },
   }
 }
 
 const text = value => [{ type: 'text', text: value }]
 
 async function prepareIssue(args = {}) {
-  const prepared = await rt.teamTools.find(tool => tool.name === 'prepare_ds_bot_issue').execute({
+  const prepared = await rt.teamTools.find(tool => tool.name === 'prepare_anbot_issue').execute({
     title: 'Chat history disappears',
     what: 'Expected the conversation to stay open.',
     steps: '1. Open chat.\n2. Reload.',
@@ -97,9 +100,9 @@ async function prepareIssue(args = {}) {
 
 test('the bundled report skill can be invoked by the model and by the user', async () => {
   const provider = goalProvider()
-  const item = (await provider.list()).find(skill => skill.name === 'report-ds-bot-issue')
+  const item = (await provider.list()).find(skill => skill.name === 'report-anbot-issue')
   assert.deepEqual(item.invocation, { modelInvocable: true, userInvocable: true })
-  assert.match((await provider.get(item)).content, /prepare_ds_bot_issue.*show_view/)
+  assert.match((await provider.get(item)).content, /prepare_anbot_issue.*show_view/)
 })
 
 test('only the matching affirmative view reply publishes the redacted issue shown to the user', async (t) => {
@@ -108,7 +111,7 @@ test('only the matching affirmative view reply publishes the redacted issue show
   const writes = []
   const savedSecret = ['only', 'known', 'to', 'host'].join('-')
   rt.redactSecrets = value => value.replaceAll(savedSecret, '[hidden]')
-  rt.publishDsBotIssue = async (botId, draft) => {
+  rt.publishAnbotIssue = async (botId, draft) => {
     writes.push({ botId, ...draft })
     return 'https://github.com/Fei2411/DS-Bot/issues/42'
   }
@@ -134,7 +137,7 @@ test('only the matching affirmative view reply publishes the redacted issue show
   assert.equal(title, draft.title)
   assert.equal(pending.view.children[1].text, `\`\`\`\n${body}\n\`\`\``)
   assert.match(body, /Error in ~\/a with \[hidden\]/)
-  assert.match(body, /### Diagnostics\n\nDS Bot: .+\n[\s\S]*OS: /)
+  assert.match(body, /### Diagnostics\n\nAnbot: .+\n[\s\S]*OS: /)
   assert.ok(!JSON.stringify(draft).includes(savedSecret))
   const followup = sent.at(-1).message.content[0].text
   assert.equal(JSON.parse(followup).answers[0].values.confirmed, true)
@@ -145,7 +148,7 @@ test('cancel, dismiss, a typed yes, and a plain confirmation card never publish 
   const { call, emit, show, team, stop } = await start()
   t.after(stop)
   let writes = 0
-  rt.publishDsBotIssue = async () => { writes += 1 }
+  rt.publishAnbotIssue = async () => { writes += 1 }
   const approve = async (confirmed = true) => {
     const { id, view } = (await team()).views['writer-now']
     return { sessionId: 'writer-now', viewId: id, action: view.children.at(-1).id, values: { confirmed } }
@@ -185,17 +188,17 @@ test('an unconnected report returns a capped prefilled link, and a failed follow
   assert.equal(url.searchParams.get('title'), args.title)
   assert.match(url.searchParams.get('what'), /^(?:故障😀)+故?障?…$/)
   assert.equal(url.searchParams.get('steps'), '1. Open chat.\n2. Reload.')
-  assert.match(url.searchParams.get('diagnostics'), /^DS Bot: .+\n[\s\S]*OS: /)
+  assert.match(url.searchParams.get('diagnostics'), /^Anbot: .+\n[\s\S]*OS: /)
   assert.equal(url.searchParams.has('body'), false)
   assert.equal(url.searchParams.has('clean'), false)
 
-  rt.publishDsBotIssue = async () => { throw new Error('Could not confirm whether GitHub accepted the issue') }
+  rt.publishAnbotIssue = async () => { throw new Error('Could not confirm whether GitHub accepted the issue') }
   await show('writer-now', await prepareIssue())
   const uncertain = await call('view-reply', await open())
   assert.match(uncertain.value.issueReportResult, /Check existing issues before submitting manually: https:\/\//)
 
   let writes = 0
-  rt.publishDsBotIssue = async () => { writes += 1; return 'https://github.com/Fei2411/DS-Bot/issues/42' }
+  rt.publishAnbotIssue = async () => { writes += 1; return 'https://github.com/Fei2411/DS-Bot/issues/42' }
   await show('writer-now', await prepareIssue())
   const reply = await open()
   failFlush(new Error('could not flush'))
@@ -212,7 +215,7 @@ test('the capped fallback keeps a complete field when dropping its ellipsis make
   // because a capped one carries an encoded ellipsis. Its sizes assume the 46-character
   // Fei-Craft issues URL. One cap step shortens both long fields at once, so Anbot's
   // longer URL costs the steps field half of the difference, rounded up, to stay there.
-  const extra = ISSUES_URL.length - 'https://github.com/Fei-Craft/DS-Bot/issues/new'.length
+  const extra = ISSUES_URL.length - 'https://github.com/Fei-Craft/Anbot/issues/new'.length
   const steps = 'x'.repeat(443 - Math.ceil(extra / 2)) + 'turn automatic refresh off.'
   const args = await prepareIssue({ what: '故'.repeat(365) + 'x'.repeat(405), steps })
   assert.equal((await show('writer-now', args)).concluded, true)
@@ -551,7 +554,7 @@ test('show_view measures the bytes the model sent, before unwrapping the provide
 })
 
 test('a card carried from an earlier part records its close on the part that asked it, and legacy closedViews is dropped', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-views-legacy-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-views-legacy-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     ...TEAM,
     questions: { 'writer-now': { id: 'q1', callId: 'q-old', callSessionId: 'writer-old', question: 'Keep me', options: [{ label: 'Yes' }], askedAt: 1 } },
@@ -569,7 +572,7 @@ test('a card carried from an earlier part records its close on the part that ask
   const register = ctx.connection.fetch.register
   ctx.connection.fetch.register = (options) => { route = options; return register(options) }
   const host = createRuntime(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const call = async (endpoint, payload = {}) => (await route.fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
   let open = (await call('state')).value
   assert.equal(open.closedViews, undefined)

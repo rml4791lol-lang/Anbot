@@ -1,24 +1,34 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { removeHome } from './tmp-home.mjs'
 import { test } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { Context } from '@deepseek-ai/cordis'
 import { LlmAdapter, LlmRuntime } from '@deepseek-ai/dsh-llm'
-import { AcpEngine } from '../src/host/local-agents/acp.js'
-import { CodexEngine } from '../src/host/local-agents/codex.js'
-import { install } from '../src/host/local-agents/index.js'
-import { ENGINES } from '../src/host/local-agents/engines.js'
-import { refreshSearchDirs } from '../src/host/local-agents/discover.js'
+import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
+import { CodexEngine } from '../src/features/local-agents/host/local-agents/codex.js'
+import { install } from '../src/features/local-agents/host/local-agents/index.js'
+import { ENGINES } from '../src/features/local-agents/host/local-agents/engines.js'
+import { refreshSearchDirs } from '../src/features/local-agents/host/local-agents/discover.js'
 import { fakeContext } from './fake-ctx.js'
-import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
-import { install as modelsInstall } from '../src/host/models.js'
+import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
+import { install as modelsInstall } from '../src/features/models/host/models.js'
 
 const fixture = name => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url))
-const makeEngine = (kind, args = []) => new (kind === 'acp' ? AcpEngine : CodexEngine)(
+const makeEngine = (kind, args = [], options = {}) => new (kind === 'acp' ? AcpEngine : CodexEngine)(
   'local-test', { name: 'Test CLI', command: process.execPath, args: [fixture('fake-local-startup.mjs'), ...args] },
-  { findExecutable: path => path },
+  { findExecutable: path => path, ...options },
 )
+
+const tempDir = (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'dsb-start-'))
+  t.after(() => removeHome(root))
+  return root
+}
 
 async function localHost(t) {
   await refreshSearchDirs()
@@ -172,5 +182,42 @@ for (const kind of ['acp', 'codex']) {
     await exited
     assert.equal(engine.peer, peer)
     assert.notEqual(engine.child, child)
+  })
+}
+
+// A first start can be held up while the system scans a large CLI: one more start
+// answers the same handshake once it is warm (#39).
+for (const kind of ['acp', 'codex']) {
+  test(`${kind}: a start the machine held up is retried once (#39)`, async (t) => {
+    const root = tempDir(t)
+    const marker = join(root, 'hang-once')
+    const engine = makeEngine(kind, ['--hang-initialize=once', `--hang-file=${marker}`], { startTimeoutMs: 300, startRetryDelayMs: 10 })
+    t.after(() => engine.close())
+    const peer = await engine.ensure()
+    assert.ok(peer)
+    assert.equal(readFileSync(marker, 'utf8'), 'x', 'the first start must have hung')
+  })
+
+  test(`${kind}: a start that keeps failing reports the CLI, its path and the cause (#39)`, async (t) => {
+    const root = tempDir(t)
+    const marker = join(root, 'hang-always')
+    const engine = makeEngine(kind, ['--hang-initialize=always', `--hang-file=${marker}`], { startTimeoutMs: 300, startRetryDelayMs: 10 })
+    t.after(() => engine.close())
+    await assert.rejects(engine.ensure(), (error) => {
+      assert.equal(error.code, 'LOCAL_AGENT_EXIT')
+      assert.match(error.message, /^Test CLI is installed at .+ but it did not answer within \d+s\./)
+      assert.match(error.message, /antivirus/)
+      return true
+    })
+    assert.equal(readFileSync(marker, 'utf8'), 'xx', 'one start and exactly one retry')
+  })
+
+  test(`${kind}: a probe is not retried (#39)`, async (t) => {
+    const root = tempDir(t)
+    const marker = join(root, 'hang-probe')
+    const engine = makeEngine(kind, ['--hang-initialize=always', `--hang-file=${marker}`], { startTimeoutMs: 300, startRetryDelayMs: 10 })
+    t.after(() => engine.close())
+    await assert.rejects(engine.ensure({ probe: true }))
+    assert.equal(readFileSync(marker, 'utf8'), 'x')
   })
 }

@@ -14,7 +14,7 @@ const dom = new JSDOM('<!doctype html><body></body>')
 const { document } = dom.window
 
 const { outputFiles } = await build({
-  stdin: { contents: "export * from './src/client/reading.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export * from './src/features/reply-view/client/reading.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom'],
 })
@@ -90,7 +90,7 @@ test('the pill shows only inside a reply taller than the band whose start has sc
   assert.deepEqual(pillPlace(rect(-500, 2000), band, { left: 640, right: 800, top: 66, bottom: 94 }), { top: 66, left: 240 })
 })
 
-test('the band starts under DS Bot\'s header over the scroller and ends above DSH\'s composer', () => {
+test('the band starts under Anbot\'s header over the scroller and ends above DSH\'s composer', () => {
   const scroller = document.createElement('div')
   scroller.style.setProperty('--dsh-composer-height', '140px')
   const head = document.createElement('div')

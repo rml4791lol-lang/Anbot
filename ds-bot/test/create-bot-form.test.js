@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { createPayload } from '../src/client/bot-draft.js'
+import { createPayload, recommendationSkillPlan } from '../src/features/bot-spec/client/bot-draft.js'
 import { engineeringPresets } from '../src/shared/engineering-presets.js'
 
 // jsdom comes from the harness that test/harness-resolve.mjs found, like the dsh packages.
@@ -15,7 +15,7 @@ const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..
 // The Create Bot form, bundled once and rendered with the minimal React stand-in of
 // connectors-page.test.js: hooks are numbered by expansion order, effects never run.
 const { outputFiles } = await build({
-  stdin: { contents: "export { CreateBot } from './src/client/create-bot.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { CreateBot } from './src/features/team/client/create-bot.js'\nexport { installLocale } from './src/client/i18n.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -81,6 +81,27 @@ const render = (roster) => {
   slots.length = 0
   props = { roster: { bots: [], rooms: [], prefs: {}, ...roster }, actions: {}, onBack() {}, onCreated() {} }
   rerender()
+}
+
+// The DSH locale service stand-in i18n.test.js uses: enough for installLocale to
+// register the dictionaries and answer `t()` in the interface language.
+function fakeLocale(active = 'zh') {
+  const dicts = new Map()
+  return {
+    dicts,
+    getLocale: () => ({ active, locales: [] }),
+    addLanguage: () => () => {},
+    subscribe: () => () => {},
+    register: (ns, id, dict) => {
+      if (!dicts.has(ns)) dicts.set(ns, new Map())
+      dicts.get(ns).set(id.toLowerCase(), dict)
+      return () => dicts.get(ns)?.delete(id.toLowerCase())
+    },
+    bind: ns => (key, params) => {
+      const text = (active !== 'en' ? dicts.get(ns)?.get(active.toLowerCase())?.[key] : undefined) ?? key
+      return params ? text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match)) : text
+    },
+  }
 }
 
 const MODELS = [
@@ -156,17 +177,43 @@ test('a native preset recommendation fills editable fields and preserves an exis
   assert.equal(payload?.instructions, 'Use my edited methods.\n\nAcceptance criteria\nFocused checks pass.\n\nExpected output\nReport changed files and results.')
   assert.equal(payload?.skills.map(skill => skill.name).join(','), 'test-suite,anbot-debugging')
   assert.equal(payload?.role, 'Software developer')
+  assert.equal(payload?.preset, 'development-debug')
+})
+
+test('applying a built-in entry fills the name and role fields in Chinese', () => {
+  const off = module.exports.installLocale(fakeLocale('zh'))
+  try {
+    render({ models: MODELS, skillCatalog: [{ name: 'anbot-workflow-authoring', description: 'Write workflows' }] })
+    assert.ok(button('作家 · 写作'))
+    button('作家 · 写作').props.onClick()
+    assert.equal(collect(node => node.type === 'input' && node.props.value === '作家').length, 1)
+    assert.equal(collect(node => node.type === 'input' && node.props.value === '写作').length, 1)
+  } finally {
+    off()
+  }
+})
+
+test('applying a user entry keeps picked Skills and names the unavailable ones', () => {
+  const item = {
+    id: 'user-mine', name: 'Mine', role: 'Steward', instructions: 'Do the work.',
+    skills: [{ name: 'review', purpose: 'Review the diff' }, { name: 'gone', purpose: 'No longer served' }],
+  }
+  const plan = recommendationSkillPlan(item, [{ name: 'test-suite', purpose: 'Run focused tests' }], [{ name: 'review', description: 'Review the diff' }])
+  assert.deepEqual(plan.next.map(skill => skill.name), ['test-suite', 'review'])
+  assert.deepEqual(plan.unavailable.map(skill => skill.name), ['gone'])
+  assert.deepEqual(plan.full, [])
 })
 
 test('recommendations stay visible and mark Skills that the live catalog does not serve', () => {
   const ui = { name: 'anbot-ui-review', description: 'Review a running interface' }
   const assets = { name: 'anbot-assets', description: 'Produce Anbot visual assets' }
   const coordination = { name: 'anbot-coordination', description: 'Hand off work to team Bots' }
-  render({ models: MODELS, skillCatalog: [ui, assets] })
+  const workflow = { name: 'anbot-workflow-authoring', description: 'Write workflows' }
+  render({ models: MODELS, skillCatalog: [ui, assets, workflow] })
   for (const item of engineeringPresets) assert.ok(buttonByLabel(item.label), item.id)
   assert.doesNotMatch(flatten(buttonByLabel('UI and product')).join(' '), /Unavailable/u)
   assert.match(flatten(buttonByLabel('Project coordination')).join(' '), /Unavailable anbot-coordination/u)
-  render({ models: MODELS, skillCatalog: [coordination] })
+  render({ models: MODELS, skillCatalog: [coordination, workflow] })
   assert.doesNotMatch(flatten(buttonByLabel('Project coordination')).join(' '), /Unavailable/u)
   assert.match(flatten(buttonByLabel('UI and product')).join(' '), /Unavailable anbot-ui-review/u)
 })
@@ -191,6 +238,7 @@ test('a recommendation names the Skills that the five-Skill shortlist had no roo
   render({ models: MODELS, skillCatalog: [...own,
     { name: 'anbot-debugging', description: 'Reproduce a defect' },
     { name: 'anbot-code-review', description: 'Review changes' },
+    { name: 'anbot-workflow-authoring', description: 'Write workflows' },
   ] })
   for (const skill of own) collect(node => node.type === 'input' && node.props.value === skill.name)[0].props.onChange({ target: { checked: true } })
   buttonByLabel('Self-maintenance').props.onClick()
@@ -198,10 +246,12 @@ test('a recommendation names the Skills that the five-Skill shortlist had no roo
   assert.equal(checked.length, 5)
   assert.ok(checked.includes('anbot-debugging'))
   const text = flatten(collect(node => node.props?.['aria-label'] === 'Recommendation status')[0]).join(' ')
-  assert.match(text, /Not added\s+·\s+The shortlist holds 5 Skills; remove one to add: anbot-code-review/u)
+  assert.match(text, /Not added\s+·\s+The shortlist holds 5 Skills; remove one to add: anbot-code-review, anbot-workflow-authoring/u)
   assert.doesNotMatch(text, /does not serve/u)
   collect(node => node.type === 'input' && node.props.value === 'one')[0].props.onChange({ target: { checked: false } })
+  collect(node => node.type === 'input' && node.props.value === 'two')[0].props.onChange({ target: { checked: false } })
   collect(node => node.type === 'input' && node.props.value === 'anbot-code-review')[0].props.onChange({ target: { checked: true } })
+  collect(node => node.type === 'input' && node.props.value === 'anbot-workflow-authoring')[0].props.onChange({ target: { checked: true } })
   const after = flatten(collect(node => node.props?.['aria-label'] === 'Recommendation status')[0]).join(' ')
   assert.doesNotMatch(after, /Not added/u)
 })

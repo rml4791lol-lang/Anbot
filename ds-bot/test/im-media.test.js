@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import {
   boundedFetch, createChatQueue, detectImageMediaType, fileExtension,
   isHttpUrl, readCappedBytes,
-} from '../src/host/im/platforms/media.js'
+} from '../src/features/channels/host/im/platforms/media.js'
 
 test('detectImageMediaType strictly matches DSH-accepted image magic bytes only', () => {
   assert.equal(detectImageMediaType(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), 'image/png')

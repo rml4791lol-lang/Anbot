@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { readNotes, writeNotes } from '../src/host/resume.js'
+import { readNotes, writeNotes } from '../src/features/context/host/resume.js'
 
 // The notes file is the only record that a Bot turn or a delivery was on its way: a
 // start that cannot read it, or a write that leaves it half, loses work nobody can
@@ -12,8 +13,8 @@ import { readNotes, writeNotes } from '../src/host/resume.js'
 const notes = { turns: { b: { botId: 'b', since: 1 } }, queued: {} }
 
 const scratch = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-inflight-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-inflight-'))
+  t.after(() => removeHome(dir))
   return dir
 }
 

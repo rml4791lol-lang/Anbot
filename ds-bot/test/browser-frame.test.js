@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -7,7 +8,7 @@ import { createRuntime } from '../index.js'
 import { fakeAttachments, fakeContext } from './fake-ctx.js'
 
 function start() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-frame-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-frame-'))
   const ctx = fakeContext({ services: { attachments: fakeAttachments() } })
   const routes = {}
   const register = ctx.connection.fetch.register
@@ -20,7 +21,7 @@ function start() {
     const response = await routes['/api/bot'].fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))
     return response.json()
   }
-  return { rt, call, stop: () => rmSync(home, { recursive: true, force: true }) }
+  return { rt, call, stop: () => removeHome(home) }
 }
 
 test('browser-frame returns the open frame', async () => {

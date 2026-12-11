@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createApiRoutes } from '../src/host/api/routes.js'
+import { createApiRoutes } from '../src/features/api/host/api/routes.js'
 
 test('event dedupe is isolated by token, source and target book across reloads', async t => {
   const books = new Map()

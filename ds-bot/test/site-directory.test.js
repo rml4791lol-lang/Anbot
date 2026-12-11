@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { install, normalizeSiteDirectory, probeSite, siteEntry } from '../src/host/site-directory.js'
+import { install, normalizeSiteDirectory, probeSite, siteEntry } from '../src/features/workbench/host/site-directory.js'
 
 const temp = async (t) => {
-  const root = await mkdtemp(join(tmpdir(), 'ds-bot-sites-'))
+  const root = await mkdtemp(join(tmpdir(), 'anbot-sites-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   return root
 }
@@ -18,8 +18,8 @@ const runtime = (home) => ({
 })
 
 test('site records accept real web URLs and reject credentials or unsafe protocols', () => {
-  const base = { id: 'site', name: 'DS Bot', environment: 'production', groupId: null }
-  assert.equal(siteEntry({ ...base, url: 'https://dsbot.example/app#install' })?.url, 'https://dsbot.example/app')
+  const base = { id: 'site', name: 'Anbot', environment: 'production', groupId: null }
+  assert.equal(siteEntry({ ...base, url: 'https://anbot.example/app#install' })?.url, 'https://anbot.example/app')
   assert.equal(siteEntry({ ...base, url: 'http://localhost:5173' })?.environment, 'production')
   assert.equal(siteEntry({ ...base, url: 'javascript:alert(1)' }), undefined)
   assert.equal(siteEntry({ ...base, url: 'https://user:pass@example.com' }), undefined)
@@ -45,10 +45,10 @@ test('the site directory persists create, update, archive and groups', async (t)
   install(rt)
   const group = (await rt.siteGroupSave({ name: 'an520.xin', color: 'blue' })).group
   const created = await rt.siteSave({
-    name: 'DS Bot PPT', url: 'https://ppt.an520.xin', environment: 'production',
+    name: 'Anbot PPT', url: 'https://ppt.an520.xin', environment: 'production',
     groupId: group.id, tags: ['PPT', '公开'], notes: '主入口',
   })
-  assert.equal(created.site.name, 'DS Bot PPT')
+  assert.equal(created.site.name, 'Anbot PPT')
   assert.equal(created.site.environment, 'production')
   assert.equal(created.site.health.status, 'unknown')
   const updated = await rt.siteSave({ id: created.site.id, name: 'PPT.an520.xin', favorite: true })

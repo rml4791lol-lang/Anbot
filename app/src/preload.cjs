@@ -8,84 +8,97 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
 const argument = name => process.argv.find(value => value.startsWith(`--${name}=`))?.slice(name.length + 3)
-const startPage = argument('ds-bot-start')
-const host = argument('ds-bot-origin')
+const startPage = argument('anbot-start')
+const host = argument('anbot-origin')
 if (startPage !== undefined) {
   if (location.href.split(/[?#]/u)[0] === startPage) {
-    contextBridge.exposeInMainWorld('dsBotStart', startBridge())
+    contextBridge.exposeInMainWorld('anbotStart', startBridge())
     // The start page's folder pickers (换个位置…, a data move) are the app's own too.
-    ipcRenderer.on('ds-bot:app-picker', (_event, request) => { showPicker(request) })
+    ipcRenderer.on('anbot:app-picker', (_event, request) => { showPicker(request) })
   }
 } else if (host !== undefined && location.origin === host) {
   let ready = false
-  contextBridge.exposeInMainWorld('dsBotApp', {
-    // The team view has mounted: the start window hands over to this one. With it, where the
-    // Main Bot's avatar is drawn, for the start window's whale to land on (start-window §8).
-    ready: (place) => {
+  contextBridge.exposeInMainWorld('anbotApp', {
+    // The team view has mounted: the start window hands over to this one (start-window §8).
+    ready: () => {
       if (ready) return
       ready = true
-      ipcRenderer.send('ds-bot:ready', placeOf(place))
+      ipcRenderer.send('anbot:ready')
     },
-    // The start window hands its whale over at the top of its jump (start-window.mjs): `run`
-    // draws it where it is on this page, and once that is painted the main process cross-fades
-    // the two windows.
+    // The start window hands its figure over where it stands (start-window.mjs): `run` parks a
+    // copy of it on this page, and once that is painted the start window lets the paper's light
+    // go out and the two windows change over.
     onHandoff: (run) => {
       if (typeof run !== 'function') return
-      ipcRenderer.removeAllListeners('ds-bot:handoff')
-      ipcRenderer.on('ds-bot:handoff', (_event, value) => {
+      ipcRenderer.removeAllListeners('anbot:handoff')
+      ipcRenderer.on('anbot:handoff', (_event, value) => {
         const from = handoffOf(value)
         if (from === undefined) return
-        try { run(from) } finally { requestAnimationFrame(() => { requestAnimationFrame(() => { ipcRenderer.send('ds-bot:handoff-ready') }) }) }
+        try { run(from) } finally { requestAnimationFrame(() => { requestAnimationFrame(() => { ipcRenderer.send('anbot:handoff-ready') }) }) }
       })
     },
+    // The start window is letting go: the page's parts come in, and on a first start the parked
+    // figure flies onto the Main Bot's avatar.
+    onHandoffGo: (run) => {
+      if (typeof run !== 'function') return
+      ipcRenderer.removeAllListeners('anbot:handoff-go')
+      ipcRenderer.on('anbot:handoff-go', (_event, value) => { run({ first: value?.first === true }) })
+    },
+    // The window's own way out: the tray's Quit, and a restart after that same clean quit.
+    quit: () => ipcRenderer.invoke('anbot:app-quit'),
+    restart: () => ipcRenderer.invoke('anbot:app-restart'),
     // Anbot's settings show and move the app's data location through this.
-    dataLocation: () => ipcRenderer.invoke('ds-bot:data-location'),
-    moveData: (workspace) => ipcRenderer.invoke('ds-bot:move-data', typeof workspace === 'string' ? workspace : undefined),
-    teamWorkspaceChanged: (path) => { ipcRenderer.send('ds-bot:team-workspace', String(path)) },
-    // The Bot browsers, in the shape of DSH Desktop's browser bridge so that ds-bot drives both
+    dataLocation: () => ipcRenderer.invoke('anbot:data-location'),
+    moveData: (workspace) => ipcRenderer.invoke('anbot:move-data', typeof workspace === 'string' ? workspace : undefined),
+    teamWorkspaceChanged: (path) => { ipcRenderer.send('anbot:team-workspace', String(path)) },
+    // The Bot browsers, in the shape of DSH Desktop's browser bridge so that anbot drives both
     // alike; `forget` clears a key's storage, which here outlives the app.
     browser: browserBridge(),
     // The app's own updater, for the About row's state and buttons.
     updates: updatesBridge(),
     // Computer use: the OS idle time behind the foreground gate, and the floating
     // indicator's entries; the window answers its buttons.
-    idleSeconds: () => ipcRenderer.invoke('ds-bot:idle-seconds'),
+    idleSeconds: () => ipcRenderer.invoke('anbot:idle-seconds'),
     // Notifications: the window asks, the shell decides whether the operator is looking,
     // and a click comes back as the Session to open (#1504).
     notify: (notice) => {
       if (notice === null || typeof notice !== 'object') return Promise.resolve(false)
       const clean = { title: String(notice.title ?? '').slice(0, 120), body: String(notice.body ?? '').slice(0, 200) }
       if (typeof notice.sessionId === 'string') clean.sessionId = notice.sessionId
-      return ipcRenderer.invoke('ds-bot:notify', clean)
+      return ipcRenderer.invoke('anbot:notify', clean)
     },
-    notifyStatus: () => ipcRenderer.invoke('ds-bot:notify-status'),
-    setBadge: (count) => { ipcRenderer.send('ds-bot:badge', Number(count) || 0) },
+    notifyStatus: () => ipcRenderer.invoke('anbot:notify-status'),
+    setBadge: (count) => { ipcRenderer.send('anbot:badge', Number(count) || 0) },
     onOpenSession: (run) => {
       if (typeof run !== 'function') return
-      ipcRenderer.removeAllListeners('ds-bot:open-session')
-      ipcRenderer.on('ds-bot:open-session', (_event, sessionId) => { if (typeof sessionId === 'string') run(sessionId) })
+      ipcRenderer.removeAllListeners('anbot:open-session')
+      ipcRenderer.on('anbot:open-session', (_event, sessionId) => { if (typeof sessionId === 'string') run(sessionId) })
     },
-    computer: (entries) => { ipcRenderer.send('ds-bot:computer', computerEntriesOf(entries)) },
-    computerCursor: (event) => { const clean = cursorEventOf(event); if (clean !== undefined) ipcRenderer.send('ds-bot:computer-cursor', clean) },
+    computer: (entries) => { ipcRenderer.send('anbot:computer', computerEntriesOf(entries)) },
+    computerCursor: (event) => { const clean = cursorEventOf(event); if (clean !== undefined) ipcRenderer.send('anbot:computer-cursor', clean) },
     onComputerAction: (run) => {
       if (typeof run !== 'function') return
-      ipcRenderer.removeAllListeners('ds-bot:computer-action')
-      ipcRenderer.on('ds-bot:computer-action', (_event, action) => {
+      ipcRenderer.removeAllListeners('anbot:computer-action')
+      ipcRenderer.on('anbot:computer-action', (_event, action) => {
         if (action === null || typeof action !== 'object' || typeof action.kind !== 'string') return
         run({ kind: action.kind, botId: typeof action.botId === 'string' ? action.botId : null })
       })
     },
   })
-  // Only plain numbers cross; the main process checks that they make a box inside the page.
-  const placeOf = (value) => {
+  // Only a place, a size, a PNG as a data URL and a flag cross; the page checks that they make a
+  // box it can show.
+  const handoffOf = (value) => {
     if (value === null || typeof value !== 'object') return undefined
-    const place = {}
-    for (const key of ['x', 'y', 'width', 'height', 'viewportWidth', 'viewportHeight']) {
+    const from = {}
+    for (const key of ['x', 'y', 'size']) {
       const number = Number(value[key])
       if (!Number.isFinite(number)) return undefined
-      place[key] = number
+      from[key] = number
     }
-    return place
+    if (typeof value.image !== 'string' || value.image.length > 600000 || !/^data:image\/png;base64,[a-zA-Z0-9+/=]+$/u.test(value.image)) return undefined
+    from.image = value.image
+    from.first = value.first === true
+    return from
   }
   // Cursor events carry the Bot's last point: finite numbers, an enum, booleans,
   // bounded strings, a hex color and an optional bounded avatar data URL.
@@ -128,16 +141,6 @@ if (startPage !== undefined) {
       },
     }
   }
-  const handoffOf = (value) => {
-    if (value === null || typeof value !== 'object') return undefined
-    const from = {}
-    for (const key of ['x', 'y', 'size', 'hold']) {
-      const number = Number(value[key])
-      if (!Number.isFinite(number)) return undefined
-      from[key] = number
-    }
-    return from
-  }
   // A preload runs before the document root exists.
   const loaded = (run) => {
     if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', run, { once: true })
@@ -145,17 +148,17 @@ if (startPage !== undefined) {
   }
   loaded(reportLook)
   // The app's own questions (the tray notice, an update, a data move), on a card over the page.
-  ipcRenderer.on('ds-bot:app-card', (_event, card) => { loaded(() => { showCard(card) }) })
-  ipcRenderer.on('ds-bot:app-picker', (_event, request) => { loaded(() => { showPicker(request) }) })
-  const caption = process.argv.find(value => value.startsWith('--ds-bot-caption='))
+  ipcRenderer.on('anbot:app-card', (_event, card) => { loaded(() => { showCard(card) }) })
+  ipcRenderer.on('anbot:app-picker', (_event, request) => { loaded(() => { showPicker(request) }) })
+  const caption = process.argv.find(value => value.startsWith('--anbot-caption='))
   if (caption !== undefined) {
-    ipcRenderer.on('ds-bot:fullscreen', (_event, fullscreen) => {
+    ipcRenderer.on('anbot:fullscreen', (_event, fullscreen) => {
       const root = document.documentElement
       if (root === null) return
       if (fullscreen) root.dataset.fullscreen = 'true'
       else delete root.dataset.fullscreen
     })
-    loaded(() => { frameless(caption.slice('--ds-bot-caption='.length), argument('ds-bot-material')) })
+    loaded(() => { frameless(caption.slice('--anbot-caption='.length), argument('anbot-material')) })
   }
 }
 
@@ -215,7 +218,7 @@ function showCard(card) {
     if (openCard?.close === close) openCard = undefined
     document.removeEventListener('keydown', keys, true)
     document.removeEventListener('focusin', keep, true)
-    ipcRenderer.send('ds-bot:app-card-answer', card.id, index)
+    ipcRenderer.send('anbot:app-card-answer', card.id, index)
     delete layer.dataset.open
     layer.dataset.leaving = ''
     layer.inert = true
@@ -231,7 +234,7 @@ function showCard(card) {
   layer.dataset.open = ''
   ;(buttons.find(button => button.dataset.look === 'primary') ?? buttons[0])?.focus({ preventScroll: true })
   openCard = { close }
-  ipcRenderer.send('ds-bot:app-card-shown', card.id)
+  ipcRenderer.send('anbot:app-card-shown', card.id)
 }
 
 // The app's own folder and file picker, in place of the system's (main.mjs askPicker,
@@ -246,7 +249,7 @@ function showPicker(request) {
   const { id, mode } = request
   const label = key => String(request.labels?.[key] ?? key)
   const say = (key, vars) => label(key).replace(/\{(\w+)\}/gu, (all, name) => (name in vars ? String(vars[name]) : all))
-  const call = (channel, ...args) => ipcRenderer.invoke(`ds-bot:app-picker-${channel}`, id, ...args)
+  const call = (channel, ...args) => ipcRenderer.invoke(`anbot:app-picker-${channel}`, id, ...args)
   const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text === undefined ? {} : { textContent: String(text) }) })
   const button = (className, text, look) => {
     const element = make('button', className, text)
@@ -512,7 +515,7 @@ function showPicker(request) {
     if (openPicker?.close === quit) openPicker = undefined
     document.removeEventListener('keydown', keys, true)
     document.removeEventListener('focusin', keep, true)
-    if (cancelled) ipcRenderer.send('ds-bot:app-picker-cancel', id)
+    if (cancelled) ipcRenderer.send('anbot:app-picker-cancel', id)
     delete layer.dataset.open
     layer.dataset.leaving = ''
     layer.inert = true
@@ -528,7 +531,7 @@ function showPicker(request) {
   void layer.offsetWidth
   layer.dataset.open = ''
   openPicker = { close: quit }
-  ipcRenderer.send('ds-bot:app-picker-shown', id)
+  ipcRenderer.send('anbot:app-picker-shown', id)
   refresh()
   if (mode === 'save') {
     nameField.focus({ preventScroll: true })
@@ -561,7 +564,7 @@ function showPicker(request) {
   }, () => {})
 }
 
-// The app's theme (DSH's) and the Bot animation tier (ds-bot's), which the start window takes
+// The app's theme (DSH's) and the Bot animation tier (anbot's), which the start window takes
 // at the next start.
 function reportLook() {
   const root = document.documentElement
@@ -572,9 +575,9 @@ function reportLook() {
     ipcRenderer.send(channel, value)
   }
   const report = () => {
-    send('ds-bot:native-theme', root.getAttribute('data-ds-theme-source'))
-    send('ds-bot:motion', document.body?.getAttribute('data-bt-motion') ?? null)
-    send('ds-bot:effects', document.body?.getAttribute('data-bt-effects') ?? null)
+    send('anbot:native-theme', root.getAttribute('data-ds-theme-source'))
+    send('anbot:motion', document.body?.getAttribute('data-bt-motion') ?? null)
+    send('anbot:effects', document.body?.getAttribute('data-bt-effects') ?? null)
   }
   const observer = new MutationObserver(report)
   observer.observe(root, { attributeFilter: ['data-ds-theme-source'] })
@@ -590,7 +593,7 @@ function startBridge() {
   const tell = (listener, state) => {
     try { listener(state) } catch (error) { console.error('Anbot: a start state listener failed', error) }
   }
-  ipcRenderer.on('ds-bot:start-state', (_event, state) => {
+  ipcRenderer.on('anbot:start-state', (_event, state) => {
     last = state
     for (const listener of [...listeners]) tell(listener, state)
   })
@@ -601,50 +604,50 @@ function startBridge() {
       if (last !== undefined) tell(listener, last)
       return () => { listeners.delete(listener) }
     },
-    act: (name, payload) => ipcRenderer.invoke('ds-bot:start-act', String(name), payload),
+    act: (name, payload) => ipcRenderer.invoke('anbot:start-act', String(name), payload),
   }
 }
 
 function browserBridge() {
   const listeners = new Map()
   const viewListeners = new Set()
-  ipcRenderer.on('ds-bot:browser-view-changed', (_event, change) => {
+  ipcRenderer.on('anbot:browser-view-changed', (_event, change) => {
     for (const listener of [...viewListeners]) {
       try { listener(change) } catch (error) { console.error('Anbot: a browser view listener failed', error) }
     }
   })
-  ipcRenderer.on('ds-bot:browser-open-requested', (_event, request) => {
+  ipcRenderer.on('anbot:browser-open-requested', (_event, request) => {
     if (typeof request?.lease !== 'string' || typeof request.url !== 'string') return
     for (const listener of [...(listeners.get(request.lease) ?? [])]) {
       try { listener(request.url) } catch (error) { console.error('Anbot: a browser link handler failed', error) }
     }
   })
   return {
-    acquire: key => ipcRenderer.invoke('ds-bot:browser-acquire', String(key)),
-    release: lease => ipcRenderer.invoke('ds-bot:browser-release', String(lease)),
-    forget: key => ipcRenderer.invoke('ds-bot:browser-forget', String(key)),
+    acquire: key => ipcRenderer.invoke('anbot:browser-acquire', String(key)),
+    release: lease => ipcRenderer.invoke('anbot:browser-release', String(lease)),
+    forget: key => ipcRenderer.invoke('anbot:browser-forget', String(key)),
     views: {
-      create: (botId, tabId, url) => ipcRenderer.invoke('ds-bot:browser-view-create', String(botId), String(tabId), typeof url === 'string' ? url : undefined),
-      sync: botId => ipcRenderer.invoke('ds-bot:browser-view-sync', String(botId)),
-      place: (tabId, rect, visible) => ipcRenderer.invoke('ds-bot:browser-view-place', String(tabId), rect, visible === true),
-      navigate: (botId, tabId, url) => ipcRenderer.invoke('ds-bot:browser-view-navigate', String(botId), String(tabId), String(url)),
-      command: (botId, tabId, command) => ipcRenderer.invoke('ds-bot:browser-view-command', String(botId), String(tabId), String(command)),
-      focus: (botId, tabId) => ipcRenderer.invoke('ds-bot:browser-view-focus', String(botId), String(tabId)),
-      read: (botId, tabId, script) => ipcRenderer.invoke('ds-bot:browser-view-read', String(botId), String(tabId), String(script)),
-      close: (botId, tabId) => ipcRenderer.invoke('ds-bot:browser-view-close', String(botId), String(tabId)),
-      hold: (botId, held) => ipcRenderer.invoke('ds-bot:browser-view-hold', String(botId), held === true),
+      create: (botId, tabId, url) => ipcRenderer.invoke('anbot:browser-view-create', String(botId), String(tabId), typeof url === 'string' ? url : undefined),
+      sync: botId => ipcRenderer.invoke('anbot:browser-view-sync', String(botId)),
+      place: (tabId, rect, visible) => ipcRenderer.invoke('anbot:browser-view-place', String(tabId), rect, visible === true),
+      navigate: (botId, tabId, url) => ipcRenderer.invoke('anbot:browser-view-navigate', String(botId), String(tabId), String(url)),
+      command: (botId, tabId, command) => ipcRenderer.invoke('anbot:browser-view-command', String(botId), String(tabId), String(command)),
+      focus: (botId, tabId) => ipcRenderer.invoke('anbot:browser-view-focus', String(botId), String(tabId)),
+      read: (botId, tabId, script) => ipcRenderer.invoke('anbot:browser-view-read', String(botId), String(tabId), String(script)),
+      close: (botId, tabId) => ipcRenderer.invoke('anbot:browser-view-close', String(botId), String(tabId)),
+      hold: (botId, held) => ipcRenderer.invoke('anbot:browser-view-hold', String(botId), held === true),
       subscribe(listener) { viewListeners.add(listener); return () => viewListeners.delete(listener) },
     },
     // Cookie imports, only in the app: sources and a two-step pick/harvest/paste → preview → apply.
-    importSources: () => ipcRenderer.invoke('ds-bot:browser-import-sources'),
-    importProbe: (source) => ipcRenderer.invoke('ds-bot:browser-import-probe', String(source)),
-    importPick: () => ipcRenderer.invoke('ds-bot:browser-import-pick'),
-    importPaste: (text, defaultUrl) => ipcRenderer.invoke('ds-bot:browser-import-paste', String(text), typeof defaultUrl === 'string' ? defaultUrl : undefined),
-    importLaunch: (source) => ipcRenderer.invoke('ds-bot:browser-import-launch', String(source)),
-    importOpenPermission: () => ipcRenderer.invoke('ds-bot:browser-import-open-permission'),
-    importLive: (source, close, requestId) => ipcRenderer.invoke('ds-bot:browser-import-live', String(source), close === true, typeof requestId === 'string' ? requestId : undefined),
-    importApply: (key, pending, options) => ipcRenderer.invoke('ds-bot:browser-import-apply', String(key), String(pending), options && typeof options === 'object' ? options : undefined),
-    importCancel: (pending) => ipcRenderer.invoke('ds-bot:browser-import-cancel', typeof pending === 'string' ? pending : ''),
+    importSources: () => ipcRenderer.invoke('anbot:browser-import-sources'),
+    importProbe: (source) => ipcRenderer.invoke('anbot:browser-import-probe', String(source)),
+    importPick: () => ipcRenderer.invoke('anbot:browser-import-pick'),
+    importPaste: (text, defaultUrl) => ipcRenderer.invoke('anbot:browser-import-paste', String(text), typeof defaultUrl === 'string' ? defaultUrl : undefined),
+    importLaunch: (source) => ipcRenderer.invoke('anbot:browser-import-launch', String(source)),
+    importOpenPermission: () => ipcRenderer.invoke('anbot:browser-import-open-permission'),
+    importLive: (source, close, requestId) => ipcRenderer.invoke('anbot:browser-import-live', String(source), close === true, typeof requestId === 'string' ? requestId : undefined),
+    importApply: (key, pending, options) => ipcRenderer.invoke('anbot:browser-import-apply', String(key), String(pending), options && typeof options === 'object' ? options : undefined),
+    importCancel: (pending) => ipcRenderer.invoke('anbot:browser-import-cancel', typeof pending === 'string' ? pending : ''),
     onOpenRequested(lease, listener) {
       const id = String(lease)
       let set = listeners.get(id)
@@ -660,18 +663,18 @@ function browserBridge() {
 
 function updatesBridge() {
   const listeners = new Set()
-  ipcRenderer.on('ds-bot:app-update-changed', (_event, state) => {
+  ipcRenderer.on('anbot:app-update-changed', (_event, state) => {
     for (const listener of [...listeners]) {
       try { listener(state) } catch (error) { console.error('Anbot: an update state handler failed', error) }
     }
   })
   return {
-    state: () => ipcRenderer.invoke('ds-bot:app-update-state'),
-    check: () => ipcRenderer.invoke('ds-bot:app-update-check'),
-    install: () => ipcRenderer.invoke('ds-bot:app-update-install'),
-    open: () => ipcRenderer.invoke('ds-bot:app-update-open'),
-    download: () => ipcRenderer.invoke('ds-bot:app-update-download'),
-    setAutoUpdate: enabled => ipcRenderer.invoke('ds-bot:app-update-auto', enabled === true),
+    state: () => ipcRenderer.invoke('anbot:app-update-state'),
+    check: () => ipcRenderer.invoke('anbot:app-update-check'),
+    install: () => ipcRenderer.invoke('anbot:app-update-install'),
+    open: () => ipcRenderer.invoke('anbot:app-update-open'),
+    download: () => ipcRenderer.invoke('anbot:app-update-download'),
+    setAutoUpdate: enabled => ipcRenderer.invoke('anbot:app-update-auto', enabled === true),
     subscribe(listener) {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
@@ -832,7 +835,7 @@ function captionColors(mica) {
     const current = colors.join()
     if (current === sent) return
     sent = current
-    ipcRenderer.send('ds-bot:caption-colors', ...colors)
+    ipcRenderer.send('anbot:caption-colors', ...colors)
   }
   // Theme flips update on the next animation frame; layout and style churn coalesce.
   let rafId

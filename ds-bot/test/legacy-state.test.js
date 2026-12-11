@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -9,7 +10,7 @@ import { fakeContext } from './fake-ctx.js'
 // A team saved by an older release, opened by this one. The saved team has no Bots, so
 // the first read also makes the default Main Bot through these stand-in services.
 function open(saved) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-legacy-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-legacy-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(saved))
   const ctx = fakeContext()
   let sessions = 0
@@ -40,7 +41,7 @@ function open(saved) {
   }
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { call, stop, home }
 }

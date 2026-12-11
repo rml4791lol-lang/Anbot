@@ -10,7 +10,7 @@ import { build } from 'esbuild'
 // `conversation.chat.user.content` factory it hands every slot (#1616).
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const bundle = await build({
-  stdin: { contents: "export * from './src/client/user-message.js'", resolveDir: root },
+  stdin: { contents: "export * from './src/features/reply-view/client/user-message.js'", resolveDir: root },
   bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -127,7 +127,7 @@ test('attachments, references and skills go to the host as it draws them itself'
   ], { data: { referenceLabels: ['Docs'], skillNames: ['pdf'] } })
   const tree = render(current, props)
   const { input } = drawn.find(item => item.name === 'conversation.chat.user.content')
-  // The reference line is DS Bot's, under the host's stack, so a fold's fade lands on the text.
+  // The reference line is Anbot's, under the host's stack, so a fold's fade lands on the text.
   assert.deepEqual(JSON.parse(JSON.stringify(input.content)), {
     text: '看 @Docs',
     attachments: [{ type: 'image', image: { attachment: image } }, { type: 'file', file }],
@@ -183,12 +183,12 @@ const registry = () => {
   }
 }
 
-test('DS Bot draws the user rows only while no plugin marks where a message came from', () => {
+test('Anbot draws the user rows only while no plugin marks where a message came from', () => {
   const slots = registry()
   let drawn = 0
   const draw = () => { drawn += 1; return () => { drawn -= 1 } }
   const off = current.installUserBubble(slots, draw)
-  assert.equal(drawn, 1, 'no source marks: DS Bot draws the rows')
+  assert.equal(drawn, 1, 'no source marks: Anbot draws the rows')
   // A source mark that registers later (Liveshare) takes the rows back to DSH's own,
   // which renders the mark; only that row declares the slot it lives in.
   const mark = { component: () => null }
@@ -199,13 +199,13 @@ test('DS Bot draws the user rows only while no plugin marks where a message came
   slots.remove(current.USER_SOURCE_SLOT, mark)
   assert.equal(drawn, 0, 'one mark is still there')
   slots.remove(current.USER_SOURCE_SLOT, slots.entries(current.USER_SOURCE_SLOT)[0])
-  assert.equal(drawn, 1, 'the last mark gone: DS Bot draws again')
+  assert.equal(drawn, 1, 'the last mark gone: Anbot draws again')
   off()
   assert.equal(drawn, 0)
   assert.equal(slots.listeners.get(current.USER_SOURCE_SLOT).size, 0)
 })
 
-test('a source mark already there when DS Bot installs keeps DSH\'s own rows', () => {
+test('a source mark already there when Anbot installs keeps DSH\'s own rows', () => {
   const slots = registry()
   slots.add(current.USER_SOURCE_SLOT, { component: () => null })
   let drawn = 0
@@ -223,6 +223,23 @@ test('an older DSH still draws the text through its projection, folded', () => {
   assert.match(words(tree), /projected:第 1 行/)
   assert.doesNotMatch(words(tree), /第 11 行/)
   assert.equal(find(tree, node => node.props?.['data-folded'] === true).length, 1)
+})
+
+// #162: a card's button sends its action back to the Bot as a protocol message. The row
+// shows what the reader picked: in the bubble, in the question a reply links back to,
+// and in what the copy tool copies.
+test('a card action message is drawn as what the reader picked, in both DSH modes', () => {
+  const action = '[genui-action] decide。用户刚刚在界面中触发了动作 "decide"，请根据组件数据执行相应操作，并用 dsh-ui 输出更新后的界面。 组件数据: {"question":"选一个，我照着做","selected":["A 先补缺的 3 个"],"mode":"single"}'
+  for (const [label, mod] of [['current', current], ['older', older]]) {
+    fresh()
+    const { props, drawn } = hostProps([{ type: 'text', text: action }])
+    const tree = render(mod, props)
+    assert.equal(words(tree).includes('genui-action'), false, `${label}: no protocol text`)
+    if (label === 'current') assert.equal(drawn.find(item => item.name === 'conversation.chat.user.content').input.content.text, 'A 先补缺的 3 个')
+    else assert.match(words(tree), /projected:A 先补缺的 3 个/)
+    assert.equal(tree.props['data-bt-question'], 'A 先补缺的 3 个')
+    assert.equal(find(tree, node => node.type?.name === 'CopyButton')[0].props.text, 'A 先补缺的 3 个')
+  }
 })
 
 test('API messages display via API · TokenName from apiVia and post-restart roster.api.tokens in both DSH modes', () => {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
 import { homedir, hostname, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -9,7 +10,7 @@ import { Context } from '@deepseek-ai/cordis'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import { createRuntime } from '../index.js'
 import { SOURCE_KIND, TEXT_KEPT } from '../src/host/constants.js'
-import { dshHomeOf } from '../src/host/folders.js'
+import { dshHomeOf } from '../src/features/files/host/folders.js'
 import { escapeRegExp } from '../src/host/text.js'
 import { fakeApproval, fakeContext } from './fake-ctx.js'
 
@@ -42,7 +43,7 @@ const TEAM = {
 // `locked`: another dsh holds the team, so this one only shows it.
 async function start({ services = {}, workspaces = [], llm, team: saved = TEAM, locked = false, root: rootDir } = {}) {
   // The native realpath, as fs/promises uses: on Windows the JS one keeps 8.3 short names.
-  const root = rootDir ?? realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-work-dir-')))
+  const root = rootDir ?? realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-work-dir-')))
   mkdirSync(root, { recursive: true })
   const dsh = join(root, 'dsh')
   const home = join(dsh, 'bot')
@@ -80,7 +81,7 @@ async function start({ services = {}, workspaces = [], llm, team: saved = TEAM, 
     }
     return agents.get(sessionId)
   }
-  const registry = new Map([['w1', { id: 'w1', path: team, title: 'DS Bot' }], ...workspaces.map(workspace => [workspace.id, workspace])])
+  const registry = new Map([['w1', { id: 'w1', path: team, title: 'Anbot' }], ...workspaces.map(workspace => [workspace.id, workspace])])
   Object.assign(ctx, {
     llm: llm ?? { listProviders: () => [], listModels: async () => [], resolveModelInfo: async () => ({}) },
     workspaceRegistry: {
@@ -88,7 +89,7 @@ async function start({ services = {}, workspaces = [], llm, team: saved = TEAM, 
       list: () => [...registry.values()],
       resolveByPath: async path => [...registry.values()].find(workspace => workspace.path === path),
       create: async (path) => {
-        const workspace = { id: 'w-new', path, title: 'DS Bot' }
+        const workspace = { id: 'w-new', path, title: 'Anbot' }
         registry.set(workspace.id, workspace)
         return workspace
       },
@@ -135,7 +136,7 @@ async function start({ services = {}, workspaces = [], llm, team: saved = TEAM, 
     await fsHost.fiber.dispose()
     if (previousHome === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previousHome
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(root)
   }
   // Loading once fills the Session-owner indexes.
   await tool('list_bots', {}, 'a')
@@ -213,8 +214,10 @@ test('a new Bot with a folder starts its Session there; others start in the team
   assert.equal(made.workDir, project)
   assert.deepEqual(created.at(-1), { cwd: project })
   assert.equal(state().bots[made.id].workDir, project)
-  await call('create-bot', { name: 'Plain' })
+  const plain = (await call('create-bot', { name: 'Plain' })).value
   assert.deepEqual(created.at(-1), { workspaceId: 'w1' })
+  // The Anbot-direct cap counts professional Bots without a lead, so free Plain's slot.
+  await call('delete-bot', { id: plain.id })
   // A copy works in the same folder.
   await call('duplicate-bot', { id: made.id })
   assert.deepEqual(created.at(-1), { cwd: project })
@@ -447,7 +450,7 @@ test('the folder menu browses through the DSH folder picker', async (t) => {
 
 // A path under no temporary folder of these tests, so nothing is there.
 function rootless() {
-  return join(tmpdir(), `ds-bot-work-dir-none-${process.pid}`)
+  return join(tmpdir(), `anbot-work-dir-none-${process.pid}`)
 }
 
 test('a Bot the Main Bot creates runs on its creator\'s model unless one is named', async (t) => {
@@ -503,8 +506,8 @@ test('a model the user picks while the fresh part is made reaches the fresh part
   const select = env.ctx.sessionController.selectModel
   env.ctx.sessionController.selectModel = async (request) => {
     await select(request)
-    if (request.sessionId !== 's1' || selected.length > 1) return
     // The user switches models after the fresh part got the old one, before it is the Bot's.
+    if (request.sessionId !== 's1' || selected.filter(([sessionId]) => sessionId === 's1').length !== 1) return
     void env.call('update-bot', { id: 'b', model: 'deepseek/v4-pro' })
     await until(() => env.state().bots.b.model === 'deepseek/v4-pro')
   }
@@ -572,7 +575,7 @@ test('a Bot whose folder is gone changes to the team folder before DSH checks it
   assert.equal((await call('update-bot', { id: 'b', workDir: project })).ok, true)
   await until(() => state().bots.b.sessionId === 's1')
   await until(() => handoffOf(agentOf('s1')) !== undefined)
-  rmSync(project, { recursive: true, force: true })
+  removeHome(project)
 
   assert.equal(await assemble(ctx, agentOf('s1')), true)
   assert.deepEqual(sets, [['s1', team]])
@@ -593,15 +596,15 @@ test('a Bot whose folder is gone changes to the team folder before DSH checks it
 test('a team copied from another DSH_HOME moves on to a fresh part in the folder the app names at its first turn', async (t) => {
   const copied = { ...TEAM }
   delete copied.workspaceId
-  const previous = process.env.DS_BOT_WORKSPACE
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-app-workspace-')))
-  process.env.DS_BOT_WORKSPACE = root
+  const previous = process.env.ANBOT_WORKSPACE
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-app-workspace-')))
+  process.env.ANBOT_WORKSPACE = root
   const { agentOf, created, state, preStep, stop } = await start({ team: copied })
   t.after(async () => {
     await stop()
-    if (previous === undefined) delete process.env.DS_BOT_WORKSPACE
-    else process.env.DS_BOT_WORKSPACE = previous
-    rmSync(root, { recursive: true, force: true })
+    if (previous === undefined) delete process.env.ANBOT_WORKSPACE
+    else process.env.ANBOT_WORKSPACE = previous
+    removeHome(root)
   })
   const input = { id: 'm1', role: 'user', content: [{ type: 'text', text: 'Hello again' }], source: { kind: 'user' } }
   assert.deepEqual(await preStep('b', [input]), { kind: 'enter', messages: [] })
@@ -680,7 +683,7 @@ test("a group chat's own Session follows the team workspace it was made in", asy
   t.after(stop)
   const moved = join(root, 'moved')
   assert.deepEqual((await call('team-workspace', { path: moved })).value, { team: moved })
-  rmSync(team, { recursive: true, force: true })
+  removeHome(team)
   assert.equal(await assemble(ctx, agentOf('r1')), true)
   assert.deepEqual(sets, [['r1', moved]])
   // Already in the current team workspace: nothing changes.
@@ -694,7 +697,7 @@ test("a group chat's own Session makes a deleted team workspace again", async (t
   const { sets, service } = folderService()
   const { ctx, agentOf, team, stop } = await start({ services: { workingDirectory: service } })
   t.after(stop)
-  rmSync(team, { recursive: true, force: true })
+  removeHome(team)
   assert.equal(await assemble(ctx, agentOf('r1')), true)
   assert.equal(existsSync(team), true)
   assert.deepEqual(sets, [])
@@ -708,7 +711,7 @@ test('a group whose folder is gone works on in the team workspace and is told on
   t.after(stop)
   assert.equal((await call('update-room', { id: 'r1', workDir: project })).ok, true)
   agentOf('gb').session.header.cwd = project
-  rmSync(project, { recursive: true, force: true })
+  removeHome(project)
   assert.equal(await assemble(ctx, agentOf('gb')), true)
   assert.deepEqual(sets, [['gb', team]])
   const notice = () => (state().rooms.r1.log ?? []).filter(line => line.kind === 'notice' && line.reason === 'folder')
@@ -728,7 +731,7 @@ test("a member that never reached the group's folder still brings the one-time n
   const { ctx, call, agentOf, project, state, stop } = await start({ services: { workingDirectory: service } })
   t.after(stop)
   assert.equal((await call('update-room', { id: 'r1', workDir: project })).ok, true)
-  rmSync(project, { recursive: true, force: true })
+  removeHome(project)
   // 'gb' was made in the team workspace and never moved to the group's folder.
   assert.equal(await assemble(ctx, agentOf('gb')), true)
   assert.deepEqual(sets, [])
@@ -827,20 +830,20 @@ test('the team workspace holds no DeepSeek Harness data, apart from the plugin\'
   assert.equal(state().workspaceId, 'w1')
   // The default replaced by a link into the data, to all of it or a part, is refused.
   await call('team-workspace', { path: join(root, 'moved') })
-  rmSync(team, { recursive: true, force: true })
+  removeHome(team)
   symlinkSync(home, team, process.platform === 'win32' ? 'junction' : 'dir')
   assert.match(await error(team), /holds DeepSeek Harness data/)
-  rmSync(team, { recursive: true, force: true })
+  removeHome(team)
   mkdirSync(join(dsh, 'profiles'))
   symlinkSync(join(dsh, 'profiles'), team, process.platform === 'win32' ? 'junction' : 'dir')
   assert.match(await error(team), /holds DeepSeek Harness data/)
   assert.equal(state().workspaceId, 'w-new')
 })
 
-// #508: older profiles, imports and DS_BOT_USER_DSH_HOME can leave a workspace that
+// #508: older profiles, imports and ANBOT_USER_DSH_HOME can leave a workspace that
 // contains a data root; the workspace exception must not open that root's folders.
 test('a team workspace that holds the data still keeps Bots out of it', async (t) => {
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-work-dir-')))
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-work-dir-')))
   const { dsh, home, project, state, call, tool, stop } = await start({
     root,
     workspaces: [{ id: 'w9', path: root, title: 'root' }],
@@ -867,7 +870,7 @@ test('a team workspace that holds the data still keeps Bots out of it', async (t
 test('a team workspace that is a data root still keeps Bots out of it', async (t) => {
   const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
   for (const name of ['dsh', 'bot']) {
-    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-work-dir-')))
+    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-work-dir-')))
     const at = name === 'dsh' ? join(root, 'dsh') : join(root, 'dsh', 'bot')
     const env = await start({
       root,
@@ -916,8 +919,8 @@ test('in the desktop app the user\'s own DSH data is no team workspace and no Bo
   t.after(stop)
   const user = join(root, 'user-dsh')
   mkdirSync(join(user, 'profiles'), { recursive: true })
-  process.env.DS_BOT_USER_DSH_HOME = user
-  t.after(() => { delete process.env.DS_BOT_USER_DSH_HOME })
+  process.env.ANBOT_USER_DSH_HOME = user
+  t.after(() => { delete process.env.ANBOT_USER_DSH_HOME })
   assert.match((await call('team-workspace', { path: join(user, 'new') })).error?.message, /holds DeepSeek Harness data/)
   assert.equal(existsSync(join(user, 'new')), false)
   assert.equal((await call('update-bot', { id: 'b', workDir: join(user, 'profiles') })).error?.message, `${join(user, 'profiles')} holds DeepSeek Harness data, so Bots cannot work there`)
@@ -928,7 +931,7 @@ test('a team folder that was deleted is made again before DSH checks it', async 
   const { sets, service } = folderService()
   const { ctx, agentOf, team, stop } = await start({ services: { workingDirectory: service } })
   t.after(stop)
-  rmSync(team, { recursive: true, force: true })
+  removeHome(team)
   assert.equal(await assemble(ctx, agentOf('a')), true)
   assert.equal(existsSync(team), true)
   assert.deepEqual(sets, [])
@@ -961,7 +964,7 @@ test('a Bot deleted while its chat moves to a new folder leaves no fresh part be
   assert.equal(handoffOf(agentOf(fresh)), undefined)
 })
 
-// DSH 0.2.1's working_directory, run through ds-bot's tools/execute listeners as DSH runs
+// DSH 0.2.1's working_directory, run through anbot's tools/execute listeners as DSH runs
 // them; the last step is the tool, which changes the Session's folder in place.
 async function changeDirectory(ctx, service, agent, cd) {
   let ran = false
@@ -1390,7 +1393,7 @@ test('compressed group replies do not restore a shortened legacy log line as com
 
   for (const source of ['room log', 'previously migrated ledger']) {
     await t.test(source, async (t) => {
-      const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-work-dir-')))
+      const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-work-dir-')))
       const saved = structuredClone(TEAM)
       saved.rooms.r1.seq = 3
       if (source === 'room log') {
@@ -1648,14 +1651,14 @@ test('home-prefixed file targets are checked in the filesystem execution path', 
   const env = await start({ services })
   t.after(env.stop)
   await env.call('update-bot', { id: 'b', extraDirs: [env.project] })
-  const paths = ['~/ds-bot-extra-folder-check.txt']
-  if (process.platform === 'win32') paths.push('~\\ds-bot-extra-folder-check.txt')
+  const paths = ['~/anbot-extra-folder-check.txt']
+  if (process.platform === 'win32') paths.push('~\\anbot-extra-folder-check.txt')
   let expectedRequests = 0
   for (const file_path of paths) {
     const fs = env.ctx.get('fs')
     const target = await fs.resolve(file_path, { cwd: env.team })
     // DSH 0.2.0 keeps ~ literal; later hosts expand it. Check the path that host will write.
-    const expanded = fs.processPath(target) === join(homedir(), 'ds-bot-extra-folder-check.txt')
+    const expanded = fs.processPath(target) === join(homedir(), 'anbot-extra-folder-check.txt')
     if (!expanded) assert.equal(fs.processPath(target), join(env.team, file_path))
     const outcome = expanded ? 'rejected' : 'allowed-once'
     assert.equal(await writeCall(env, 'b', { args: { file_path, content: 'x' } }), outcome)

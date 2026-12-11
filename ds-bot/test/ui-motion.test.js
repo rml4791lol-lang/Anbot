@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -20,7 +21,7 @@ const { outputFiles } = await build({
     contents: [
       "export { effectsTier, reducedEffects, reducedMotion, useViewport } from './src/client/motion.js'",
       "export { SHELL_CSS, botOwnCss } from './src/client/styles.js'",
-      "export { SettingsDialog } from './src/client/settings.js'",
+      "export { SettingsDialog } from './src/features/settings/client/settings.js'",
       "export { BotMark } from './src/client/mark.js'",
     ].join('\n'),
     resolveDir: PLUGIN,
@@ -94,7 +95,7 @@ const textOf = (node) => {
 }
 
 function startHost() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-ui-motion-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-ui-motion-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1, mainBotIds: ['m1'], revision: 1, bots: {
       m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief of Staff', instructions: '', createdAt: 1 },
@@ -115,7 +116,7 @@ function startHost() {
   const saved = () => JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { call, saved, stop }
 }

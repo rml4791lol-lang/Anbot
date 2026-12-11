@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -25,7 +26,7 @@ const userMessage = (text, time) => ({ type: 'user/message', time, data: { sourc
 const botMessage = (text, time, turn = 1) => ({ type: 'assistant/message', time, data: { turn, message: { content: [{ type: 'text', text }] } } })
 
 function start({ pages = {}, services = {}, team = TEAM } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-feed-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-feed-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   const ctx = fakeContext({ services })
   ctx.sessionController = {
@@ -46,7 +47,7 @@ function start({ pages = {}, services = {}, team = TEAM } = {}) {
   }
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { ctx, call, stop, routes }
 }

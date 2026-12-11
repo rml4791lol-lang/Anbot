@@ -3,11 +3,11 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { panelHasStrip, stripMenuKeys } from '../src/client/side-model.js'
+import { panelHasStrip, stripMenuKeys } from '../src/features/side-chat/client/side-model.js'
 import { teamActions } from '../src/client/team-actions.js'
 
 const bundle = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/bot-tasks.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/tasks/client/bot-tasks.js', import.meta.url))],
   bundle: true,
   format: 'cjs',
   platform: 'node',

@@ -11,21 +11,28 @@ files:
   - package.json
   - src/**
   - assets/**
+  # The Bot team ships as the seed beside the asar instead (extraResources, ds-bot-seed): the app
+  # loads it from its own data directory, so a fixed plugin needs no whole-app update. It must not
+  # stay here as well: DSH resolves a bundle from the installation before the profile, so a copy
+  # inside the asar would always win over the one the app keeps up to date.
+  - '!node_modules/ds-bot{,/**/*}'
   # The LibreOffice engine goes beside the app instead (extraResources).
   - '!node_modules/@deepseek-ai/libreoffice-kit-*{,/**/*}'
   # The native engine is also nested in the kit package's node_modules. If that
   # virtual copy stays in app.asar, Electron sees its mode as 0644 and refuses
   # to execute it even though the unpacked/extraResources copy is executable.
   - '!node_modules/@deepseek-ai/libreoffice-kit/node_modules/@deepseek-ai/libreoffice-kit-*{,/**/*}'
+  # Source maps and type declarations are build-time material: Node and Electron run the .js,
+  # and the app never turns source maps on. They were 123 MB of the 380 MB the asar held.
+  - '!**/*.map'
+  - '!**/*.d.ts'
+  - '!**/*.d.mts'
+  - '!**/*.d.cts'
 # The Host runs pnpm as a separate Node process to install plugins, and the Office payload's
 # plain Node runs the LibreOffice Kit CLI: both must be plain files outside the asar.
 asarUnpack:
   - node_modules/pnpm/**
   - node_modules/@deepseek-ai/libreoffice-kit/**
-  # The payload Node cannot read office.js through the asar.
-  - node_modules/ds-bot/office.js
-  # Bots and local agent CLIs read bundled skill files and references from disk on demand.
-  - node_modules/ds-bot/src/host/skills/**
   # Automatic unpacking misses versioned Linux libraries such as libvips-cpp.so.8.18.7.
   - node_modules/@img/sharp*/**
   # The signed "DSH Computer Use" helper and the Cua Driver binaries are programs;
@@ -36,21 +43,30 @@ asarUnpack:
 # The Office payload that scripts/prepare-runtime.mjs writes in beforePack (see package.json's
 # `runtime` script). build/ is not in `files`, so nothing of it lands inside the asar.
 extraResources:
+  # The Bot team, as a complete installed tree (the package and the dependencies it runs on): the
+  # app copies it into its data directory on first start and loads it from there. Plain files, so
+  # office.js and the skill files are readable from disk by the payload Node. The source is
+  # node_modules itself: electron-builder drops a node_modules at the root of what it copies
+  # (filter.js), and nothing else of the seed is needed at run time.
+  - from: build/plugin-seed/node_modules
+    to: ds-bot-seed/node_modules
   - from: build/runtime/primary-runtime
     to: primary-runtime
   - from: build/runtime/office-skills
     to: office-skills
+  # The account service the build was made for. scripts/before-pack.mjs stages it from
+  # account.config.json when that file exists; a build without it copies nothing and the app
+  # starts without an account service.
+  - from: build/account.config.json
+    to: account.config.json
   # The public half of the key that signs macOS self-updates (scripts/sign-update.mjs). Without
   # it a build keeps the release-page behaviour, since Squirrel.Mac rejects a newer ad-hoc bundle.
   - from: keys/update-key.pub
     to: update-key.pub
-  # File previews start the LibreOffice engine, a program in the engine package that the kit
-  # resolves. Electron cannot start a program by a path inside the asar, even an unpacked one
-  # (#679). Out here the engine is plain files, and Node's lookup from the kit inside the asar
-  # goes up from app.asar/node_modules to resources/node_modules and finds it.
-  - from: node_modules/@deepseek-ai
-    to: node_modules/@deepseek-ai
-    filter: ['libreoffice-kit-*/**']
+  # The LibreOffice engine itself is copied per platform, under mac, win and linux below: the kit
+  # takes the native engine of the host and falls back to the shared WASM one only when no native
+  # target exists or the native package is missing (lib/index.js, resolveEngine). Copying every
+  # engine package put the WASM copy in a macOS zip that can never load it.
 # node-pty, sharp and koffi ship prebuilt binaries for each platform. A rebuild would compile
 # node-pty from source and needs a C++ toolchain.
 npmRebuild: false
@@ -69,6 +85,13 @@ win:
       to: node_modules/@trycua
     - from: node_modules/@ubjs
       to: node_modules/@ubjs
+    # The native LibreOffice engine the kit resolves here; the shared WASM engine would never be
+    # loaded on Windows (see the note above extraResources).
+    - from: node_modules/@deepseek-ai
+      to: node_modules/@deepseek-ai
+      filter:
+        - 'libreoffice-kit-win32-arm64/**'
+        - 'libreoffice-kit-win32-x64/**'
   target:
     - target: nsis
       arch: [x64]
@@ -83,7 +106,7 @@ win:
     signingHashAlgorithms: [sha256]
 nsis:
   # Anbot's own identity (2026-11-26). An installer replaces an older Anbot install in place;
-  # an upstream DS Bot stays a separate application. The deb's --replaces/--conflicts keep
+  # an upstream Anbot stays a separate application. The deb's --replaces/--conflicts keep
   # apt from leaving two side by side.
   guid: a446109a-7d6f-45b8-95af-d6ddc6075a51
   oneClick: false
@@ -106,6 +129,20 @@ mac:
   # hook reads this list itself (scripts/sign-mac-app.mjs, `ignores`).
   signIgnore:
     - 'DSH Computer Use\.app'
+  # File previews start the LibreOffice engine, a program in the engine package that the kit
+  # resolves. Electron cannot start a program by a path inside the asar, even an unpacked one
+  # (#679). Out here the engine is plain files, and Node's lookup from the kit inside the asar
+  # goes up from app.asar/node_modules to resources/node_modules and finds it. Only the native
+  # engines are copied here. The shared WASM engine is not a usable fallback in this package: with
+  # the native engine missing, resolveEngine reports "Installed LibreOfficeKit package is
+  # incomplete" and Office conversion fails, where a package built with only the WASM engine
+  # (390,204,050 bytes instead of 410,031,339) fails the same way in check-packed.
+  extraResources:
+    - from: node_modules/@deepseek-ai
+      to: node_modules/@deepseek-ai
+      filter:
+        - 'libreoffice-kit-darwin-arm64/**'
+        - 'libreoffice-kit-darwin-x64/**'
   # No hardenedRuntime here: with identity null nothing reads it. The hook signs every file with
   # hardenedRuntime off and timestamp none (optionsForFile), and build/entitlements.mac*.plist
   # are the entitlements it gives the app and its nested code.
@@ -118,6 +155,13 @@ mac:
 linux:
   # The Linux Host uses the payload's plain Node, which cannot read asar archives.
   asar: false
+  # No native engine package is published for Linux (the kit's optionalDependencies have none), so
+  # the shared WASM engine is the one it resolves here, and it is the only one copied.
+  extraResources:
+    - from: node_modules/@deepseek-ai
+      to: node_modules/@deepseek-ai
+      filter:
+        - 'libreoffice-kit-wasm/**'
   # One AppImage runs on every distribution with glibc 2.28 or newer and updates itself; the deb is for Debian/Ubuntu,
   # where it avoids Ubuntu 24.04's AppArmor question of an AppImage and adds a menu entry.
   target:
@@ -138,7 +182,7 @@ linux:
   category: Utility
 # Let apt replace either upstream deb instead of leaving duplicate applications.
 deb:
-  fpm: ['--replaces', 'deepseek-bot', '--replaces', 'dsbot', '--conflicts', 'deepseek-bot', '--conflicts', 'dsbot']  # legacy upstream package names
+  fpm: ['--replaces', 'deepseek-bot', '--replaces', 'anbot', '--conflicts', 'deepseek-bot', '--conflicts', 'anbot']  # legacy upstream package names
 # Where the installed app looks for updates (app-update.yml in the package). The build writes
 # latest.yml beside the installer; the release workflow attaches both to the GitHub release,
 # so the build itself never publishes (--publish never).

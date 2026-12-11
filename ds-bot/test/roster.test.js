@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
@@ -10,9 +11,9 @@ import { afterRound } from './relay-rows.js'
 import { format } from 'node:util'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
-import { API_ACTOR } from '../src/host/roster.js'
-import { createApiRoutes } from '../src/host/api/routes.js'
-import { agentAvatar } from '../src/client/agent-routes.js'
+import { API_ACTOR } from '../src/features/team/host/roster.js'
+import { createApiRoutes } from '../src/features/api/host/api/routes.js'
+import { agentAvatar } from '../src/shared/agent-routes.js'
 
 const SKILL_CATALOG = [
   'a11y-audit',
@@ -44,7 +45,7 @@ function keyed(ctx, stored, records) {
 // With `keys`, the models' route takes an API key and these are the ones set.
 let rt
 function start(team, { models = [], reasoning = {}, archiveError, keys, selection, lock } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-roster-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-roster-'))
   if (team !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   // A lock another dsh holds, written before this host loads the team.
   if (lock !== undefined) writeFileSync(join(home, 'state.lock'), JSON.stringify(lock))
@@ -105,7 +106,7 @@ function start(team, { models = [], reasoning = {}, archiveError, keys, selectio
   }
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { call, stop, home, sent, selected, ctx, archived, warnings, records }
 }
@@ -142,35 +143,50 @@ test('API-created Bots retain a non-user creator across persistence and receive 
   await assert.rejects(rt.updateBot(bot.id, { browserGrants: [] }, API_ACTOR), /Only the user/)
 })
 
-test('the first Main Bot waits for the user to pick a model, then greets', async (t) => {
+test('the default workflow budget of a Bot is a whole token count, and only the user sets it', async (t) => {
+  const { call, stop } = start()
+  t.after(stop)
+  const team = (await call('state', {})).value
+  const main = team.bots.find(bot => bot.id === team.mainBotId)
+  assert.equal(main.workflowBudget, undefined)
+  assert.equal((await call('update-bot', { id: main.id, workflowBudget: 50_000 })).ok, true)
+  assert.equal(rt.botOf(main.id).workflowBudget, 50_000)
+  // Left out of a later change, the saved value stays; null removes it.
+  assert.equal((await call('update-bot', { id: main.id, role: 'Chief of Staff' })).ok, true)
+  assert.equal(rt.botOf(main.id).workflowBudget, 50_000)
+  assert.equal((await call('update-bot', { id: main.id, workflowBudget: null })).ok, true)
+  assert.equal(rt.botOf(main.id).workflowBudget, undefined)
+  // What is not a whole positive token count is refused and changes nothing.
+  for (const value of [0, -1, 2.5, 'many', false]) {
+    const answer = await call('update-bot', { id: main.id, workflowBudget: value })
+    assert.equal(answer.ok, false, String(value))
+    assert.equal(answer.error?.code, 'bot/invalid')
+    assert.equal(rt.botOf(main.id).workflowBudget, undefined)
+  }
+  // A Bot does not raise the limit its own temporary scripts run under.
+  await assert.rejects(rt.updateBot(main.id, { workflowBudget: 1 }, main.id), /Only the user/)
+  assert.equal(rt.botOf(main.id).workflowBudget, undefined)
+})
+
+test('the first Main Bot takes the default model by itself and sends no model-written hello; a later change greets neither', async (t) => {
   const { call, stop, sent, selected } = start(undefined, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
   t.after(stop)
-  let team = (await call('state', {})).value
-  let main = team.bots.find(bot => bot.id === team.mainBotId)
-  await settle()
-  assert.equal(main.model, undefined)
-  assert.equal(main.waiting, true)
-  assert.equal(main.kickoff, undefined)
-  assert.equal(sent.length, 0)
-  assert.equal(selected.length, 0)
+  const team = (await call('state', {})).value
+  const main = team.bots.find(bot => bot.id === team.mainBotId)
+  // Its chat opens on the greeting of the product, so nobody is asked to pick a model.
+  assert.equal(main.model, 'deepseek/deepseek-v4-flash')
+  assert.equal(main.waiting, undefined)
   assert.deepEqual(team.models.map(model => model.ref), ['deepseek/deepseek-v4-flash', 'deepseek/deepseek-v4-pro'])
   assert.equal(team.defaultModel, 'deepseek/deepseek-v4-flash')
-
-  assert.equal((await call('update-bot', { id: main.id, model: 'deepseek/deepseek-v4-pro' })).ok, true)
-  await until(() => sent.length > 0)
-  team = (await call('state', {})).value
-  main = team.bots.find(bot => bot.id === team.mainBotId)
-  assert.equal(main.model, 'deepseek/deepseek-v4-pro')
-  assert.equal(main.waiting, undefined)
-  assert.deepEqual(selected.map(({ sessionId, model }) => [sessionId, model]), [[main.id, 'deepseek-v4-pro']])
-  assert.equal(sent.length, 1)
-  assert.equal(sent[0].sessionId, main.id)
-  assert.equal(sent[0].message.source.role, 'kickoff')
-
-  // A later model change does not greet again.
-  await call('update-bot', { id: main.id, model: 'deepseek/deepseek-v4-flash' })
+  await until(() => selected.length > 0)
   await settle()
-  assert.equal(sent.length, 1)
+  assert.deepEqual(selected.map(({ sessionId, model }) => [sessionId, model]), [[main.id, 'deepseek-v4-flash']])
+  assert.equal(sent.length, 0)
+
+  // A later model change greets neither.
+  assert.equal((await call('update-bot', { id: main.id, model: 'deepseek/deepseek-v4-pro' })).ok, true)
+  await settle()
+  assert.equal(sent.length, 0)
 })
 
 test('other Bots start on the default model and greet at once', async (t) => {
@@ -196,16 +212,31 @@ test('a new name must be one "@" can call; a name saved before the rule still sa
 
 // The kickoff arrives as a user message, so it must not name a question tool the Bot's
 // instructions can rule out, and it gives way to those instructions.
-for (const kind of ['main', 'copy', 'made by a Main Bot', 'made by the user']) {
+test('the first Main Bot kickoff asks in plain text and gives way to the Bot\'s instructions, though it is only held', async (t) => {
+  // No key, so the model is not usable yet and the hello stays held.
+  const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', { locale: 'zh-CN' })).value.mainBotId
+  const instructions = 'Use only plain text. Never call ask_user or ask_user_question.'
+  const bot = (await call('update-bot', { id: chief, instructions })).value
+  assert.equal(bot.model, undefined)
+  const text = rt.botOf(chief).kickoff.text
+  assert.equal(bot.instructions, instructions)
+  assert.doesNotMatch(text, /\b(?:ask_user(?:_question)?|allowCustom)\b/)
+  assert.match(text, /ask in one short question/)
+  assert.match(text, /Where your instructions say otherwise, follow them\./)
+  assert.match(text, /Write in Chinese \(简体中文\)\./)
+  assert.equal(sent.length, 0)
+})
+
+for (const kind of ['copy', 'made by a Main Bot', 'made by the user']) {
   test(`the ${kind} kickoff asks in plain text and gives way to the Bot's instructions`, async (t) => {
     const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'] })
     t.after(stop)
     const chief = (await call('state', { locale: 'zh-CN' })).value.mainBotId
     const instructions = 'Use only plain text. Never call ask_user or ask_user_question.'
     let bot
-    if (kind === 'main') {
-      bot = (await call('update-bot', { id: chief, instructions, model: 'deepseek/deepseek-v4-flash' })).value
-    } else if (kind === 'copy') {
+    if (kind === 'copy') {
       const original = (await call('create-bot', { name: 'Writer', instructions })).value
       await until(() => sent.some(entry => entry.sessionId === original.id))
       bot = (await call('duplicate-bot', { id: original.id })).value
@@ -334,6 +365,8 @@ test('a new Bot inherits the profile default thinking level', async (t) => {
   // An explicit level still wins, and a level the model does not serve is dropped.
   const coder = (await call('create-bot', { name: 'Coder', effort: 'low' })).value
   assert.equal(coder.effort, 'low')
+  // The Anbot-direct cap counts professional Bots without a lead, so free Coder's slot.
+  await call('delete-bot', { id: coder.id })
 
   // An explicit Default pick (null) stays on the model's own level, and so does a
   // copy of a Bot that has no level of its own.
@@ -607,13 +640,15 @@ test('a model whose provider has no key is never given to a new Bot', async (t) 
   assert.equal(team.defaultModel, null)
   const writer = (await call('create-bot', { name: 'Writer' })).value
   assert.equal(writer.model, undefined)
-  // A Main Bot on such a model passes it on to no Bot it creates.
-  await call('update-bot', { id: team.mainBotId, model: 'deepseek/deepseek-v4-flash' })
+  // A Main Bot on such a model passes it on to no Bot it creates, and greets on nothing.
+  // The channel refuses a named keyless model; the state is still reachable after a key
+  // is removed, so put the Main Bot on it here.
+  await rt.updateBot(team.mainBotId, { model: 'deepseek/deepseek-v4-flash' })
   await rt.teamTools.find(tool => tool.name === 'create_bot').execute({ name: 'Editor', role: 'Editor', instructions: 'Edit.' }, { agent: { id: team.mainBotId } })
   await settle()
   const editor = (await call('state', {})).value.bots.find(bot => bot.name === 'Editor')
   assert.equal(editor.model, undefined)
-  assert.deepEqual(sent.map(entry => entry.sessionId), [team.mainBotId])
+  assert.deepEqual(sent.map(entry => entry.sessionId), [])
   assert.equal((await botIn(call, writer.id)).waiting, true)
 
   assert.equal((await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })).ok, true)
@@ -621,8 +656,24 @@ test('a model whose provider has no key is never given to a new Bot', async (t) 
   assert.equal((await call('create-bot', { name: 'Critic' })).value.model, 'deepseek/deepseek-v4-flash')
 })
 
-test('a message the user writes before the first Main Bot has a model is answered once it has one', async (t) => {
-  const { call, stop, sent, ctx } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+test('a first Main Bot made before a model was usable takes the default once one is, and still sends no hello', async (t) => {
+  const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  let main = await botIn(call, chief)
+  assert.equal(main.model, undefined)
+  assert.equal(main.waiting, true)
+
+  assert.equal((await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })).ok, true)
+  main = await botIn(call, chief)
+  assert.equal(main.model, 'deepseek/deepseek-v4-flash')
+  assert.equal(main.waiting, undefined)
+  await settle()
+  assert.equal(sent.length, 0)
+})
+
+test('a message the user writes before the first Main Bot has a model is answered once it has one, on that model, with no model to pick', async (t) => {
+  const { call, stop, sent, selected, ctx } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
   t.after(stop)
   const chief = (await call('state', { locale: 'zh-CN' })).value.mainBotId
   // The Session's own route has no key either, so that turn fails.
@@ -632,16 +683,25 @@ test('a message the user writes before the first Main Bot has a model is answere
   assert.equal(main.waiting, true)
   assert.equal(main.blocked.code, 'MISSING_CREDENTIAL')
 
-  // The key lifts the block; the greeting still waits for a model.
+  // The key lifts the block, and the first Main Bot takes the model by itself. The greeting
+  // that answers the message goes out only after the Session runs on that model: its turn
+  // does not start on the route the Session had. What was selected on the Sessions is read
+  // at the moment the greeting goes out.
+  const order = []
+  const apply = rt.applyModel
+  rt.applyModel = (bot, options) => { order.push(`apply ${bot.id}`); return apply(bot, options) }
+  const deliver = rt.deliver
+  rt.deliver = (args) => {
+    order.push(`deliver ${args.toId}: ${JSON.stringify(selected.map(({ sessionId, model }) => [sessionId, model]))}`)
+    return deliver(args)
+  }
   await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
-  await settle()
+  await until(() => sent.length > 0)
+  assert.deepEqual(order.filter(entry => entry.startsWith('deliver')), ['deliver ' + chief + ': [[' + JSON.stringify(chief) + ',"deepseek-v4-flash"]]'])
   main = await botIn(call, chief)
   assert.equal(main.blocked, undefined)
-  assert.equal(main.waiting, true)
-  assert.equal(sent.length, 0)
-
-  await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
-  await until(() => sent.length > 0)
+  assert.equal(main.model, 'deepseek/deepseek-v4-flash')
+  assert.equal(main.waiting, undefined)
   assert.equal(sent.length, 1)
   assert.equal(sent[0].message.source.role, 'kickoff')
   assert.equal(sent[0].message.content[0].text, [
@@ -649,6 +709,229 @@ test('a message the user writes before the first Main Bot has a model is answere
     'You were just set up as the user\'s Main Bot. The user wrote to you before your model could answer; their message above has no answer yet. Answer it now, and say in one short sentence that you run their Bot team. Write in Chinese (简体中文).',
     'Where your instructions say otherwise, follow them.',
   ].join('\n'))
+})
+
+test('the team default is not given to the first Main Bot while its provider has no key', async (t) => {
+  const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  await call('set-prefs', { defaultBotModel: 'deepseek/deepseek-v4-flash' })
+  // A fresh catalog is where the first Main Bot takes a model.
+  await call('models', {})
+  const main = await botIn(call, chief)
+  assert.equal(main.model, undefined)
+  assert.equal(main.waiting, true)
+  await settle()
+  assert.equal(sent.length, 0)
+  // Once the key is set, the same default is the one it takes.
+  await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
+  assert.equal((await botIn(call, chief)).model, 'deepseek/deepseek-v4-flash')
+})
+
+test('a first Main Bot that still holds its hello drops it when a model is set by hand, and sends nothing', async (t) => {
+  const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  // A start without a usable model leaves the first Main Bot with its hello held. A Bot
+  // can still be on a model whose route has no key, e.g. after its key was removed; the
+  // channel refuses a new named pick, so the state is set here.
+  assert.ok(rt.botOf(chief).kickoff !== undefined)
+  await rt.updateBot(chief, { model: 'deepseek/deepseek-v4-flash' })
+  await settle()
+  assert.equal(sent.length, 0)
+  assert.equal(rt.botOf(chief).kickoff, undefined)
+  assert.equal((await botIn(call, chief)).waiting, undefined)
+})
+
+test('a first Main Bot whose model could not be saved is left as it was, and takes the default once a save goes through', async (t) => {
+  const { call, stop, home, warnings } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const save = rt.save
+  let refuse = true
+  const asked = []
+  // The first save that would carry the new model is refused, as one is when another dsh
+  // takes the team's lock in that moment. A plain save is not refused by a window that
+  // cannot write: it answers without writing anything, so the adoption asks for a required one.
+  rt.save = async (options) => {
+    if (rt.botOf(chief)?.model !== undefined) asked.push(options)
+    if (refuse && rt.botOf(chief)?.model !== undefined) {
+      refuse = false
+      throw Object.assign(new Error('another dsh holds this Bot team'), { code: 'ELOCKLOST' })
+    }
+    return save()
+  }
+  await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
+  await settle()
+  assert.equal(rt.botOf(chief).model, undefined)
+  assert.ok(rt.botOf(chief).kickoff !== undefined)
+  assert.ok(warnings.some(line => /not applied/.test(line)))
+  assert.ok(asked.length > 0 && asked.every(options => options?.required === true), `saves asked: ${JSON.stringify(asked)}`)
+  // The team on disk still has no model for it; the next listing of the catalog adopts again.
+  assert.equal(JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief].model, undefined)
+  await call('models', {})
+  assert.equal((await botIn(call, chief)).model, 'deepseek/deepseek-v4-flash')
+})
+
+test('a first Main Bot is left as it was when the team\'s lock is taken between its look and its save', async (t) => {
+  const { call, stop, home, warnings } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const save = rt.save
+  const readOnly = rt.readOnly
+  let taken = false
+  let refused = false
+  // The lock goes to another dsh while the Bot is given its model. The store then refuses a
+  // required save, and answers a plain one without writing anything.
+  rt.readOnly = () => (taken ? 'Another dsh has this Bot team open' : readOnly())
+  rt.save = async (options) => {
+    if (rt.botOf(chief)?.model !== undefined && !refused) {
+      refused = true
+      taken = true
+      if (options?.required !== true) return undefined
+      throw new Error('This host cannot save the Bot team: Another dsh has this Bot team open')
+    }
+    return save(options)
+  }
+  await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
+  await settle()
+  assert.equal(rt.botOf(chief).model, undefined)
+  assert.ok(rt.botOf(chief).kickoff !== undefined)
+  assert.ok(warnings.some(line => /not applied/.test(line)))
+  assert.equal(JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief].model, undefined)
+  // The lock back, the next listing of the catalog adopts.
+  taken = false
+  await call('models', {})
+  assert.equal((await botIn(call, chief)).model, 'deepseek/deepseek-v4-flash')
+})
+
+test('a message the user waits behind is still answered when the adoption\'s wait for the first Main Bot\'s model fails', async (t) => {
+  const { call, stop, sent, warnings, ctx } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', { locale: 'zh-CN' })).value.mainBotId
+  runTurn(ctx, chief, 1, typed('hello?'), failed('MISSING_CREDENTIAL'))
+  await settle()
+  // The adoption's own wait, the bounded one, fails; the greeting's own wait is left as it is.
+  const wait = rt.waitForModel
+  rt.waitForModel = (bot, ms) => (ms === undefined ? wait(bot, ms) : Promise.reject(new Error('the adapter went away')))
+  await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
+  await until(() => sent.length > 0)
+  assert.equal((await botIn(call, chief)).waiting, undefined)
+  assert.equal(rt.botOf(chief).kickoff, undefined)
+  assert.equal(sent[0].message.source.role, 'kickoff')
+  assert.ok(warnings.some(line => /not ready/.test(line)))
+})
+
+test('a greeting that answers the user is sent with the Bot\'s model applied, whoever releases it', async (t) => {
+  const { call, stop, sent, selected } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  // A repair card's Retry releases what is held without applying a model first: the release
+  // applies it itself, so the turn does not start on the route the Session had.
+  rt.botOf(chief).model = 'deepseek/deepseek-v4-flash'
+  rt.botOf(chief).kickoff = { afterUser: true, text: 'hello?' }
+  assert.equal(await rt.releaseKickoff(rt.botOf(chief)), true)
+  await until(() => sent.length > 0)
+  assert.deepEqual(selected.filter(({ sessionId }) => sessionId === chief).map(({ model }) => model), ['deepseek-v4-flash'])
+  assert.equal(sent[0].message.source.role, 'kickoff')
+})
+
+test('a greeting is put back when the save that releases it is refused', async (t) => {
+  const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  rt.botOf(chief).model = 'deepseek/deepseek-v4-flash'
+  const greeting = { afterUser: true, text: 'hello?' }
+  rt.botOf(chief).kickoff = greeting
+  rt.save = async () => { throw new Error('this window cannot write the team') }
+  await assert.rejects(rt.releaseKickoff(rt.botOf(chief)), /cannot write the team/)
+  assert.equal(rt.botOf(chief).kickoff, greeting)
+  assert.equal(rt.greetingOut(chief), false)
+  assert.equal(sent.length, 0)
+})
+
+test('a greeting stays held when a window answers a plain save with nothing but refuses the required one', async (t) => {
+  const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  rt.botOf(chief).model = 'deepseek/deepseek-v4-flash'
+  const greeting = { afterUser: true, text: 'hello?' }
+  rt.botOf(chief).kickoff = greeting
+  // A window that cannot write the team answers a plain save without writing anything.
+  rt.save = async (options) => {
+    if (options?.required !== true) return undefined
+    throw new Error('this window cannot write the team')
+  }
+  await assert.rejects(rt.releaseKickoff(rt.botOf(chief)), /cannot write the team/)
+  assert.equal(rt.botOf(chief).kickoff, greeting)
+  assert.equal(rt.greetingOut(chief), false)
+  assert.equal(sent.length, 0)
+})
+
+test('a hello the first Main Bot no longer needs is put back when the save that drops it is refused', async (t) => {
+  const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  rt.botOf(chief).model = 'deepseek/deepseek-v4-flash'
+  const hello = { text: 'hello' }
+  rt.botOf(chief).kickoff = hello
+  rt.save = async (options) => {
+    if (options?.required !== true) return undefined
+    throw new Error('this window cannot write the team')
+  }
+  await assert.rejects(rt.releaseKickoff(rt.botOf(chief)), /cannot write the team/)
+  // Left as it is on disk: dropped by a window that can write, not sent twice.
+  assert.equal(rt.botOf(chief).kickoff, hello)
+  assert.equal(sent.length, 0)
+})
+
+test('a model change is saved though the greeting it would release stays held', async (t) => {
+  const { call, stop, sent, home } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const greeting = { afterUser: true, text: 'hello?' }
+  rt.botOf(chief).kickoff = greeting
+  // The team's lock goes to another dsh after the change's own save and before the greeting's:
+  // that first save is written, the required one after it is refused.
+  const save = rt.save
+  rt.save = async (options) => {
+    if (options?.required === true) throw new Error('another dsh took the team\'s lock')
+    return save(options)
+  }
+  const changed = await rt.updateBot(chief, { model: 'deepseek/deepseek-v4-flash' })
+  assert.equal(changed.model, 'deepseek/deepseek-v4-flash')
+  assert.equal(rt.botOf(chief).model, 'deepseek/deepseek-v4-flash')
+  assert.equal(rt.botOf(chief).kickoff, greeting)
+  assert.equal(sent.length, 0)
+  // The change itself is on disk, with the greeting still held.
+  const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief]
+  assert.equal(onDisk.model, 'deepseek/deepseek-v4-flash')
+  assert.equal(onDisk.kickoff?.afterUser, true)
+})
+
+test('a window that cannot write the team is refused a model change before anything changes', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
+  t.after(stop)
+  rt.readOnly = () => 'Another dsh has this Bot team open'
+  const refused = await call('update-bot', { id: 'chief', model: 'deepseek/deepseek-v4-flash' })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error.code, 'bot/read-only')
+  assert.equal(rt.botOf('chief').model, 'deepseek/deepseek-v4-pro')
+})
+
+test('the first Main Bot does not hold what reads the catalog while it waits for its model', async (t) => {
+  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const wait = rt.waitForModel
+  const asked = []
+  rt.waitForModel = (bot, ms) => { asked.push(ms); return wait(bot, ms) }
+  await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
+  await settle()
+  assert.equal((await botIn(call, chief)).model, 'deepseek/deepseek-v4-flash')
+  // The greeting's own wait is not bounded: it is the adoption's, which a catalog read awaits, that is.
+  assert.ok(asked.some(ms => ms !== undefined), `waits asked: ${JSON.stringify(asked)}`)
+  assert.ok(asked.filter(ms => ms !== undefined).every(ms => ms <= 5000), `waits asked: ${JSON.stringify(asked)}`)
 })
 
 test('a held greeting goes once a turn answered the user, and a Bot that can answer drops its own', async (t) => {
@@ -662,8 +945,8 @@ test('a held greeting goes once a turn answered the user, and a Bot that can ans
   await settle()
   assert.equal((await botIn(call, chief)).waiting, undefined)
   assert.equal((await botIn(call, writer.id)).waiting, undefined)
-  await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
-  await call('update-bot', { id: writer.id, model: 'deepseek/deepseek-v4-flash' })
+  await rt.updateBot(chief, { model: 'deepseek/deepseek-v4-flash' })
+  await rt.updateBot(writer.id, { model: 'deepseek/deepseek-v4-flash' })
   await settle()
   assert.equal(sent.length, 0)
 })
@@ -671,28 +954,31 @@ test('a held greeting goes once a turn answered the user, and a Bot that can ans
 test('a greeting that fails on a key is held again and goes out once the key is set', async (t) => {
   const { call, stop, sent, ctx } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
   t.after(stop)
-  const chief = (await call('state', {})).value.mainBotId
-  await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
+  // The first Main Bot has no hello to fail; a Bot the user made has.
+  const writer = (await call('create-bot', { name: 'Writer' })).value
+  const chat = writer.sessionId ?? writer.id
+  await rt.updateBot(writer.id, { model: 'deepseek/deepseek-v4-flash' })
   await until(() => sent.length === 1)
-  runTurn(ctx, chief, 1, sent[0].message, failed('MISSING_CREDENTIAL'))
+  runTurn(ctx, chat, 1, sent[0].message, failed('MISSING_CREDENTIAL'))
   await settle()
-  const main = await botIn(call, chief)
-  assert.equal(main.waiting, true)
-  assert.deepEqual(Object.keys(main.blocked).sort(), ['at', 'code', 'provider'])
-  assert.equal(main.blocked.provider, 'deepseek')
+  const bot = await botIn(call, writer.id)
+  assert.equal(bot.waiting, true)
+  assert.deepEqual(Object.keys(bot.blocked).sort(), ['at', 'code', 'provider'])
+  assert.equal(bot.blocked.provider, 'deepseek')
   // Setting the same model again (or only a thinking level) fixes nothing, so the
   // greeting stays held.
-  const same = await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
+  const same = await rt.updateBot(writer.id, { model: 'deepseek/deepseek-v4-flash' })
   await settle()
-  assert.equal(same.ok, true)
+  assert.equal(same.model, 'deepseek/deepseek-v4-flash')
   assert.equal(sent.length, 1)
-  assert.equal((await botIn(call, chief)).waiting, true)
+  assert.equal((await botIn(call, writer.id)).waiting, true)
 
   await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
   await until(() => sent.length === 2)
+  assert.equal(sent[1].sessionId, chat)
   assert.equal(sent[1].message.source.role, 'kickoff')
   assert.equal(sent[1].message.content[0].text, sent[0].message.content[0].text)
-  const after = await botIn(call, chief)
+  const after = await botIn(call, writer.id)
   assert.equal(after.blocked, undefined)
   assert.equal(after.waiting, undefined)
 })
@@ -734,10 +1020,14 @@ test('a Bot is blocked by the facts of a failure only the user can fix, until it
 })
 
 test('Retry has the Bot answer the user\'s last message without sending it again, or sends a failed greeting again', async (t) => {
-  const { call, stop, sent, ctx } = start(undefined, { models: ['deepseek-v4-flash'] })
+  const { call, stop, sent, ctx } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
   t.after(stop)
-  const chief = (await call('state', {})).value.mainBotId
-  await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
+  await call('state', {})
+  // A Bot made while the model needs a key holds its hello until it is given one. The
+  // first Main Bot sends none, so it is not the one to watch here.
+  const chief = (await call('create-bot', { name: 'Writer' })).value.id
+  assert.equal((await botIn(call, chief)).model, undefined)
+  await rt.updateBot(chief, { model: 'deepseek/deepseek-v4-flash' })
   await until(() => sent.length === 1)
   runTurn(ctx, chief, 1, sent[0].message, failed('QUOTA', { status: 402 }))
   await settle()
@@ -764,8 +1054,9 @@ const ACCOUNT_RECORD = 'deepseek-account-platform/default'
 test('a sign-in lifts what a lapsed sign-in blocked and sends the held greeting; a sign-out, a key or a provider does not', async (t) => {
   const { call, stop, sent, ctx, records } = start(undefined, { models: ['deepseek-v4-flash'], keys: ['DEEPSEEK_API_KEY'] })
   t.after(stop)
-  const chief = (await call('state', {})).value.mainBotId
-  await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
+  await call('state', {})
+  // A Bot that greeted on a model whose sign-in can lapse: the first Main Bot sends no hello.
+  const chief = (await call('create-bot', { name: 'Writer' })).value.id
   await until(() => sent.length === 1)
   // The provider refuses the token, and its record goes while the turn still runs.
   records.add(ACCOUNT_RECORD)
@@ -797,8 +1088,9 @@ test('a sign-in lifts what a lapsed sign-in blocked and sends the held greeting;
 test('a held greeting goes out again only on a change that can fix its block: never a balance, a key another provider reads or a key removed', async (t) => {
   const { call, stop, sent, ctx, records } = start(undefined, { models: ['deepseek-v4-flash'], keys: ['DEEPSEEK_API_KEY', 'OTHER_API_KEY'] })
   t.after(stop)
-  const chief = (await call('state', {})).value.mainBotId
-  await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
+  await call('state', {})
+  // A Bot that greeted on a model; the first Main Bot sends no hello.
+  const chief = (await call('create-bot', { name: 'Writer' })).value.id
   await until(() => sent.length === 1)
   runTurn(ctx, chief, 1, sent[0].message, failed('QUOTA', { status: 402 }))
   await settle()
@@ -830,31 +1122,36 @@ test('a held greeting goes out again only on a change that can fix its block: ne
   assert.equal((await botIn(call, chief)).blocked, undefined)
 })
 
-test('the first Main Bot keeps its greeting when the user writes while a key blocks it, and answers once the key is fixed', async (t) => {
-  // The key is set but wrong, so its model counts as usable until a turn fails on it.
+test('the first Main Bot holds no hello once it has a model: a message that fails on the key is answered through Retry, as for any Bot', async (t) => {
+  // The key is set but wrong, so the model counts as usable until a turn fails on it.
   const { call, stop, sent, ctx } = start(undefined, { models: ['deepseek-v4-flash'], keys: ['DEEPSEEK_API_KEY'] })
   t.after(stop)
   const chief = (await call('state', {})).value.mainBotId
-  await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
-  await until(() => sent.length === 1)
-  runTurn(ctx, chief, 1, sent[0].message, failed('AUTH', { status: 401 }))
-  runTurn(ctx, chief, 2, typed('hello?'), failed('AUTH', { status: 401 }))
+  assert.equal((await botIn(call, chief)).model, 'deepseek/deepseek-v4-flash')
+  runTurn(ctx, chief, 1, typed('hello?'), failed('AUTH', { status: 401 }))
   await settle()
-  assert.equal((await botIn(call, chief)).waiting, true)
+  let main = await botIn(call, chief)
+  assert.equal(main.waiting, undefined)
+  assert.equal(main.blocked.code, 'AUTH')
 
   await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
-  await until(() => sent.length === 2)
-  assert.equal(sent[1].message.source.role, 'kickoff')
-  assert.match(sent[1].message.content[0].text, /^\[Bot team setup\]\nYou were just set up as the user's Main Bot\. The user wrote to you before your model could answer; their message above has no answer yet\./)
+  await settle()
+  assert.equal((await botIn(call, chief)).blocked, undefined)
+  assert.equal(sent.length, 0)
+  assert.equal((await call('resume', { botId: chief })).ok, true)
+  await until(() => sent.length === 1)
+  assert.equal(sent[0].sessionId, chief)
+  assert.equal(sent[0].message.source.role, 'continue')
 })
 
 test('Retry right after a fix adds no turn while the greeting it released waits for its model, is queued or runs', async (t) => {
   const { call, stop, sent, ctx } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
   t.after(stop)
-  const chief = (await call('state', {})).value.mainBotId
-  await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
+  const writer = (await call('create-bot', { name: 'Writer' })).value
+  const chat = writer.sessionId ?? writer.id
+  await rt.updateBot(writer.id, { model: 'deepseek/deepseek-v4-flash' })
   await until(() => sent.length === 1)
-  runTurn(ctx, chief, 1, sent[0].message, failed('MISSING_CREDENTIAL'))
+  runTurn(ctx, chat, 1, sent[0].message, failed('MISSING_CREDENTIAL'))
   await settle()
   // The route is slow to list, so the greeting the key releases waits for its model.
   const listModels = ctx.llm.listModels
@@ -863,14 +1160,14 @@ test('Retry right after a fix adds no turn while the greeting it released waits 
   ctx.llm.listModels = async (id) => { await listed; return listModels(id) }
   await ctx.get('credentials').set('DEEPSEEK_API_KEY', 'sk-test-ok')
   await settle()
-  assert.equal((await call('resume', { botId: chief })).ok, true)
+  assert.equal((await call('resume', { botId: writer.id })).ok, true)
   open()
   await until(() => sent.length === 2)
-  assert.equal((await call('resume', { botId: chief })).ok, true)
-  emitIn(ctx, chief, { type: 'turn/start', data: { turn: 2 } })
-  emitIn(ctx, chief, { type: 'user/message', data: sent[1].message })
-  assert.equal((await call('resume', { botId: chief })).ok, true)
-  emitIn(ctx, chief, { type: 'turn/end', data: { turn: 2, reason: { kind: 'completed' } } })
+  assert.equal((await call('resume', { botId: writer.id })).ok, true)
+  emitIn(ctx, chat, { type: 'turn/start', data: { turn: 2 } })
+  emitIn(ctx, chat, { type: 'user/message', data: sent[1].message })
+  assert.equal((await call('resume', { botId: writer.id })).ok, true)
+  emitIn(ctx, chat, { type: 'turn/end', data: { turn: 2, reason: { kind: 'completed' } } })
   await settle()
   assert.deepEqual(sent.map(entry => entry.message.source.role), ['kickoff', 'kickoff'])
 })
@@ -1043,8 +1340,14 @@ test('Bots created with one name at the same time: one is made, the others are r
   const rename = await call('update-bot', { id: chief, name: 'coder' })
   sessions.release()
   const results = await Promise.all(creates)
-  assert.deepEqual(results.map(result => result.ok), [true, false, false])
-  assert.match(results[1].error.message, /A Bot named Coder already exists/)
+  // Which of three calls started together reaches the name first is not laid down by
+  // anything; the promise is that exactly one is made and every other one is refused.
+  const made = results.filter(result => result.ok)
+  assert.equal(made.length, 1)
+  assert.equal(made[0].value.name, 'Coder')
+  for (const refused of results.filter(result => !result.ok)) {
+    assert.match(refused.error.message, /A Bot named Coder already exists/)
+  }
   assert.equal(rename.ok, false)
   const names = (await call('state', {})).value.bots.map(bot => bot.name)
   assert.equal(names.filter(name => name.toLowerCase() === 'coder').length, 1)
@@ -1271,8 +1574,8 @@ test('API Bot and group avatars use the roster raster validator and exact badge 
   await assert.rejects(() => updateBot({ image: `${badge} ` }), /PNG, JPEG, WebP, or GIF/)
 })
 const tempAvatarDir = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-avatar-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-avatar-'))
+  t.after(() => removeHome(dir))
   return dir
 }
 
@@ -1472,6 +1775,93 @@ test('create_bot inherits the creator’s model when no team default is set', as
   assert.equal((await botNamed('Inherited')).model, 'deepseek/deepseek-v4-pro')
 })
 
+test('create_bot takes the default model of the route the package brings before its creator’s, while that model can run', async (t) => {
+  const { stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
+  t.after(stop)
+  // What the account module answers for a route whose default model needs no key.
+  rt.builtinBotDefault = entries => (entries.some(entry => entry.ref === 'deepseek/deepseek-v4-flash' && entry.needsKey !== true) ? 'deepseek/deepseek-v4-flash' : undefined)
+  assert.match(await createBotAs('Builtin'), /^Created Builtin/)
+  assert.equal((await botNamed('Builtin')).model, 'deepseek/deepseek-v4-flash')
+  // The team's own pick still comes first.
+  rt.state.prefs.defaultBotModel = 'deepseek/deepseek-v4-pro'
+  assert.match(await createBotAs('Picked'), /^Created Picked/)
+  assert.equal((await botNamed('Picked')).model, 'deepseek/deepseek-v4-pro')
+})
+
+test('list_bot_models marks the models of a route whose key is missing, and stops once it is set', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  await rt.load()
+  const list = async () => rt.teamTools.find(d => d.name === 'list_bot_models').execute({}, { agent: { id: 'chief' } })
+  const keyless = await list()
+  const lines = keyless.split('\n')
+  assert.equal(lines.length, 2)
+  for (const line of lines) assert.match(line, /, Needs an API key$/)
+  assert.equal((await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })).ok, true)
+  assert.doesNotMatch(await list(), /Needs an API key/)
+})
+
+test('create_bot refuses a model whose route has no key until the key is set', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  const refused = await createBotAs('Keyless', { model: 'deepseek/deepseek-v4-pro' })
+  assert.match(refused, /^Could not create the Bot: Model deepseek\/deepseek-v4-pro is not available: its route has no API key yet\./)
+  assert.equal(await botNamed('Keyless'), undefined)
+  assert.equal((await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })).ok, true)
+  assert.match(await createBotAs('Keyed', { model: 'deepseek/deepseek-v4-pro' }), /^Created Keyed/)
+  assert.equal((await botNamed('Keyed')).model, 'deepseek/deepseek-v4-pro')
+})
+
+test('update_bot refuses to move a Bot onto a model whose route has no key', async (t) => {
+  const { stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  await rt.load()
+  const before = rt.state.bots.chief.model
+  const refused = await rt.teamTools.find(d => d.name === 'update_bot').execute({ bot: 'Chief', model: 'deepseek/deepseek-v4-flash' }, { agent: { id: 'chief' } })
+  assert.match(refused, /^Could not update the Bot: Model deepseek\/deepseek-v4-flash is not available: its route has no API key yet\./)
+  assert.equal(rt.state.bots.chief.model, before)
+})
+
+test('the create-bot and update-bot endpoints refuse a model whose route has no key', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  const created = await call('create-bot', { name: 'Keyless', model: 'deepseek/deepseek-v4-pro' })
+  assert.equal(created.ok, false)
+  assert.match(created.error.message, /^Model deepseek\/deepseek-v4-pro is not available: its route has no API key yet\./)
+  assert.equal(Object.values(rt.state.bots).some(bot => bot.name === 'Keyless'), false)
+  const chief = rt.state.mainBotIds[0]
+  const before = rt.state.bots[chief].model
+  const updated = await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
+  assert.equal(updated.ok, false)
+  assert.match(updated.error.message, /^Model deepseek\/deepseek-v4-flash is not available: its route has no API key yet\./)
+  assert.equal(rt.state.bots[chief].model, before)
+})
+
+test('the create-bot endpoint accepts a model whose route has a key', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  assert.equal((await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })).ok, true)
+  const created = await call('create-bot', { name: 'Keyed', model: 'deepseek/deepseek-v4-pro' })
+  assert.equal(created.ok, true)
+  assert.equal(created.value.model, 'deepseek/deepseek-v4-pro')
+})
+
+test('the create-bot and update-bot endpoints keep their fallback when no model is named', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  // With no key nothing can run, so a create that names no model still makes a Bot that
+  // waits for a pick instead of refusing the create.
+  const created = await call('create-bot', { name: 'Waiting' })
+  assert.equal(created.ok, true)
+  assert.equal(created.value.model, undefined)
+  // An update that names no model leaves the model alone.
+  const chief = rt.state.mainBotIds[0]
+  const updated = await call('update-bot', { id: chief, role: 'Lead' })
+  assert.equal(updated.ok, true)
+  assert.equal(updated.value.role, 'Lead')
+})
+
+
 test('set-prefs stores a served default model, clears it, and refuses an unknown one', async (t) => {
   const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
   t.after(stop)
@@ -1494,10 +1884,13 @@ test('a model-less create-bot starts the Bot on the saved team default model', a
   // The HTTP create names no model: the team's saved pick applies, not the DSH default.
   const defaulted = (await call('create-bot', { name: 'Defaulted' })).value
   assert.equal(defaulted.model, 'deepseek/deepseek-v4-pro')
+  // The Anbot-direct cap counts professional Bots without a lead.
+  await call('delete-bot', { id: defaulted.id })
 
   // An explicit model still wins over the team default.
   const named = (await call('create-bot', { name: 'Named', model: 'deepseek/deepseek-v4-flash' })).value
   assert.equal(named.model, 'deepseek/deepseek-v4-flash')
+  await call('delete-bot', { id: named.id })
 
   // A saved pick the catalog no longer serves falls back to the DSH default…
   rt.state.prefs.defaultBotModel = 'gone/model'
@@ -1521,6 +1914,8 @@ test('a Bot keeps a skill shortlist of at most five, and a sixth is trimmed', as
   assert.match(await create({ name: 'Writer', role: 'Writer', instructions: 'Write.', skills: five }), /^Created Writer/)
   const writer = (await call('state', {})).value.bots.find(bot => bot.name === 'Writer')
   assert.deepEqual(writer.skillShortlist, five)
+  // The Anbot-direct cap counts professional Bots without a lead, so free Writer's slot.
+  await call('delete-bot', { id: writer.id })
 
   // A name from the real profile catalog must pass the same host validation
   // the live app uses (this is the regression that rejected every DSH skill).
@@ -1566,7 +1961,7 @@ test('update_bot replaces and clears a skill shortlist, and leaves it alone when
 test('a five-skill shortlist plus a capability skill keeps the capability and trims the rest', async (t) => {
   const { stop, warnings } = start({ version: 1, mainBotIds: ['chief'], bots: { chief: { id: 'chief', name: 'Chief', capabilities: [], skillShortlist: [] } } }, { models: ['deepseek-v4-flash'] })
   t.after(stop)
-  // A DS-Bot skill capability is one row in the same catalog the picker shows, so a
+  // A Anbot skill capability is one row in the same catalog the picker shows, so a
   // sixth selection arrives as six entries, with the capability possibly first.
   await rt.capabilitySave({ name: 'team-guide', kind: 'skill', description: 'Team guide', content: 'Do it.' }, { botId: 'chief' })
   const update = args => rt.teamTools.find(tool => tool.name === 'update_bot').execute({ bot: 'Chief', ...args }, { agent: { id: 'chief' } })
@@ -1584,7 +1979,7 @@ test('a five-skill shortlist plus a capability skill keeps the capability and tr
   assert.equal(warnings.filter(line => line.includes('dropped a11y-audit')).length, 1)
 })
 
-test('a shortlisted DS-Bot skill capability stays effective without a manual attachment', async (t) => {
+test('a shortlisted Anbot skill capability stays effective without a manual attachment', async (t) => {
   const { stop } = start({ version: 1, mainBotIds: ['chief'], bots: { chief: { id: 'chief', name: 'Chief', capabilities: [] } } }, { models: ['deepseek-v4-flash'] })
   t.after(stop)
   await rt.capabilitySave({ name: 'zh-tdd', kind: 'skill', description: 'Write the failing test first', content: 'Do it.' }, { botId: 'chief' })
@@ -1778,3 +2173,133 @@ test('list_bots shows a contract to a Main Bot, and only its own to a plain Bot'
   const one = await tool('list_bots', { bot: 'Other' }, other.id)
   assert.match(one, /contract: domain: Secret plans/)
 })
+
+test('a Bot made from a professional preset starts with its recipes catalog-mounted and can change them', async (t) => {
+  const { stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  await rt.load()
+  await rt.bootstrap()
+  const bot = await rt.createBot({ name: 'Reviewer', preset: 'review', model: 'deepseek/deepseek-v4-flash' })
+  assert.equal(bot.preset, 'review')
+  assert.deepEqual(bot.workflowMounts.map(mount => [mount.name, mount.mode, mount.source, mount.preset]), [
+    ['review-changed-files', 'catalog', 'product', 'review'],
+  ])
+  const views = rt.workflowMountsView(bot.id)
+  assert.equal(views.length, 1)
+  assert.equal(views[0].valid, true)
+  assert.equal(views[0].mode, 'catalog')
+  const always = await rt.workflowMount({ botId: bot.id, name: 'review-changed-files', mode: 'always' })
+  assert.equal(always.mode, 'always')
+  assert.equal(bot.workflowMounts[0].mode, 'always')
+  const removed = await rt.workflowUnmount({ botId: bot.id, name: 'review-changed-files' })
+  assert.deepEqual(removed, { removed: true, name: 'review-changed-files' })
+  assert.equal(bot.workflowMounts, undefined)
+  await assert.rejects(rt.createBot({ name: 'Mystery', preset: 'unknown-preset' }), /Unknown professional preset/)
+  // A preset's recipes come with a professional Bot, as its category and managers do.
+  await assert.rejects(rt.createBot({ name: 'Chief Too', main: true, preset: 'review' }), /Only a professional Bot has a preset/)
+})
+
+// #211: the root cause was two changes to one Bot interleaving across their awaits, each
+// writing the same in-memory object behind a single shared save, so a refused save put back
+// fields the other change had already saved. These pin the fix from both ends: one change at a
+// time, and a failure that restores exactly what it started from.
+test('a refused save fails the change and leaves the Bot as the file holds it', async (t) => {
+  const { call, stop, home } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const before = rt.botOf(chief).role
+  const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief].role
+  const save = rt.save
+  rt.save = async () => { throw Object.assign(new Error('Disk write failed'), { code: 'EIO' }) }
+  try {
+    await assert.rejects(() => rt.updateBot(chief, { role: 'Renamed' }), /Disk write failed/)
+  } finally {
+    rt.save = save
+  }
+  assert.equal(rt.botOf(chief).role, before, 'a refused change must not stay in memory')
+  assert.equal(JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief].role, onDisk)
+})
+
+test('a field another change saved is not reverted when a later change fails', async (t) => {
+  const { call, stop, home } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  // A field this Bot did not have, plus one it did: only the second change may be put back.
+  rt.botOf(chief).extraDirs = ['/tmp/kept-extra']
+  await rt.save()
+  await rt.updateBot(chief, { role: 'Keeper' })
+  const savedRole = rt.botOf(chief).role
+  const save = rt.save
+  rt.save = async () => { throw new Error('Disk write failed') }
+  try {
+    await assert.rejects(() => rt.updateBot(chief, { name: 'Never lands' }), /Disk write failed/)
+  } finally {
+    rt.save = save
+  }
+  assert.equal(rt.botOf(chief).role, savedRole, 'the earlier change keeps its saved value')
+  assert.deepEqual(rt.botOf(chief).extraDirs, ['/tmp/kept-extra'], 'an unchanged field is not touched')
+  assert.notEqual(rt.botOf(chief).name, 'Never lands')
+  const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief]
+  assert.equal(onDisk.role, savedRole)
+  assert.notEqual(onDisk.name, 'Never lands', 'a refused name must not reach the file')
+})
+
+test('two changes to one Bot never run at the same time', async (t) => {
+  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const save = rt.save
+  let inFlight = 0
+  let maxInFlight = 0
+  rt.save = async (options) => {
+    inFlight += 1
+    maxInFlight = Math.max(maxInFlight, inFlight)
+    try {
+      await new Promise(resolve => setTimeout(resolve, 20))
+      return await save(options)
+    } finally {
+      inFlight -= 1
+    }
+  }
+  try {
+    await Promise.all([
+      rt.updateBot(chief, { role: 'First' }),
+      rt.updateBot(chief, { role: 'Second' }),
+    ])
+  } finally {
+    rt.save = save
+  }
+  assert.equal(maxInFlight, 1, 'a second change must wait for the first to finish')
+  assert.equal(rt.botOf(chief).role, 'Second', 'the later change is the one that stands')
+})
+
+test('a group whose save is refused keeps its name', async (t) => {
+  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const other = (await rt.createBot({ name: 'Helper' }, API_ACTOR)).id
+  const room = await rt.createRoom({ members: [chief, other], name: 'Original group' })
+  const save = rt.save
+  rt.save = async () => { throw new Error('Disk write failed') }
+  try {
+    await assert.rejects(() => rt.updateRoom(room.id, { name: 'Refused name' }), /Disk write failed/)
+  } finally {
+    rt.save = save
+  }
+  assert.equal(rt.roomOf(room.id).name, 'Original group', 'a refused rename must not stay in memory')
+})
+
+test('a reader host refuses a Bot change instead of reporting it saved', async (t) => {
+  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const role = rt.botOf(chief).role
+  rt.readOnly = () => 'Another dsh has this Bot team open'
+  await assert.rejects(
+    () => rt.updateBot(chief, { role: 'Never saved' }),
+    // A readable refusal: the host says why, and the change never half-lands.
+    error => error.name === 'BotError' && /Another dsh/.test(error.message),
+  )
+  assert.equal(rt.botOf(chief).role, role)
+})
+

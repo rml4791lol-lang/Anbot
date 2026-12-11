@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { detectProjectProfile, documentSummary, memoryOwnerSummary, packageChecks, qualitySummary, standardsManifest, standardSummary } from '../src/host/overview-insights.js'
+import { detectProjectProfile, documentSummary, memoryOwnerSummary, packageChecks, qualitySummary, standardsManifest, standardSummary } from '../src/features/workbench/host/overview-insights.js'
 
 test('standardSummary counts rules and keeps official links', () => {
   const summary = standardSummary([

@@ -1,16 +1,16 @@
 import { createElement as h, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { currentPart, latestMemoryChange } from './text.js'
-import { ArrowUpIcon, CloseIcon, ArrowDownIcon, GoalIcon, MemoryIcon, SearchIcon, WorkflowIcon } from './icons.js'
+import { ArrowUpIcon, CloseIcon, ArrowDownIcon, GoalIcon, MemoryIcon, SearchIcon, StarLineIcon, WorkflowIcon } from './icons.js'
 import { botState, BotAvatar, RoomAvatar } from './mark.js'
-import { AgentBadge } from './agent-badge.js'
-import { ActivityIndicator } from './activity-row.js'
+import { AgentBadge } from '../features/local-agents/client.agent-badge.js'
+import { ActivityIndicator } from '../features/team-board/client.activity-row.js'
 import { clockLabel, newDividerIn, openingTurn, unseenSince } from './cells.js'
-import { GoalIsland, goalView } from './goal.js'
-import { ApprovalIslandPod, roomApprovals } from './member-status.js'
-import { TaskIslandPod, isActiveTask, tasksForChat } from './bot-tasks.js'
+import { GoalIsland, goalView } from '../features/goals/client.goal.js'
+import { ApprovalIslandPod, roomApprovals } from '../features/team-board/client.member-status.js'
+import { TaskIslandPod, isActiveTask, tasksForChat } from '../features/tasks/client.bot-tasks.js'
 import { viewBottom } from './motion.js'
-import { runLabel } from './workflow-run.js'
+import { runLabel } from '../features/workflow/client.workflow-run.js'
 import { t } from './i18n.js'
 
 // -------------------------------------------------------------------------
@@ -216,6 +216,12 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
         type: 'button', className: 'bt-icon-btn bt-head-search', 'aria-label': t('Search this group'), title: t('Search this group'),
         onClick: () => actions.openGroupSearch(room.id),
       }, h(SearchIcon))
+      : null,
+    !away && actions.openStarMap
+      ? h('button', {
+        type: 'button', className: 'bt-icon-btn bt-head-star', 'aria-label': t('Open the star map'), title: t('Open the star map'),
+        onClick: () => actions.openStarMap(sessionId),
+      }, h(StarLineIcon))
       : null,
     h(NewMessagePills, { key: sessionId, sessionId, useSessions, useUi, useTurnClock }),
     h(ActivityIndicator, { key: `activity:${sessionId}`, sessionId, useRoster, useSessionStatus, useSession, useLive, useWork, actions }))

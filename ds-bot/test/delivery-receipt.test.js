@@ -3,12 +3,13 @@
 // reply, and anything a room or an attachment makes a message keep the normal route.
 // The board keeps the newest receipt of each Bot; the archive keeps every one.
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { writeTeamBoard } from '../src/host/team-board-feed.js'
+import { writeTeamBoard } from '../src/features/team-board/host/team-board-feed.js'
 import { fakeContext } from './fake-ctx.js'
 
 function team() {
@@ -29,7 +30,7 @@ function team() {
   }
 }
 
-async function start(seed, home = mkdtempSync(join(tmpdir(), 'ds-bot-receipt-'))) {
+async function start(seed, home = mkdtempSync(join(tmpdir(), 'anbot-receipt-'))) {
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
   const ctx = fakeContext()
   const agents = new Map()
@@ -97,15 +98,15 @@ const boardLines = (dir, bot = 'Writer') => JSON.parse(readFileSync(boardFile(di
 const receiptLine = (rt, text, exchangeId, extra = {}) => rt.deliver({ fromId: 'b', toId: 'a', role: 'request', text, exchangeId, ...extra })
 
 async function setup(t) {
-  const state = mkdtempSync(join(tmpdir(), 'ds-bot-state-'))
+  const state = mkdtempSync(join(tmpdir(), 'anbot-state-'))
   const board = join(state, 'board')
   const saved = process.env.DSH_ATLAS_STATE_DIR
   process.env.DSH_ATLAS_STATE_DIR = state
   const started = await start(team())
   t.after(async () => {
     await started.stop()
-    rmSync(started.home, { recursive: true, force: true, maxRetries: 5 })
-    rmSync(state, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(started.home)
+    removeHome(state)
     if (saved === undefined) delete process.env.DSH_ATLAS_STATE_DIR
     else process.env.DSH_ATLAS_STATE_DIR = saved
   })

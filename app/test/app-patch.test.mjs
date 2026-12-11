@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { composeEntries } from '@deepseek-ai/dsh-app-boot'
 import { parse } from 'yaml'
 import { APP_PATCH_NAME, APP_PATCH_ROWS, writeAppPatch } from '../src/app-patch.mjs'
@@ -55,7 +56,7 @@ function rows(entries) {
 
 describe('writeAppPatch', () => {
   let home
-  before(() => { home = mkdtempSync(join(tmpdir(), 'ds-bot-app-patch-')) })
+  before(() => { home = mkdtempSync(join(tmpdir(), 'anbot-app-patch-')) })
   after(() => { rmSync(home, { recursive: true, force: true }) })
 
   test('writes one row that turns off the automatic credential step, next to the profiles', () => {
@@ -85,9 +86,9 @@ describe('the overlay on the pinned DSH', () => {
   let home
   let profile
   before(() => {
-    home = mkdtempSync(join(tmpdir(), 'ds-bot-app-patch-profile-'))
+    home = mkdtempSync(join(tmpdir(), 'anbot-app-patch-profile-'))
     process.env.DSH_HOME = home
-    profile = loadAppProfile()
+    profile = loadAppProfile({ pluginSource: { dir: fileURLToPath(new URL('../../ds-bot', import.meta.url)) } })
   })
   after(() => { rmSync(home, { recursive: true, force: true }) })
 

@@ -4,6 +4,7 @@
 // parent — while paused, need_input, non-leaf, child/room, active-task, live,
 // switching, card-waiting, and queued works remain untouched.
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -43,7 +44,7 @@ const seedTeam = (over = {}) => ({
 
 function startHost(t, { home: existingHome, team, inflight, agentSetup, logs = new Map() } = {}) {
   const ownsHome = existingHome === undefined
-  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'ds-bot-orphan-works-'))
+  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'anbot-orphan-works-'))
   if (team !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   if (inflight !== undefined) writeFileSync(join(home, 'inflight.json'), JSON.stringify(inflight))
 
@@ -118,13 +119,13 @@ function startHost(t, { home: existingHome, team, inflight, agentSetup, logs = n
   t.after(async () => {
     t.mock.timers.reset()
     await ctx.dispose()
-    if (ownsHome) rmSync(home, { recursive: true, force: true })
+    if (ownsHome) removeHome(home)
   })
   return { home, ctx, rt, agents, agentOf, emit }
 }
 
 test('empty inflight: orphan leaf work settles visibly, wakes parent without killing parent, frees result files and upstreamOf', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-orphan-leaf-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-orphan-leaf-'))
   const resultsDir = join(home, 'handoff-results')
   mkdirSync(resultsDir, { recursive: true })
   const pinnedFile = join(resultsDir, 'w-sub-old.txt')
@@ -149,7 +150,7 @@ test('empty inflight: orphan leaf work settles visibly, wakes parent without kil
 
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const host = startHost(t, { home, team })
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   await host.rt.load()
 
   // Before RESUME_DELAY_MS, orphan reconciliation has not fired yet.
@@ -195,7 +196,7 @@ test('empty inflight: orphan leaf work settles visibly, wakes parent without kil
 })
 
 test('empty inflight: orphan leaf work with existing pair-ledger reply recovers cleanly instead of abandoning', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-orphan-ledger-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-orphan-ledger-'))
 
   // Host 1: write real pair-ledger delivered replies for both a nested and a top-level work.
   {
@@ -225,7 +226,7 @@ test('empty inflight: orphan leaf work with existing pair-ledger reply recovers 
 
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const host2 = startHost(t, { home, team: staleTeam })
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   await host2.rt.load()
   t.mock.timers.tick(3000)
   for (let i = 0; i < 40; i += 1) {
@@ -465,7 +466,7 @@ test('post-pushThreadPart switching guard protects works when state.switching or
 })
 
 test('multi-child ledger recovery delivers EVERY child reply for the same parent, skips live-turn duplicates, and clears parent.open', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-orphan-multi-child-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-orphan-multi-child-'))
 
   // Host 1 records genuine pair-ledger replies for 3 sibling children of the same parent.
   {
@@ -490,7 +491,7 @@ test('multi-child ledger recovery delivers EVERY child reply for the same parent
 
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const host2 = startHost(t, { home, team: staleTeam })
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   await host2.rt.load()
   // Simulate dm-b currently running a turn that already holds w-3-live's reply.
   host2.rt.live.set('dm-b', {
@@ -533,7 +534,7 @@ test('multi-child ledger recovery delivers EVERY child reply for the same parent
 })
 
 test('top-level orphan work with pair-ledger reply wakes waiting_work background task session', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-orphan-bg-ledger-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-orphan-bg-ledger-'))
 
   // Host 1 records a real pair-ledger reply from Reviewer to Chief for w-bg-answered.
   {
@@ -564,7 +565,7 @@ test('top-level orphan work with pair-ledger reply wakes waiting_work background
 
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const host2 = startHost(t, { home, team: staleTeam })
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   await host2.rt.load()
   t.mock.timers.tick(0)
   await flushMicrotasks()

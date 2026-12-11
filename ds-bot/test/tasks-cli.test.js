@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,19 +12,19 @@ const plugin = fileURLToPath(new URL('..', import.meta.url))
 const run = (home, state, args) => spawnSync(process.execPath, ['dev/tasks.mjs', ...args], {
   cwd: plugin,
   encoding: 'utf8',
-  env: { ...process.env, DS_BOT_HOME: home, DSH_ATLAS_STATE_DIR: state },
+  env: { ...process.env, ANBOT_HOME: home, DSH_ATLAS_STATE_DIR: state },
   timeout: 10_000,
 })
 
 test('the task report filters by row time and keeps board rows separate', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-tasks-cli-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-tasks-cli-'))
   const home = join(root, 'home')
   const state = join(root, 'state')
   const ledger = join(home, 'ledger')
   const archive = join(state, 'board', 'archive')
   mkdirSync(ledger, { recursive: true })
   mkdirSync(archive, { recursive: true })
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
 
   const now = Date.parse('2026-11-16T12:00:00Z')
   const hour = 3_600_000

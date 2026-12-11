@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { decryptSecrets, encryptSecrets, isEncryptedSecretsFile, PASSPHRASE_ENV, PASSPHRASE_FILE_ENV } from '../src/host/secrets-crypto.js'
+import { decryptSecrets, encryptSecrets, isEncryptedSecretsFile, PASSPHRASE_ENV, PASSPHRASE_FILE_ENV } from '../src/features/secrets/host/secrets-crypto.js'
 import { fakeContext } from './fake-ctx.js'
 
 const TEAM = {
@@ -25,7 +26,7 @@ const TEAM = {
 const PASS = 'correct horse battery staple'
 const fresh = () => `t-${randomBytes(12).toString('hex')}`
 
-function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-enc-')) } = {}) {
+function start({ home = mkdtempSync(join(tmpdir(), 'anbot-secrets-enc-')) } = {}) {
   if (!existsSync(join(home, 'state.json'))) writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const contributors = []
   const shellEnv = {
@@ -54,7 +55,7 @@ function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-enc-')) } = {
   }
   const stop = async ({ keep = false } = {}) => {
     await ctx.dispose()
-    if (!keep) rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    if (!keep) removeHome(home)
   }
   return { home, rt, call, view, stop }
 }
@@ -102,8 +103,8 @@ test('the envelope hides the values, round-trips, and rejects a wrong passphrase
 })
 
 test('plaintext is still the default, and encrypting rewrites the same file as a locked envelope', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-enc-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-secrets-enc-'))
+  t.after(() => removeHome(home))
   const first = start({ home })
   const secret = fresh()
   const saved = await first.call('secret-set', { name: 'DEMO_TOKEN', value: secret })
@@ -130,8 +131,8 @@ test('plaintext is still the default, and encrypting rewrites the same file as a
 })
 
 test('a restart with no passphrase stays locked with a clear state, and the unlocked restart sees the keys', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-enc-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-secrets-enc-'))
+  t.after(() => removeHome(home))
   const secret = fresh()
   const first = start({ home })
   await first.call('secret-set', { name: 'DEMO_TOKEN', value: secret })
@@ -203,8 +204,8 @@ test('a restart with no passphrase stays locked with a clear state, and the unlo
 })
 
 test('turning encryption off writes the plaintext file back, without losing a key', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-enc-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-secrets-enc-'))
+  t.after(() => removeHome(home))
   const secret = fresh()
   const first = start({ home })
   await first.call('secret-set', { name: 'DEMO_TOKEN', value: secret, purpose: 'p' })
@@ -234,8 +235,8 @@ test('turning encryption off writes the plaintext file back, without losing a ke
 })
 
 test('a locked store can be rolled back with its passphrase', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-enc-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-secrets-enc-'))
+  t.after(() => removeHome(home))
   const secret = fresh()
   const first = start({ home })
   await first.call('secret-set', { name: 'DEMO_TOKEN', value: secret })

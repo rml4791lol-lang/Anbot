@@ -10,11 +10,14 @@ CI 按改动范围运行单元测试、浏览器测试、桌面打包与更新�
 
 - Windows 10 / 11 x64，或 macOS（Apple 芯片）。
 - 官方的 DSH Desktop，版本和 README 里写的一致（现在是 `0.2.2-rc.5`）。只从 DeepSeek Harness 官方渠道下载。
-- 要发的包：在 `ds-bot/` 里运行 `npm pack`，得到 `ds-bot-<版本>.tgz`。
+- 要发的包：在 `ds-bot/` 里运行 `npm pack`，得到 `anbot-<版本>.tgz`。
 - 桌面应用的安装包：在 `app/` 里运行 `npm run dist`，得到 `app/dist-pack/Anbot-<版本>-win-x64.exe`。`app/package.json` 和 `ds-bot/package.json` 的版本号要一样。
 - 也可以用发版工作流的试运行：在 GitHub 的 Actions 里选 Release → Run workflow，勾着 dry run 运行。跑完后在这次运行的页面下载 Windows 安装包和两个 Mac 的 zip（保留 7 天）。它们和 Release 里的文件在同样的 runner 上、用同样的方法打包，不发布任何东西。
 - 一个能用的模型（DeepSeek API key 或账号）。测试里要填的密钥都用**假值**。
 - 想保留现有数据，先备份数据目录：Windows 是 `C:\Users\<用户名>\.dsh\`，macOS 是 `~/.dsh/`。最好用一台没有自己团队数据的机器或账户来测。
+- **判据只有一条**：发版工作流的「Check the macOS packages against the previous release's update size cap」一步（`app/scripts/check-update-size.mjs`，提交 682d9c7e5）。它从每个已发布 tag 的 `app/src/self-update.mjs` 里读出「那一版给自己定的一次更新上限」（`MAX_SELF_UPDATE_BYTES`，0.0.6 起是 512 MiB），取其中最小的一条，再比对两个 Mac 的 zip；超过就让这次发布失败，因为装着那一版的应用会拒收这个包，用户只能手动下载。它只在真正的 release（不是试运行）里跑，因为它要读已发布版本。用到上限 95% 以上时它会警告。
+- **体积预算里已预留的一项**：社区插件 `dsh-auto-memory@1.13.0`（MIT，`npm dist.unpackedSize` 504,104 字节，解包后 lib 约 460 KB，纯 Markdown 存储、无外部服务）会作为 DSH 依赖进安装包，由「记忆模块收敛」那条线连同 lockfile 一起加到 `app/package.json`。按 504,104 字节计，最大的 mac zip 会到约 427,691,879 字节（上限的 79.7%），余量仍有约 104.1 MiB。加它的时候把实测字节补进 `app/scripts/report-package-size.mjs` 顶部那段注释，判据不用改。
+- 打包时另有一行报告，不是判据：`npm run report-size` 与 macOS 打包任务里的「Report the package size」一步（`app/scripts/report-package-size.mjs`）打印每个 zip 占上限多少、还剩多少，并在用到上限 87.5%（448 MiB，即 469,762,048 字节）时警告。448 MiB 不是通过/失败线，仓库里没有这个硬数；它只是提醒「留给后面几版的余量快用完了」，超了也不会让构建失败。真要拦，就靠上面那条判据，或者把 `PACKAGE_SIZE_RATIO` 的用法改掉并写清为什么。
 
 ## 1. 安装 DSH Desktop
 
@@ -30,15 +33,15 @@ CI 按改动范围运行单元测试、浏览器测试、桌面打包与更新�
 |---|---|---|---|---|
 | 2.1 | `.tgz` | 插件 → 添加插件 → 填 `.tgz` 的完整路径（去掉引号）→ 安装 → 立即启用 | 装好；需要时提示重启 | |
 | 2.2 | `.tgz` 的路径 | 用系统「复制为路径 / 拷贝路径名」得到的路径直接填；路径里有空格、中文时也试一次 | 能装 | |
-| 2.3 | npm（发布后） | 填 `ds-bot`；再用「中国大陆镜像源」装一次 | 两种安装源都能装，版本是新版 | |
-| 2.4 | GitHub（发布后，需要 Git） | 填 `github:rml4791lol-lang/Anbot#v<版本>&path:/ds-bot` | 能装；没装 Git 时记下错误信息 | |
+| 2.3 | npm（发布后） | 填 `anbot`；再用「中国大陆镜像源」装一次 | 两种安装源都能装，版本是新版 | |
+| 2.4 | GitHub（发布后，需要 Git） | 填 `github:rml4791lol-lang/Anbot#v<版本>&path:/anbot` | 能装；没装 Git 时记下错误信息 | |
 | 2.5 | 命令行 | 应用菜单 → 管理 dsh 命令 → 安装；退出 Desktop；新开终端运行 `dsh --version`、`dsh plugin --profile desktop add <tgz 路径>` | 能装；重启 Desktop 后生效 | |
 | 2.6 | 重启 | 完全退出（Windows：托盘图标 → 退出；macOS：⌘Q）再打开 | 团队界面出现 | |
 | 2.7 | 恢复（可选） | 故意装坏一次，看恢复对话框里的「禁用第三方插件」 | 能回到普通 DSH | |
 
 已知的坑：
 
-- 以前用 `link:` 按路径装过、之后又移动或删除了源码目录：DSH 卸载插件时不删 profile 里 `node_modules/ds-bot` 这个失效的链接，再装 `.tgz` 会报没有写入权限（详情里是 `EPERM … rename … node_modules\ds-bot`）。退出 Desktop，只删掉这个链接，再装一次。Windows：`cmd /c rmdir "%USERPROFILE%\.dsh\profiles\desktop\node_modules\ds-bot"`。这是 DSH 的问题，正常安装的用户不会遇到。
+- 以前用 `link:` 按路径装过、之后又移动或删除了源码目录：DSH 卸载插件时不删 profile 里 `node_modules/ds-bot` 这个失效的链接，再装 `.tgz` 会报没有写入权限（详情里是 `EPERM … rename … node_modules\anbot`）。退出 Desktop，只删掉这个链接，再装一次。Windows：`cmd /c rmdir "%USERPROFILE%\.dsh\profiles\desktop\node_modules\anbot"`。这是 DSH 的问题，正常安装的用户不会遇到。
 - 2.5 要用 Desktop 自己装的 `dsh`。npm 全局装的 `dsh` 改不了 Desktop 的 profile（`profile "desktop" is managed exclusively by the Electron application`）。两个都装了时，先用 `where.exe dsh`（macOS：`which -a dsh`）看用的是哪一个。
 
 ## 3. 窗口外框
@@ -78,7 +81,8 @@ CI 按改动范围运行单元测试、浏览器测试、桌面打包与更新�
 | 5.6 | 侧栏右键一个 Bot 或群 → Pin，再 Unpin；把侧栏拖窄再看一次 | 置顶后出现小图钉，取消后消失；窄栏时图钉在头像右上角 | |
 | 5.7 | 设置 → Usage | 有总量、走势、Bot 和模型排行、活跃度；切换时间范围，数字跟着变；点一个 Bot 打开它的页面，返回箭头回到总览 | |
 | 5.8 | Bot 详情 → 记忆 | 能看到、改、删记忆；让 Bot「记住」一件事后这里出现 | |
-| 5.9 | 异步工作与单连续对话：给忙碌 Bot 发一条新消息；检查 Bot 详情与菜单 | 忙碌回合自动转后台，前台可继续接话，顶栏灵动岛与详情 Tasks 标签可见并可停止；Bot 无会话列表或手动新会话入口 | |
+| 5.9 | 异步工作与单连续对话：给忙碌 Bot 发一条新消息；检查 Bot 详情与菜单 | 忙碌回合自动转后台，前台可继续接话，顶栏灵动岛与详情 Tasks 标签可见并可停止；Bot 没有会话列表，只有详情里的一行「新起一段」 | |
+| 5.10 | Bot 详情 → Manage → 新起一段 | 会话尾部出现「整理记忆，换到新对话」，聊天跳到空白新段，开头是交接包（笔记 + 最近消息）；旧段仍能在 `read_own_chat` 里搜到 | |
 
 ## 6. 群聊
 
@@ -138,7 +142,7 @@ DSH Desktop 和桌面应用各做一遍。
 
 | # | 步骤 | 期望 | 结果 |
 |---|---|---|---|
-| 11.1 | 插件页卸载 `ds-bot`，重启 | 回到普通 DSH；数据目录里的 `bot/` 还在 | |
+| 11.1 | 插件页卸载 `anbot`，重启 | 回到普通 DSH；数据目录里的 `bot/` 还在 | |
 | 11.2 | 重新安装 | 原来的团队、对话、记忆、密钥都在 | |
 | 11.3 | 从上一个发布版本升级到这一版 | 团队、主题、颜色、浏览器宽度和标签页都保留 | |
 

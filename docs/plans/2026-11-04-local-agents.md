@@ -14,7 +14,7 @@ and model changes all work the same way.
 ## Decided behavior
 
 - An abot is a normal Bot whose model route is a local-agent route served by a
-  DSH LLM adapter that DS Bot registers. Built-in routes: `local-devin-cli`,
+  DSH LLM adapter that Anbot registers. Built-in routes: `local-devin-cli`,
   `local-claude-code`, `local-codex-cli`, `local-cursor-cli`,
   `local-copilot-cli`, `local-gemini-cli`, `local-antigravity`,
   `local-opencode`, `local-cline`, `local-kilo`, `local-goose`,
@@ -31,17 +31,17 @@ and model changes all work the same way.
   Bot that ran on the local CLI or on its "CLI default"; otherwise it stays on
   DSH's OpenCode provider.
 - A route's models are what its CLI reports, plus a "CLI default" entry.
-- Every DS Bot Session maps to one CLI session. A Bot's own chat and each of
+- Every Anbot Session maps to one CLI session. A Bot's own chat and each of
   its group sessions are separate CLI sessions, so no content crosses between
   them. Like any other Bot, an abot has one continuous conversation — no
   session list or manual session switching.
 - The CLI gets only new input since the last handed message: the user, other
   Bots, and tool results for calls it made. On a new or lost CLI session, the
-  DS Bot system prompt plus a bounded recent window of the history is sent as
+  Anbot system prompt plus a bounded recent window of the history is sent as
   the first prompt. The system prompt is sent as appended instructions — never
   over the CLI's own — and is re-sent, marked as an update, only when it
   changes.
-- The DS Bot team tools the Bot's role allows are offered to the CLI over a
+- The Anbot team tools the Bot's role allows are offered to the CLI over a
   loopback MCP server (one random port and bearer token per CLI session; a bad
   token is refused). When the CLI calls one, the call leaves the stream as a
   normal assistant tool call so DSH runs it — logged, with approvals and the
@@ -52,10 +52,10 @@ and model changes all work the same way.
   Bot's thinking rows, one compact line per action. Its final answer is the
   message text. Usage it reports is recorded.
 - An abot's long conversation is handled like any Bot's (see Context below):
-  the user keeps talking in one chat, and DS Bot moves it to a fresh part at a
+  the user keeps talking in one chat, and Anbot moves it to a fresh part at a
   stopping point.
 - A permission prompt from the CLI becomes an `approve_agent_action` tool call
-  that DS Bot shows as a normal approval card. Allow picks the agent's
+  that Anbot shows as a normal approval card. Allow picks the agent's
   allow-once option; anything else denies it. It fails closed: only an explicit
   allow option counts. The Bot's permission preset maps to the closest mode the
   agent advertises.
@@ -84,7 +84,7 @@ and model changes all work the same way.
 ## Context (decided 2026-11-14, #1593)
 
 The CLI holds the working context of its session; the DSH Session keeps the
-whole record for `read_own_chat` and is never condensed. DS Bot applies the
+whole record for `read_own_chat` and is never condensed. Anbot applies the
 rules of [context and memory](2026-10-09-context-and-memory.md) to the CLI
 session:
 
@@ -99,7 +99,7 @@ session:
   near its window, which may lie below the check line; each time it did, the
   steward decides as well, and the compactions so far count as the part's
   checkpoints, so a fresh part grows likelier as they add up.
-- Inside a running turn DS Bot cannot step in between the CLI's model calls:
+- Inside a running turn Anbot cannot step in between the CLI's model calls:
   the CLI's own compaction covers it, and a CLI that reports its context is past
   its window fails the turn as an overflow, which moves the part on.
 - The steward runs on what the conversation runs on, as for any Bot: the Bot's
@@ -123,14 +123,14 @@ session:
 
 ## Run mode
 
-How a Bot runs is a property of the Bot: on DS Bot models, or on one local
+How a Bot runs is a property of the Bot: on Anbot models, or on one local
 agent CLI. The two do not share tools, context, permissions, or memory
 handling, so they do not mix in one model list.
 
 - The run mode is derived from the Bot's model ref: a ref whose provider is a
-  local-agent route runs on that CLI; any other ref runs on DS Bot models. No
+  local-agent route runs on that CLI; any other ref runs on Anbot models. No
   new field is stored, and routing stays on the existing LLM adapter.
-- The Create Bot form starts with a choice at its top: "DS Bot model" or
+- The Create Bot form starts with a choice at its top: "Anbot model" or
   "Local agent". Local agent lists the CLIs found on this machine as cards with logo, name, and
   sign-in state (signed in, not signed in, unknown).
 - After creation, only the user changes the run mode, only in the Bot's
@@ -148,11 +148,11 @@ handling, so they do not mix in one model list.
   part together, with the deterministic handoff, and the next turn runs on the
   new mode. A chat in the middle of a turn moves before its next step. A part
   with no request yet is already fresh.
-- Another model of the same CLI, or another DS Bot model, is an ordinary model
+- Another model of the same CLI, or another Anbot model, is an ordinary model
   change: no confirmation, no new part.
-- Model menus list only the Bot's own kind: a Bot on DS Bot models never sees a
+- Model menus list only the Bot's own kind: a Bot on Anbot models never sees a
   local agent, and a local agent Bot sees only its CLI's models. The team
-  default model and the first-model card list DS Bot models only.
+  default model and the first-model card list Anbot models only.
 - Listing the team state, the models, or the local agents starts no CLI. A
   local agent Bot's own model menu, or picking a CLI's card when creating a
   Bot, asks that one CLI for its models once; later looks read that answer
@@ -226,6 +226,45 @@ later release that changes a default still applies to an edited agent.
 - Not chosen: asking every such Bot to choose again repeats a choice already
   made; a fresh part for all of them loses CLI context.
 
+## First turn on a fresh machine (decided 2026-12-10, #14, #39)
+
+A CLI the user already installed must be found the first time a Bot on it acts, and
+a start that fails must say what failed. Neither is a product feature; both are the
+difference between a working Bot and a card telling the user to reinstall a CLI that
+is already there.
+
+- Where a CLI is looked for: the host process's PATH, the PATH of `$SHELL -l` and of
+  `$SHELL -i -l` (both, unioned, the interactive one first), npm's global prefix, and
+  the usual install folders — `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`,
+  `~/.cargo/bin`, `~/.volta/bin`, `~/.deno/bin`, and on Windows `%APPDATA%\npm`,
+  `%LOCALAPPDATA%\agy\bin`, scoop shims, winget's Links and chocolatey's bin. Only
+  folders that exist are searched. The shell answers are kept for a minute.
+- An interactive login shell is asked as well, because a version manager's line
+  (`eval "$(fnm env)"`) and a hand-added PATH line usually sit in an rc file that a
+  login shell alone does not read. A shell that greets before the value is read from
+  its last line, and an answer that does not start as an absolute path is dropped.
+- A CLI the host's own PATH does not have is looked for once more after that scan
+  finishes, so a first turn arriving while the start-up scan still runs does not
+  report it missing. A CLI that is already found starts without waiting on a shell.
+- Three failures, three messages, never "not installed" for a CLI that is there:
+  - not installed: the commands tried, the PATH searched, and the extra folders.
+  - found but not startable: its path and the reason (a permission failure, a missing
+    interpreter, or the CLI's own refusal).
+  - found but the handshake never answered: its path, how long it waited, that a first
+    start can be that slow while antivirus software scans a large binary, and the
+    `<path> --version` command to run by hand. The scan setting is the user's; Anbot
+    neither reads nor changes it.
+- A start the machine held up is tried once more after a pause, with twice the
+  handshake budget: a timeout, or a failure to create the process (EACCES, EPERM,
+  EBUSY, ETXTBSY, UNKNOWN). A refusal or a clean exit is the CLI's own answer and is
+  not repeated. A probe for a model list is never retried.
+- A version probe that times out is asked once more; if both time out, the version
+  stays unknown rather than showing a truncated line.
+- Not chosen: bundling a CLI, reordering the start out of the host process, or
+  changing anything on the user's machine. The Windows numbers behind the retry are
+  not measured yet; the measurement is listed in
+  [the desktop onboarding plan](2026-10-26-windows-onboarding.md#待实测).
+
 ## Out of scope
 
 - Running an agent that has no ACP or equivalent stdio protocol.
@@ -235,7 +274,7 @@ later release that changes a default still applies to an edited agent.
 ## Known limits
 
 - ACP agents receive team tools via Streamable HTTP MCP when advertised, or via
-  DS Bot's stdio MCP bridge (`mcp-stdio.js`) when HTTP MCP is unsupported or
+  Anbot's stdio MCP bridge (`mcp-stdio.js`) when HTTP MCP is unsupported or
   rejected. Only an agent that rejects MCP servers altogether runs without team
   tools; its text, approvals, and sessions still work.
 - Cursor CLI saves the last model selected over ACP as its own global default
@@ -244,7 +283,7 @@ later release that changes a default still applies to an edited agent.
 - A custom agent whose ACP dialect differs from what these drivers understand
   needs its own driver before its tools work.
 - A CLI that reports no context usage (some ACP agents, custom agents) keeps
-  its context to itself: DS Bot moves it on only for an overflow, a new
+  its context to itself: Anbot moves it on only for an overflow, a new
   session, a work-folder change, or a run-mode change.
 - The sign-in state comes from each CLI's own status command or credential
   file. A CLI that has neither, or whose check does not answer in time, shows
@@ -252,5 +291,6 @@ later release that changes a default still applies to an edited agent.
 
 ## Changes
 
+- 2026-12-10: A CLI installed outside the host's PATH is found on the first turn (login and interactive shell PATH, more install folders), and a start that fails names its path and cause instead of reading as "not installed" (#14, #39).
 - 2026-11-29: Add per-route configuration: command, arguments, environment, typed model lines and Claude's `--effort`/`isolateMcp`.
 - 2026-11-22: Correct the engine badge description to product logos with fallback glyphs (#1009), corrected against the dev code.

@@ -1,13 +1,14 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, sep } from 'node:path'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { install, maintenanceProvider, skillResourcePath } from '../src/host/maintenance-skills.js'
+import { install, maintenanceProvider, skillResourcePath } from '../src/features/skills/host/maintenance-skills.js'
 import { TEAM_TOOLS } from '../src/host/constants.js'
 
-const SKILLS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'host', 'skills')
+const SKILLS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'features', 'skills', 'host', 'skills')
 
 function skillFiles(skillName) {
   const dir = join(SKILLS_DIR, skillName)
@@ -40,24 +41,24 @@ function assertCleanDocsHygiene(raw, filePath) {
   }
 }
 
-test('maintenanceProvider lists ds-bot-maintenance and ds-bot-plugin-dev with bundled rank 550 metadata', async () => {
+test('maintenanceProvider lists anbot-maintenance and anbot-plugin-dev with bundled rank 550 metadata', async () => {
   const provider = maintenanceProvider()
-  assert.equal(provider.name, 'ds-bot-maintenance')
+  assert.equal(provider.name, 'anbot-maintenance')
 
   const items = await provider.list()
-  assert.deepEqual(items.map((item) => item.name), ['ds-bot-maintenance', 'ds-bot-plugin-dev'])
+  assert.deepEqual(items.map((item) => item.name), ['anbot-maintenance', 'anbot-plugin-dev'])
 
   const [maintenance, pluginDev] = items
-  assert.match(maintenance.description, /Diagnose, inspect, update, back up, migrate, or repair DS Bot/)
+  assert.match(maintenance.description, /Diagnose, inspect, update, back up, migrate, or repair Anbot/)
   assert.match(pluginDev.description, /plugins, MCP servers, reusable skills, capability packs/)
 
   for (const item of items) {
-    assert.equal(item.provider, 'ds-bot-maintenance')
+    assert.equal(item.provider, 'anbot-maintenance')
     assert.equal(item.source, 'bundled')
     assert.equal(item.rank, 550)
     assert.deepEqual(item.invocation, { modelInvocable: true, userInvocable: true })
     assert.equal(item.resourceBase?.kind, 'directory')
-    assert.ok((item.resourceBase?.path ?? '').endsWith(`/src/host/skills/${item.name}`))
+    assert.ok((item.resourceBase?.path ?? '').endsWith(`/src/features/skills/host/skills/${item.name}`))
     assert.equal(typeof item.locator, 'string')
   }
 })
@@ -71,7 +72,7 @@ test('maintenanceProvider.get loads both skills by item, name, and locator while
     assert.ok(fromListed)
     assert.equal(fromListed.name, listed.name)
     assert.equal(fromListed.description, listed.description)
-    assert.equal(fromListed.provider, 'ds-bot-maintenance')
+    assert.equal(fromListed.provider, 'anbot-maintenance')
     assert.equal(fromListed.source, 'bundled')
     assert.deepEqual(fromListed.invocation, { modelInvocable: true, userInvocable: true })
     assert.ok(!fromListed.content.startsWith('---'))
@@ -93,7 +94,7 @@ test('maintenanceProvider.get keeps bundled metadata over caller-supplied fields
   const provider = maintenanceProvider()
   const [listed] = await provider.list()
   const resolved = await provider.get({ ...listed, provider: 'caller', source: 'workspace', rank: 1 })
-  assert.equal(resolved.provider, 'ds-bot-maintenance')
+  assert.equal(resolved.provider, 'anbot-maintenance')
   assert.equal(resolved.source, 'bundled')
   assert.equal(resolved.rank, 550)
 })
@@ -101,28 +102,28 @@ test('maintenanceProvider.get keeps bundled metadata over caller-supplied fields
 test('maintenanceProvider.get never reads a locator the caller supplied', async () => {
   const provider = maintenanceProvider()
   const [listed] = await provider.list()
-  const foreign = join(SKILLS_DIR, 'ds-bot-plugin-dev', 'SKILL.md')
-  const resolved = await provider.get({ name: 'ds-bot-maintenance', locator: foreign })
+  const foreign = join(SKILLS_DIR, 'anbot-plugin-dev', 'SKILL.md')
+  const resolved = await provider.get({ name: 'anbot-maintenance', locator: foreign })
   assert.ok(resolved)
-  assert.equal(resolved.name, 'ds-bot-maintenance')
+  assert.equal(resolved.name, 'anbot-maintenance')
   assert.equal(resolved.path, listed.locator)
   assert.equal(resolved.content, (await provider.get(listed)).content)
 })
 
 test('skillResourcePath rewrites app.asar to app.asar.unpacked with forward slashes', () => {
-  const packed = ['root', 'resources', 'app.asar', 'node_modules', 'ds-bot', 'src', 'host', 'skills', 'ds-bot-maintenance'].join(sep)
+  const packed = ['root', 'resources', 'app.asar', 'node_modules', 'ds-bot', 'src', 'features', 'skills', 'host', 'skills', 'anbot-maintenance'].join(sep)
   assert.equal(
     skillResourcePath(packed),
-    'root/resources/app.asar.unpacked/node_modules/ds-bot/src/host/skills/ds-bot-maintenance',
+    'root/resources/app.asar.unpacked/node_modules/ds-bot/src/features/skills/host/skills/anbot-maintenance',
   )
-  const unpacked = ['root', 'ds-bot', 'src', 'host', 'skills', 'ds-bot-plugin-dev'].join(sep)
-  assert.equal(skillResourcePath(unpacked), 'root/ds-bot/src/host/skills/ds-bot-plugin-dev')
+  const unpacked = ['root', 'ds-bot', 'src', 'features', 'skills', 'host', 'skills', 'anbot-plugin-dev'].join(sep)
+  assert.equal(skillResourcePath(unpacked), 'root/ds-bot/src/features/skills/host/skills/anbot-plugin-dev')
 })
 
 test('maintenanceProvider rewrites app.asar to app.asar.unpacked for locator and get().path', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'dsb-maint-asar-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  const suffix = join('node_modules', 'ds-bot', 'src', 'host', 'skills')
+  t.after(() => removeHome(root))
+  const suffix = join('node_modules', 'ds-bot', 'src', 'features', 'skills', 'host', 'skills')
   const packedSkills = join(root, 'resources', 'app.asar', suffix)
   const unpackedSkills = join(root, 'resources', 'app.asar.unpacked', suffix)
   mkdirSync(dirname(unpackedSkills), { recursive: true })
@@ -130,7 +131,7 @@ test('maintenanceProvider rewrites app.asar to app.asar.unpacked for locator and
 
   const provider = maintenanceProvider(packedSkills)
   const items = await provider.list()
-  assert.deepEqual(items.map(item => item.name), ['ds-bot-maintenance', 'ds-bot-plugin-dev'])
+  assert.deepEqual(items.map(item => item.name), ['anbot-maintenance', 'anbot-plugin-dev'])
   for (const item of items) {
     const expectedLocator = join(unpackedSkills, item.name, 'SKILL.md')
     assert.equal(item.locator, expectedLocator)
@@ -148,7 +149,7 @@ test('maintenanceProvider rewrites app.asar to app.asar.unpacked for locator and
 test('bundled skills follow progressive disclosure, line budgets, valid references, required tokens, and docs hygiene', () => {
   // goal-grill belongs to another provider (goal-skills.js); its SKILL.md sits in the same
   // skills directory, so this layout check covers it too.
-  for (const skillName of ['ds-bot-maintenance', 'ds-bot-plugin-dev', 'goal-grill']) {
+  for (const skillName of ['anbot-maintenance', 'anbot-plugin-dev', 'goal-grill']) {
     const skillPath = join(SKILLS_DIR, skillName, 'SKILL.md')
     const raw = readFileSync(skillPath, 'utf8')
     const lines = lineCount(raw)
@@ -160,7 +161,7 @@ test('bundled skills follow progressive disclosure, line budgets, valid referenc
     assert.match(frontmatter[1], /^description:\s*\S+/m)
   }
 
-  for (const skillName of ['ds-bot-maintenance', 'ds-bot-plugin-dev']) {
+  for (const skillName of ['anbot-maintenance', 'anbot-plugin-dev']) {
     const dir = join(SKILLS_DIR, skillName)
     const skillRaw = readFileSync(join(dir, 'SKILL.md'), 'utf8')
     const citedRefs = [...new Set(skillRaw.match(/references\/[a-z0-9-]+\.md/g) ?? [])]
@@ -178,11 +179,11 @@ test('bundled skills follow progressive disclosure, line budgets, valid referenc
     }
   }
 
-  const maintenanceCombined = skillFiles('ds-bot-maintenance').map((file) => readFileSync(file, 'utf8')).join('\n')
+  const maintenanceCombined = skillFiles('anbot-maintenance').map((file) => readFileSync(file, 'utf8')).join('\n')
   for (const needle of [
     'bot/state.lock',
     'DSH_HOME',
-    'DS_BOT_HOME',
+    'ANBOT_HOME',
     'start.ps1',
     'Docker',
     teamTool('list_bots'),
@@ -200,7 +201,7 @@ test('bundled skills follow progressive disclosure, line budgets, valid referenc
     '15m',
     'verifiedDsh',
     'minBot',
-    'npx ds-bot doctor',
+    'npx anbot doctor',
     '--fix',
     '--home',
     '--dsh-version',
@@ -215,10 +216,10 @@ test('bundled skills follow progressive disclosure, line budgets, valid referenc
     'https://github.com/deepseek-ai/deepseek-harness',
     'dsh_docs',
   ]) {
-    assert.ok(maintenanceCombined.includes(needle), `expected ds-bot-maintenance skill/references to mention ${needle}`)
+    assert.ok(maintenanceCombined.includes(needle), `expected anbot-maintenance skill/references to mention ${needle}`)
   }
 
-  const pluginDevCombined = skillFiles('ds-bot-plugin-dev').map((file) => readFileSync(file, 'utf8')).join('\n')
+  const pluginDevCombined = skillFiles('anbot-plugin-dev').map((file) => readFileSync(file, 'utf8')).join('\n')
   for (const needle of [
     teamTool('save_capability'),
     teamTool('attach_capability'),
@@ -254,12 +255,12 @@ test('bundled skills follow progressive disclosure, line budgets, valid referenc
     'cordis_inspect_query',
     'dsh_plugins',
   ]) {
-    assert.ok(pluginDevCombined.includes(needle), `expected ds-bot-plugin-dev skill/references to mention ${needle}`)
+    assert.ok(pluginDevCombined.includes(needle), `expected anbot-plugin-dev skill/references to mention ${needle}`)
   }
   assert.doesNotMatch(pluginDevCombined, /\b39\b/)
 
-  const pluginDevSkillRaw = readFileSync(join(SKILLS_DIR, 'ds-bot-plugin-dev', 'SKILL.md'), 'utf8')
-  const capabilitiesMcpRaw = readFileSync(join(SKILLS_DIR, 'ds-bot-plugin-dev', 'references', 'capabilities-and-mcp.md'), 'utf8')
+  const pluginDevSkillRaw = readFileSync(join(SKILLS_DIR, 'anbot-plugin-dev', 'SKILL.md'), 'utf8')
+  const capabilitiesMcpRaw = readFileSync(join(SKILLS_DIR, 'anbot-plugin-dev', 'references', 'capabilities-and-mcp.md'), 'utf8')
   assert.match(pluginDevSkillRaw, /kind:\s*'skill'/)
   assert.match(pluginDevSkillRaw, /kind:\s*'mcp'/)
   assert.match(pluginDevSkillRaw, /kind:\s*'pack'/)
@@ -295,15 +296,15 @@ test('install registers the maintenance provider through ctx.inject when skills 
   assert.equal(registered.length, 1)
 
   const provider = registered[0]()
-  assert.equal(provider.name, 'ds-bot-maintenance')
+  assert.equal(provider.name, 'anbot-maintenance')
   const items = await provider.list()
-  assert.deepEqual(items.map((item) => item.name), ['ds-bot-maintenance', 'ds-bot-plugin-dev'])
+  assert.deepEqual(items.map((item) => item.name), ['anbot-maintenance', 'anbot-plugin-dev'])
 
   assert.doesNotThrow(() => install({ ctx: {} }))
 })
 
 test('skill docs name only real team tools, never the old memory tool names', () => {
-  for (const skillName of ['ds-bot-maintenance', 'ds-bot-plugin-dev']) {
+  for (const skillName of ['anbot-maintenance', 'anbot-plugin-dev']) {
     for (const filePath of skillFiles(skillName)) {
       const raw = readFileSync(filePath, 'utf8')
       for (const [, token] of raw.matchAll(/`([^`]+)`/g)) {

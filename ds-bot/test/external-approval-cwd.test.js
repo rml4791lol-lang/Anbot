@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { install } from '../src/host/local-agents/index.js'
-import { ClaudeEngine } from '../src/host/local-agents/claude.js'
-import { AcpEngine } from '../src/host/local-agents/acp.js'
-import { CodexEngine } from '../src/host/local-agents/codex.js'
-import { reviewApproval } from '../src/host/approval-review.js'
-import { install as installApprovals } from '../src/host/approvals.js'
+import { install } from '../src/features/local-agents/host/local-agents/index.js'
+import { ClaudeEngine } from '../src/features/local-agents/host/local-agents/claude.js'
+import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
+import { CodexEngine } from '../src/features/local-agents/host/local-agents/codex.js'
+import { reviewApproval } from '../src/features/approvals/host/approval-review.js'
+import { install as installApprovals } from '../src/features/approvals/host/approvals.js'
 
 const fixture = name => fileURLToPath(new URL('./fixtures/' + name, import.meta.url))
 const cwd = resolve(fileURLToPath(new URL('.', import.meta.url)))
@@ -144,8 +144,8 @@ test('a pending driver callback supplies trusted evidence without accepting tool
 
 test('a direct MCP approval call has no trusted runtime permission evidence', async t => {
   const { adapter, rt, evidence } = setup(t)
-  adapter.live.set('s', { engineSession: {}, pending: new Map([['dsbot-model', { name: 'approve_agent_action', mcpCallId: 'model' }]]) })
-  await rt.localAgentTools[0].execute({ action: 'Run Bash', cwd, evidence: JSON.stringify({ cwd }) }, { agent, name: 'approve_agent_action', callId: 'dsbot-model' })
+  adapter.live.set('s', { engineSession: {}, pending: new Map([['anbot-model', { name: 'approve_agent_action', mcpCallId: 'model' }]]) })
+  await rt.localAgentTools[0].execute({ action: 'Run Bash', cwd, evidence: JSON.stringify({ cwd }) }, { agent, name: 'approve_agent_action', callId: 'anbot-model' })
   assert.equal(evidence[0]?.cwd, undefined)
 })
 

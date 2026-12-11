@@ -2,7 +2,7 @@
 
 - 日期：2026-10-23
 - 相关：#484（保留可复用的自定义头像，支持部分成功的批量导入）
-- 代码：`ds-bot/src/host/avatar-library.js`（存储与导入）、`ds-bot/src/host/avatar.js`（图片校验）、`ds-bot/src/host/channel.js`（接口）、`ds-bot/src/client/avatar-library.js`（界面）、`ds-bot/src/client/bot-settings.js`、`ds-bot/src/client/create-bot.js`
+- 代码：`ds-bot/src/features/avatars/host/avatar-library.js`（存储与导入）、`ds-bot/src/features/avatars/host/avatar.js`（图片校验）、`ds-bot/src/host/channel.js`（接口）、`ds-bot/src/features/avatars/client/avatar-library.js`（界面）、`ds-bot/src/features/bot-settings/client/bot-settings.js`、`ds-bot/src/features/team/client/create-bot.js`
 
 头像上传是早就有的功能，但照片只跟着 Bot 走：换个 Bot 要再传一次，删掉 Bot 照片就没了。#484 要一个可复用的头像库——照片导入一次，之后能给多个 Bot 用；批量导入时一张坏图不影响别的图。
 

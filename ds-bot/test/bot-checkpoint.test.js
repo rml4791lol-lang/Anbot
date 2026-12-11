@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -10,11 +11,11 @@ import {
   discardCheckpointWorktree,
   materializeCheckpoint,
   snapshotWorktree,
-} from '../src/host/bot-checkpoint.js'
-import { linkedWorktree } from '../src/host/bot-worktree.js'
-import { createCheckpointSession } from '../src/host/checkpoint-session.js'
-import { createWorktreeHold } from '../src/host/worktree-hold.js'
-import { installTaskLog } from '../src/host/task-ledger.js'
+} from '../src/features/checkpoints/host/bot-checkpoint.js'
+import { linkedWorktree } from '../src/features/details/host/bot-worktree.js'
+import { createCheckpointSession } from '../src/features/checkpoints/host/checkpoint-session.js'
+import { createWorktreeHold } from '../src/features/checkpoints/host/worktree-hold.js'
+import { installTaskLog } from '../src/features/tasks/host/task-ledger.js'
 
 const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], {
   encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
@@ -22,7 +23,7 @@ const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], {
 
 function repository(t, { linked = false } = {}) {
   const temporary = mkdtempSync(join(tmpdir(), 'anbot-checkpoint-test-'))
-  t.after(() => rmSync(temporary, { recursive: true, force: true }))
+  t.after(() => removeHome(temporary))
   const fixture = realpathSync.native(temporary)
   const source = join(fixture, 'repo')
   mkdirSync(source)

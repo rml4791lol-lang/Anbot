@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { fork } from 'node:child_process'
 import { EventEmitter } from 'node:events'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setImmediate as nextTurn, setTimeout as delay } from 'node:timers/promises'
@@ -14,8 +15,8 @@ import * as toolJobs from '@deepseek-ai/dsh-tool-jobs'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
-import { capSentStore } from '../src/host/im/index.js'
-import { adapters } from '../src/host/im/platforms/index.js'
+import { capSentStore } from '../src/features/channels/host/im/index.js'
+import { adapters } from '../src/features/channels/host/im/platforms/index.js'
 
 // A platform adapter that records sends/edits and lets the test feed inbound
 // messages, actions and statuses. `fail` makes send throw once per call queued.
@@ -79,7 +80,9 @@ const fakeAdapter = ({ buttons = true, quote = false } = {}) => {
 
 const TEAM = () => ({
   version: 1,
-  mainBotIds: ['a'],
+  // These tests drive the IM machinery: both members answer the user's group lines,
+  // and a user's line calls Main Bots only (ADR-018).
+  mainBotIds: ['a', 'b'],
   bots: {
     a: { id: 'a', name: 'Chief', role: 'Boss', sessionId: 'a', createdAt: 1 },
     b: { id: 'b', name: 'Writer', role: 'Write', sessionId: 'b', createdAt: 2 },
@@ -142,7 +145,7 @@ async function start({ platform = 'telegram', adapter, seed, home, services = {}
   }
   const stop = async () => {
     await close()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   const flush = async () => { await delay(10) }
   // The host echoes an IM prompt as a user/message whose source carries the request it
@@ -305,7 +308,7 @@ test('outbound: assistant text and member lines go out; hidden turns, user and s
   const room = s.rt.roomOf('r1')
   s.rt.logRoom(room, { who: 'Writer', botId: 'b', text: 'member spoke' })
   s.rt.logRoom(room, { who: 'User', text: 'user spoke' })
-  s.rt.logRoom(room, { who: 'DS Bot', kind: 'notice', reason: 'x', text: 'nope' })
+  s.rt.logRoom(room, { who: 'Anbot', kind: 'notice', reason: 'x', text: 'nope' })
   await s.flush()
   assert.equal(s.fake.sent.length, 2)
   assert.equal(s.fake.sent[1].text, '**Writer**: member spoke')
@@ -544,13 +547,13 @@ test('removing a chat drops the messages kept for quoting it', async (t) => {
 
 test('a runtime file written before sent existed still loads and behaves unchanged', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-im-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const seed = TEAM()
   seed.im = { connections: {
     im_legacy: { id: 'im_legacy', platform: 'telegram', botId: 'a', account: { id: 'bot1', name: '@fakebot' }, settings: { token: 'tok' }, secrets: {}, enabled: false, paired: [], requests: [], chats: { 'dm-u1': { kind: 'direct', title: 'u1', at: 1 } }, createdAt: 1 },
   } }
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
-  // An older DS Bot wrote { runtime, cards } with no `sent` field. A fresh host
+  // An older Anbot wrote { runtime, cards } with no `sent` field. A fresh host
   // reading it must default `sent` to {} and behave exactly as before.
   mkdirSync(join(home, 'im'), { recursive: true })
   writeFileSync(join(home, 'im', 'im_legacy.json'), JSON.stringify({ runtime: {}, cards: {} }))
@@ -1743,7 +1746,7 @@ test('token reservations recover interrupted sends without replaying completed d
     t.after(async () => {
       child.kill('SIGKILL')
       if (s !== undefined) await s.stop()
-      else rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+      else removeHome(home)
     })
     const delivery = await new Promise((resolve, reject) => {
       child.once('message', resolve)
@@ -2732,8 +2735,8 @@ test('reply origin: withheld mixed output warns once per turn without message co
   }
   assert.equal(s.fake.sent.length, 0)
   assert.deepEqual(warnings, [
-    ['ds-bot: IM reply withheld: turn origin was dropped or mixed'],
-    ['ds-bot: IM reply withheld: turn origin was dropped or mixed'],
+    ['anbot: IM reply withheld: turn origin was dropped or mixed'],
+    ['anbot: IM reply withheld: turn origin was dropped or mixed'],
   ])
 })
 
@@ -2749,7 +2752,7 @@ test('reply origin: an unknown IM rpcId still withdraws a live origin and warns 
   s.emitEvent('a', 'assistant/message', { message: { content: [{ type: 'text', text: 'withheld' }] } })
   await s.flush()
   assert.equal(s.fake.sent.length, 0)
-  assert.deepEqual(warnings, [['ds-bot: IM reply withheld: turn origin was dropped or mixed']])
+  assert.deepEqual(warnings, [['anbot: IM reply withheld: turn origin was dropped or mixed']])
 })
 
 test('reply origin: group redelivery keeps the chat and mixed group output warns once', async (t) => {
@@ -2772,7 +2775,7 @@ test('reply origin: group redelivery keeps the chat and mixed group output warns
   for (let reply = 0; reply < 2; reply++) s.rt.logRoom(s.rt.roomOf('r1'), { who: 'Writer', botId: 'b', text: 'withheld' })
   await s.flush()
   assert.equal(s.fake.sent.length, 1)
-  assert.deepEqual(warnings, [['ds-bot: IM reply withheld: turn origin was dropped or mixed']])
+  assert.deepEqual(warnings, [['anbot: IM reply withheld: turn origin was dropped or mixed']])
 })
 
 test('reply origin: consumed IM rpcIds are bounded and an evicted id fails closed', async (t) => {
@@ -3441,7 +3444,7 @@ async function startSwitchHarness(t, { tokens = new Map([['a', 1_000]]), cwd = (
   t.after(async () => {
     adapters.telegram = real
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   let seq = 0
   const emitEvent = (sessionId, type, data) => {
@@ -5668,4 +5671,21 @@ test('drainRoomInbox classifies drained user messages through the IM origin stat
   )
   assert.equal(s.rt.captureImOrigin(roomSid)?.chatKey, 'g1', 'same-IM follow-up drained by drainRoomInbox must preserve g1 origin')
   assert.ok(s.fake.sent.some(entry => entry.chat.key === 'g1' && entry.text.includes('Writer follow-up reply')), 'replies after same-IM follow-up drained must reach g1')
+})
+
+test('a message to a professional Bot gets the refusal in the chat, not only a warning', async (t) => {
+  const seed = TEAM()
+  seed.mainBotIds = ['a']
+  seed.bots.b.managers = ['a']
+  const s = await start({ seed })
+  t.after(s.stop)
+  const conn = await s.rt.imEndpoint('im-add', { platform: 'telegram', botId: 'b', fields: FIELDS.telegram })
+  const one = s.rt.state.im.connections[conn.id]
+  one.paired.push({ id: 'u1', name: 'U1', at: 1 })
+  await s.rt.save()
+  await s.flush()
+  await dm(s, 'u1', 'hello')
+  await waitFor(() => s.fake.sent.some(entry => entry.chat.key === 'dm-u1' && /This professional Bot does not talk with people\. Tell Chief instead\./.test(entry.text)))
+  // Nothing reached the professional Bot's Session.
+  assert.equal(s.prompts.length, 0)
 })

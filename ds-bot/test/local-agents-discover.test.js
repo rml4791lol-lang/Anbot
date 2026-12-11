@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { agentEnv, cleanEnv, findEngineExecutable, findExecutable, launchOf, missingExecutableMessage, refreshSearchDirs, spawnAgent } from '../src/host/local-agents/discover.js'
-import { ENGINES, signInFor } from '../src/host/local-agents/engines.js'
-import { CodexEngine } from '../src/host/local-agents/codex.js'
+import { agentEnv, cleanEnv, findEngineExecutable, findExecutable, launchOf, missingExecutableMessage, refreshSearchDirs, spawnAgent } from '../src/features/local-agents/host/local-agents/discover.js'
+import { ENGINES, signInFor } from '../src/features/local-agents/host/local-agents/engines.js'
+import { CodexEngine } from '../src/features/local-agents/host/local-agents/codex.js'
 
 test('Windows pi-acp resolves standalone Pi through PATH and PATHEXT (#1795)', () => {
   const exe = 'F:\\Pi\\pi.exe'
@@ -77,7 +78,7 @@ const SYSTEM = 'Line one.\nSay "hi" & 100% done | <ok>'
 
 test('a directory or a non-executable file does not count as an installed CLI', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'dsb-availability-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   assert.equal(findExecutable(root), undefined)
   assert.ok(findExecutable(process.execPath))
   if (process.platform !== 'win32') {
@@ -161,7 +162,7 @@ test('elsewhere, and for an .exe, the executable starts as found', () => {
 // argument that cmd.exe would have cut or expanded.
 test('an agent CLI installed by npm starts on Windows', { skip: process.platform !== 'win32' }, async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'dsb-shim-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   mkdirSync(join(root, 'node_modules', 'opencode-ai', 'bin'), { recursive: true })
   copyFileSync(fileURLToPath(new URL('./fixtures/echo-argv-env.mjs', import.meta.url)), join(root, 'node_modules', 'opencode-ai', 'bin', 'opencode'))
   writeFileSync(join(root, 'opencode.cmd'), shim('npm-node.cmd'))
@@ -186,7 +187,7 @@ test('finding a CLI never waits on npm, and npm\'s global folder joins in the ba
   t.after(() => {
     // Let a held npm exit even when an assertion above failed before releasing it.
     writeFileSync(release, '')
-    rmSync(root, { recursive: true, force: true })
+    removeHome(root)
   })
   mkdirSync(fakeBin)
   mkdirSync(join(prefix, 'bin'), { recursive: true })
@@ -201,7 +202,7 @@ test('finding a CLI never waits on npm, and npm\'s global folder joins in the ba
 
   const started = Date.now()
   assert.equal(findExecutable('dsb-fake-agent'), undefined)
-  const refresh = refreshSearchDirs()
+  const refresh = refreshSearchDirs({ force: true })
   assert.ok(Date.now() - started < 1000, 'the lookup waited on npm')
   writeFileSync(release, '')
   await refresh
@@ -217,7 +218,7 @@ test('findExecutable skips a directory matching the binary name (#1407) and find
   const root = mkdtempSync(join(tmpdir(), 'dsb-dir-'))
   const dirA = join(root, 'a')
   const dirB = join(root, 'b')
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   mkdirSync(join(dirA, 'kilocode'), { recursive: true })
   mkdirSync(dirB, { recursive: true })
   writeFileSync(join(dirB, 'kilocode'), '#!/bin/sh\n')

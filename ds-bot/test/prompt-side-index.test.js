@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -9,16 +10,16 @@ import { createToolResultMessage, LlmError, ToolCallId } from '@deepseek-ai/dsh-
 import { Session } from '@deepseek-ai/dsh-session'
 import SystemPrompt, { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime, { defineTool } from '@deepseek-ai/dsh-tools'
-import { mountBrowserPlugin } from '../src/host/browser/mount.js'
-import { toolDefs as refsTools } from '../src/host/browser/refs.js'
-import { callAside } from '../src/host/btw.js'
-import { install as installCapabilities } from '../src/host/capabilities.js'
-import { install as installChatIndex, termQuery } from '../src/host/chat-index.js'
-import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
-import { install as installMemory } from '../src/host/memory.js'
+import { mountBrowserPlugin } from '../src/features/browser/host/browser/mount.js'
+import { toolDefs as refsTools } from '../src/features/browser/host/browser/refs.js'
+import { callAside } from '../src/features/side-chat/host/btw.js'
+import { install as installCapabilities } from '../src/features/skills/host/capabilities.js'
+import { install as installChatIndex, termQuery } from '../src/features/search/host/chat-index.js'
+import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
+import { install as installMemory } from '../src/features/memory/host/memory.js'
 import { install as installPrompt } from '../src/host/prompt.js'
-import { install as installSide } from '../src/host/side.js'
-import { install as installThinking } from '../src/host/thinking.js'
+import { install as installSide } from '../src/features/side-chat/host/side.js'
+import { install as installThinking } from '../src/features/reply-view/host/thinking.js'
 import { install as installTimeContext } from '../src/host/time-context.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -32,7 +33,7 @@ function createDeferred() {
 // -----------------------------------------------------------------------------
 // P0-2: Local-agent /side isolation, purpose:'aside' guard, and side.js unload
 // -----------------------------------------------------------------------------
-test('P0-2: local-agent /side runs in an isolated read-only dsbot-side-* session without touching the live CLI session or live.handed', async (t) => {
+test('P0-2: local-agent /side runs in an isolated read-only anbot-side-* session without touching the live CLI session or live.handed', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-p02-side-'))
 
   const opened = []
@@ -64,7 +65,7 @@ test('P0-2: local-agent /side runs in an isolated read-only dsbot-side-* session
     },
     prompt: async (session, blocks) => {
       prompted.push({ id: session.id, blocks })
-      if (session.id.startsWith('dsbot-side-')) {
+      if (session.id.startsWith('anbot-side-')) {
         session.push({ type: 'text', text: 'Isolated side answer.' })
         session.push({ type: 'done', usage: { inputTokens: 120, outputTokens: 15 } })
         return
@@ -104,7 +105,7 @@ test('P0-2: local-agent /side runs in an isolated read-only dsbot-side-* session
   })
   t.after(async () => {
     await adapter.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
 
   // 1) Run main turn 1 on live session s1 so adapter.live.get('s1').handed is populated.
@@ -189,9 +190,9 @@ test('P0-2: local-agent /side runs in an isolated read-only dsbot-side-* session
   assert.deepEqual(steered, [], 'side call must never steer live session s1')
   assert.equal(live.handed, 'u-2', 'live.handed must remain untouched by concurrent /side')
 
-  // Side call must have used an ephemeral read-only dsbot-side-* session with mcp: undefined, and closed+forgotten it.
-  const sideOpen = opened.find(entry => entry.id.startsWith('dsbot-side-'))
-  assert.ok(sideOpen, 'side call must open an isolated dsbot-side-* session')
+  // Side call must have used an ephemeral read-only anbot-side-* session with mcp: undefined, and closed+forgotten it.
+  const sideOpen = opened.find(entry => entry.id.startsWith('anbot-side-'))
+  assert.ok(sideOpen, 'side call must open an isolated anbot-side-* session')
   assert.equal(sideOpen.args.preset, 'read-only')
   assert.equal(sideOpen.args.mcp, undefined)
   assert.equal(sideOpen.args.ephemeral, true)
@@ -274,7 +275,7 @@ test('P0-2: HTTP callAside tags purpose: aside and LocalAgentAdapter.stream reje
 
 test('P0-2: side.js plugin unload between persist() and complete() returns entry and preserves saved side chat on disk', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-p02-unload-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
 
   let botExists = true
   let llmCalls = 0
@@ -348,7 +349,7 @@ test('P1-2: real DSH SystemPrompt places shared bot-team-rules (640) and DSH sta
   await ctx.plugin(SystemPrompt)
   t.after(async () => {
     await ctx.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
 
   // Register representative DSH static tool/harness sections at documented DSH SECTION_ORDERS.
@@ -392,6 +393,8 @@ test('P1-2: real DSH SystemPrompt places shared bot-team-rules (640) and DSH sta
     pastOwners: new Map(),
     roomOwners: new Map(),
     teamTools: [],
+    // Worker A has one mounted workflow, so the `bot-workflows` section renders.
+    workflowSectionText: sid => (sid === 's-w1' ? '# Workflows\n- Always one' : ''),
     onBotDelete: () => {},
   }
 
@@ -415,7 +418,8 @@ test('P1-2: real DSH SystemPrompt places shared bot-team-rules (640) and DSH sta
   const w2Prompt = await assembleFor('s-w2')
 
   // Verify strict ordering inside assembled system prompt:
-  // bot-team-rules (640) < DSH static (900..10200) < bot-identity (10300) < feature-packs (10310) < bot-memory (10320).
+  // bot-team-rules (640) < DSH static (900..10200) < bot-identity (10300) < feature-packs
+  // (10310) < bot-memory (10320) < bot-workflows (10330), each section with its own order.
   for (const prompt of [mainPrompt, w1Prompt, w2Prompt]) {
     const idxTeam = prompt.indexOf('## How your Bot team works')
     const idxFileRef = prompt.indexOf('# File reference')
@@ -430,6 +434,11 @@ test('P1-2: real DSH SystemPrompt places shared bot-team-rules (640) and DSH sta
     assert.ok(idxMemory > idxPacks, 'bot-memory must sit after feature-packs')
   }
 
+  // `bot-workflows` has its own order value and renders after `bot-memory`, not at the
+  // same order where install order would decide.
+  const idxWorkflows = w1Prompt.indexOf('# Workflows')
+  assert.ok(idxWorkflows > w1Prompt.indexOf('# Your memory'), 'bot-workflows must sit after bot-memory')
+
   // Main Bot, Worker A, and Worker B MUST ALL share a byte-identical prefix all the way
   // through bot-team-rules (640) AND DSH DEPLOYMENT_PERSONA_SUFFIX (10200) up to # Your identity (10300)!
   const cutMain = mainPrompt.indexOf('# Your identity')
@@ -439,9 +448,10 @@ test('P1-2: real DSH SystemPrompt places shared bot-team-rules (640) and DSH sta
   assert.equal(mainPrompt.slice(0, cutMain), w1Prompt.slice(0, cutW1), 'Main Bot and Worker Bots must share the entire static prefix through DSH sections (800..10200)')
 
   // Main Bot authority rules sit inside bot-identity (after # Your identity, before # Feature packs).
-  const idxMainRules = mainPrompt.indexOf('## You are the Main Bot (Chief of Staff)')
+  const idxMainRules = mainPrompt.indexOf('## You are a 负责人. You answer to Anbot')
   assert.ok(idxMainRules > cutMain && idxMainRules < mainPrompt.indexOf('# Feature packs'), 'MAIN_RULES must sit inside bot-identity (order 10300)')
-  assert.equal(w1Prompt.includes('## You are the Main Bot (Chief of Staff)'), false, 'Worker Bots must not receive MAIN_RULES')
+  assert.equal(w1Prompt.includes('## You are a 负责人. You answer to Anbot'), false, 'Worker Bots must not receive MAIN_RULES')
+  assert.equal(w1Prompt.includes('## You are Anbot, the person\'s only entry'), false, 'Worker Bots must not receive Anbot rules')
 
   // Feature packs MUST NOT contain volatile runtime `(\d+ tools)` suffixes.
   assert.doesNotMatch(w1Prompt, /\(\d+ tools\)/)
@@ -454,7 +464,7 @@ test('P1-2: capabilities feature-packs catalog stays byte-identical across MCP m
   await ctx.plugin(SystemPrompt)
   t.after(async () => {
     await ctx.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
 
   const state = {
@@ -560,7 +570,7 @@ test('P1-3: eventsBackwards reads archived multi-page sessions cold via sessionC
   }
   t.after(() => {
     for (const close of dispose) close()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   installChatIndex(rt)
 
@@ -649,7 +659,7 @@ test('P1-3 + P2-2: short (<3-char) termQuery uses messages_session_time index (n
   t.after(() => {
     db?.close()
     for (const close of dispose) close()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   const rt = {
     home,

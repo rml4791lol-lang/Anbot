@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createSource } from '../src/client/sources.js'
+import { createSource } from '../src/features/reply-view/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 
 // The requests the actions send, and how many of them read the team again after.
@@ -50,6 +50,15 @@ test('every window reaches the host model providers, and key changes read the te
   assert.equal(pulls(), 4)
 })
 
+// #98: the draft card's Agree and Forget it send the draft's id alone, then read the team again.
+test('Agree and Forget it on the draft card send its id and read the team again', async () => {
+  const { actions, sent, pulls } = bench()
+  await actions.proposalAgree('proposal-1')
+  await actions.proposalDrop('proposal-2')
+  assert.deepEqual(sent, [['proposal-agree', { id: 'proposal-1' }], ['proposal-drop', { id: 'proposal-2' }]])
+  assert.equal(pulls(), 2)
+})
+
 test('capability choices send the channel mode and refresh the roster after saving', async () => {
   const { actions, sent, pulls } = bench()
   await actions.setBotCapability('chief', 'echo', true)
@@ -70,7 +79,7 @@ test('Retry after a failed turn asks the host to resume the Bot, with nothing bu
   assert.equal(pulls(), 1)
 })
 
-test('openModels opens DS Bot settings on the Models page and closes the menus', () => {
+test('openModels opens Anbot settings on the Models page and closes the menus', () => {
   const { actions, ui } = bench()
   actions.openModels()
   assert.deepEqual(ui.getSnapshot().settings, { page: 'models', id: null })

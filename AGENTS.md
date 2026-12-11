@@ -7,14 +7,14 @@ Instructions for AI coding agents that work on this repository. Human contributo
 Anbot is a team of long-lived Bots, built on DeepSeek Harness (DSH). It has two parts:
 
 - `ds-bot/`: the Bot features, written as a DSH plugin. The plugin runs in DSH Desktop, in DSH Web and in the desktop app.
-- `app/`: the desktop app for Windows, macOS and Linux. It runs a pinned DSH with the `ds-bot` plugin, in its own profile and its own `DSH_HOME`, and imports an existing team from the user's DSH.
+- `app/`: the desktop app for Windows, macOS and Linux. It runs a pinned DSH with the `anbot` plugin, in its own profile and its own `DSH_HOME`, and imports an existing team from the user's DSH.
 
 The Bot team:
 
 - Every Bot is a long-lived identity with its own saved profile (instructions, model, thinking level, folder and permissions), not a separate DSH installation profile. Its work runs in DSH Sessions: its own chat, a separate one per group and background task, and fresh parts as needed; long context can also be condensed in place. Model Bots use DSH's agent loop and model service. Local-agent routes use the CLI's own tools, model access and context. Auxiliary calls use the model service outside the agent loop; DeepSeek OCR, TTS and ASR and web search/fetch also make direct service requests. Do not assume every request passes through DSH model routing.
 - The team works together: Bots message each other, share group chats and can see what the other Bots are doing. Each Bot still runs on its own and does not disturb the others.
-- Bots have clear, different roles. A Main Bot has the highest rights: it creates and changes other Bots. Other Bots can change themselves but not other Bots; only the user deletes Bots. There can be more than one Main Bot.
-- Users customize each Bot (name, role label, instructions, model, character). Only the user changes Main Bot status.
+- Bots have clear, different roles. A Main Bot has the highest rights: it creates and changes other Bots, removes a professional Bot after writing a team rebuild list, and sets another Bot's Main Bot status. A chat turn asks the user on a card before the Bot goes; an external API/MCP run whose token has the team:manage scope carries the token holder's authorization and shows no card. Other Bots can change themselves but not other Bots; only the user deletes a private Bot. There can be more than one Main Bot.
+- Users customize each Bot (name, role label, instructions, model, character). Any Main Bot may set another Bot's Main Bot status from the chat; a Bot cannot demote itself, and the team keeps at least one Main Bot.
 - Behavior must be reliable: a Bot acts on evidence, stays inside its goal, and its results can be checked.
 
 ## Hard rules
@@ -50,7 +50,7 @@ The full workflow is in [CONTRIBUTING.md](CONTRIBUTING.md#how-we-work). The part
 - Fill in the pull request template. Link the issue with `Fixes #<number>`; a bug fix names the bug it fixes. Write the user-visible change in the Changelog field, and do not edit `CHANGELOG.md`.
 - When opening a pull request as an AI agent:
   - Write `Agent: <Agent> (<Model>)` in the PR body (for example, `Agent: Antigravity (Gemini 4 Neon)` or `Agent: Claude Code (Claude Opus 5.5)`).
-  - Always add the matching `agent/*` label (`agent/antigravity`, `agent/claude-code`, `agent/codex`, `agent/devin`, `agent/dsbot`, or `agent/other`).
+  - Always add the matching `agent/*` label (`agent/antigravity`, `agent/claude-code`, `agent/codex`, `agent/devin`, `agent/anbot`, or `agent/other`).
   - If a target release version has been decided (for example `v0.0.1` or `v0.1.0`), attach the matching GitHub Milestone.
   - Still keep the human requester as the git commit author without `Co-authored-by`.
 - When completing an independent review on a pull request:
@@ -59,7 +59,7 @@ The full workflow is in [CONTRIBUTING.md](CONTRIBUTING.md#how-we-work). The part
     Review: approved | changes-requested | needs-decision
     Reviewer: <Agent> (<Model>) @ <short-sha>
     ```
-  - Immediately set the mutually-exclusive `review/*` label (`review/approved`, `review/changes-requested`, `review/needs-decision`, or `review/re-review`) and add the matching `reviewed-by/*` label (`reviewed-by/antigravity`, `reviewed-by/claude-code`, `reviewed-by/codex`, `reviewed-by/devin`, `reviewed-by/dsbot`, or `reviewed-by/other`).
+  - Immediately set the mutually-exclusive `review/*` label (`review/approved`, `review/changes-requested`, `review/needs-decision`, or `review/re-review`) and add the matching `reviewed-by/*` label (`reviewed-by/antigravity`, `reviewed-by/claude-code`, `reviewed-by/codex`, `reviewed-by/devin`, `reviewed-by/anbot`, or `reviewed-by/other`).
   - When new commits are pushed after `review/approved` or `review/changes-requested`, switch the review status label to `review/re-review` and remove stale `reviewed-by/*` labels until re-reviewed (also automated by `.github/workflows/pr-triage-labels.yml` once on the default branch).
 - Do not start work on an issue or pull request with the `maintainer` label; it waits for the maintainer. Do not take an issue that someone else is assigned to.
 - Before you change behavior, read the design for it in `docs/plans/` (and `docs/vision.md`); for interface work also `docs/design/ui-standard.md`. A change to a decided design needs the maintainer; a new large feature adds its design note to the same pull request.
@@ -80,7 +80,15 @@ The five canonical triage state labels keep their default names. See `docs/agent
 
 ### Domain docs
 
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: one `GLOSSARY.md` at the repo root; the architecture decision records are in `ARCHITECTURE_DECISIONS.md`. See `docs/agents/domain.md`.
+
+### Working rules
+
+The owner's rules for work on Anbot are in `docs/agents/working-rules.md`, a short table of the rules in force; the decisions behind them, with the owner's words and dates, are in `docs/agents/decisions.md`. Whoever hears the owner decide something writes it into that ledger the same day. How a clickable prototype is checked before it is shown or committed is in `docs/agents/prototype-checks.md`.
+
+### Client shell traps
+
+Traps met while building on the DSH client shell are in `docs/agents/client-shell-traps.md`.
 
 ### Visual assets
 

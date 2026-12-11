@@ -114,7 +114,7 @@ function verify(root) {
 async function withHost(home, key, execute) {
   const child = fork(join(repo, 'app/src/host.mjs'), [], {
     cwd: home,
-    env: { ...env, DSH_HOME: join(home, 'data'), DS_BOT_WORKSPACE: join(home, 'workspace'),
+    env: { ...env, DSH_HOME: join(home, 'data'), ANBOT_WORKSPACE: join(home, 'workspace'),
       ...(key ? { REPAIR_COMPARISON_API_KEY: key } : {}) },
     stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
   })

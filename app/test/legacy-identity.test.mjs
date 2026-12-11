@@ -88,7 +88,7 @@ test('an already configured Anbot installation wins when the earlier directories
 test('an explicit shell directory never probes installed user data', () => {
   const f = fixture()
   const explicit = join(tmpdir(), 'anbot-custom-shell')
-  assert.deepEqual(configureIdentity(f.app, { env: { DS_BOT_SHELL_DATA: explicit }, mkdir: () => {}, exists: () => { throw new Error('must not probe') } }), {
+  assert.deepEqual(configureIdentity(f.app, { env: { ANBOT_SHELL_DATA: explicit }, mkdir: () => {}, exists: () => { throw new Error('must not probe') } }), {
     userData: explicit, legacy: false, legacyName: undefined,
   })
   assert.equal(f.paths.sessionData, explicit)
@@ -96,7 +96,7 @@ test('an explicit shell directory never probes installed user data', () => {
 
 test('an isolated data run never probes an installed application', () => {
   const f = fixture({ packaged: false })
-  assert.equal(configureIdentity(f.app, { env: { DS_BOT_HOME: '/tmp/anbot-test-data' }, mkdir: () => {}, exists: () => { throw new Error('must not probe') } }).userData, f.current)
+  assert.equal(configureIdentity(f.app, { env: { ANBOT_HOME: '/tmp/anbot-test-data' }, mkdir: () => {}, exists: () => { throw new Error('must not probe') } }).userData, f.current)
 })
 
 test('a source installation also keeps an earlier shell directory', () => {
@@ -123,7 +123,7 @@ test('the package and builder use the Anbot identity while retaining the install
   assert.notEqual(config.nsis.guid, UPSTREAM_INSTALLER_GUID, 'Anbot must not replace an upstream DS Bot install')
   assert.notEqual(config.appId, UPSTREAM_APP_ID, 'Anbot must not share an upstream DS Bot identity')
   for (const name of ['DS Bot', 'DeepSeek Bot']) assert.ok(LEGACY_PRODUCT_NAMES.includes(name), name)
-  for (const oldPackage of ['dsbot', 'deepseek-bot']) {
+  for (const oldPackage of ['anbot', 'deepseek-bot']) {
     assert.ok(config.deb.fpm.includes(`--replaces=${oldPackage}`) || config.deb.fpm.some((value, index, all) => value === '--replaces' && all[index + 1] === oldPackage), oldPackage)
     assert.ok(config.deb.fpm.includes(`--conflicts=${oldPackage}`) || config.deb.fpm.some((value, index, all) => value === '--conflicts' && all[index + 1] === oldPackage), oldPackage)
   }

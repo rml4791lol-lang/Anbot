@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { randomBytes } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { apply, createRuntime } from '../index.js'
-import { signIn } from '../src/host/connectors/index.js'
+import { signIn } from '../src/features/connectors/host/connectors/index.js'
 import { fakeContext } from './fake-ctx.js'
 
 const fresh = () => `ghp_${randomBytes(16).toString('hex')}`
@@ -75,9 +76,9 @@ async function call(ctx, endpoint, payload) {
   return response.json()
 }
 
-test('approved DS Bot bug reports honor GitHub access and post only to the fixed repository', async (t) => {
+test('approved Anbot bug reports honor GitHub access and post only to the fixed repository', async (t) => {
   const { ctx, home, rt } = setup({ github: {} })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const token = fresh()
   let status = 201
   const writes = []
@@ -88,21 +89,21 @@ test('approved DS Bot bug reports honor GitHub access and post only to the fixed
   })
   const draft = { title: 'Reload fails', body: 'Steps to reproduce' }
   await rt.load()
-  assert.equal(await rt.publishDsBotIssue('m1', draft), undefined)
+  assert.equal(await rt.publishAnbotIssue('m1', draft), undefined)
   await call(ctx, 'connector-connect', { id: 'github', token })
   const github = rt.state.connectors.github
   github.offFor = ['m1']
-  assert.equal(await rt.publishDsBotIssue('m1', draft), undefined)
+  assert.equal(await rt.publishAnbotIssue('m1', draft), undefined)
   github.offFor = []
   github.readOnly = true
-  assert.equal(await rt.publishDsBotIssue('m1', draft), undefined)
+  assert.equal(await rt.publishAnbotIssue('m1', draft), undefined)
   github.readOnly = false
   rt.connectorsInternals.statuses.set('github', { state: 'needs-sign-in' })
-  assert.equal(await rt.publishDsBotIssue('m1', draft), undefined)
+  assert.equal(await rt.publishAnbotIssue('m1', draft), undefined)
   rt.connectorsInternals.statuses.delete('github')
   assert.equal(writes.length, 0)
 
-  assert.equal(await rt.publishDsBotIssue('m1', draft), 'https://github.com/rml4791lol-lang/Anbot/issues/42')
+  assert.equal(await rt.publishAnbotIssue('m1', draft), 'https://github.com/rml4791lol-lang/Anbot/issues/42')
   assert.equal(writes.length, 1)
   assert.equal(writes[0].url, 'https://api.github.com/repos/rml4791lol-lang/Anbot/issues')
   assert.equal(writes[0].init.method, 'POST')
@@ -110,10 +111,10 @@ test('approved DS Bot bug reports honor GitHub access and post only to the fixed
   assert.equal(writes[0].init.headers.Authorization, `Bearer ${token}`)
   assert.deepEqual(JSON.parse(writes[0].init.body), { ...draft, labels: ['bug'] })
   status = 403
-  assert.equal(await rt.publishDsBotIssue('m1', draft), undefined)
+  assert.equal(await rt.publishAnbotIssue('m1', draft), undefined)
   assert.equal(writes.length, 2)
   status = 503
-  await assert.rejects(rt.publishDsBotIssue('m1', draft), /Could not confirm/)
+  await assert.rejects(rt.publishAnbotIssue('m1', draft), /Could not confirm/)
   assert.equal(writes.length, 3)
 })
 
@@ -125,11 +126,11 @@ test('bug reports never send GitHub connector credentials with an endpoint overr
     { url: 'https://gh.test/mcp' },
   ]) {
     const { ctx, home, rt } = setup({ github })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
     const connection = await call(ctx, 'connector-connect', { id: 'github', token: fresh() })
     assert.equal(connection.ok, true)
     const callsBeforePublish = fetch.mock.callCount()
-    assert.equal(await rt.publishDsBotIssue('m1', { title: 'Reload fails', body: 'Steps to reproduce' }), undefined)
+    assert.equal(await rt.publishAnbotIssue('m1', { title: 'Reload fails', body: 'Steps to reproduce' }), undefined)
     assert.equal(fetch.mock.callCount(), callsBeforePublish)
   }
 })
@@ -139,7 +140,7 @@ test('connecting saves the token, kept out of every Bot shell, and mounts GitHub
   t.after(() => { globalThis.fetch = realFetch })
   globalThis.fetch = async () => answer(200, { login: 'octo' })
   const { ctx, home, mounts } = setup()
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const token = fresh()
 
   const before = await call(ctx, 'state', {})
@@ -172,7 +173,7 @@ test('a token GitHub refuses is not saved', async (t) => {
   t.after(() => { globalThis.fetch = realFetch })
   globalThis.fetch = async () => answer(401, {})
   const { ctx, home, mounts } = setup()
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const result = await call(ctx, 'connector-connect', { id: 'github', token: fresh() })
   assert.equal(result.ok, false)
   assert.match(result.error.message, /did not accept/)
@@ -185,7 +186,7 @@ test('a failed MCP connection shows the error without the token, and Try again m
   t.after(() => { globalThis.fetch = realFetch })
   globalThis.fetch = async () => answer(200, { login: 'octo' })
   const { ctx, home, mounts } = setup({ fail: true })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const token = fresh()
   const result = await call(ctx, 'connector-connect', { id: 'github', token })
   const github = result.value.connectors.find(r => r.id === 'github')
@@ -202,7 +203,7 @@ test('deleting GITHUB_TOKEN on the Secrets page unmounts GitHub', async (t) => {
   t.after(() => { globalThis.fetch = realFetch })
   globalThis.fetch = async () => answer(200, { login: 'octo' })
   const { ctx, home, mounts } = setup()
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await call(ctx, 'connector-connect', { id: 'github', token: fresh() })
   await call(ctx, 'secret-delete', { name: 'GITHUB_TOKEN' })
   const state = await call(ctx, 'state', {})
@@ -215,7 +216,7 @@ test('github: false hides only the GitHub connector', async (t) => {
   const ctx = fakeContext()
   capture(ctx)
   apply(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const rows = (await call(ctx, 'state', {})).value.connectors.connectors
   assert.equal(rows.find(row => row.id === 'github'), undefined)
   assert.ok(rows.length > 0)
@@ -227,7 +228,7 @@ test('a GitHub address without https refuses to send the token', async (t) => {
   let asked = false
   globalThis.fetch = async () => { asked = true; return answer(200, { login: 'octo' }) }
   const { ctx, home, mounts } = setup({ github: { url: 'http://mcp.test/', api: 'https://gh.test' } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const refused = await call(ctx, 'connector-connect', { id: 'github', token: fresh() })
   assert.equal(refused.ok, false)
   assert.match(refused.error.message, /https/)

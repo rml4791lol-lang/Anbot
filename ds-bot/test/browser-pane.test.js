@@ -3,10 +3,10 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { rectsOverlap } from '../src/client/browser-overlap.js'
+import { rectsOverlap } from '../src/features/browser/client/browser-overlap.js'
 
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/browser-pane.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/browser/client/browser-pane.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -550,4 +550,113 @@ test('BrowserView enters safari-permission, clears stale rows while refreshing m
   assert.ok(errCard)
   assert.match(errCard.props.flow.message, /cookie database is busy/i)
   inst.unmount()
+})
+
+test('the browser panel says what its controls do: the Bot’s control stops, and the browser really closes', () => {
+  const h = createHarness()
+  const { BrowserView, PanelStrip } = h.exports
+  const closed = []
+  const inst = h.mount(BrowserView, {
+    bot: { id: 'b1', name: 'Bot' },
+    tabId: 'tab-1',
+    leaving: false,
+    landed: true,
+    hold: null,
+    useBrowserPages: () => ({ url: 'https://example.com/', title: 'Example', favicon: null, loading: false, canGoBack: false, canGoForward: false, error: null, excerpt: '' }),
+    actions: {
+      browserTakeover: async () => {},
+      browserStop: async () => {},
+      browserShow: async () => {},
+      browserCommand: async () => {},
+      browserNavigate: async () => true,
+      browserFocus: () => {},
+      browserNewTab: () => {},
+      browserCloseTab: (botId, tabId) => { closed.push(['tab', botId, tabId]) },
+      browserCloseAll: (botId) => { closed.push(['browser', botId]) },
+    },
+  })
+  const tree = inst.render()
+  const buttons = allNodes(tree, (node) => node.type === 'button')
+  // The banner's stop control stops the Bot's control, not the browser.
+  const stop = buttons.find((node) => textOf(node).startsWith('Stop'))
+  assert.ok(stop, 'the banner has a stop control')
+  assert.match(textOf(stop), /Bot/u)
+  assert.doesNotMatch(textOf(stop), /^Stop$/u)
+  // The browser closes for good, and the control is there without hovering anything: it closes
+  // the Bot's whole browser, not the tab on screen.
+  const close = buttons.find((node) => node.props?.['aria-label'] === 'Close browser')
+  assert.ok(close, 'the browser view has a close control')
+  close.props.onClick()
+  assert.deepEqual(closed, [['browser', 'b1']])
+  inst.unmount()
+
+  // The panel's own close says that the browser keeps running.
+  const strip = h.mount(PanelStrip, {
+    bot: { id: 'b1', name: 'Bot' },
+    roomSubject: null,
+    subject: { id: 'b1' },
+    view: 'browser',
+    ids: ['tab-1'],
+    active: 'tab-1',
+    sides: [],
+    side: null,
+    task: null,
+    run: null,
+    canBrowse: true,
+    reading: false,
+    onView: () => {},
+    actions: { browserActivate: () => {}, browserCloseTab: (botId, tabId) => { closed.push(['tab', botId, tabId]) }, closePanel: () => {}, reportError: () => {} },
+    useBrowserPages: () => ({ 'tab-1': { url: 'https://example.com/', title: 'Example', favicon: null, loading: false, canGoBack: false, canGoForward: false, error: null, excerpt: '' } }),
+  })
+  const stripTree = strip.render()
+  const panelClose = allNodes(stripTree, (node) => node.type === 'button' && String(node.props?.className ?? '').includes('bt-ptab-close'))[0]
+  assert.ok(panelClose, 'the panel has a close control')
+  assert.equal(panelClose.props['aria-label'], 'Close panel')
+  assert.match(panelClose.props.title, /browser keeps running/u)
+  // The strip's own close still closes one tab.
+  const tabClose = allNodes(stripTree, (node) => node.type === 'button' && String(node.props?.className ?? '').includes('bt-ptab-x'))[0]
+  assert.ok(tabClose, 'the strip has a close control for its tab')
+  tabClose.props.onClick()
+  assert.deepEqual(closed.at(-1), ['tab', 'b1', 'tab-1'])
+  strip.unmount()
+})
+
+test('a refused address has its own card: it says the address was refused and offers no retry', () => {
+  const h = createHarness()
+  const { BrowserView } = h.exports
+  const render = (over) => {
+    const inst = h.mount(BrowserView, {
+      bot: { id: 'b1', name: 'Bot' },
+      tabId: 'tab-1',
+      leaving: false,
+      landed: true,
+      hold: null,
+      useBrowserPages: () => ({ url: 'about:blank', title: '', favicon: null, loading: false, canGoBack: false, canGoForward: false, error: null, excerpt: '', ...over }),
+      actions: {
+        browserTakeover: async () => {}, browserStop: async () => {}, browserShow: async () => {},
+        browserCommand: async () => {}, browserNavigate: async () => true, browserFocus: () => {},
+        browserNewTab: () => {}, browserCloseTab: () => {},
+      },
+    })
+    const tree = inst.render()
+    inst.unmount()
+    return tree
+  }
+  const titleOf = (tree) => textOf(allNodes(tree, (node) => node.props?.className === 'bt-browser-empty-title')[0])
+  const retryOf = (tree) => allNodes(tree, (node) => node.type === 'button' && node.props?.className === 'bt-browser-retry')[0]
+
+  // The app refused the address: the card says so, and asks for nothing that would be refused again.
+  const refused = render({ error: 'This address is the app\u2019s own window and does not open here.', refused: true })
+  assert.equal(titleOf(refused), 'This address was refused')
+  assert.equal(retryOf(refused), undefined)
+
+  // A page that failed to load can be tried again.
+  const failed = render({ url: 'https://example.com/', error: 'ERR_NAME_NOT_RESOLVED' })
+  assert.equal(titleOf(failed), 'This page didn\u2019t load')
+  assert.ok(retryOf(failed), 'a failed page can be tried again')
+
+  // With no page but the blank one there is nothing to ask for again.
+  const blank = render({ error: 'ERR_NAME_NOT_RESOLVED' })
+  assert.equal(titleOf(blank), 'This page didn\u2019t load')
+  assert.equal(retryOf(blank), undefined)
 })

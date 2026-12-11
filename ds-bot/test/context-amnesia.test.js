@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -10,9 +11,9 @@ import { createUserMessage, LlmAdapter } from '@deepseek-ai/dsh-llm'
 import { TokenMeter } from '@deepseek-ai/dsh-token-meter'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { createRuntime } from '../index.js'
-import { parseReview } from '../src/host/memory-entries.js'
-import { historyEntry, install as installParts } from '../src/host/parts.js'
-import { checkpointText, selectRetainedRange } from '../src/host/steward.js'
+import { parseReview } from '../src/shared/memory-entries.js'
+import { historyEntry, install as installParts } from '../src/features/checkpoints/host/parts.js'
+import { checkpointText, selectRetainedRange } from '../src/features/context/host/steward.js'
 import { output } from '../src/host/tools.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -29,6 +30,8 @@ const TEAM = {
   version: 1,
   mainBotIds: ['m1'],
   revision: 1,
+  // The reader would spend a model call before each user turn; these tests check amnesia.
+  intent: { on: false },
   bots: {
     m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief of Staff', instructions: '', createdAt: 1 },
     b2: { id: 'b2', sessionId: 'b2', name: 'Writer', role: 'Writing', instructions: '', createdAt: 2 },
@@ -174,7 +177,7 @@ test('mid-turn condense uses compactRegion with retained tail instead of wiping 
       workspaceRegistry: { archiveSession: async () => {} },
     })
     const rt = createRuntime(ctx, { home })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
 
     let renewed = 0
     const origRenew = rt.renewMemory
@@ -304,7 +307,7 @@ test('idle writeCheckpoint preserves reasoning effort on attempt 1, retries with
     workspaceRegistry: { archiveSession: async () => {} },
   })
   const rt = createRuntime(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   rt.redactSecrets = text => String(text).replaceAll('SUPER_SECRET_999', '[REDACTED]')
 
   const agent = {
@@ -397,7 +400,7 @@ test('model-switch compaction retries target route with trimmed transcript when 
     workspaceRegistry: { archiveSession: async () => {} },
   })
   const rt = createRuntime(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   rt.desiredModel = async () => 'small/mini'
 
   const agent = {
@@ -478,7 +481,7 @@ test('partLines flushes replies past page cap, askSteward scans past 2 pages on 
     workspaceRegistry: { archiveSession: async () => {} },
   })
   createRuntime(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
 
   const agent = {
     id: 'b2',
@@ -802,9 +805,13 @@ async function bootRealDshBot(t, { contextWindow = 100_000, defaultMaxTokens = 4
 
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
-    mainBotIds: ['m1'],
+    mainBotIds: ['lead'],
     revision: 1,
-    bots: { m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief', instructions: '', createdAt: 1, model: 'mock/m' } },
+    intent: { on: false },
+    bots: {
+      lead: { id: 'lead', sessionId: 'lead', name: 'Lead', role: 'Lead', instructions: '', createdAt: 1 },
+      m1: { id: 'm1', sessionId: 'm1', name: 'Writer', role: 'Write', instructions: '', createdAt: 2, model: 'mock/m', managers: ['lead'] },
+    },
     rooms: {},
     exchanges: [],
     exchangeTurns: {},
@@ -820,7 +827,7 @@ async function bootRealDshBot(t, { contextWindow = 100_000, defaultMaxTokens = 4
   })
   t.after(async () => {
     await root.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
 
   const runTurn = async (text) => {
@@ -924,7 +931,7 @@ test('freshMemoryView rebuilds current authorized memory snapshot and advances s
     workspaceRegistry: { archiveSession: async () => {} },
   })
   const rt = createRuntime(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
 
   const memSection = ctx.sections.get('bot-memory')
@@ -957,7 +964,7 @@ test('freshMemoryView rebuilds current authorized memory snapshot and advances s
     return next()
   }
   const decision = await runPreSteps({ kind: 'continue', messages: [createUserMessage({ content: [{ type: 'text', text: 'hi' }], source: { kind: 'user' } })] })
-  const delta = decision.messages.find(m => m.source?.kind === 'ds-bot-memory-update')
+  const delta = decision.messages.find(m => m.source?.kind === 'anbot-memory-update')
   assert.ok(delta, 'memory edit after freshMemoryView must still emit a memory-update delta')
   assert.match(delta.content[0].text, /Use pnpm workspaces/)
 })
@@ -1003,7 +1010,7 @@ test('summaryThrough retries shorter on max-tokens, keeps substantial truncated 
       workspaceRegistry: { archiveSession: async () => {} },
     })
     createRuntime(ctx, { home })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
 
     const agent = {
       id: 'b2',
@@ -1209,7 +1216,7 @@ test('noteAttempts keeps substantial truncated partial note when retries hit max
     workspaceRegistry: { archiveSession: async () => {} },
   })
   const rt = createRuntime(ctx, { home, checkRatio: 0.5 })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const origWarn = rt.warn
   rt.warn = (fmt, ...a) => { warnLogs.push([fmt, ...a].join(' ')); origWarn?.(fmt, ...a) }
 
@@ -1286,7 +1293,7 @@ test('max-tokens and overflow retries shrink input to leave output headroom unde
     workspaceRegistry: { archiveSession: async () => {} },
   })
   createRuntime(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
 
   const agent = {
     id: 'b2', status: 'idle',
@@ -1432,7 +1439,7 @@ test('retries strip frozen reasoning blocks, cap huge defaultMaxTokens, avoid du
       workspaceRegistry: { archiveSession: async () => {} },
     })
     createRuntime(ctx, { home })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
 
     const agent = {
       id: 'b2', status: 'idle',
@@ -1509,7 +1516,7 @@ test('retries strip frozen reasoning blocks, cap huge defaultMaxTokens, avoid du
       workspaceRegistry: { archiveSession: async () => {} },
     })
     createRuntime(ctx, { home })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
 
     const agent = {
       id: 'b2', status: 'idle',
@@ -1562,7 +1569,7 @@ test('retries strip frozen reasoning blocks, cap huge defaultMaxTokens, avoid du
       workspaceRegistry: { archiveSession: async () => {} },
     })
     const rt = createRuntime(ctx, { home })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
     rt.desiredModel = async () => 'small/mini'
 
     const agent = {

@@ -1,7 +1,8 @@
 // The result of work a Bot handed on, when it is longer than state.json keeps: the
 // whole result has to survive a restart, so the Bot that asked for it gets all of it.
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -9,10 +10,10 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { SOURCE_KIND } from '../src/host/constants.js'
-import { install as installHandoffs } from '../src/host/handoffs.js'
-import { readTaskLedger } from '../src/host/task-ledger.js'
-import { buildTeamActivity } from '../src/host/team-activity.js'
-import { buildTaskDetail } from '../src/host/task-detail.js'
+import { install as installHandoffs } from '../src/features/dispatch/host/handoffs.js'
+import { readTaskLedger } from '../src/features/tasks/host/task-ledger.js'
+import { buildTeamActivity } from '../src/features/team-board/host/team-activity.js'
+import { buildTaskDetail } from '../src/features/tasks/host/task-detail.js'
 import { scopeTarget } from '@deepseek-ai/dsh-scope'
 
 let rt
@@ -119,11 +120,11 @@ async function startHost(home, team) {
 // The plugin folder of a test, and the hosts over it. A second host over the same
 // folder is a restart. Everything is closed and removed when the test ends.
 function bench(t) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-handoff-results-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-handoff-results-'))
   const hosts = []
   t.after(async () => {
     for (const host of hosts.reverse()) await host.stop()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   return { home, start: async team => { const host = await startHost(home, team); hosts.push(host); return host } }
 }
@@ -442,7 +443,7 @@ test('restart reconciliation fails closed and marks a hand-off recovery-needed f
       seq: 2, type: 'user/message',
       data: {
         turn: 2, content: textBlock('Recovered hand-off'),
-        source: { kind: 'ds-bot', role: 'request', taskId: `handoff:${workId}`, attemptId: before.attempt.id, exchangeId: 'expected-exchange' },
+        source: { kind: 'anbot', role: 'request', taskId: `handoff:${workId}`, attemptId: before.attempt.id, exchangeId: 'expected-exchange' },
       },
     },
     { seq: 3, type: 'tool/call', data: { turn: 2, callId: 'matched', name: 'pwsh', arguments: JSON.stringify({ command: 'matched command' }) } },
@@ -544,7 +545,7 @@ test('a result inside a result survives a restart too', async (t) => {
 test('a result whose file is gone is reported, not passed on as if it were whole', async (t) => {
   const { home, start } = bench(t)
   const { first, result } = await handedOn({ start }, LONG)
-  rmSync(join(home, 'handoff-results'), { recursive: true, force: true })
+  removeHome(join(home, 'handoff-results'))
   await first.stop()
   const second = await start()
   const again = turnTaker(second.agents, second.emit)

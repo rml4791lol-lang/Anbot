@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Config as PiAiConfig } from '@deepseek-ai/dsh-llm-pi-ai'
-import { install as installModels } from '../src/host/models.js'
-import { checkKey, install, keyRefFor } from '../src/host/providers.js'
+import { install as installModels } from '../src/features/models/host/models.js'
+import { checkKey, install, keyRefFor } from '../src/features/models/host/providers.js'
 
 // A DSH with the official DeepSeek route, an account route, and the pi-ai adapter: its
 // directory offers catalog providers, and its settings take path writes the way DSH's
@@ -114,10 +114,10 @@ test('a saved API key goes to the provider\'s reference and frees its models', a
   await assert.rejects(rt.setProviderKey('deepseek-account', 'sk-test'), /deepseek-account takes no API key here/)
 })
 
-test('a key set outside DS Bot is not overwritten or removed', async () => {
+test('a key set outside Anbot is not overwritten or removed', async () => {
   const { rt, writes } = dsh({ keys: { DEEPSEEK_API_KEY: 'k' }, readOnly: ['DEEPSEEK_API_KEY'] })
-  await assert.rejects(rt.setProviderKey('deepseek-official', 'sk-test'), /set outside DS Bot/)
-  await assert.rejects(rt.clearProviderKey('deepseek-official'), /set outside DS Bot/)
+  await assert.rejects(rt.setProviderKey('deepseek-official', 'sk-test'), /set outside Anbot/)
+  await assert.rejects(rt.clearProviderKey('deepseek-official'), /set outside Anbot/)
   assert.deepEqual(writes, [])
   assert.deepEqual(row(await rt.providersView(), 'deepseek-official').key, { configured: true, writable: false })
 })
@@ -160,6 +160,34 @@ test('a custom API goes in with its endpoint, protocol, compatibility switches a
   assert.deepEqual(writes.at(-1)[1][0].value.compat, { supportsDeveloperRole: false })
   await rt.addProvider({ custom: true, provider: 'anth-gw', api: 'anthropic-messages', baseURL: 'https://anth.example', models: ['m'] })
   assert.equal(writes.at(-1)[1][0].value.compat, undefined)
+})
+
+test('a custom route that asks for a key names its reference before one is set', async () => {
+  const { rt, store, writes } = dsh()
+  await rt.addProvider({ custom: true, provider: 'ask-gw', api: 'openai-completions', baseURL: 'https://ask.example/v1', models: ['ask-1'], askKey: true })
+  assert.deepEqual(writes[0], ['llm-pi-ai', [{ op: 'set', path: ['providers', 'ask-gw'], value: {
+    api: 'openai-completions', baseURL: 'https://ask.example/v1', apiKeyEnv: 'ASK_GW_API_KEY',
+    compat: { supportsDeveloperRole: false, supportsStore: false, maxTokensField: 'max_tokens', requiresReasoningContentOnAssistantMessages: true },
+    models: [{ id: 'ask-1' }],
+  } }]])
+  assert.deepEqual(store, {})
+  assert.deepEqual(await needing(rt), ['deepseek-official', 'ask-gw'])
+  const row = (await rt.providersView()).providers.find(provider => provider.id === 'ask-gw')
+  assert.deepEqual(row.key, { configured: false, writable: true })
+  // A key set for it makes its models usable.
+  await rt.setProviderKey('ask-gw', 'sk-test-ok')
+  assert.equal(store.ASK_GW_API_KEY, 'sk-test-ok')
+  assert.deepEqual(await needing(rt), ['deepseek-official'])
+  // A route without the flag keeps the old behaviour: no reference, no key asked.
+  await rt.addProvider({ custom: true, provider: 'plain-gw', api: 'openai-completions', baseURL: 'https://plain.example/v1', models: ['plain-1'] })
+  assert.equal(writes.at(-1)[1][0].value.apiKeyEnv, undefined)
+  assert.deepEqual(await needing(rt), ['deepseek-official'])
+})
+
+test('asking for a key without a custom route is refused', async () => {
+  const { rt, writes } = dsh()
+  await assert.rejects(rt.addProvider({ provider: 'moonshotai', askKey: true }), /Only a custom route can ask for a key/)
+  assert.deepEqual(writes, [])
 })
 
 test('a custom route keeps explicit wire mappings for reasoning models', async () => {

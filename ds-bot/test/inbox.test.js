@@ -1,20 +1,26 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { INBOX_READ_MAX, install, parseInbox } from '../src/host/inbox.js'
-import { install as installLedger } from '../src/host/ledger.js'
+import { INBOX_READ_MAX, install, parseInbox } from '../src/features/dispatch/host/inbox.js'
+import { install as installLedger } from '../src/features/exchange/host/ledger.js'
 import { fakeContext } from './fake-ctx.js'
 
 const host = (t, { readOnly, home: given } = {}) => {
-  const home = given ?? mkdtempSync(join(tmpdir(), 'ds-bot-inbox-'))
+  const home = given ?? mkdtempSync(join(tmpdir(), 'anbot-inbox-'))
   const warnings = []
   const rt = { home, readOnly: () => readOnly, warn: (...args) => warnings.push(args) }
   installLedger(rt)
   install(rt)
-  if (given === undefined) t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  if (given === undefined) t.after(async () => {
+    // A note the mailbox refused is still on its way to the ledger. Let that write land
+    // before the directory goes; otherwise it recreates the ledger under the removal.
+    await rt.ledger.flush()
+    removeHome(home)
+  })
   return {
     rt,
     home,
@@ -116,7 +122,7 @@ test('a note that cannot be written leaves a ledger mark and a mailbox gap', asy
   assert.match(marks[0].reason, /EISDIR|directory/)
   assert.deepEqual(rt.inbox.gaps('a'), [{ from: marks[0].time, to: null, reason: marks[0].reason, count: 1 }])
   // The mailbox takes a note again: the stretch ends there.
-  rmSync(file('a'), { recursive: true, force: true })
+  removeHome(file('a'))
   await rt.inbox.append('a', entry({ exchangeId: 'x-2', text: 'again' }))
   const [gap] = rt.inbox.gaps('a')
   assert.equal(gap.from, marks[0].time)
@@ -160,7 +166,7 @@ test('a gap counts the exchanges it lost, not the attempts to write them', async
 })
 
 test('read_inbox shows a quiet note, marks it read, and works in a group Session', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-read-inbox-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-read-inbox-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     mainBotIds: ['a'],
@@ -180,7 +186,7 @@ test('read_inbox shows a quiet note, marks it read, and works in a group Session
   const rt = createRuntime(ctx, { home })
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   await rt.load()
   await rt.inbox.append('b', entry({ exchangeId: 'x-1', text: 'Your profile was updated. Ship it.' }))

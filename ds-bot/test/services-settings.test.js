@@ -34,7 +34,7 @@ registerHooks({
   },
 })
 
-const { ServicesForm, DeepSeekServicesPage, SERVICES_CSS } = await import('../src/client/services-settings.js')
+const { ServicesForm, DeepSeekServicesPage, SERVICES_CSS } = await import('../src/features/deepseek-services/client/services-settings.js')
 
 const Section = function Section() {}
 const Row = function Row() {}
@@ -277,7 +277,7 @@ test('the page ships its own CSS on --bt variables, with no hard-coded colors', 
 })
 
 test('Settings wires the page into its nav, render switch and action gate', () => {
-  const source = readFileSync(new URL('../src/client/settings.js', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../src/features/settings/client/settings.js', import.meta.url), 'utf8')
   assert.match(source, /\['deepseek-services', 'DeepSeek services'\]/)
   assert.match(source, /'deepseek-services': WaveIcon/)
   assert.match(source, /key !== 'deepseek-services' \|\| actions\.deepseekServices !== undefined/)

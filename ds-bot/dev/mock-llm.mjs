@@ -18,10 +18,14 @@
 // Commands to a Bot:
 //   建群 名: A, B · 群发[回报] 名: 消息 · 改群 名 公告|管理员|模式|加|踢: 值 · 删群 名
 //   看群 名 (read_group_chat) · 转告 名: 消息, also over several lines (message_bot) · 搜索：查询1 | 查询2 (web_search)
+//   派技能 名: 目标 | 技能1,技能2 (delegate_work carrying expect_skills)
 //   进目录 路径 (working_directory with cd)
 //   插话 名: 消息 (message_bot when "now") · 排队 名: 消息 (message_bot when "queue") · 叫停 名: 原因 (stop_bot)
 //   In a message from a Bot: 转告 名: 消息 (hands it on with message_bot) · 慢慢做 N (answers after N seconds)
+//   加载技能 a,b [跑 命令] (in a message from a Bot: loads each skill with the skill tool, runs the command, then answers)
 //   长文 N / long N (N×1000 characters) · 长任务 N [K] (N steps of K×1000, default 4)
+//   依次, then one `<tool> <json>` a line (each after the last one's result, in a turn of
+//   its own steps; a line 说 X or 想 X says or thinks X with the call after it)
 //   查记录 词 [词…] · 查锚点 part N #序号 · 查第 N 段 (read_own_chat)
 //   上下文里有 词 (searches the context except the last message) · 撑爆 (fake overflow, 400)
 //   报错 (fake rejected key, 401; also as the text of 转告, so the receiving Bot fails)
@@ -29,10 +33,17 @@
 //   记住[@话题] 事实 · 团队记住 事实 (remember) · 忘掉 事实 (forget) · 回忆 [词] (recall)
 //   视图选项 (options card, waits) · 视图表单 (form card, waits) · 视图展示 (display-only
 //   stack) · 大视图 (display-only, just under the byte limit)
+//   分层卡 活|数|定 [慢] (a layered reply: one or two plain sentences, then one dsh-ui
+//   fence with a finished job, numbers or a decision; 慢 streams it a few characters at
+//   a time). A [genui-action] message (a card's button) is answered with the choice it sent.
 //   查能力 [词] (names the mcp__ tools and catalog skills that contain 词; also in a group)
 //   调用 workflow {…} (dsh-tool-workflow, verbatim like any 调用 <tool>; a refused start is
 //   answered 工作流没启动：<why>, the job's finish 工作流跑完了：<status>) · 跑工作流 (SURVEY) ·
 //   跑长工作流 (LONG) · 跑评审工作流 (REVIEW, five phases), all from workflow-scripts.mjs
+//   帮我建一个写文案的 Bot (list_bots, then propose_bot: a draft card, never a create at
+//   once; 归 X 管 names the lead). A change on that card is the user's own line, "<part>: <text>"
+//   in English or Chinese (revise_bot_proposal, only the part named), or 叫 X, 归 X 管
+//   (call it X, put it under X); only a chat that already holds a draft reads it as one.
 //   A message with a file (a long Bot message as a file, a file the user sent): the Bot
 //   reads the saved path, then says how many lines it read and how the file ends.
 // Memory panel: a summary restating the entries; asks 记住|remember X, 团队记住 X,
@@ -50,7 +61,7 @@
 // return a full eight-section note marked "handoff 提示词" or "backend 提示词" (a Bot's
 // Session should only see the former; retries add "重试", merges add "合并了上一份笔记").
 // A Bot's checkpoint is a short summary marked "checkpoint 提示词". The context steward
-// answers "compact" while the latest user message contains 阶段未完, else "switch".
+// answers "compact" while the newest user or Bot message contains 阶段未完, else "switch".
 // Secret cards: 要密钥 [NAME] calls request_secret (default DEMO_TOKEN); once a key is
 // saved or allowed the Bot echoes it in its shell and quotes what the output showed it.
 // MOCK_WATCH=<value> adds "watchHit" to each log entry: whether that value is anywhere
@@ -62,6 +73,7 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { LAYERED_CARDS, layeredReply } from './layered-cards.mjs'
 import { LONG, REVIEW, SURVEY } from './workflow-scripts.mjs'
 
 const PORT = Number(process.env.MOCK_PORT ?? 8765)
@@ -100,6 +112,21 @@ const HANDED_WORK = '群里派的活'
 const STEPPED_WORK = '群里分步的活'
 const STEP_LINES = ['目录看完了，一共 12 个文件，开始整理。', '整理好一半了，剩下的是索引。']
 const WRITTEN_CALL = '我先看一下目录。\n<tool_call>\n<function=pwsh>\n<parameter=command>\nGet-ChildItem\n</parameter>\n</function>\n</tool_call>'
+// The intent reader's task wording: anything the mock's command set treats as work.
+const INTENT_TASK = /(?:转告|插话|排队|派活|分步|群发|建群|改群|删群|跑工作流|跑长工作流|跑评审工作流|调用|记住|忘掉|回忆|看群|查记录|查锚点|查第|查能力|上下文里有|长文|卡片|视图|要密钥|搜索|进目录|看网页|慢慢做|慢慢说|想想|思考|独立检查|帮我|请把|整理|汇报|研究|安排|交给|制作|生成|翻译|修复|优化|设计|创建|新建|做|写|查|找|建|改|发)|(?:delegate|write|build|make|research|send|fix|translate|create|report|organize|assign|plan)/i
+// A Bot asked for in words (#98): a verb, an optional 一个/个, the job, then Bot, 机器人 or
+// 帮手. A sentence that also names the Bot (叫 X) belongs to the create rule.
+const BOT_ASKED = /(?:建|做|加|来|想要|需要)\s*(?:一个|个|一名)?\s*([^，,。\n]{1,30}?)\s*(?:的)?\s*(?:bot|机器人|帮手)/iu
+// The parts of a draft card (#98) by the label the client writes into the user's line,
+// English and Chinese; the third is the field of propose_bot that holds the part.
+const DRAFT_PARTS = [
+  ['Name', '名字', 'name'], ['Lead', '归谁管', 'leads'], ['Does', '做什么', 'spec.domain'], ['Does not', '不做什么', 'spec.notResponsible'],
+  ['What counts as done', '怎么算做好', 'spec.dod'], ['Its model', '用什么', 'model'], ['Skills', '技能', 'skills'], ['Why this way', '为什么', 'why'],
+  ['First order', '第一单', 'task.0'], ['Second order', '第二单', 'task.1'], ['Inputs', '需要的输入', 'spec.inputs'], ['Deliverables', '交付物', 'spec.deliverables'],
+  ['Escalation', '交回给人', 'spec.escalation'], ['Stop rules', '停止规则', 'spec.stopRules'],
+]
+// The name a draft takes from the job it was asked for.
+const DRAFT_NAMES = [[/文案|写作|校对|内容/u, '笔杆'], [/竞品|调研|研究|情报|盯/u, '线人'], [/代码|测试|修复|开发/u, '补丁']]
 // Deterministic filler that grows a conversation by about `chars` characters.
 const filler = (chars, tag) => Array.from({ length: Math.ceil(chars / 20) }, (_, index) => `${tag}第${index + 1}段：这是一段用来撑长上下文的测试文字。`).join('').slice(0, chars)
 const isResults = message => Array.isArray(message?.content) && message.content.some(block => block.type === 'tool_result')
@@ -116,9 +143,38 @@ function isSummary(body) {
   return last === undefined ? undefined : summaryKind(last)
 }
 
+// The lines of a "依次" message as the calls of one turn: `tool json`, each with the 说
+// and 想 lines written above it. A said or thought line without a call after it is dropped.
+function scriptOf(value) {
+  const body = /^依次[ \t]*\n([\s\S]+)$/.exec(String(value ?? '').trim())
+  if (body === null) return null
+  const calls = []
+  let blocks = []
+  for (const raw of body[1].split('\n')) {
+    const line = raw.trim()
+    if (line === '') continue
+    const lead = /^(说|想)\s*(.*)$/.exec(line)
+    if (lead) { blocks.push(lead[1] === '说' ? text(lead[2]) : think(lead[2])); continue }
+    const order = /^(\S+)(?:\s+([\s\S]+))?$/.exec(line)
+    if (order === null) continue
+    let input = {}
+    try { input = order[2] === undefined ? {} : JSON.parse(order[2]) } catch { input = {} }
+    calls.push({ blocks, name: order[1], input })
+    blocks = []
+  }
+  return calls
+}
+
 function decide(body) {
   const system = systemText(body.system) + '\n' + (body.messages ?? []).filter(m => m.role === 'system').map(m => textOf(m.content)).join('\n')
   const tools = new Set((body.tools ?? []).map(entry => entry.name))
+  // The advisor asks for one JSON opinion and calls no tool; the host consumes it.
+  if (system.includes('You are the Anbot advisor')) {
+    return [text(JSON.stringify({ items: [
+      { level: 'must', reason: 'Run the tests before calling this done.', where: 'step 3' },
+      { level: 'suggest', reason: 'Name the file that changed in the closing report.' },
+    ] }))]
+  }
   // Clock snapshots and a group's memory snapshot are context, not a new scripted user command.
   const messages = (body.messages ?? []).filter(m => m.role !== 'system').map(message => {
     if (message.role !== 'user') return message
@@ -141,16 +197,26 @@ function decide(body) {
   const isMain = system.includes('You are the Main Bot')
   const isRelay = system.includes('# Group chat relay')
 
+  // The intent reader (#113): ordinary chat is {kind:chat}; any work wording gets the
+  // fixed task shape with the first Main Bot from the prompt's roster as its lead.
+  if (system.includes('You are the intent reader of a Bot team')) {
+    return [text(intentAnswer(textOf(last?.content)))]
+  }
+
   // Summary requests: the Bot's handoff prompt, or the backend's own one when the
   // plugin did not rewrite it. The note names which, and quotes the latest user lines.
   // "笔记模式 <mode>" in the conversation makes later handoff notes misbehave:
   // 截断一次 / 缺节一次 fail the first attempt only, 总截断 / 总缺节 every attempt,
   // 失败 makes the call an error, 正常 goes back to good notes.
-  // The context steward: "compact" while the latest user message says 阶段未完,
-  // otherwise "switch".
+  // The context steward: "compact" while the newest message from the user or another
+  // Bot says 阶段未完, otherwise "switch". The ways into a professional Bot's chat (a
+  // work order, a scheduled reminder) read like the user's own line there; a work order's
+  // header and goal are one message, separated by a newline.
   if (system.includes('You are the context steward')) {
-    const latestUser = textOf(last?.content).split('\n').filter(line => line.startsWith('User: ')).at(-1) ?? ''
-    const action = latestUser.includes('阶段未完') ? 'compact' : 'switch'
+    const latest = (textOf(last?.content).split('Latest messages, oldest first:')[1] ?? '')
+      .split('\n\n').map(block => block.replace(/^\n+/, ''))
+      .filter(block => block.startsWith('User: ') || block.startsWith('Another Bot: ')).at(-1) ?? ''
+    const action = latest.includes('阶段未完') ? 'compact' : 'switch'
     return [text(JSON.stringify({ action, reason: `mock: ${action}` }))]
   }
 
@@ -210,6 +276,14 @@ function decide(body) {
       if (done < steps) return [text(filler(size * 1000, `步骤${done + 1}`)), tool('list_bots', {})]
       return [text(`长任务做完了，一共 ${done} 步。`)]
     }
+    // "依次": the script's next call once the last one's result is in; the turn ends with a count.
+    const scriptAt = messages.findLastIndex(m => m.role === 'user' && !isResults(m) && /^依次[ \t]*\n/.test(textOf(m.content).trimStart()))
+    if (scriptAt !== -1) {
+      const made = messages.slice(scriptAt + 1).filter(isResults).length
+      const next = scriptOf(textOf(messages[scriptAt].content))[made]
+      if (next === undefined || !tools.has(next.name)) return [text(`依次做完了，一共 ${made} 步。`)]
+      return [...next.blocks, tool(next.name, next.input)]
+    }
     // "慢活 N": runs list_bots first (marking toolCount >= 1) then waits N seconds before finishing.
     const slowAsked = messages.map(m => (m.role === 'user' ? textOf(m.content).trim() : '')).filter(Boolean).at(-1) ?? ''
     const slowJob = /^慢活\s+(\d+)/.exec(slowAsked)
@@ -223,6 +297,8 @@ function decide(body) {
     if (structure && used?.name === 'read_browser') {
       return [text(`读到的结果（前 ${Number(structure[1] ?? 40)} 行）：\n\n~~~~text\n${resultText.split('\n').slice(0, Number(structure[1] ?? 40)).join('\n')}\n~~~~`)]
     }
+    // A Bot asked for in words (#98): the team read, the draft follows.
+    if (used?.name === 'list_bots' && botAsked(asked) && tools.has('propose_bot')) return [tool('propose_bot', draftOf(asked, resultText, me))]
     // Secret cards: a key already there is echoed at once; a card ends the turn.
     // The note after the card can ride in the same message as the card's tool result.
     if (used?.name === 'request_secret') {
@@ -242,12 +318,27 @@ function decide(body) {
       if (at > STEP_LINES.length) return Object.assign([text('分步干完了：目录、正文、索引都整理好了。')], { delay: wait })
       return Object.assign([text(STEP_LINES[at - 1]), tool(used.name, { pattern: `${STEPPED_WORK}-${at + 1}-${stepped[2]}-*` })], { delay: wait })
     }
+    // Library on demand: a "find a Writer" ask lists the library first, then creates the
+    // entry. The smoke script checks the Bot and the user entry it leaves behind.
+    if (used?.name === 'list_professional_bots') {
+      const asked = messages.map(m => (m.role === 'user' ? textOf(m.content).trim() : '')).filter(Boolean).at(-1) ?? ''
+      if (/找个写手|找个作家|find a writer/i.test(asked)) {
+        return [text('库里有写作这一条，我照它建一个。'), tool('create_bot', { preset: 'writing' })]
+      }
+      return [text(`库里现在有：\n${resultText}`)]
+    }
     switch (used?.name) {
       case 'group_relay': return [text('')]
       case 'create_bot': {
-        const name = used.input.name
+        // A create from a library entry names only the preset; the result carries the
+        // default name the host chose.
+        const name = used.input.name ?? /^Created (\S+)/.exec(resultText)?.[1]
         return [text(`${name} 已就位。`), tool('delegate_work', { to: name, goal: `用户刚让我建了你。请用三条要点回我：你打算先做什么、需要用户提供什么、第一周节奏。没有的写“尚未聊过”。` })]
       }
+      // The draft card (#98) shows the outcome itself; the words say it once.
+      case 'propose_bot': return [text(resultText.startsWith('Proposed') ? '草案在卡片上了：你看哪里要改，同意了我再建。' : `没提成草案：${resultText.slice(0, 200)}`)]
+      case 'revise_bot_proposal': return [text(/^(?:Revised)/u.test(resultText) ? '草案改好了，卡上记着改了什么。'
+        : /^Nothing changed/u.test(resultText) ? '这句没改动草案，卡还是原来的样子。' : `没改成：${resultText.slice(0, 200)}`)]
       case 'message_bot':
       case 'delegate_work': return [text((used.input.deliver_to ?? used.input.reply_to) === 'user' ? `去 ${used.input.to} 的对话框看它说吧。` : '我已经把需求转过去了，有结果我马上告诉你。')]
       case 'note_bot': return [text(`已给 ${used.input.to} 留了静默备注。`)]
@@ -300,6 +391,10 @@ function decide(body) {
       // to retry; a start that went ahead returns the job at once.
       case 'workflow':
         return [text(result.is_error ? `工作流没启动：${resultText.slice(0, 300)}` : '工作流已经在后台跑了。')]
+      // A mounted workflow started by name: the same start result, and the list of mounts.
+      case 'workflow_run':
+        return [text(result.is_error ? `工作流没启动：${resultText.slice(0, 300)}` : '工作流已经在后台跑了。')]
+      case 'workflow_list': return [text(result.is_error ? `名单读不到：${resultText.slice(0, 200)}` : `工作流名单：\n${resultText}`)]
       default: return [text('好了。')]
     }
   }
@@ -308,13 +403,47 @@ function decide(body) {
   // in the same message: the command is the text after it.
   const lastBlocks = textBlocks(last?.content)
   const spoken = lastBlocks.findIndex(block => block.trim() !== '' && !QUIET_NOTE.test(block.trimStart()))
-  const userText = (spoken > 0 ? lastBlocks.slice(spoken).join('\n') : textOf(last?.content)).trim()
+  let userText = (spoken > 0 ? lastBlocks.slice(spoken).join('\n') : textOf(last?.content)).trim()
+  // A due reminder is framed by DSH; the mock answers the prompt it carries, and a
+  // reminder whose bound workflow did not start says why. This lets a smoke script
+  // drive the same tools a real scheduled turn would.
+  const notice = /(?:^|\n)workflow_notice_json: (.*)$/m.exec(userText)
+  if (notice !== null) {
+    try {
+      const info = JSON.parse(notice[1])
+      return [text(`定时工作流没启动：${info.name}。${info.problem}`)]
+    } catch { /* fall through to the unframed text */ }
+  }
+  // A change notice for the same task can share this turn with the reminder, so the
+  // framing is found wherever it starts, not only at the beginning.
+  const framedAt = userText.indexOf('[SCHEDULE REMINDER')
+  if (framedAt !== -1) {
+    const framed = userText.slice(framedAt)
+    const one = /^reminder_prompt_json: (.*)$/m.exec(framed)
+    const batch = /^reminders_json: (.*)$/m.exec(framed)
+    try {
+      const prompts = one !== null ? [JSON.parse(one[1])]
+        : batch !== null ? JSON.parse(batch[1]).map(entry => entry.reminder_prompt) : []
+      const joined = prompts.filter(prompt => typeof prompt === 'string').join('\n')
+      if (joined !== '') userText = joined
+    } catch { /* a framing this mock cannot read stays as it came */ }
+  }
   // "撑爆": the provider rejects the request as past its window.
   if (userText.startsWith('撑爆')) return 'overflow'
   // A file in the message (a long Bot message, a file the user sent): DSH gives its saved
   // path, and the Bot reads it first.
   const saved = /verbatim read-only copy saved at ("(?:[^"\\]|\\.)*")/.exec(userText)
+  // A Session's first step carries DSH's first-step context in <system-reminder> blocks after
+  // the user's words. A model reads it as context, so the scripted words are the user's alone.
+  userText = userText.replace(/\n*<system-reminder>[\s\S]*?<\/system-reminder>/gu, '').trim()
   if (saved) return [tool('read', { file_path: JSON.parse(saved[1]) })]
+  // #162: a card's button sends its action back as this message. Answer like a Bot that
+  // goes along with the choice, without another card.
+  if (userText.startsWith('[genui-action]')) {
+    let chosen = ''
+    try { chosen = JSON.parse(/(?:Component data|组件数据): (\{.*\})/s.exec(userText)[1])?.selected?.[0] ?? '' } catch {}
+    return [text(chosen ? `好，就按「${chosen}」办。` : '好，我照着你点的办。')]
+  }
   // "长任务" keeps stepping when a Bot message splices into its turn (a relayed
   // note); only a fresh opener or "[Stopped by" ends it. A spliced "[Message
   // from X]" is taken into account there; it is answered in a turn of its own.
@@ -333,9 +462,15 @@ function decide(body) {
   if (/^报错$/.test(userText) || /^(?:\[(?:Message|Work(?:\s+#W\d+)?) from [^\]]*\]\n报错\n?)+$/.test(userText)) return 'auth'
   const lastCall = [...messages].reverse().find(m => m.role === 'assistant' && Array.isArray(m.content) && m.content.some(b => b.type === 'tool_use'))
   const lastAsk = lastCall?.content.find(b => b.type === 'tool_use' && b.name === 'ask_user')
+  let answerReply
+  try { answerReply = JSON.parse(userText) } catch {}
   const answeredAsk = lastAsk && (lastAsk.input?.options ?? []).map(option => option?.label ?? option).find(label => userText.includes(label))
+  // The library's ask-then-create flow: the user picked the Create option.
+  if (answerReply?.kind === 'answer_to_pending_question' && answerReply.answers?.[0]?.selected?.[0] === '建一个' && isMain && tools.has('create_bot')) {
+    return [text('好，这就建。'), tool('create_bot', { name: '园丁', role: '养花', instructions: '负责养花：浇水、施肥、记生长。' })]
+  }
   if (isRelay && tools.has('group_relay')) return [tool('group_relay', {})]
-  if (answeredAsk && !userText.trim().startsWith('[')) {
+  if (answeredAsk && (answerReply?.kind === 'answer_to_pending_question' || userText.trim() === answeredAsk) && !userText.trim().startsWith('[')) {
     return [text(`好，就从「${answeredAsk}」开始。`), text('我先把要点理一下，稍后给你一个方案。')]
   }
   // A turn the plugin stopped at a context line goes on in the next part. The package
@@ -447,6 +582,10 @@ function decide(body) {
   if (secretAsk && tools.has('request_secret')) {
     return [text('这件事要用一个密钥，我先看看有没有。'), tool('request_secret', { name: secretAsk[1] ?? 'DEMO_TOKEN', purpose: '测试' })]
   }
+  // A lead's six steps (#112). The smoke drives them one message at a time; the
+  // named professional Bot is Scout and the first Main Bot is Chief, as in smoke.mjs.
+  const leadStep = /^负责人六步\s*(\d+)/.exec(userText)
+  if (leadStep && tools.has('lead_goal')) return leadStepReply(Number(leadStep[1]), tools)
   // Group management in a Bot's own chat, in a fixed command form the tests use.
   let order
   if ((order = /^建群\s*(\S+?)\s*[:：]\s*(.+)$/.exec(userText))) {
@@ -461,11 +600,30 @@ function decide(body) {
   }
   if ((order = /^删群\s*(\S+)$/.exec(userText))) return [tool('delete_group', { group: order[1] })]
   if ((order = /^转告\s*(\S+?)\s*[:：]\s*([\s\S]+)$/.exec(userText))) return [tool('delegate_work', { to: order[1], goal: order[2] })]
+  if ((order = /^派技能\s*(\S+?)\s*[:：]\s*([\s\S]+?)\s*\|\s*([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+)*)\s*$/.exec(userText))) {
+    return [tool('delegate_work', { to: order[1], goal: order[2].trim(), expect_skills: order[3].split(',').map(name => name.trim()) })]
+  }
   if ((order = /^插话\s*(\S+?)\s*[:：]\s*(.+)$/.exec(userText))) return [tool('delegate_work', { to: order[1], goal: order[2], when: 'now' })]
   if ((order = /^排队\s*(\S+?)\s*[:：]\s*(.+)$/.exec(userText))) return [tool('delegate_work', { to: order[1], goal: order[2], when: 'queue' })]
   if ((order = /^留条\s*(\S+?)\s*[:：]\s*([\s\S]+)$/.exec(userText))) return [tool('note_bot', { to: order[1], note: order[2] })]
   if ((order = /^撤单\s*(\S+?)(?:\s*[:：]\s*(.+))?$/.exec(userText))) return [tool('cancel_work', { target: order[1], ...(order[2] ? { reason: order[2] } : {}) })]
   if ((order = /^叫停\s*(\S+?)\s*[:：]\s*(.+)$/.exec(userText))) return [tool('stop_bot', { bot: order[1], reason: order[2] })]
+  // #69: a workflow's hole or question wakes the Bot; the message names the run and the
+  // ids the answering tool takes.
+  if (tools.has('workflow_fill_hole')) {
+    const hole = /\[Workflow hole “(.+?)” in “.+?” ·/.exec(userText)
+    const runId = /"runId": "([0-9a-f-]{36})"/.exec(userText)?.[1]
+    if (hole && runId) return [tool('workflow_fill_hole', { runId, name: hole[1], code: "return 'PLAN-READY'" })]
+  }
+  if (tools.has('workflow_answer')) {
+    const questionId = /"questionId": "([^"]+)"/.exec(userText)?.[1]
+    if (/\[Workflow question from /.test(userText) && questionId) return [tool('workflow_answer', { questionId, answer: 'Use notes/a.md.' })]
+  }
+  // A workflow child asks its Bot: the script's prompt says so, and the mock calls the
+  // escalate tool the engine put in the preset's tool table. The parent's `调用 workflow`
+  // order carries that prompt inside its script, so only a message that is not an order
+  // can be the child's own turn.
+  if (!/^调用/.test(userText) && userText.includes('ask your Bot before') && tools.has('escalate')) return [tool('escalate', { question: 'Which file is the source?', evidence: 'Two files match the name.' })]
   // Workflows (dsh-tool-workflow), only where the Bot is offered the tool.
   if (/^跑工作流/.test(userText) && tools.has('workflow')) return [tool('workflow', SURVEY)]
   if (/^跑长工作流/.test(userText) && tools.has('workflow')) return [tool('workflow', LONG)]
@@ -489,7 +647,20 @@ function decide(body) {
   if (/^看(?:网页|页面)/.test(userText) && tools.has('read_browser')) return [tool('read_browser', {})]
   if (userText.startsWith('写成文字')) return [text(WRITTEN_CALL)]
   // Context-line tests: grow the context, run a long multi-step turn, search history.
-  if ((order = /^(?:长文|long)\s*(\d+)/.exec(userText))) return [text(filler(Number(order[1]) * 1000, '长文'))]
+  if ((order = /^(?:长文|long)\s*(\d+)/.exec(userText))) {
+    const blocks = [text(filler(Number(order[1]) * 1000, '长文'))]
+    // A work-under-way round ends on a tool step: the checkpoint then keeps the long
+    // reply inside a multi-message tail instead of copying an older reply into the
+    // summary, which would keep the part above the check line after condensing.
+    if (userText.includes('阶段未完') && tools.has('list_bots')) blocks.push(tool('list_bots', {}))
+    return blocks
+  }
+  // "依次": the calls of one turn, one a step, each line `tool json` after what is said or thought with it.
+  const script = scriptOf(userText)
+  if (script !== null) {
+    if (script.length === 0 || !tools.has(script[0].name)) return [text(script.length === 0 ? '依次后面没有要调用的工具。' : `The tool ${script[0].name} is not in my tool list.`)]
+    return [...script[0].blocks, tool(script[0].name, script[0].input)]
+  }
   if ((order = /^慢活\s+(\d+)/.exec(userText)) && tools.has('list_bots')) return Object.assign([tool('list_bots', {})], { delay: 100 })
   if ((order = /^长任务\s*(\d+)(?:\s+(\d+))?/.exec(userText))) return [text(filler(Number(order[2] ?? 4) * 1000, '步骤0')), tool('list_bots', {})]
   if ((order = /^查记录\s*([^\n]+)/.exec(userText))) return [tool('read_own_chat', { query: order[1].trim() })]
@@ -504,6 +675,36 @@ function decide(body) {
   if ((match = /^\[(?:Message|Work) from ([^\]·]+?) · the user sees your reply here\]/.exec(userText))) {
     const asked = userText.split('\n').slice(1).join(' ').trim().replace(/[。.!！?？]+$/u, '')
     return [text(`${match[1]} 转来一句话：「${asked}」。我先说打算：把手头已有的材料理一遍，列出还缺什么，再和你确认先后顺序；你确认之前我不会动手。`)]
+  }
+  if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n查能力\s*(\S*)/.exec(userText))) {
+    // A Bot handed a capability check answers it like a user's own line would.
+    return [text(capabilityReport(me, tools, messages, match[2]))]
+  }
+  if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n(?:长文|long)\s*(\d+)/.exec(userText))) {
+    // A long reply asked for through a work order; the smoke grows a professional
+    // Bot's chat this way, since the user cannot write into it directly.
+    return [text(filler(Number(match[2]) * 1000, '长文'))]
+  }
+  if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n查记录\s*([^\n]+)/.exec(userText))) {
+    return [tool('read_own_chat', { query: match[2].trim() })]
+  }
+  if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n调用\s*(\S+)(?:\s+([\s\S]+))?/.exec(userText))) {
+    // A tool a work order asks the receiver to run, the same generic trigger as a
+    // user's own line; the bench's ticket scenario runs its evidence this way. A
+    // ticket's blocks follow the goal, so its arguments are the first line only.
+    if (!tools.has(match[2])) return [text(`The tool ${match[2]} is not in my tool list.`)]
+    try { return [tool(match[2], match[3] ? JSON.parse(match[3].split('\n')[0]) : {})] } catch { return [text(`Bad JSON for ${match[2]}.`)] }
+  }
+  // A work whose request says 加载技能: the receiver loads each skill with the `skill` tool
+  // and, after 跑, runs that shell command too, before it answers. The skill ledger steps
+  // of dev/smoke.mjs read what such a turn was offered and loaded.
+  if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n加载技能\s*([a-z0-9][a-z0-9._-]*(?:\s*,\s*[a-z0-9][a-z0-9._-]*)*)(?:\s+跑\s+([^\n]+))?/.exec(userText))) {
+    if (!tools.has('skill')) return [text('The tool skill is not in my tool list.')]
+    const shell = ['bash', 'pwsh'].find(name => tools.has(name))
+    return [
+      ...match[2].split(',').map(name => tool('skill', { name: name.trim() })),
+      ...(match[3] && shell ? [tool(shell, { command: match[3].trim(), description: 'run the acceptance check' })] : []),
+    ]
   }
   if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n(?:转告\s*(\S+?)\s*[:：]\s*([\s\S]+)|慢慢做\s*(\d+))/.exec(userText))) {
     if (match[2] && tools.has('delegate_work')) return [tool('delegate_work', { to: match[2], goal: match[3].trim() })]
@@ -521,9 +722,34 @@ function decide(body) {
   if ((match = /^\[(?:Reply from|Work(?:\s+#W\d+)? completed by) ([^\]·]+?)(?: · [^\n]*)?\]/.exec(userText))) {
     return [text(`${match[1]} 回话了：目标和截止时间都还没和你聊过，它没法凭空开工。`), tool('ask_user', { question: '下一步怎么走？', detail: '没有目标之前它只能空转。', options: ['现在告诉我目标', '先去跟它聊', '先搁着'] })]
   }
+  if (/找个写手|找个作家|find a writer/i.test(userText) && isMain && tools.has('list_professional_bots')) {
+    return [text('先查查专业 Bot 库里有没有写手。'), tool('list_professional_bots', {})]
+  }
+  if (/建个养花的|做一个养花/i.test(userText) && isMain && tools.has('ask_user')) {
+    return [text('库里没有养花的 Bot，要新建一个吗？'), tool('ask_user', {
+      question: '库里没有养花的 Bot，要新建一个吗？',
+      detail: '定制一个：浇水、施肥、记生长。',
+      options: [{ label: '建一个' }, { label: '先不建' }],
+    })]
+  }
+  // A Bot asked for in words, no name given (#98): a draft card, never a create at once.
+  // Anbot reads the team first, so the draft can say who leads the new Bot.
+  if (botAsked(userText) && isMain && tools.has('propose_bot')) {
+    return [text('我先看看团队里谁能带它，再给你一份草案。'), tool('list_bots', {})]
+  }
+  // A change made on the draft card (#98) is the user's own line. Only a chat that already
+  // holds a draft reads it as one.
+  const draft = tools.has('revise_bot_proposal') ? lastDraft(messages) : undefined
+  if (draft !== undefined) {
+    const patch = draftPatch(userText, draft)
+    if (patch !== null) return [text('好，我按这句改草案。'), tool('revise_bot_proposal', patch)]
+  }
   if ((match = /(?:创建|创|建|新建|create)\s*(?:一个|个)?\s*(?:叫|名为)?\s*[「“"]?([^」”"\s，,。]+?)[」”"]?\s*(?:的)?\s*bot/i.exec(userText)) && isMain && tools.has('create_bot')) {
     const name = match[1].replace(/^(一个|个)/, '')
-    return [text(`先建 ${name}，建好再让它报一下打算。`), tool('create_bot', { name, role: name.slice(-2), instructions: `负责${name}相关的一切工作：规划、执行、复盘。`, brief: userText })]
+    // The brief is what the user wrote. A Session's first message carries DSH's first-step
+    // context in <system-reminder> blocks after the user's words; a model does not copy that.
+    const brief = userText.split('\n<system-reminder>')[0]
+    return [text(`先建 ${name}，建好再让它报一下打算。`), tool('create_bot', { name, role: name.slice(-2), instructions: `负责${name}相关的一切工作：规划、执行、复盘。`, brief })]
   }
   if ((match = /让\s*([^\s，,。]+?)\s*在(?:它|他|她)?自己的(?:对话框|窗口)/.exec(userText)) && tools.has('delegate_work')) {
     return [text(`好，我让 ${match[1]} 在它自己的对话框里跟你说。`), tool('delegate_work', { to: match[1], goal: '用户想直接听你说说打算。', deliver_to: 'user' })]
@@ -563,6 +789,14 @@ function decide(body) {
     // Big but valid: every text node stays under the component limit, the whole
     // blueprint just under the byte limit.
     return [tool('show_view', { title: 'A long note', view: { type: 'stack', children: [0, 1, 2, 3].map(() => ({ type: 'text', text: 'x'.repeat(1900) })) }, await_reply: false })]
+  }
+  // "分层卡 活|数|定": a layered reply. "慢" streams it, so the interface can be read
+  // while the fence is still arriving.
+  if ((order = /^分层卡\s*(活|数|定)(\s+慢)?/.exec(userText))) {
+    const card = { 活: LAYERED_CARDS.work, 数: LAYERED_CARDS.numbers, 定: LAYERED_CARDS.decision }[order[1]]
+    const reply = text(layeredReply(card))
+    if (order[2]) reply.slow = true
+    return [reply]
   }
   // 视图图表, 视图计算器 and 视图网页 cover the chart kinds, inputs with formulas
   // and a submit, and the sandboxed html frame.
@@ -638,10 +872,101 @@ function decide(body) {
     return [text(filler(Number(card[1] ?? 4) * 1000, '卡片前')), tool('ask_user', { question: '接下来先做哪个？', options: ['写正文', '改标题', '先停'] })]
   }
   if (/团队|班底|team/i.test(userText) && tools.has('list_bots')) return [tool('list_bots', {})]
-  if (/想想|思考|think/i.test(userText)) {
+  // Only a message that opens with the word: a long prompt that embeds the repository's
+  // instructions also contains "thinking", and must not answer as if the user asked.
+  if (/^\s*(?:想想|思考|think)/i.test(userText)) {
     return [think('用户想让我认真想一下。先拆成三件事：目标、约束、下一步。'), text('想了一下，建议分三步走：先定目标，再看约束，最后定下一步。')]
   }
   return [text(`收到：${userText.slice(0, 60)}`), text('还有别的要我盯的吗？')]
+}
+
+// Whether a message asks for a Bot in words, without naming one.
+const botAsked = said => BOT_ASKED.test(said) && !/叫|名为/u.test(said)
+
+// The draft for a Bot asked for in words (#98): what a Bot needs, written from the job in
+// the sentence. The lead is the one the sentence names (归 X 管), else the first other Main
+// Bot of the team list_bots has just shown. A name is given only while nobody on the team
+// has it.
+function draftOf(asked, roster, me) {
+  const team = roster.split('\n').map(line => /^- (.+?)(?: \(([^()]*)\))?(?: — .*)?$/u.exec(line)).filter(Boolean)
+    .map(([, name, tags]) => [name, (tags ?? '').split(', ')])
+  const mains = team.filter(([, tags]) => tags.includes('Main Bot'))
+  const lead = /归\s*(\S+?)\s*管/u.exec(asked)?.[1]
+    ?? (mains.find(([name, tags]) => name !== me && !tags.includes('you')) ?? mains[0])?.[0] ?? me
+  const job = BOT_ASKED.exec(asked)?.[1]?.trim() ?? '日常事务'
+  const named = DRAFT_NAMES.find(([pattern]) => pattern.test(job))?.[1]
+  return {
+    ...(named === undefined || team.some(([name]) => name === named) ? {} : { name: named }),
+    leads: [lead],
+    spec: {
+      domain: `${job}：按用户给的目标规划、执行、复盘。`,
+      notResponsible: `不接${job}以外的活，也不替别的 Bot 改它们的东西。`,
+      inputs: '用户给的目标和素材',
+      deliverables: '一份可发布的成果和一份工作记录',
+      dod: '每一单都有验收记录，用户说过可以才算完成',
+      escalation: '涉及价格或对外承诺时交回用户',
+      stopRules: '素材不全时先停下来说明',
+    },
+    why: '这个岗位每天固定要跑，单独一个 Bot 更稳，也不占别人的档期。',
+    first_tasks: [
+      { task: `把${job}手头现有的材料理一遍`, done: '列出现有材料、缺口和下一步', evidence: '清单文件在工作文件夹里' },
+      { task: `先做${job}的第一件小事`, done: '用户看过并说可以', evidence: '交付文件和工作记录' },
+    ],
+  }
+}
+
+// The draft proposed in this chat: the input of its last propose_bot call.
+const lastDraft = messages => [...messages].reverse()
+  .find(m => m.role === 'assistant' && Array.isArray(m.content) && m.content.some(b => b.type === 'tool_use' && b.name === 'propose_bot'))
+  ?.content.find(b => b.type === 'tool_use' && b.name === 'propose_bot')?.input
+
+// What a change made on the card moves: the fields of revise_bot_proposal, or null when the
+// line names no part of the draft.
+function draftPatch(said, draft) {
+  const line = /^(.+?)\s*[:：]\s*([\s\S]+)$/u.exec(said)
+  // While another draft waits in the same chat, the line names it: `Lead of "X": …`, `「X」的归谁管：…`.
+  const label = line?.[1].trim().replace(/^「[^「」\n]+」的/u, '').replace(/\s+of\s+"[^"\n]+"$/u, '')
+  const part = line === null ? undefined : DRAFT_PARTS.find(([en, zh]) => [en, zh].includes(label))
+  if (part !== undefined) {
+    const value = line[2].trim()
+    const [field, at] = part[2].split('.')
+    if (field === 'spec') return { spec: { [at]: value } }
+    if (field === 'task') return draft?.first_tasks?.length === 2 ? { first_tasks: draft.first_tasks.map((order, index) => (String(index) === at ? { ...order, task: value } : order)) } : null
+    if (field === 'leads') return { leads: [value] }
+    if (field === 'skills') return { skills: value.split(/\s*[,，、]\s*/u).filter(Boolean).map(name => ({ name, purpose: '草案里点名的技能' })) }
+    return { [field]: value }
+  }
+  // A sentence in the user's words: a new name, another lead. A sentence that creates a
+  // named Bot is the create rule's own.
+  if (/创建|新建/i.test(said)) return null
+  const name = /叫\s*([^\s，,。]+)/u.exec(said)?.[1] ?? /call it\s+([^\s,，]+)/i.exec(said)?.[1]
+  const lead = /归\s*([^\s，,。]+?)\s*管/u.exec(said)?.[1] ?? /under\s+([^\s,，]+)/i.exec(said)?.[1]
+  return name === undefined && lead === undefined ? null
+    : { ...(name === undefined ? {} : { name }), ...(lead === undefined ? {} : { leads: [lead] }) }
+}
+
+// The intent reader's answer: chat for anything without work wording, else the fixed
+// task object. The message follows the prompt's last marker, so a command's own text
+// decides. The first Main Bot line of the roster is the lead.
+function intentAnswer(prompt) {
+  const marker = 'User message:\n'
+  const at = prompt.lastIndexOf(marker)
+  const asked = (at === -1 ? prompt : prompt.slice(at + marker.length)).trim()
+  if (!INTENT_TASK.test(asked)) return JSON.stringify({ version: 1, kind: 'chat' })
+  const roster = prompt.split('\n').map(line => /^- (\S+) · (.+?) · (.+)$/.exec(line)).filter(Boolean)
+  const leadLine = roster.find(line => line[3].includes('Main Bot'))
+  return JSON.stringify({
+    version: 1,
+    kind: 'task',
+    wants: asked.split('\n')[0].slice(0, 120),
+    object: 'the request in the message',
+    constraints: [],
+    missing: [],
+    lead: leadLine === undefined
+      ? { botId: null, reason: 'No Main Bot on the roster.' }
+      : { botId: leadLine[1], reason: 'Best fit on the roster.' },
+    risks: [],
+  })
 }
 
 // The memory panel's summary: headed paragraphs that restate the listed entries.
@@ -700,6 +1025,47 @@ function capabilityReport(me, tools, messages, filter) {
     .filter(entry => entry && entry[1].includes(filter)).map(entry => `${entry[1]}（${entry[2]}）`)
   const mcp = [...tools].filter(name => name.startsWith('mcp__') && name.includes(filter)).sort()
   return `${me} 能力：工具 ${mcp.join(', ') || '无'}；技能 ${skills.join(', ') || '无'}`
+}
+
+// The scripted six-step lead flow, one step per user message. The tool calls are
+// real: lead_goal writes the Goal on the lead's roster entry, delegate_work opens
+// the work order that attaches to the Goal's task, and the report goes to Chief.
+function leadStepReply(step) {
+  switch (step) {
+    case 1:
+      return [
+        text('收到目标。先把它写成我的 Goal。'),
+        tool('lead_goal', { action: 'draft', title: '发布检查', brief: '把发布检查做完：先核对清单，再补齐缺项。' }),
+      ]
+    case 2:
+      return [tool('lead_goal', {
+        action: 'start',
+        title: '发布检查',
+        objective: '发布前的清单全部核对过，缺项补齐并复核。',
+        acceptance: '清单每一项都有结论，缺项已补齐；交接记录里能看到结果和证据。',
+        stages: [
+          { title: '核对清单', acceptance: '清单核对完，缺项列出来', tasks: [{ bot: 'Scout', task: '核对发布清单并列出缺项' }] },
+          { title: '补齐缺项', acceptance: '缺项都补齐并复核', tasks: [{ bot: 'Scout', task: '补齐缺项并复核' }] },
+        ],
+      })]
+    case 3:
+      return [tool('delegate_work', {
+        to: 'Scout',
+        goal: '核对发布清单，把缺项列出来回报给我。',
+        acceptance: '清单每一项有结论，缺项有清单。',
+      })]
+    case 4:
+      return [tool('lead_goal', { action: 'show' })]
+    case 5:
+      return [tool('lead_goal', { action: 'pass', evidence: 'Scout 交回了清单核对结果：缺项已列出，清单每一项都有结论。' })]
+    case 6:
+      return [tool('delegate_work', {
+        to: 'Chief',
+        goal: '汇报：负责人已带证据通过「发布检查」的第一阶段，缺项清单在交接记录里。',
+      })]
+    default:
+      return [text('这一步没有编排。')]
+  }
 }
 
 function secretNote(note, tools) {
@@ -850,4 +1216,4 @@ const server = createServer((req, res) => {
   })
 })
 
-server.listen(PORT, '127.0.0.1', () => console.log(`ds-bot mock on http://127.0.0.1:${server.address().port}/v1`))
+server.listen(PORT, '127.0.0.1', () => console.log(`anbot mock on http://127.0.0.1:${server.address().port}/v1`))

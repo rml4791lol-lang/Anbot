@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
+import { clientPath } from './source-path.mjs'
 
 const react = {
   createContext: (initial) => { const ctx = { value: initial }; ctx.Provider = ({ value, children }) => { ctx.value = value; return children }; return ctx },
@@ -24,7 +24,7 @@ const require = (name) => {
 }
 const bundled = async (entry) => {
   const bundle = await build({
-    entryPoints: [fileURLToPath(new URL(`../src/client/${entry}`, import.meta.url))],
+    entryPoints: [clientPath(entry)],
     bundle: true, format: 'cjs', platform: 'node', write: false,
     external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
   })
@@ -72,6 +72,9 @@ const team = goalValue => ({
   byId: Object.fromEntries(Object.entries(names).map(([id, name]) => [id, { id, name, sessionId: id }])),
   roomsById: { r1: { id: 'r1', name: 'Ops', members: ['a', 'b', 'c', 'd'], admin: 'a', goal: goalValue } },
   bots: [], exchangeTurns: {}, questions: {},
+  // These tests render the header tree without a DOM; the older row needs none, the
+  // status bar's seat does. Choosing Detailed keeps the header the subject here.
+  prefs: { workStatus: 'full' },
 })
 const stages = (second = {}) => [
   { title: 'First', acceptance: 'a1', status: 'passed', tasks: [{ botId: 'a', task: 'done a', status: 'done' }], evidence: 'first evidence', reworks: 0 },

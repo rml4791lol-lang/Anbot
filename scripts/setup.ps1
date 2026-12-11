@@ -85,9 +85,9 @@ if (-not (Get-Command python -ErrorAction SilentlyContinue) -and -not (Get-Comma
 $root = [IO.Path]::GetFullPath((git rev-parse --show-toplevel))
 Set-Location $root
 
-Write-Host "setup: ds-bot build tools"
+Write-Host "setup: anbot build tools"
 try { Invoke-Npm -Directory (Join-Path $root 'ds-bot') -Arguments @('ci', '--no-fund', '--no-audit') }
-catch { Fail "ds-bot npm ci failed. Check the npm/registry output above; a proxy or mirror issue usually shows here." }
+catch { Fail "anbot npm ci failed. Check the npm/registry output above; a proxy or mirror issue usually shows here." }
 
 Write-Host "setup: phone link packages"
 try { Invoke-Npm -Directory (Join-Path $root 'link') -Arguments @('ci', '--no-fund', '--no-audit') }
@@ -95,7 +95,7 @@ catch { Fail "link npm ci failed. Check the npm/registry output above." }
 
 Write-Host "setup: regenerate client.js and link.js"
 try { Invoke-Npm -Directory (Join-Path $root 'ds-bot') -Arguments @('run', 'build') }
-catch { Fail "ds-bot build failed (esbuild). Re-run after fixing the reported src/client or src/link error." }
+catch { Fail "anbot build failed (esbuild). Re-run after fixing the reported src/client or src/link error." }
 
 if ($WithoutHarness) {
     Write-Host "setup: skipping DSH test harness (-WithoutHarness)"

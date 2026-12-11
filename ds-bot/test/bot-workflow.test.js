@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { install } from '../src/host/bot-workflow.js'
+import { install } from '../src/features/workflow/host/bot-workflow.js'
 
 function fixture({ engine = true, savedBot } = {}) {
   const events = []

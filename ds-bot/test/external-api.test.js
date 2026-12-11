@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -167,7 +168,7 @@ function createHarness(initialState, { onPrompt } = {}) {
   const rt = createRuntime(ctx, { home })
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
 
   return { home, ctx, rt, prompted, emitSessionEvent, emitStream, triggerApproval, agents, ensureSession, stop }
@@ -239,7 +240,9 @@ test('REST avatar mutations return validation errors as 400 and retain internal 
     const internal = await request(mutation, { image })
     assert.equal(internal.status, 500)
     assert.equal(internal.data.error.code, 'api/internal-error')
-    assert.equal(internal.data.error.message, 'Internal fixture failure')
+    // An internal fault is logged by the host, never described to the caller.
+    assert.equal(internal.data.error.message, 'Internal server error')
+    assert.equal(JSON.stringify(internal.data).includes('Internal fixture failure'), false)
     mock.mock.restore()
   }
 })
@@ -428,7 +431,7 @@ test('full REST + SSE + Idempotency + Upload + Memory + Events + MCP + OpenAI co
     headers: { ...authHeader, 'Content-Type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', clientInfo: { name: 'test', version: '1.0' } } }),
   }).then(r => r.json())
-  assert.equal(mcpInit.result.serverInfo.name, 'ds-bot')
+  assert.equal(mcpInit.result.serverInfo.name, 'anbot')
 
   const mcpTools = await fetch(view.mcpUrl, {
     method: 'POST',
@@ -436,14 +439,14 @@ test('full REST + SSE + Idempotency + Upload + Memory + Events + MCP + OpenAI co
     body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
   }).then(r => r.json())
   const toolNames = mcpTools.result.tools.map(tool => tool.name)
-  assert.ok(toolNames.includes('dsbot_list_bots'))
-  assert.ok(toolNames.includes('dsbot_send_to_bot'))
-  assert.ok(toolNames.includes('dsbot_emit_event'))
+  assert.ok(toolNames.includes('anbot_list_bots'))
+  assert.ok(toolNames.includes('anbot_send_to_bot'))
+  assert.ok(toolNames.includes('anbot_emit_event'))
 
   const mcpCall = await fetch(view.mcpUrl, {
     method: 'POST',
     headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'dsbot_send_to_bot', arguments: { bot: 'Chief', text: 'Via MCP', waitSeconds: 5 } } }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'anbot_send_to_bot', arguments: { bot: 'Chief', text: 'Via MCP', waitSeconds: 5 } } }),
   }).then(r => r.json())
   assert.equal(mcpCall.result.isError, undefined)
   assert.equal(mcpCall.result.structuredContent.status, 'completed')
@@ -452,7 +455,7 @@ test('full REST + SSE + Idempotency + Upload + Memory + Events + MCP + OpenAI co
   const mcpRes = await fetch(view.mcpUrl, {
     method: 'POST',
     headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'resources/read', params: { uri: 'dsbot://team/bots' } }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'resources/read', params: { uri: 'anbot://team/bots' } }),
   }).then(r => r.json())
   assert.ok(mcpRes.result.contents[0].text.includes('Chief'))
 
@@ -460,24 +463,24 @@ test('full REST + SSE + Idempotency + Upload + Memory + Events + MCP + OpenAI co
   const mcpBadResource = await fetch(view.mcpUrl, {
     method: 'POST',
     headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 41, method: 'resources/read', params: { uri: 'dsbot://bots/%ZZ/memory' } }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 41, method: 'resources/read', params: { uri: 'anbot://bots/%ZZ/memory' } }),
   }).then(r => r.json())
   assert.equal(mcpBadResource.error.code, -32002)
   assert.equal(mcpBadResource.error.data.code, 'mcp/invalid-resource')
 
   // 8. OpenAI compatibility layer (/compat/openai/v1/*)
   const oaiModels = await fetch(`${view.baseUrl}/compat/openai/v1/models`, { headers: authHeader }).then(r => r.json())
-  assert.ok(oaiModels.data.some(m => m.id === 'dsbot/bot/b1'))
-  assert.ok(oaiModels.data.some(m => m.id === 'dsbot/group/r1'))
+  assert.ok(oaiModels.data.some(m => m.id === 'anbot/bot/b1'))
+  assert.ok(oaiModels.data.some(m => m.id === 'anbot/group/r1'))
 
   const oaiChat = await fetch(`${view.baseUrl}/compat/openai/v1/chat/completions`, {
     method: 'POST',
     headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'dsbot/bot/b1', messages: [{ role: 'user', content: 'Hello OpenAI compat' }] }),
+    body: JSON.stringify({ model: 'anbot/bot/b1', messages: [{ role: 'user', content: 'Hello OpenAI compat' }] }),
   })
   assert.equal(oaiChat.status, 200)
-  assert.ok(oaiChat.headers.get('x-dsbot-run-id').startsWith('run_'))
-  assert.equal(oaiChat.headers.get('x-dsbot-status'), 'completed')
+  assert.ok(oaiChat.headers.get('x-anbot-run-id').startsWith('run_'))
+  assert.equal(oaiChat.headers.get('x-anbot-status'), 'completed')
   const oaiBody = await oaiChat.json()
   assert.equal(oaiBody.choices[0].message.content, 'Echo: Hello OpenAI compat')
 
@@ -485,7 +488,7 @@ test('full REST + SSE + Idempotency + Upload + Memory + Events + MCP + OpenAI co
   const oaiStream = await fetch(`${view.baseUrl}/compat/openai/v1/chat/completions`, {
     method: 'POST',
     headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'dsbot/bot/b1', stream: true, messages: [{ role: 'user', content: 'Stream OAI' }] }),
+    body: JSON.stringify({ model: 'anbot/bot/b1', stream: true, messages: [{ role: 'user', content: 'Stream OAI' }] }),
   })
   assert.equal(oaiStream.status, 200)
   const oaiSseText = await oaiStream.text()

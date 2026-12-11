@@ -8,6 +8,9 @@ node_modules/
 /app/dist-next/
 /app/build/runtime/
 /app/build/runtime-cache/
+# The account service address and default model a build is made for. Only the example is tracked.
+/app/account.config.json
+/app/build/account.config.json
 
 # A DeepSeek Harness checkout for the tests and the test bench.
 /deepseek-harness/
@@ -52,3 +55,7 @@ __pycache__/
 
 # Site build output (node site/build.mjs)
 /site/dist/
+
+# Local media work and exports that stay on this machine (never part of the repository).
+/anbot-video/
+/.bili-exports/

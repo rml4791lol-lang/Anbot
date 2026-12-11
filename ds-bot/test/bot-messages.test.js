@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -10,7 +11,7 @@ import TokenMeter from '@deepseek-ai/dsh-token-meter'
 import { createRuntime } from '../index.js'
 import { fakeAttachments, fakeContext } from './fake-ctx.js'
 import { install as installTurns } from '../src/host/turns.js'
-import { install as installParts } from '../src/host/parts.js'
+import { install as installParts } from '../src/features/checkpoints/host/parts.js'
 import { HANDOFF_ACK, SOURCE_KIND } from '../src/host/constants.js'
 import { estimateTokens } from '../src/host/text.js'
 
@@ -38,7 +39,7 @@ function team({ group = false } = {}) {
 // Services for a full apply(): resolveAgent returns a per-Session agent that
 // records followup/steer/inject/cancel calls.
 async function start(seed) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-messages-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-messages-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
   const ctx = fakeContext()
   const agents = new Map()
@@ -114,7 +115,7 @@ async function start(seed) {
   const exchanges = async () => (await call('exchange', { a: 'a', b: 'b' })).value ?? []
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   // Loading once fills the Session-owner indexes turns.js filters events by.
   await tool('list_bots', {}, 'a')
@@ -141,8 +142,21 @@ test('delegate_work steers by default; on an idle Bot it opens the next turn', a
   assert.deepEqual(agents.get('b').calls.map(([kind]) => kind), ['steer', 'steer'])
 })
 
+test('delegate_work and note_bot refuse an archived Bot, which takes no new work until it is restored', async (t) => {
+  const { agentOf, call, tool, stop } = await start(team())
+  t.after(stop)
+  assert.equal((await call('set-flags', { id: 'b', archived: true })).ok, true)
+  const refusal = 'Not sent: Writer is archived, so it takes no new work. Ask the user to restore it on its card first.'
+  assert.equal(await tool('delegate_work', { to: 'Writer', goal: 'how are you' }, 'a'), refusal)
+  assert.equal(await tool('note_bot', { to: 'Writer', note: 'for later' }, 'a'), refusal)
+  assert.deepEqual(agentOf('b').calls, [])
+  assert.equal((await call('set-flags', { id: 'b', archived: false })).ok, true)
+  assert.match(await tool('delegate_work', { to: 'Writer', goal: 'how are you' }, 'a'), /^Delegated work #W\d+ to Writer/)
+})
+
 test('delegate_work when "queue" waits for the current work, and deliver_to "user" always queues', async (t) => {
-  const { agents, ctx, emit, tool, stop } = await start(team())
+  // A reply meant for the user goes to a Main Bot only (ADR-018), so Writer is one here.
+  const { agents, ctx, emit, tool, stop } = await start({ ...team(), mainBotIds: ['a', 'b'] })
   t.after(stop)
 
   emit('b', 'turn/start', { turn: 1 })
@@ -1231,7 +1245,7 @@ test('one turn keeps its identity across two earlier pages', async (t) => {
   const session = { id: 'cur', seq: 71, header: {}, inheritedEventCount: 0, snapshotEvents: () => log }
   const units = new Map()
   const services = {}
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-turn-page-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-turn-page-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     mainBotIds: ['b'],
@@ -1274,7 +1288,7 @@ test('one turn keeps its identity across two earlier pages', async (t) => {
   rt = createRuntime(ctx, { home })
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   const call = async (payload) => (await route.fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint: 'chat', payload }) }))).json()
   const newer = (await call({ botId: 'b' })).value
@@ -1295,7 +1309,7 @@ test('an image offload failure moves the Bot on, without its latest messages the
   t.after(stop)
   let made = 0
   ctx.sessionController.create = async () => ({ sessionId: `s${++made}` })
-  // Per Session, the events DS Bot reads back; only the previous turn's end matters.
+  // Per Session, the events Anbot reads back; only the previous turn's end matters.
   const ends = new Map()
   const endedWith = (id, code) => ends.set(id, { 9: { type: 'turn/end', data: { reason: { kind: 'error', error: { code } } } } })
   const failTurn = async (id, code) => {

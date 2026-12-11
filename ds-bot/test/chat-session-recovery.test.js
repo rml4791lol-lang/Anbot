@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -13,7 +14,8 @@ import { fakeContext } from './fake-ctx.js'
 
 const TEAM = {
   version: 1,
-  mainBotIds: ['chief'],
+  // The user chats with Engineer directly in these tests (ADR-018: Main Bots only).
+  mainBotIds: ['chief', 'eng'],
   revision: 1,
   bots: {
     chief: { id: 'chief', name: 'Chief', role: 'Boss', sessionId: 'chief', createdAt: 1 },
@@ -113,7 +115,7 @@ async function start(t, seed = TEAM, { schedule, onArchive, prompt: promptImpl }
   await rt.load()
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   const call = async (endpoint, payload = {}) => (await route.fetch(new Request('http://localhost/api/bot', {
     method: 'POST',
@@ -379,3 +381,19 @@ function fakeLocale(active) {
     getLocale: () => ({ active, locales: catalog }),
   }
 }
+
+test('a damaged chat found while mounting capabilities is set aside at once, so the next resume finds a readable part', async (t) => {
+  // The reported symptom starts here: DSH cannot open the stored log while the Bot's
+  // capabilities are being mounted after a restart. That used to be a warning only, so
+  // the Bot stayed pointed at a part that could never load and the next resume failed.
+  const seed = { ...TEAM, bots: { ...TEAM.bots, eng: { ...TEAM.bots.eng, skillShortlist: [] } } }
+  const { rt, created, archived } = await start(t, seed)
+
+  await rt.ensureCapabilities('eng-1')
+
+  assert.notEqual(rt.chatOf('eng'), 'eng-1', 'the Bot moved off the damaged part while mounting capabilities')
+  assert.equal(rt.chatOf('eng'), created.at(-1))
+  const bot = rt.botOf('eng')
+  assert.deepEqual((bot.segments ?? []).map(segment => [segment.sessionId, segment.fallback]), [['eng-1', 'corrupt']])
+  assert.deepEqual(archived, ['eng-1'])
+})

@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { afterRound } from './relay-rows.js'
 import { createRuntime } from '../index.js'
 import { ROOM_IDLE_RELAY_LIMIT } from '../src/host/constants.js'
-import { isIdleRelayText, lineText } from '../src/host/groups.js'
+import { isIdleRelayText, lineText } from '../src/features/team/host/groups.js'
 import { fakeAttachments, fakeContext } from './fake-ctx.js'
 
 // A fake team of two Bots in one group; member answers are played back through the
@@ -16,7 +17,7 @@ import { fakeAttachments, fakeContext } from './fake-ctx.js'
 // or steered into the next step.
 // `home`: start on the data of an earlier run, as after a restart.
 let rt
-function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-rounds-')) } = {}) {
+function start({ home = mkdtempSync(join(tmpdir(), 'anbot-rounds-')) } = {}) {
   const ctx = fakeContext()
   const workspaces = new Map()
   const sent = []
@@ -105,7 +106,7 @@ function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-rounds-')) } = {}) {
   }
   const stop = async ({ keep = false } = {}) => {
     await ctx.dispose()
-    if (!keep) rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    if (!keep) removeHome(home)
   }
   return { call, emit, userMessage, compose, relay, inboxOf, answer, stop, sent, ctx, home, rt }
 }
@@ -181,6 +182,9 @@ test('a new group Session waits for capabilities before its first member prompt'
 async function team(call, sent) {
   const chief = (await call('state', {})).value.mainBotId
   const writer = (await call('create-bot', { name: 'Writer' })).value
+  // A user's message calls Main Bots only (ADR-018); these rounds test the group
+  // machinery, so the second speaker is a Main Bot too.
+  await call('set-main', { id: writer.id, main: true })
   const room = (await call('create-room', { name: 'R1', members: [chief, writer.id] })).value
   await call('update-room', { id: room.id, mode: 'everyone' })
   sent.length = 0
@@ -439,8 +443,8 @@ test('a delivery that fails for another reason shows a failure and keeps the Ses
 test('a relative file link a member writes reaches the group, and another Bot, as a full path', async (t) => {
   const { call, emit, userMessage, relay, answer, stop, sent, rt } = start()
   t.after(stop)
-  const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-links-')))
-  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-links-')))
+  t.after(() => removeHome(folder))
   const room = await team(call, sent)
   assert.equal((await call('update-room', { id: room.id, workDir: folder })).ok, true)
   const full = path => join(folder, path).replace(/\\/g, '/').replace(/ /g, '%20')
@@ -504,7 +508,7 @@ test('a member turn that runs out of quota leaves a lasting line in the group lo
   assert.equal(failed.length, 1)
   assert.deepEqual(failed[0].names, ['Chief'])
   assert.match(failed[0].detail, /^QUOTA/)
-  const { lineText } = await import('../src/host/groups.js')
+  const { lineText } = await import('../src/features/team/host/groups.js')
   assert.match(lineText(failed[0]), /^\[Chief stopped: its model call failed \(QUOTA.*\)\. What it was doing here is not finished; the user can switch its model in its settings or ask it to go on\.\]$/)
 })
 
@@ -514,7 +518,8 @@ test('a member deleted while its group Session is made is left out, and the Sess
   const { call, emit, userMessage, relay, answer, stop, sent, rt , ctx } = start()
   t.after(stop)
   const room = await team(call, sent)
-  const writer = rt.state.rooms[room.id].members.find(id => !rt.isMain(id))
+  // `team()` makes both speakers Main Bots; the second one is deleted mid-round.
+  const writer = rt.state.rooms[room.id].members.find(id => id !== rt.state.mainBotIds[0])
   const archived = []
   ctx.workspaceRegistry.archiveSession = async (sessionId) => { archived.push(sessionId) }
   await emit(room.id, userMessage('Start'))
@@ -534,6 +539,8 @@ test('a member deleted while its group Session is made is left out, and the Sess
   }
   await answer(first.sessionId, first.message.source.exchangeId, 'Chief here.', 1)
   const sessionId = await making
+  // A Main Bot cannot be deleted; the round has picked its speakers already.
+  await call('set-main', { id: writer, main: false })
   assert.equal((await call('delete-bot', { id: writer })).ok, true)
   release()
 
@@ -547,7 +554,7 @@ test('a member deleted while its group Session is made is left out, and the Sess
 // there; the group's book has it whole. Members still read it whole.
 test('a long group line keeps its start in state.json, and members and read_group_chat read it whole', async (t) => {
   const { call, emit, userMessage, relay, answer, stop, sent, home, rt } = start()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const room = await team(call, sent)
   const long = `${'长'.repeat(9000)}结尾`
   await emit(room.id, userMessage('Write it all out'))
@@ -945,6 +952,8 @@ test('a member still at work is shown with the group messages it has not read ye
   const chief = (await call('state', {})).value.mainBotId
   const writer = (await call('create-bot', { name: 'Writer' })).value
   const editor = (await call('create-bot', { name: 'Editor' })).value
+  await call('set-main', { id: writer.id, main: true })
+  await call('set-main', { id: editor.id, main: true })
   const room = (await call('create-room', { name: 'R1', members: [chief, writer.id, editor.id] })).value
   await call('update-room', { id: room.id, mode: 'everyone' })
   sent.length = 0
@@ -984,6 +993,9 @@ async function trio(call, sent) {
   const chief = (await call('state', {})).value.mainBotId
   const writer = (await call('create-bot', { name: 'Writer' })).value
   const tester = (await call('create-bot', { name: 'Tester' })).value
+  // A user's message calls Main Bots only (ADR-018); these rounds test the group machinery.
+  await call('set-main', { id: writer.id, main: true })
+  await call('set-main', { id: tester.id, main: true })
   const room = (await call('create-room', { name: 'R3', members: [chief, writer.id, tester.id] })).value
   await call('update-room', { id: room.id, mode: 'admin' })
   sent.length = 0
@@ -1354,7 +1366,7 @@ test('the idle pause survives a restart and the user lifts it', async (t) => {
 // whole, also after a restart.
 test("a long round's result stays small, and its rows read back whole after a restart", async (t) => {
   const { call, emit, userMessage, inboxOf, answer, stop, sent, home, rt } = start()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const room = await team(call, sent)
   const long = `${'回'.repeat(60_000)}完`
   await emit(room.id, userMessage('Write a long report'))
@@ -1514,7 +1526,7 @@ test('the rows of a round leave out its opening message and show once what came 
 // saved after keeps its number: the next line takes the one after it.
 test('a group whose state was not saved after its last line goes on numbering after the book', async (t) => {
   const { call, emit, userMessage, relay, answer, stop, sent, home, rt } = start()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const room = await team(call, sent)
   await emit(room.id, userMessage('One'))
   const running = relay(room.id, 'one')
@@ -1779,6 +1791,8 @@ test('removing or deleting a speaking member immediately resolves its round wait
     const chief = (await call('state', {})).value.mainBotId
     const writer = (await call('create-bot', { name: 'Writer' })).value
     const tester = (await call('create-bot', { name: 'Tester' })).value
+    await call('set-main', { id: writer.id, main: true })
+    await call('set-main', { id: tester.id, main: true })
     const room = (await call('create-room', { name: `R-${action}`, members: [chief, writer.id, tester.id] })).value
     await call('update-room', { id: room.id, mode: 'everyone' })
     sent.length = 0
@@ -1799,7 +1813,11 @@ test('removing or deleting a speaking member immediately resolves its round wait
 
     // Remove or delete Writer mid-turn: waiter must settle immediately without 4-minute timeout!
     if (action === 'remove') await rt.updateRoom(room.id, { members: [chief, tester.id] })
-    else await rt.deleteBot(writer.id)
+    else {
+      // A Main Bot cannot be deleted; take its Main Bot role off first.
+      await call('set-main', { id: writer.id, main: false })
+      await rt.deleteBot(writer.id)
+    }
 
     assert.equal(rt.state.questions[writerSid], undefined, 'stale question card must be cleaned on dropGroupSession')
     assert.equal(rt.state.views[writerSid], undefined, 'stale view card must be cleaned on dropGroupSession')

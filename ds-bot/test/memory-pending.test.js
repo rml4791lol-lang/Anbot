@@ -4,12 +4,13 @@
 // where a file belongs) fails the write that would have carried the change, and the
 // record of the change says what still has to happen.
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { PENDING_FILE, record } from '../src/host/memory-pending.js'
+import { PENDING_FILE, record } from '../src/features/memory/host/memory-pending.js'
 import { fakeContext } from './fake-ctx.js'
 
 const TEAM = {
@@ -28,7 +29,7 @@ const TEAM = {
 }
 
 let rt
-function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-')) } = {}) {
+function start({ home = mkdtempSync(join(tmpdir(), 'anbot-memory-')) } = {}) {
   if (!existsSync(join(home, 'state.json'))) writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const ctx = fakeContext()
   rt = createRuntime(ctx, { home })
@@ -37,7 +38,7 @@ function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-')) } = {}) {
   const journal = () => read('journal.jsonl').trim().split('\n').map(line => JSON.parse(line))
   const stop = async ({ keep = false } = {}) => {
     await ctx.dispose()
-    if (!keep) rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    if (!keep) removeHome(home)
   }
   return { ctx, home, tool, read, journal, stop }
 }
@@ -79,7 +80,7 @@ test('a change that cannot be published stays pending, and is finished before th
   assert.match(prompt(), /memory.*unavailable/i)
   assert.doesNotMatch(prompt(), /\[\[travel\]\]/)
   // The change log is there again: the next read finishes the change.
-  rmSync(join(home, 'memory', 'journal.jsonl'), { recursive: true, force: true })
+  removeHome(join(home, 'memory', 'journal.jsonl'))
   assert.match(await tool('bot_recall', { query: 'Kyoto' }, 'b2'), /Trip to Kyoto/)
   assert.ok(!existsSync(pendingFile(home)), 'the change is finished')
   assert.deepEqual(journal().map(row => [row.op, row.scope, row.file]), [['add', 'bot:b2', 'travel.md']])
@@ -103,13 +104,13 @@ test('a change that cannot be accepted leaves the memory as it was', async (t) =
   assert.equal(read('bots', 'b2', 'MEMORY.md'), before)
   assert.doesNotMatch(read('journal.jsonl'), /Second fact/)
   // With the record writable again, the change goes through.
-  rmSync(pendingFile(home), { recursive: true, force: true })
+  removeHome(pendingFile(home))
   assert.match(await tool('bot_remember', { text: 'Second fact' }, 'b2'), /^Saved to your memory/)
   assert.match(read('bots', 'b2', 'MEMORY.md'), /Second fact/)
 })
 
 test('an interrupted change is finished when the host starts', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   // A change that was interrupted after its topic was written, before the Index
   // that links it.
@@ -131,7 +132,7 @@ test('an interrupted change is finished when the host starts', async (t) => {
 })
 
 test('an interrupted change that removes a topic and its link is finished as one', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   mkdirSync(join(home, 'memory', 'bots', 'b2'), { recursive: true })
   writeFileSync(join(home, 'memory', 'bots', 'b2', 'MEMORY.md'), '# Memory\n\n## Index\n- [[travel]]\n')
@@ -155,7 +156,7 @@ test('an interrupted change that removes a topic and its link is finished as one
 })
 
 test('a change that was already finished does not get a second row', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const row = { op: 'add', scope: 'bot:b2', file: 'MEMORY.md', actor: 'b2', actorName: 'Writer', after: '- One [added: 2026-10-23]' }
   // The change is finished: its row is in the change log, and the record of it is
@@ -212,7 +213,7 @@ test('a prompt keeps its committed snapshot while an unfinished change is recove
 })
 
 test('an interrupted change that replaces an entry is finished with the line it had before', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   mkdirSync(join(home, 'memory', 'bots', 'b2'), { recursive: true })
   writeFileSync(join(home, 'memory', 'bots', 'b2', 'MEMORY.md'), '# Memory\n\n- Likes tea [added: 2026-10-23]\n\n## Index\n')
@@ -229,7 +230,7 @@ test('an interrupted change that replaces an entry is finished with the line it 
 })
 
 test('a change log from before the operation ids keeps its rows', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'journal.jsonl'), `${JSON.stringify({ time: '2026-10-01T10:00:00.000Z', op: 'add', scope: 'bot:b2', file: 'MEMORY.md', actor: 'b2', actorName: 'Writer', after: '- Older fact' })}\n`)
@@ -243,7 +244,7 @@ test('a change log from before the operation ids keeps its rows', async (t) => {
 })
 
 test('a half-written row of the change log is not proof: the change gets one whole row', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   mkdirSync(join(home, 'memory'), { recursive: true })
   // The row of op-1 was cut in half while it was being appended.
@@ -266,7 +267,7 @@ test('a half-written row of the change log is not proof: the change gets one who
 })
 
 test('a half-written row of another change does not swallow the row after it', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   mkdirSync(join(home, 'memory'), { recursive: true })
   const older = `${JSON.stringify({ time: '2026-10-01T10:00:00.000Z', id: 'op-old', op: 'add', scope: 'bot:b2', file: 'MEMORY.md', actor: 'b2', actorName: 'Writer', after: '- 旧的记录' })}\n`
@@ -287,7 +288,7 @@ test('a half-written row of another change does not swallow the row after it', a
 const longLog = count => Array.from({ length: count }, (_, i) => `${JSON.stringify({ id: `old-${i}`, time: '2026-10-01T10:00:00.000Z', op: 'add', scope: 'bot:b2', file: 'MEMORY.md', actor: 'b2', actorName: 'Writer', after: `- 旧的记录 ${i} ${'长'.repeat(400)}` })}\n`).join('')
 
 test('a long change log still finds the row of a change that was already finished', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const row = { op: 'add', scope: 'bot:b2', file: 'MEMORY.md', actor: 'b2', actorName: 'Writer', after: '- One [added: 2026-10-23]' }
   mkdirSync(join(home, 'memory'), { recursive: true })
@@ -302,7 +303,7 @@ test('a long change log still finds the row of a change that was already finishe
 })
 
 test('a half-written row at the end of a long change log is cut at the right byte', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   mkdirSync(join(home, 'memory'), { recursive: true })
   const half = `{"id":"op-0","time":"2026-10-23T10:00:00.000Z","after":"- ${'半'.repeat(30_000)}`
@@ -319,7 +320,7 @@ test('a half-written row at the end of a long change log is cut at the right byt
 })
 
 test('a change that would not fit in the record is refused, and the memory still reads', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   mkdirSync(join(home, 'memory', 'bots', 'b2'), { recursive: true })
   // A memory file that was edited by hand and is far past its size.

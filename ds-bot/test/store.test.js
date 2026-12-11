@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import { syncBuiltinESMExports } from 'node:module'
@@ -28,7 +29,7 @@ function patchSync(method, replace) {
 }
 
 function runtime(t, saved) {
-  const home = fs.mkdtempSync(join(tmpdir(), 'ds-bot-store-'))
+  const home = fs.mkdtempSync(join(tmpdir(), 'anbot-store-'))
   const statePath = join(home, 'state.json')
   if (saved !== undefined) fs.writeFileSync(statePath, typeof saved === 'string' ? saved : JSON.stringify(saved))
   const warnings = []
@@ -56,10 +57,41 @@ function runtime(t, saved) {
   }
   t.after(async () => {
     await dispose()
-    fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   return { rt, home, statePath, warnings, dispose }
 }
+
+test('a fresh team starts on the free plan and saves the record', async t => {
+  const { rt, statePath } = runtime(t)
+  const before = Date.now()
+  await rt.load()
+  const after = Date.now()
+  assert.equal(rt.state.plan.id, 'free')
+  assert.ok(rt.state.plan.since >= before && rt.state.plan.since <= after)
+  assert.deepEqual(JSON.parse(fs.readFileSync(statePath, 'utf8')).plan, rt.state.plan)
+})
+
+test('an unknown tier falls back to free and keeps the start time', async t => {
+  const { rt, statePath } = runtime(t, { version: 1, bots: {}, rooms: {}, plan: { id: 'team', since: 1700000000000 } })
+  await rt.load()
+  assert.deepEqual(rt.state.plan, { id: 'free', since: 1700000000000 })
+  assert.deepEqual(JSON.parse(fs.readFileSync(statePath, 'utf8')).plan, { id: 'free', since: 1700000000000 })
+})
+
+test('a valid saved tier is kept', async t => {
+  const { rt } = runtime(t, { version: 1, bots: {}, rooms: {}, plan: { id: 'basic', since: 1600000000000 } })
+  await rt.load()
+  assert.deepEqual(rt.state.plan, { id: 'basic', since: 1600000000000 })
+})
+
+test('a saved team without the plan entry is filled in at load', async t => {
+  const { rt } = runtime(t, { version: 1, bots: {}, rooms: {} })
+  const before = Date.now()
+  await rt.load()
+  assert.equal(rt.state.plan.id, 'free')
+  assert.ok(rt.state.plan.since >= before && rt.state.plan.since <= Date.now())
+})
 
 test('legacy review switches migrate into the permission mode and keep the team model', async t => {
   const { rt, statePath } = runtime(t, { version: 1,
@@ -290,7 +322,7 @@ test('a state from a newer version remains untouched', async (t) => {
   const original = JSON.stringify({ version: 999, revision: 77, recoveryMarker: 'keep' })
   const { rt, statePath } = runtime(t, original)
   await rt.load()
-  assert.match(rt.readOnly(), /saved by a newer DS Bot; update DS Bot/)
+  assert.match(rt.readOnly(), /saved by a newer Anbot; update Anbot/)
   rt.state.prefs.marker = 'not saved'
   await rt.save()
   assert.equal(fs.readFileSync(statePath, 'utf8'), original)
@@ -470,7 +502,7 @@ test('a save writes the unsaved change when the lock went away but the file did 
   }
 })
 
-test('a save writes nothing after adopting a file from a newer DS Bot', async (t) => {
+test('a save writes nothing after adopting a file from a newer Anbot', async (t) => {
   const { rt, home, statePath } = runtime(t)
   await rt.load()
   rt.state.prefs.marker = 'ours'
@@ -480,7 +512,7 @@ test('a save writes nothing after adopting a file from a newer DS Bot', async (t
   fs.rmSync(join(home, 'state.lock'))
   rt.state.prefs.after = 'not saved'
   await rt.save()
-  assert.match(rt.readOnly(), /saved by a newer DS Bot/)
+  assert.match(rt.readOnly(), /saved by a newer Anbot/)
   assert.equal(fs.readFileSync(statePath, 'utf8'), future)
   // The outside edit was still kept aside before it was adopted.
   const backups = fs.readdirSync(home).filter(name => name.startsWith('state.json.replaced-'))
@@ -598,8 +630,8 @@ test('a reading host takes over the team once the dsh that held it is gone', asy
   assert.equal(JSON.parse(fs.readFileSync(statePath, 'utf8')).prefs.marker, 'handed over')
 })
 
-test('an unusable state lock warns and keeps the team saving', async (t) => {
-  const { rt, home, statePath, warnings } = runtime(t)
+test('an unusable state lock makes the host a reader instead of writing unprotected', async (t) => {
+  const { rt, home, statePath, warnings } = runtime(t, { version: 1, revision: 1, prefs: { marker: 'original' } })
   const lockPath = join(home, 'state.lock')
   const restore = patchSync('writeFileSync', originalWrite => (path, ...args) => {
     if (path === lockPath) throw Object.assign(new Error('synthetic lock failure'), { code: 'EACCES' })
@@ -607,13 +639,18 @@ test('an unusable state lock warns and keeps the team saving', async (t) => {
   })
   try {
     await rt.load()
-    assert.equal(rt.readOnly(), undefined)
-    assert.equal(warnings.filter(([template]) => template.includes('cannot lock')).length, 1)
+    // A lock that could not be created says nothing about who else holds the file, so this
+    // host stops writing rather than saving beside a possible second writer.
+    assert.match(rt.readOnly(), /could not create the lock file/)
+    assert.equal(rt.teamWriteAccess(), undefined)
+    assert.equal(warnings.filter(([template]) => template.includes('will not change the team')).length, 1)
+    const before = fs.readFileSync(statePath, 'utf8')
     rt.state.prefs.marker = 'saved without a lock'
+    await assert.rejects(() => rt.save({ required: true }), /cannot save the Bot team/)
     await rt.save()
     await rt.refresh()
-    assert.equal(rt.state.prefs.marker, 'saved without a lock')
-    assert.equal(JSON.parse(fs.readFileSync(statePath, 'utf8')).prefs.marker, 'saved without a lock')
+    assert.equal(fs.readFileSync(statePath, 'utf8'), before, 'a refused save must not touch the file')
+    assert.equal(JSON.parse(fs.readFileSync(statePath, 'utf8')).prefs.marker, 'original')
   } finally {
     restore()
   }
@@ -779,3 +816,22 @@ test('indexSessions normalizes missing ids, empty sessionId, switched segments, 
   assert.equal(rt.selfOf(undefined), undefined)
   assert.equal(rt.roomOf(''), undefined)
 })
+test('a failed save is recorded, announced and cleared by the next write that lands', async t => {
+  const { rt, statePath } = runtime(t)
+  await rt.load()
+  await rt.save()
+  assert.equal(rt.saveError(), undefined)
+  const seen = []
+  const off = rt.onSaveFailed(error => seen.push(error))
+  t.after(off)
+  fs.mkdirSync(`${statePath}.${process.pid}.tmp`)
+  rt.state.prefs.marker = 'not saved'
+  await assert.rejects(rt.save(), { code: 'EISDIR' })
+  assert.equal(rt.saveError()?.code, 'EISDIR', 'the failure must be readable after the fact')
+  assert.equal(seen.length, 1, 'a listener must hear about it once')
+  assert.equal(seen[0]?.code, 'EISDIR')
+  fs.rmdirSync(`${statePath}.${process.pid}.tmp`)
+  await rt.save()
+  assert.equal(rt.saveError(), undefined, 'a write that lands clears the record')
+})
+

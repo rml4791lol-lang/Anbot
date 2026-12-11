@@ -6,7 +6,7 @@
 
 ## 为什么
 
-DS Bot 已经有 room goal、open work、task ledger 和 team board archive，但没有一个面向用户的统一任务面。用户只能从群目标、团队看板和 Bot 活动分别猜当前工作。
+Anbot 已经有 room goal、open work、task ledger 和 team board archive，但没有一个面向用户的统一任务面。用户只能从群目标、团队看板和 Bot 活动分别猜当前工作。
 
 本功能只做现有记录的**只读投影**，不新增任务数据库、任务状态机、Agent Runtime 或写路径。
 

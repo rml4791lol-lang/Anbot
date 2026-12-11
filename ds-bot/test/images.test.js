@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { install as imagesInstall, offloadTargets } from '../src/host/images.js'
-import { install as servicesInstall } from '../src/host/deepseek-services.js'
-import { assembleLlmStream } from '../src/host/models.js'
+import { install as imagesInstall, offloadTargets } from '../src/features/models/host/images.js'
+import { install as servicesInstall } from '../src/features/deepseek-services/host/deepseek-services.js'
+import { assembleLlmStream } from '../src/features/models/host/models.js'
 
 test('offloadTargets selects live images from prior user and tool messages', () => {
   const events = [
@@ -40,7 +41,7 @@ test('offloadTargets selects live images from prior user and tool messages', () 
 
 test('image OCR retries transient TRANSPORT failures instead of caching a 2-minute failure', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-images-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   let calls = 0
   const ctx = {
     on: () => () => {},
@@ -77,7 +78,7 @@ test('image OCR retries transient TRANSPORT failures instead of caching a 2-minu
 
 test('the image note names read_document only when DeepSeek OCR is on', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-images-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const attachment = { attachmentId: 'sha256:img-1', name: 'note.png' }
   const makeRt = (prefs) => {
     const rt = {
@@ -106,7 +107,7 @@ test('the image note names read_document only when DeepSeek OCR is on', async (t
 
 test('imagesForGroup stays neutral when no OCR model is available, while text-only members still receive the fallback warning', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-images-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const hooks = new Map()
   const sent = []
   const ctx = {
@@ -203,7 +204,7 @@ test('assembleLlmStream forwards lifetime disposal signal to in-flight streams a
 // private path. The llm/stream seam keeps the file block and adds a hint note.
 function streamBench(t, { prefs = {}, vision = true, bot = true } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'dsb-files-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const listeners = new Map()
   const streamCalls = []
   const ctx = {

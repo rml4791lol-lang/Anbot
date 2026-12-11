@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { install, manualDirectory, manualProvider } from '../src/host/manual-skills.js'
+import { install, manualDirectory, manualProvider } from '../src/features/skills/host/manual-skills.js'
 import { fakeContext } from './fake-ctx.js'
 
 test('manual provider lists and loads the bundled, invocable manual', async () => {
   const provider = manualProvider()
   const [item] = await provider.list()
-  assert.equal(item.name, 'ds-bot-manual')
+  assert.equal(item.name, 'anbot-manual')
   assert.equal(item.source, 'bundled')
   assert.ok(item.description.length > 40)
   assert.deepEqual(item.invocation, { modelInvocable: true, userInvocable: true })
@@ -28,7 +29,7 @@ test('manual injection is optional and registers a provider when skills exist', 
     assert.deepEqual(deps, { skills: null })
     callback({ skills: { registerProvider(factory) { registered = factory() } } })
   } } })
-  assert.equal(registered.name, 'ds-bot-manual')
+  assert.equal(registered.name, 'anbot-manual')
 })
 
 test('manual references form a complete index and all claimed tools are registered', async () => {
@@ -40,7 +41,7 @@ test('manual references form a complete index and all claimed tools are register
   assert.ok(files.length >= 12)
   assert.deepEqual([...new Set(links)].sort(), files.sort())
   const documents = [skill, ...files.map(file => readFileSync(join(root, file), 'utf8'))]
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-manual-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-manual-'))
   const ctx = fakeContext()
   try {
     const rt = createRuntime(ctx, { home, browser: true })
@@ -52,15 +53,15 @@ test('manual references form a complete index and all claimed tools are register
     for (const name of claims) assert.ok(names.has(name), `manual claims unavailable host tool ${name}`)
     const prompt = ctx.sections.get('bot-identity')
     assert.ok(prompt)
-    assert.match(readFileSync(new URL('../src/host/prompt.js', import.meta.url), 'utf8'), /Load the ds-bot-manual skill/)
+    assert.match(readFileSync(new URL('../src/host/prompt.js', import.meta.url), 'utf8'), /Load the anbot-manual skill/)
   } finally {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true })
+    removeHome(home)
   }
 })
 
 test('manual maps packaged resources to plain files and leaves other paths alone', () => {
-  const suffix = ['node_modules', 'ds-bot', 'src', 'host', 'skills', 'ds-bot-manual'].join(sep)
+  const suffix = ['node_modules', 'ds-bot', 'src', 'host', 'skills', 'anbot-manual'].join(sep)
   assert.equal(manualDirectory(join('opt', 'app.asar', suffix)), join('opt', 'app.asar.unpacked', suffix))
   assert.equal(manualDirectory(join('opt', suffix)), join('opt', suffix))
 })

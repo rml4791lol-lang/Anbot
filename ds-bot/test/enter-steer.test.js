@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { emptyAccelQueueKey, enterSteers, steerable, steerQueued } from '../src/client/enter-steer.js'
+import { emptyAccelQueueKey, enterSteers, steerable, steerQueued } from '../src/features/composer/client/enter-steer.js'
 
 const input = (over = {}) => ({ phase: 'plain', draft: '', attachmentIds: [], queue: [{ id: 'm1', source: { kind: 'user' } }], ...over })
 const event = (over = {}) => ({ key: 'Enter', ...over })

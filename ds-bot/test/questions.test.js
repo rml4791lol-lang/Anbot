@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -10,7 +11,8 @@ let rt
 
 const TEAM = {
   version: 1,
-  mainBotIds: ['chief'],
+  // Writer asks the user in these tests, and only a Main Bot does (ADR-018).
+  mainBotIds: ['chief', 'writer'],
   bots: {
     chief: { id: 'chief', name: 'Chief', role: 'Lead', sessionId: 'chief', createdAt: 1 },
     writer: { id: 'writer', name: 'Writer', role: 'Write', sessionId: 'writer', createdAt: 2 },
@@ -25,7 +27,7 @@ const TEAM = {
 }
 
 async function start() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-questions-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-questions-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const ctx = fakeContext()
   Object.assign(ctx, {
@@ -56,7 +58,7 @@ async function start() {
   }))).json()).value.questions
   // Loading once fills the Session-owner indexes turns.js filters events by.
   await rt.teamTools.find(d => d.name === 'list_bots').execute({}, { agent: { id: 'chief' } })
-  return { emit, ask, questions, stop: async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) } }
+  return { emit, ask, questions, stop: async () => { await ctx.dispose(); removeHome(home) } }
 }
 
 const text = value => [{ type: 'text', text: value }]

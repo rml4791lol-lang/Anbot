@@ -3,7 +3,8 @@
 // a question the user sees is answered to the user. Issue #17: a reply looked lost, so
 // these are the paths it could have taken, each held by an assertion.
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -30,9 +31,9 @@ const seed = () => ({
 // A host over the plugin's own folder. Each Session's agent records what the plugin asks
 // it to do: `followup` queues a message for the next turn and starts it when idle, `send`
 // queues without waking, `steer` cuts into a running turn.
-async function start(t) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-reply-wake-'))
-  writeFileSync(join(home, 'state.json'), JSON.stringify(seed()))
+async function start(t, state = seed()) {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-reply-wake-'))
+  writeFileSync(join(home, 'state.json'), JSON.stringify(state))
   const ctx = fakeContext()
   const agents = new Map()
   const agentOf = (sessionId) => {
@@ -93,7 +94,7 @@ async function start(t) {
   await tool('list_bots', {}, 'a')
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   return { ctx, rt, home, agents, emit, tool, agentOf }
 }
@@ -174,7 +175,8 @@ test('a turn opened by a "[Reply from …]" hands its text back quietly, without
 })
 
 test('an answer the user sees still leaves the asker a quiet note', async (t) => {
-  const { agents, emit, tool } = await start(t)
+  // A reply meant for the user goes to a Main Bot only (ADR-018), so Writer is one here.
+  const { agents, emit, tool } = await start(t, { ...seed(), mainBotIds: ['a', 'b'] })
   await tool('delegate_work', { to: 'Writer', goal: '告诉用户：明天发', deliver_to: 'user', when: 'now' }, 'a')
   const [, asked] = callsOf(agents, 'b')[0]
   assert.equal(asked.source.audience, 'user')

@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { EventEmitter } from 'node:events'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import { apply, createRuntime } from '../index.js'
-import { defaultBrowserHeadless } from '../src/host/browser-plugins.js'
-import { gateScope } from '../src/host/browser/gate.js'
-import { createSession } from '../src/host/browser/session.js'
-import { appBrowserEndpoint } from '../src/host/browser-plugins.js'
-import { mountBrowserPlugin } from '../src/host/browser/mount.js'
-import { systemPrompt as refsPrompt, toolDefs as refsTools } from '../src/host/browser/refs.js'
+import { defaultBrowserHeadless } from '../src/features/browser/host/browser-plugins.js'
+import { gateScope } from '../src/features/browser/host/browser/gate.js'
+import { createSession } from '../src/features/browser/host/browser/session.js'
+import { appBrowserEndpoint } from '../src/features/browser/host/browser-plugins.js'
+import { mountBrowserPlugin } from '../src/features/browser/host/browser/mount.js'
+import { systemPrompt as refsPrompt, toolDefs as refsTools } from '../src/features/browser/host/browser/refs.js'
 import { fakeApproval, fakeContext } from './fake-ctx.js'
 
 const TEAM = {
@@ -30,7 +31,7 @@ const TEAM = {
 
 let rt
 function start(config, { services = {}, team = TEAM } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-browser-plugin-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-browser-plugin-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   const ctx = fakeContext({ services })
   let route
@@ -51,7 +52,7 @@ function start(config, { services = {}, team = TEAM } = {}) {
       return response.json()
     },
     stop: () => {
-      rmSync(home, { recursive: true, force: true })
+      removeHome(home)
     },
   }
 }
@@ -188,7 +189,7 @@ test('app browser endpoint carries download roots for the Bot resolved from the 
     request = message
     callback?.()
     queueMicrotask(() => process.emit('message', {
-      type: 'ds-bot:browser-endpoint-response',
+      type: 'anbot:browser-endpoint-response',
       id: message.id,
       url: 'ws://127.0.0.1:1234/devtools/browser/token',
     }))
@@ -225,7 +226,7 @@ test('app browser endpoint carries download roots for the Bot resolved from the 
     })
     const result = await tools.get('browser_open').execute({ botId: 'other' }, { agent: { id: 'b2' } })
     assert.deepEqual(request, {
-      type: 'ds-bot:browser-endpoint',
+      type: 'anbot:browser-endpoint',
       id: request.id,
       botId: 'b2',
       downloadRoots: roots,
@@ -296,12 +297,12 @@ test('browserDownloadGraceMs from the config reaches the browser session', async
       clicked.resolve()
     },
   })
-  const key = Symbol.for('ds-bot.test.browser-context')
+  const key = Symbol.for('anbot.test.browser-context')
   globalThis[key] = context
-  const stub = mkdtempSync(join(tmpdir(), 'ds-bot-playwright-stub-'))
+  const stub = mkdtempSync(join(tmpdir(), 'anbot-playwright-stub-'))
   writeFileSync(join(stub, 'fake-playwright.mjs'), [
     'export const chromium = {',
-    "  launchPersistentContext: async () => globalThis[Symbol.for('ds-bot.test.browser-context')],",
+    "  launchPersistentContext: async () => globalThis[Symbol.for('anbot.test.browser-context')],",
     '}',
     '',
   ].join('\n'))
@@ -334,7 +335,7 @@ test('browserDownloadGraceMs from the config reaches the browser session', async
     await ctx.dispose()
     stop()
     delete globalThis[key]
-    rmSync(stub, { recursive: true, force: true })
+    removeHome(stub)
   })
   const tool = runtime.teamTools.find(entry => entry.name === 'browser_probe')
   let finished = false
@@ -532,7 +533,7 @@ test('user takeover refuses a browser call before opening or connecting', async 
 test('no browser plugin is mounted unless one is selected for the team', (t) => {
   const { ctx, stop } = start({})
   t.after(stop)
-  assert.equal(ctx.calls.includes('effect ds-bot: browser plugin'), false)
+  assert.equal(ctx.calls.includes('effect anbot: browser plugin'), false)
   assert.equal(rt.teamTools.some(d => d.name === 'browser_open'), false)
   assert.equal(rt.teamTools.some(d => d.name === 'browser_exec'), false)
   assert.equal(rt.teamTools.some(d => d.name === 'browser_task'), false)
@@ -644,7 +645,7 @@ test('the selected plugin is the same for every Bot, and profiles stay apart', a
     },
   })
   t.after(stop)
-  assert.ok(ctx.calls.includes('effect ds-bot: browser plugin'))
+  assert.ok(ctx.calls.includes('effect anbot: browser plugin'))
   const tool = rt.teamTools.find(d => d.name === 'browser_snapshot')
   const writer = await tool.execute({}, { agent: { id: 'b2' } })
   const chief = await tool.execute({}, { agent: { id: 'm1' } })
@@ -655,11 +656,11 @@ test('the selected plugin is the same for every Bot, and profiles stay apart', a
 })
 
 test('an unknown browser plugin is refused', () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-browser-plugin-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-browser-plugin-'))
   try {
     assert.throws(() => createRuntime(fakeContext(), { home, browserPlugin: 'devtools' }), /Choose refs, script, task/)
   } finally {
-    rmSync(home, { recursive: true, force: true })
+    removeHome(home)
   }
 })
 
@@ -686,14 +687,14 @@ test('refs exposes the ARIA snapshot tool contract', () => {
 })
 
 test('browserExecutablePath must be a string when configured', () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-browser-plugin-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-browser-plugin-'))
   try {
     assert.throws(
       () => apply(fakeContext(), { home, browserPlugin: 'refs', browserExecutablePath: 42 }),
       /browserExecutablePath must be a string/,
     )
   } finally {
-    rmSync(home, { recursive: true, force: true })
+    removeHome(home)
   }
 })
 

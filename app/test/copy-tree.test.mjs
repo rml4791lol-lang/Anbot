@@ -24,7 +24,7 @@ const folderLink = process.platform === 'win32' ? 'junction' : 'dir'
 const names = ['a', 'b', 'c', 'd', 'e', 'f']
 
 function setup(t) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ds-bot-copy-tree-')))
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'anbot-copy-tree-')))
   t.after(() => { rmSync(root, { recursive: true, force: true, maxRetries: 5 }) })
   const from = join(root, 'from')
   const into = join(root, 'into')
@@ -106,7 +106,7 @@ test('skip order follows the walk, and force false keeps an existing destination
 })
 
 test('later links use targets made resolvable by earlier links', async (t) => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ds-bot-copy-tree-')))
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'anbot-copy-tree-')))
   t.after(() => { rmSync(root, { recursive: true, force: true, maxRetries: 5 }) })
   const from = join(root, 'from')
   const into = join(root, 'into')
@@ -242,7 +242,7 @@ for (const abort of [true, false]) {
 }
 
 test('links into a folder starting with .. lead into the copy', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-copy-tree-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-copy-tree-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const from = join(root, 'workspace')
   const into = join(root, 'copy')

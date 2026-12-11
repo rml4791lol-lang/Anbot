@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -20,15 +21,16 @@ const settle = async (check, ms = 4000, label = 'condition not reached') => {
 const textOf = message => (message?.content ?? []).map(block => block.text ?? '').join('\n')
 
 async function createRealLoopRig(t, { prefs = {}, failForkAndCreate = false, holdFirstModel = false, holdFork = false, delayResolveMs = 0, enableFlushPersistence = true } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-fg-loop-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-fg-loop-'))
   const workDir = join(home, 'team')
   mkdirSync(workDir, { recursive: true })
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
-    mainBotIds: ['a'],
+    mainBotIds: ['lead'],
     workspaceId: 'w1',
     bots: {
-      a: { id: 'a', name: 'Chief', role: 'Boss', sessionId: 'dm-a', createdAt: 1 },
+      lead: { id: 'lead', name: 'Lead', role: 'Lead', sessionId: 'dm-lead', createdAt: 1 },
+      a: { id: 'a', name: 'Writer', role: 'Write', sessionId: 'dm-a', createdAt: 2, managers: ['lead'] },
     },
     rooms: {},
     agents: {},
@@ -195,7 +197,7 @@ async function createRealLoopRig(t, { prefs = {}, failForkAndCreate = false, hol
     sessionTitle: ctx.get('sessionTitle'),
   })
 
-  // Forward real DSH session/event, agent/inbox/inserted, and agent/pre-step to the DS Bot runtime.
+  // Forward real DSH session/event, agent/inbox/inserted, and agent/pre-step to the Anbot runtime.
   root.on('session/event', (session, event) => {
     for (const listener of ctx.listeners.get('session/event') ?? []) {
       if (listener.length >= 2) listener(session, event)
@@ -222,7 +224,7 @@ async function createRealLoopRig(t, { prefs = {}, failForkAndCreate = false, hol
     forkGate.resolve()
     await root.fiber.dispose()
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   await rt.load()
   const setFlushPersistence = (enabled, fn = async () => {}) => {

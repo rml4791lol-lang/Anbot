@@ -7,6 +7,7 @@ import { DSH_KO, HOST_ERRORS_KO } from '../src/client/locales/ko.js'
 import { DSH_ES, HOST_ERRORS_ES } from '../src/client/locales/es.js'
 import { DSH_FR, HOST_ERRORS_FR } from '../src/client/locales/fr.js'
 import { DSH_DE, HOST_ERRORS_DE } from '../src/client/locales/de.js'
+import { PROPOSAL_PARTS } from '../src/features/proposals/host/proposals.js'
 
 function fakeLocale(initial = 'zh') {
   let active = initial
@@ -98,6 +99,21 @@ test('every DICTIONARY.zh key exists in all other supported locales', () => {
   assert.deepEqual(missing, [])
 })
 
+// The draft card (#98) translates the part names the host writes into a draft's change list,
+// and the two order labels it passes as values. No literal `t('…')` covers those.
+test('the draft card’s part names resolve in every supported locale', () => {
+  const keys = [...PROPOSAL_PARTS, 'First order', 'Second order']
+  const locales = ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']
+  for (const locale of locales) {
+    const dictionary = DICTIONARY[locale]
+    for (const key of keys) {
+      assert.equal(typeof dictionary[key], 'string', `${locale} is missing ${key}`)
+      assert.notEqual(dictionary[key], '', `${locale} has an empty ${key}`)
+    }
+    assert.notDeepEqual(keys.map(key => dictionary[key]), keys, `${locale} leaves the part names untranslated`)
+  }
+})
+
 test('copy follows the DSH language across all locales and stays English without a locale service', () => {
   assert.equal(t('Message {name}', { name: 'Chief' }), 'Message Chief')
   assert.equal(language(), 'en')
@@ -151,6 +167,36 @@ test('copy follows the DSH language across all locales and stays English without
   assert.equal(hostText('A Bot named Writer already exists'), 'A Bot named Writer already exists')
 })
 
+test('the sign-in code has its own word, and what the host says about the account is translated', () => {
+  // "Code" names the code of a failed turn; the sign-in code must not take its word.
+  const ACCOUNT_MESSAGES = [
+    'This DeepSeek Harness cannot keep a sign-in',
+    'The account service did not renew the sign-in',
+    'The account service did not return the account',
+    'The account service did not answer',
+    'The account service did not set the account up',
+    'This account cannot use the models',
+    'The account service did not start the sign-in',
+    'The account is set up on the computer',
+  ]
+  const mock = fakeLocale('zh')
+  const off = installLocale(mock)
+  try {
+    assert.equal(t('Code'), '代码')
+    assert.equal(t('Sign-in code'), '验证码')
+    assert.equal(t('Your models are set up'), '模型配好了')
+    for (const message of ACCOUNT_MESSAGES) assert.notEqual(hostText(message), message, `zh: ${message}`)
+    for (const loc of ['ja', 'ko', 'es', 'fr', 'de']) {
+      mock.setActive(loc)
+      assert.notEqual(t('Sign-in code'), 'Sign-in code', loc)
+      assert.notEqual(t('Your models are set up'), 'Your models are set up', loc)
+      for (const message of ACCOUNT_MESSAGES) assert.notEqual(hostText(message), message, `${loc}: ${message}`)
+    }
+  } finally {
+    off()
+  }
+})
+
 test('HOST_ERRORS and DSH_LOCALE_PACKS stay aligned across all locales', () => {
   const hostTables = {
     ja: HOST_ERRORS_JA,
@@ -197,7 +243,7 @@ test('user-facing host errors translate across all non-English locales', () => {
     'That wait is no longer open',
     'Nothing to send',
     'This view is no longer open',
-    'This is not a photo DS Bot can send',
+    'This is not a photo Anbot can send',
     'A photo did not arrive. Send it again.',
     'Nothing to delete',
     'Bot browsers are off on this host',
@@ -298,7 +344,7 @@ test('user-facing host errors translate across all non-English locales', () => {
     'A skill named my-skill exists now',
     'System permissions are not available here',
     'This host keeps no Bot data folder, so it has no avatar library.',
-    'DS Bot is shutting down',
+    'Anbot is shutting down',
   ]
   const mock = fakeLocale('zh')
   const off = installLocale(mock)
@@ -383,7 +429,7 @@ test('a generated language pack leaves with the namespace owner', async (t) => {
   }
 })
 
-test('unloading DS Bot removes only its own dictionaries', async (t) => {
+test('unloading Anbot removes only its own dictionaries', async (t) => {
   const locale = await realLocale()
   if (!locale) return t.skip('this DSH has no locale runtime to load')
   const removeOwner = locale.register('locale-owner', { en: { label: 'Settings' }, zh: { label: '设置' } })
@@ -392,7 +438,7 @@ test('unloading DS Bot removes only its own dictionaries', async (t) => {
   const text = locale.bind('locale-owner')
   assert.equal(text('label'), '設定')
   off()
-  assert.equal(locale.bind('ds-bot')('Settings'), 'Settings')
+  assert.equal(locale.bind('anbot')('Settings'), 'Settings')
   locale.setLocale('zh')
   assert.equal(text('label'), '设置')
   assert.doesNotThrow(() => locale.register('locale-owner', 'zh-TW', { label: '原生設定' }))

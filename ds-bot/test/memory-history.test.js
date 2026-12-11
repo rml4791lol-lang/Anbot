@@ -14,7 +14,7 @@ const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..
 // stand-in; state comes back from a seed list so each render is deterministic.
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { History, HistoryRow } from './src/client/memory-panel.js'",
+    contents: "export { History, HistoryRow } from './src/features/memory/client/memory-panel.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

@@ -32,7 +32,7 @@ import { activeChatTarget, openChat } from './open-chat.ts'
 import { Sheet, SheetHeader } from './sheet.tsx'
 
 const Stack = createNativeStackNavigator()
-const LAST_KEY = 'dsbot.lastChat'
+const LAST_KEY = 'anbot.lastChat'
 
 // Drawer content = the desktop sidebar as a drawer: "Needs you" row on top when
 // anything is pending, the team list, and a footer with the You mark + gear.

@@ -3,10 +3,12 @@
 // another architecture would carry them and not start, so such a build stops here.
 import { Arch } from 'electron-builder'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { x as extractTar } from 'tar'
+import { parseAccountConfig } from '../src/account-config.mjs'
+import { buildPluginSeed } from './build-plugin-seed.mjs'
 import { preparePrimaryRuntime, runtimeTarget } from './prepare-runtime.mjs'
 
 const WHERE = {
@@ -38,7 +40,7 @@ export function officeRuntimeRequest(context) {
   return {
     target,
     output: join(appDir, 'build', 'runtime'),
-    cache: process.env.DS_BOT_RUNTIME_CACHE ?? join(appDir, 'build', 'runtime-cache'),
+    cache: process.env.ANBOT_RUNTIME_CACHE ?? join(appDir, 'build', 'runtime-cache'),
     version: context.packager?.appInfo?.version
       ?? JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version,
   }
@@ -62,10 +64,10 @@ function npmInvocation() {
  * @param {{ appDir?: string, run?: typeof execFileSync, extract?: typeof extractTar }} [options]
  * @returns {Promise<string>} the refreshed package directory
  */
-export async function syncDsBotPackage({ appDir = process.cwd(), run = execFileSync, extract = extractTar } = {}) {
+export async function syncAnbotPackage({ appDir = process.cwd(), run = execFileSync, extract = extractTar } = {}) {
   const source = join(appDir, '..', 'ds-bot')
   const destination = join(appDir, 'node_modules', 'ds-bot')
-  const staging = mkdtempSync(join(tmpdir(), 'ds-bot-package-'))
+  const staging = mkdtempSync(join(tmpdir(), 'anbot-package-'))
   const npm = npmInvocation()
   try {
     const packed = JSON.parse(run(npm.command, [...npm.lead, 'pack', '--json', '--pack-destination', staging], {
@@ -74,7 +76,7 @@ export async function syncDsBotPackage({ appDir = process.cwd(), run = execFileS
       stdio: ['ignore', 'pipe', 'inherit'],
     }))
     const filename = Array.isArray(packed) ? packed[0]?.filename : packed?.filename
-    if (typeof filename !== 'string' || filename === '') throw new Error('ds-bot package: npm pack returned no filename.')
+    if (typeof filename !== 'string' || filename === '') throw new Error('anbot package: npm pack returned no filename.')
     rmSync(destination, { recursive: true, force: true })
     mkdirSync(destination, { recursive: true })
     await extract({ file: join(staging, filename), cwd: destination, strip: 1 })
@@ -84,7 +86,28 @@ export async function syncDsBotPackage({ appDir = process.cwd(), run = execFileS
   }
 }
 
-export async function beforePack(context, prepare = preparePrimaryRuntime, sync = syncDsBotPackage) {
+/**
+ * Take the owner's account configuration, if it is there, beside the asar; a build without one
+ * stages nothing and the app runs without an account service. A stale copy from an earlier
+ * build is removed so an old address never rides along.
+ * @param {{ appDir?: string }} [options]
+ * @returns {string | undefined} the staged file
+ */
+export function stageAccountConfig({ appDir = process.cwd() } = {}) {
+  const source = join(appDir, 'account.config.json')
+  const staged = join(appDir, 'build', 'account.config.json')
+  if (!existsSync(source)) {
+    rmSync(staged, { force: true })
+    return undefined
+  }
+  // The build must not ship a file the app would refuse at every start.
+  parseAccountConfig(readFileSync(source, 'utf8'))
+  mkdirSync(join(appDir, 'build'), { recursive: true })
+  copyFileSync(source, staged)
+  return staged
+}
+
+export async function beforePack(context, prepare = preparePrimaryRuntime, sync = syncAnbotPackage, stage = stageAccountConfig, seed = buildPluginSeed) {
   const targets = []
   for (const archToNames of context.packager?.packagerOptions?.targets?.values() ?? [])
     for (const arch of archToNames.keys()) targets.push(Arch[arch])
@@ -92,5 +115,8 @@ export async function beforePack(context, prepare = preparePrimaryRuntime, sync 
   if (problem !== undefined) throw new Error(problem)
   const appDir = context.packager.appDir ?? context.packager.projectDir
   await sync({ appDir })
+  stage({ appDir })
+  // The team ships beside the asar as a complete tree; it is built from the package just synced.
+  await seed({ appDir })
   await prepare(officeRuntimeRequest(context))
 }

@@ -9,7 +9,12 @@ name: Release
 #
 # The release tag must be v<version in app/package.json>, and app/package.json must match the
 # bundled ds-bot plugin version. Publish with "Set as latest release" off. The final job marks it
-# Latest only after the Windows, macOS and Android assets, notes, and SHA256SUMS.txt are attached.
+# Latest only after every asset the builds produced, the notes and SHA256SUMS.txt are attached.
+#
+# This version ships the macOS packages (arm64 and x64) and the Android APK only (maintainer
+# decision, 2026-12-10). The Windows installer is switched off, so its absence is not a failure:
+# the download job checks the assets that were actually built. The app-windows job keeps its whole
+# definition; delete the `false &&` in its `if` to build the installer again.
 # v0.0.1 ships no Linux package: Linux builds from source until a later release adds it.
 
 on:
@@ -145,6 +150,9 @@ jobs:
   app-windows:
     name: Desktop app installer (Windows)
     needs: app-contract
+    # Switched off for this version (see the note at the top of this file); delete the `false &&`
+    # below to build the installer again.
+    if: false && needs.app-contract.result == 'success'
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -336,6 +344,12 @@ jobs:
           key: ${{ steps.downloads.outputs.cache-primary-key }}
       - name: Check the packaged app
         run: node scripts/check-packed.mjs
+      # How much of the update size cap this build spent, in the log beside the packages it built.
+      # It only reports: the check that fails a release is "Check the macOS packages against the
+      # previous release's update size cap" in the downloads job (scripts/check-update-size.mjs),
+      # which compares the zips with the cap the published versions apply.
+      - name: Report the package size
+        run: node scripts/report-package-size.mjs dist-pack
       - name: Upload zip artifact
         uses: actions/upload-artifact@v4
         with:
@@ -389,7 +403,7 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-            export DSBOT_ANDROID_KEYSTORE="$RUNNER_TEMP/upload.jks" DSBOT_ANDROID_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" DSBOT_ANDROID_KEY_ALIAS="$KEY_ALIAS"
+            export ANBOT_ANDROID_KEYSTORE="$RUNNER_TEMP/upload.jks" ANBOT_ANDROID_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" ANBOT_ANDROID_KEY_ALIAS="$KEY_ALIAS"
           elif [ "$GITHUB_EVENT_NAME" = release ]; then
             echo "::error::The ANDROID_KEYSTORE_BASE64 secret is missing, so the APK cannot be signed for release."
             exit 1
@@ -448,6 +462,13 @@ jobs:
   downloads:
     name: Download table, checksums and Latest
     needs: [checks, app-windows, app-macos, app-android]
+    # A skipped need would skip this job too, and app-windows is skipped for this version: wait for
+    # the builds that do run instead of for every name in the list.
+    if: >-
+      !cancelled() &&
+      needs.checks.result == 'success' &&
+      needs.app-macos.result == 'success' &&
+      needs.app-android.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -456,6 +477,9 @@ jobs:
         working-directory: app
     env:
       GH_TOKEN: ${{ github.token }}
+      # The size check reads the previous release through the API: the repository by name, not by
+      # whatever the checkout's remotes happen to point at.
+      GH_REPO: ${{ github.repository }}
       TAG: ${{ github.event.release.tag_name }}
       # Every macOS zip carries a detached signature over its sha256, which is what an installed
       # Anbot checks before it swaps its bundle (app/src/self-update.mjs). The key is the secret;
@@ -475,6 +499,12 @@ jobs:
           pattern: Anbot-*
           path: ${{ runner.temp }}/packages
           merge-multiple: true
+      # An installed Anbot refuses an update package larger than MAX_SELF_UPDATE_BYTES of the
+      # version it runs (app/src/self-update.mjs) before it writes anything, so the packages
+      # have to fit the cap of the release before this one.
+      - name: Check the macOS packages against the previous release's update size cap
+        if: github.event_name == 'release'
+        run: node scripts/check-update-size.mjs "$RUNNER_TEMP/packages" --current "$TAG"
       - name: Read current release notes
         if: github.event_name == 'release'
         run: gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/notes.md"
@@ -492,6 +522,28 @@ jobs:
       - name: Put the download table on top of the notes
         if: github.event_name == 'release'
         run: gh release edit "$TAG" --notes-file "$RUNNER_TEMP/body.md"
+      # What this version ships is whatever the builds produced, so the check compares the release
+      # against those files rather than against a fixed list of platforms: a platform that is
+      # switched off (Windows here) has no package and is therefore not missing.
+      - name: Check the assets the builds produced are on the release
+        if: github.event_name == 'release'
+        run: |
+          set -euo pipefail
+          { ls -1 "$RUNNER_TEMP/packages"; ls -1 "$RUNNER_TEMP/attach"; } | sort -u > "$RUNNER_TEMP/produced.txt"
+          if [ ! -s "$RUNNER_TEMP/produced.txt" ]; then
+            echo "::error::No package was built, so there is nothing to attach."
+            exit 1
+          fi
+          gh release view "$TAG" --json assets --jq '.assets[].name' | sort -u > "$RUNNER_TEMP/attached.txt"
+          missing="$(comm -23 "$RUNNER_TEMP/produced.txt" "$RUNNER_TEMP/attached.txt")"
+          if [ -n "$missing" ]; then
+            while IFS= read -r name; do
+              echo "::error::The release has no asset named $name."
+            done <<< "$missing"
+            exit 1
+          fi
+          echo "Every asset the builds produced is on the release:"
+          cat "$RUNNER_TEMP/produced.txt"
       # GitHub cannot make a pre-release Latest.
       - name: Mark the release as Latest
         if: github.event_name == 'release' && !github.event.release.prerelease

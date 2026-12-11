@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 
-const dsBotDir = resolve(import.meta.dirname, '..')
-const harnessResolve = pathToFileURL(join(dsBotDir, 'test', 'harness-resolve.mjs')).href
+const anbotDir = resolve(import.meta.dirname, '..')
+const harnessResolve = pathToFileURL(join(anbotDir, 'test', 'harness-resolve.mjs')).href
 
 const spawnNode = (args, { env = process.env, onChild, stdio = ['ignore', 'pipe', 'pipe'] } = {}) => new Promise((resolveRun, rejectRun) => {
   const child = spawn(process.execPath, args, {
-    cwd: dsBotDir,
+    cwd: anbotDir,
     env,
     stdio,
   })
@@ -31,7 +32,7 @@ const spawnNode = (args, { env = process.env, onChild, stdio = ['ignore', 'pipe'
 
 test('node --test --test-force-exit does not drop results before child-v8 exits', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-1550-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
 
   const testFile = join(dir, 'many.test.mjs')
   const runnerFile = join(dir, 'runner.mjs')

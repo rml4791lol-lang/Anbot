@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
-import { createApiRoutes } from '../src/host/api/routes.js'
+import { createApiRoutes } from '../src/features/api/host/api/routes.js'
 
 function harness(t) {
   const bot = { id: 'b1', name: 'Worker', instructions: 'Internal instructions' }

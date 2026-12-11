@@ -1,8 +1,9 @@
 // A real DSH agent turn through the local-agent adapter: the loop, its tool
 // dispatch and its steering deliver to the fake ACP CLI, not stubs.
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { test } from 'node:test'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,11 +12,11 @@ import { LocalAttachmentStore } from '@deepseek-ai/dsh-attachment-local'
 import { LlmAdapter, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
-import { AcpEngine } from '../src/host/local-agents/acp.js'
+import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
+import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
 import { output } from '../src/host/tools.js'
-import { install as installLocalAgents } from '../src/host/local-agents/index.js'
-import { install as installParts } from '../src/host/parts.js'
+import { install as installLocalAgents } from '../src/features/local-agents/host/local-agents/index.js'
+import { install as installParts } from '../src/features/checkpoints/host/parts.js'
 
 const FIXTURE = fileURLToPath(new URL('./fixtures/fake-acp.mjs', import.meta.url))
 const TEAM = ['message_bot', 'approve_agent_action']
@@ -170,7 +171,7 @@ test('a permission prompt reaches the approval service and fails closed', async 
 
 test('user image saved in LocalAttachmentStore reaches the local agent through the real loop', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-att-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const { ctx, agent, adapter } = await boot({ attachmentsHome: home })
   t.after(async () => { await adapter.dispose(); await ctx.fiber.dispose() })
 

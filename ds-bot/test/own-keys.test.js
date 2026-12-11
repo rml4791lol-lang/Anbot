@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -15,6 +16,7 @@ const TEAM = {
   mainBotIds: ['m1'],
   revision: 1,
   whaleStored: true,
+  plan: { id: 'free', since: 1600000000000 },
   bots: {
     m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Lead', model: 'deepseek/v4', instructions: '', createdAt: 1, capabilities: [] },
     b2: { id: 'b2', sessionId: 'b2', name: 'Writer', role: 'Write', model: 'deepseek/v4', instructions: '', createdAt: 2, capabilities: [] },
@@ -45,7 +47,7 @@ function scheduleService() {
 
 let rt
 function start() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-own-keys-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-own-keys-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const ctx = fakeContext({ services: { schedule: scheduleService() } })
   Object.assign(ctx, {
@@ -74,7 +76,7 @@ function start() {
   const state = () => readFileSync(join(home, 'state.json'), 'utf8')
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { ctx, call, tool, state, stop }
 }

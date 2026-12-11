@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { manualDirectory } from '../src/host/manual-skills.js'
+import { manualDirectory } from '../src/features/skills/host/manual-skills.js'
 import { install } from '../src/host/prompt.js'
 import { fakeContext } from './fake-ctx.js'
-import { install as installBuiltinPacks, BUILTIN_PACKS } from '../src/host/builtin-packs.js'
+import { install as installBuiltinPacks, BUILTIN_PACKS } from '../src/features/skills/host/builtin-packs.js'
+import { LAYERED_CARDS } from '../dev/layered-cards.mjs'
 
-function start() {
+function start({ state = { mainBotIds: ['lead'] } } = {}) {
   const ctx = fakeContext()
   const bots = new Map([
     ['main', { name: 'Chief' }],
@@ -14,6 +16,7 @@ function start() {
   ])
   install({
     ctx,
+    state,
     selfOf: id => id === 'group-worker' ? 'worker' : id,
     botOf: id => bots.get(id),
     roomOf: id => id === 'room' ? {} : undefined,
@@ -37,8 +40,8 @@ const SECTION_TITLES = [
   '### 8. Failure handling',
 ]
 
-// 28 team rules and 13 Main Bot rules; a rendered prompt repeats no rule.
-const RULE_COUNTS = { main: 41, worker: 28 }
+// 30 team rules and 19 Main Bot rules; a rendered prompt repeats no rule.
+const RULE_COUNTS = { main: 49, worker: 30 }
 
 test('Bots get the eight rule sections in order, with every rule exactly once', (t) => {
   const { ctx, prompt } = start()
@@ -101,6 +104,48 @@ test('Bots are told not to redo a question this conversation already answered, o
   assert.equal(prompt('group-worker'), prompt('worker'))
 })
 
+// #162: a reply speaks first, then its data goes in one layered card. The rule says when
+// and how; the manual has the three shapes.
+test('Bots are told to put the data of a reply in one layered card, once, under Delivery', (t) => {
+  const { ctx, prompt } = start()
+  t.after(() => ctx.dispose())
+  for (const id of ['main', 'worker']) {
+    const lines = prompt(id).split('\n')
+    const rule = lines.filter(line => line.startsWith('- Data in a reply'))
+    assert.equal(rule.length, 1)
+    assert.match(rule[0], /one or two plain sentences/)
+    assert.match(rule[0], /```dsh-ui fence in the same message/)
+    assert.match(rule[0], /not as a render_ui call/)
+    assert.match(rule[0], /first layer/)
+    assert.match(rule[0], /one layer down/)
+    assert.match(rule[0], /No data, no card/)
+    assert.match(rule[0], /instead of show_view/)
+    assert.match(rule[0], /ask_user/)
+    assert.ok(rule[0].includes(JSON.stringify(join(manualDirectory(), 'references', 'replies.md'))))
+    assert.ok(lines.indexOf('### 5. Delivery') < lines.indexOf(rule[0]) && lines.indexOf(rule[0]) < lines.indexOf('### 6. Collaboration'), id)
+  }
+  assert.equal(prompt('group-worker'), prompt('worker'))
+})
+
+// A card's shape: every key and every list length, and the fields that pick a component or its look.
+const shape = (value) => (Array.isArray(value) ? value.map(shape)
+  : value !== null && typeof value === 'object'
+    ? Object.fromEntries(Object.keys(value).sort().map(key => [key, ['type', 'kind', 'size', 'mode', 'mono', 'cols'].includes(key) ? value[key] : shape(value[key])]))
+    : typeof value)
+
+test('the manual carries the three card shapes as fixed fences, each with the shape of the prototype', () => {
+  const reference = readFileSync(join(manualDirectory(), 'references', 'replies.md'), 'utf8')
+  // Either line ending: a checkout on Windows may write the manual with CRLF.
+  const fences = [...reference.matchAll(/```dsh-ui\r?\n([\s\S]*?)\r?\n```/g)].map(match => JSON.parse(match[1]))
+  assert.deepEqual(fences.map(shape), [LAYERED_CARDS.work, LAYERED_CARDS.numbers, LAYERED_CARDS.decision].map(card => shape(card.spec)))
+  // The rule of the prompt, in the manual's words, with the way a card reads where nothing draws it.
+  assert.match(reference, /No data, no card/)
+  assert.match(reference, /one or two plain sentences/)
+  assert.match(reference, /read as the same content in text/)
+  const skill = readFileSync(join(manualDirectory(), 'SKILL.md'), 'utf8')
+  assert.match(skill, /\]\(references\/replies\.md\)/)
+})
+
 test('every Bot can read the manual directly when no skill loader is available', (t) => {
   const { ctx, prompt } = start()
   t.after(() => ctx.dispose())
@@ -111,6 +156,20 @@ test('every Bot can read the manual directly when no skill loader is available',
   }
 })
 
+test('the overview rule follows the manual rule in the shared team prefix', (t) => {
+  const { ctx, prompt } = start()
+  t.after(() => ctx.dispose())
+  for (const id of ['main', 'worker']) {
+    const lines = prompt(id).split('\n')
+    const manual = lines.findIndex(line => line.startsWith('- Load the anbot-manual skill'))
+    const overview = lines.findIndex(line => line.includes('load the anbot-overview skill first'))
+    assert.equal(manual >= 0, true, id)
+    assert.equal(overview, manual + 1, id)
+    assert.match(lines[overview], /taking on a new goal/)
+  }
+  assert.equal(prompt('group-worker'), prompt('worker'))
+})
+
 test('the group relay and non-Bot sessions do not get progress instructions', (t) => {
   const { ctx, prompt } = start()
   t.after(() => ctx.dispose())
@@ -119,18 +178,83 @@ test('the group relay and non-Bot sessions do not get progress instructions', (t
   assert.equal(prompt('outside'), '')
 })
 
-test('only Main Bot gets the ds-bot-maintenance and ds-bot-plugin-dev rules while worker and group-worker stay unchanged', (t) => {
+test('only Main Bot gets the anbot-maintenance and anbot-plugin-dev rules while worker and group-worker stay unchanged', (t) => {
+  const lead = start()
+  const anbot = start({ state: { mainBotIds: ['main'] } })
+  t.after(() => { lead.ctx.dispose(); anbot.ctx.dispose() })
+  const leadText = lead.prompt('main')
+  const anbotText = anbot.prompt('main')
+  assert.match(leadText, /When Anbot asks you to inspect, diagnose, update, back up, migrate, or repair Anbot itself/)
+  assert.match(leadText, /delegate_work the repair to a professional Bot/)
+  assert.match(leadText, /Report the result to Anbot/)
+  assert.match(anbotText, /hand the repair to the 负责人 for that domain/)
+  assert.match(anbotText, /Tell the user only the result they report back/)
+  assert.equal(leadText.split('anbot-maintenance').length - 1, 1)
+  assert.equal(anbotText.split('anbot-plugin-dev').length - 1, 1)
+  const worker = lead.prompt('worker')
+  assert.doesNotMatch(worker, /anbot-maintenance/)
+  assert.doesNotMatch(worker, /anbot-plugin-dev/)
+  assert.equal(lead.prompt('group-worker'), worker)
+})
+
+// The owner's naming rule: every new Bot gets a plain profession name, not a pun.
+test('only Main Bot is told how to name a new Bot and when to ask before creating one', (t) => {
   const { ctx, prompt } = start()
   t.after(() => ctx.dispose())
-  const maintenanceRule = '- When the user asks to inspect, diagnose, update, back up, migrate, or repair DS Bot itself, load the ds-bot-maintenance skill before acting, and never edit live team state or DSH files behind a running host.'
-  const pluginDevRule = '- When the user asks to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for DS Bot, load the ds-bot-plugin-dev skill before acting.'
   const main = prompt('main')
-  assert.equal(main.split(maintenanceRule).length - 1, 1)
-  assert.equal(main.split(pluginDevRule).length - 1, 1)
-  const worker = prompt('worker')
-  assert.doesNotMatch(worker, /ds-bot-maintenance/)
-  assert.doesNotMatch(worker, /ds-bot-plugin-dev/)
-  assert.equal(prompt('group-worker'), worker)
+  const naming = main.split('\n').filter(line => line.startsWith('- When you name a new Bot'))
+  assert.equal(naming.length, 1)
+  assert.match(naming[0], /plain profession or role name/)
+  assert.match(naming[0], /two to five Chinese characters/)
+  assert.match(naming[0], /no puns, jokes or English code names/)
+  const create = main.split('\n').filter(line => line.startsWith('- Before you create a Bot'))
+  assert.equal(create.length, 1)
+  assert.match(create[0], /list_bots/)
+  assert.match(create[0], /list_professional_bots/)
+  assert.match(create[0], /ask_user/)
+  assert.doesNotMatch(prompt('worker'), /name a new Bot/)
+})
+
+test('a Bot that is unsure offers tap-to-answer buttons, and a dispatched task is reported only after it is checked', (t) => {
+  const { ctx, prompt } = start()
+  t.after(() => ctx.dispose())
+  for (const id of ['main', 'worker']) {
+    const text = prompt(id)
+    assert.match(text, /When you are unsure which of a few options the user wants, call ask_user/)
+    assert.match(text, /Do not ask them to type the choice/)
+    assert.match(text, /It's running — I'll report back after it's checked/)
+    assert.match(text, /report back only after the work has been checked/)
+    assert.match(text, /An unchecked claim of done is not a report/)
+  }
+  assert.match(prompt('main'), /Report the outcome only after it has been checked/)
+  assert.match(prompt('main'), /You do not execute the work/)
+  assert.match(prompt('main'), /delegate_work it to a professional Bot/)
+  assert.match(prompt('main'), /When the user speaks to you in this chat, answer them/)
+  assert.match(prompt('main'), /report that result back to Anbot/)
+  assert.doesNotMatch(prompt('worker'), /You do not execute the work/)
+})
+
+test('Anbot tells the user only the result, and a 负责人 reports back to Anbot', (t) => {
+  const lead = start()
+  const anbot = start({ state: { mainBotIds: ['main'] } })
+  t.after(() => { lead.ctx.dispose(); anbot.ctx.dispose() })
+  const leadText = lead.prompt('main')
+  const anbotText = anbot.prompt('main')
+  assert.match(leadText, /You are a 负责人/)
+  assert.match(leadText, /When the user speaks to you in this chat, answer them/)
+  assert.doesNotMatch(leadText, /You are Anbot, the person's only entry/)
+  assert.match(anbotText, /You are Anbot, the person's only entry/)
+  assert.match(anbotText, /Hand the work to the 负责人/)
+  assert.match(anbotText, /Tell the user only that result/)
+  assert.match(anbotText, /You decide which 负责人 takes the work/)
+  assert.doesNotMatch(anbotText, /by default you are not driven by the user/)
+  assert.match(leadText, /You answer to Anbot/)
+  assert.match(leadText, /report back to Anbot/)
+  assert.match(leadText, /When Anbot hands you a \[Self-repair\] job/)
+  assert.match(leadText, /you do not tell the user/)
+  assert.match(anbotText, /Hand it to the named 负责人/)
+  assert.match(anbotText, /编制官 when that Bot leads this domain/)
+  assert.match(anbotText, /only the result/)
 })
 
 test('ordinary Bot prompts never direct calls to team-admin tools', (t) => {

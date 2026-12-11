@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -10,8 +11,8 @@ import { fakeContext } from './fake-ctx.js'
 import { isAckLikeText, isSilentTurnText, isWorkTool, PAIR_LOOP_TTL_MS, SOURCE_KIND } from '../src/host/constants.js'
 import { isRelayContext, stripHeader } from '../src/client/text.js'
 import { BROWSER_ALLOWED } from '../src/shared/browser-endpoints.js'
-import { roomItems } from '../src/host/mobile.js'
-import { extractGroupSessionLines } from '../src/host/groups.js'
+import { roomItems } from '../src/features/channels/host/mobile.js'
+import { extractGroupSessionLines } from '../src/features/team/host/groups.js'
 
 const textOf = content => (Array.isArray(content) ? content.map(block => block.text ?? '').join('\n') : String(content ?? ''))
 const textBlock = text => [{ type: 'text', text }]
@@ -37,7 +38,7 @@ function team() {
 }
 
 async function start(seed = team()) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-call-return-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-call-return-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
   const ctx = fakeContext()
   const agents = new Map()
@@ -112,7 +113,7 @@ async function start(seed = team()) {
   const exchanges = async (a = 'a', b = 'b') => (await call('exchange', { a, b })).value ?? []
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   await tool('list_bots', {}, 'a')
   return { rt, ctx, agents, agentOf, emit, fire, tool, call, exchanges, home, stop }
@@ -132,6 +133,7 @@ test('isWorkTool excludes meta/memory tools and isSilentTurnText matches silent 
   assert.equal(isWorkTool('list_bots'), false)
   assert.equal(isWorkTool('delegate_work'), false)
   assert.equal(isWorkTool('note_bot'), false)
+  assert.equal(isWorkTool('advisor_adopt'), false, 'recording an adoption is bookkeeping, not work')
 
   assert.equal(isSilentTurnText(''), true)
   assert.equal(isSilentTurnText('[PASS]'), true)
@@ -820,7 +822,8 @@ test('P0 #6, P0 #7, P0 #8: privacy guards, show_view non-hiding, and prototype k
 })
 
 test('P1 #2, P1 #3, P1 #5: deliver_to user loop guard, substantive pure-LLM 2-step flow, TTL, client HEADER/RELAY_ROLES, BROWSER_ALLOWED', async (t) => {
-  const { rt, emit, tool, stop } = await start()
+  // A reply meant for the user goes to a Main Bot only (ADR-018); both are here.
+  const { rt, emit, tool, stop } = await start({ ...team(), mainBotIds: ['a', 'b'] })
   t.after(stop)
 
   // Substantive pure-LLM specialist flow (same direction, non-ack): allowed up to WORK_REWORK_CHECKPOINT (4), pausing at rework_limit on the 5th.
@@ -874,8 +877,8 @@ test('P1 #2, P1 #3, P1 #5: deliver_to user loop guard, substantive pure-LLM 2-st
 })
 
 test('P0 #3: reload reconciliation keeps need_input work open instead of prematurely closing it, and skips cancelled works', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-reload-callret-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-reload-callret-'))
+  t.after(() => removeHome(home))
   const seed = team()
   seed.works = {
     'w-need': { ref: 'W1', state: 'need_input', from: 'a', to: 'b', question: '哪台机器？', rounds: 1, worked: false, open: [], results: [], at: Date.now() },
@@ -884,7 +887,7 @@ test('P0 #3: reload reconciliation keeps need_input work open instead of prematu
     'w-canc': { id: 'w-canc', ref: 'W2', from: 'a', to: 'b', status: 'cancelled', at: Date.now() },
   }
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
-  // Simulate inflight.json left behind right after Writer called ask_back and DS Bot reloaded.
+  // Simulate inflight.json left behind right after Writer called ask_back and Anbot reloaded.
   writeFileSync(join(home, 'inflight.json'), JSON.stringify({
     turns: {
       b: {

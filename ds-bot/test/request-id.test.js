@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
-import { install as installRequests } from '../src/host/requests.js'
+import { install as installRequests } from '../src/features/dispatch/host/requests.js'
 
 let rt
 
@@ -112,8 +113,8 @@ async function boot(home, seed) {
 // After a restart, a message its recipient never read is sent again on purpose (resume.js);
 // what a repeated request adds is everything else.
 const freshSends = agent => agent.calls.filter(([, message]) => !message?.content?.[0]?.text?.includes('restarted before it could reach you'))
-const tempHome = () => mkdtempSync(join(tmpdir(), 'ds-bot-request-'))
-const cleanup = home => rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+const tempHome = () => mkdtempSync(join(tmpdir(), 'anbot-request-'))
+const cleanup = home => removeHome(home)
 
 test('a request with an id is delivered once, and a repeat gives the first receipt back', async (t) => {
   const home = tempHome()
@@ -233,7 +234,8 @@ test('a request with an id takes in the message before it, and a repeat merges n
 
 test('a request with an id that queues, or that answers the user, goes out once', async (t) => {
   const home = tempHome()
-  const { agents, ctx, emit, tool, stop } = await boot(home, team())
+  // A reply meant for the user goes to a Main Bot only (ADR-018), so Writer is one here.
+  const { agents, ctx, emit, tool, stop } = await boot(home, { ...team(), mainBotIds: ['a', 'b'] })
   t.after(async () => { await stop(); cleanup(home) })
 
   // A queued request is a task: R59 leaves tasks out of the fold, so it goes out on its
@@ -274,10 +276,10 @@ test('a request with an id in a group calls the member once', async (t) => {
   assert.equal(posts, 1)
 })
 
-test('a request that was in the air when DS Bot stopped is not sent again', async (t) => {
+test('a request that was in the air when Anbot stopped is not sent again', async (t) => {
   const home = tempHome()
   const first = await boot(home, team())
-  // The delivery hangs, as it would when DS Bot stops in the middle of it.
+  // The delivery hangs, as it would when Anbot stops in the middle of it.
   first.ctx.sessions.flush = async () => new Promise(() => {})
   const inFlight = first.tool('delegate_work', { to: 'Writer', goal: 'do the thing', request_id: 'r-1' }, 'a')
   inFlight.catch(() => {})

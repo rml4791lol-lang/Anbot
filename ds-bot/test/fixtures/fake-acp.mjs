@@ -1,9 +1,9 @@
 // A fake ACP agent for tests: newline JSON-RPC over stdio. The prompt text
 // picks its behavior so a test can drive each branch:
-//   contains "call-tool"    -> calls the dsbot MCP server's tools/call
+//   contains "call-tool"    -> calls the anbot MCP server's tools/call
 //   contains "two-calls"    -> two queued MCP calls
 //   contains "ask-permission" -> session/request_permission to the client
-//   contains "team-permission" / "other-permission" -> an MCP call to the dsbot / another
+//   contains "team-permission" / "other-permission" -> an MCP call to the anbot / another
 //                              server that asks first, in the shape cursor-agent 2026.11.05 sends
 //   contains "hang"         -> never ends until session/cancel
 //   otherwise               -> a thought chunk, an activity line, "ok"
@@ -228,7 +228,7 @@ async function runPrompt(session, prompt, requestId) {
   if (text.includes('devin-team') || text.includes('devin-other')) {
     // Recorded from devin acp: the server is named only in `_meta`, by the
     // permission rule on the request.
-    const provider = text.includes('devin-team') ? 'dsbot' : 'github'
+    const provider = text.includes('devin-team') ? 'anbot' : 'github'
     const name = `mcp__${provider}__message_bot`
     const toolCallId = 'mcp_call_tool:0#1'
     update(sessionId, { sessionUpdate: 'tool_call', toolCallId, title: `Calling message_bot from ${provider}`, rawInput: { to: 'River', message: 'ping' }, _meta: { 'cognition.ai/toolName': name, 'cognition.ai/eventType': 'mcp_tool_call' } })
@@ -245,7 +245,7 @@ async function runPrompt(session, prompt, requestId) {
     })
     const outcome = answer?.result?.outcome
     if (outcome?.outcome !== 'selected' || outcome.optionId.startsWith('reject')) { finish('denied'); return }
-    if (provider !== 'dsbot') { finish(`allowed via ${outcome.optionId}`); return }
+    if (provider !== 'anbot') { finish(`allowed via ${outcome.optionId}`); return }
     const result = await mcpCall(session.mcp, 'message_bot', { to: 'River', message: 'ping' })
     finish(`allowed via ${outcome.optionId}; tool said: ${(result.content ?? []).map(block => block.text).join('')}`)
     return
@@ -253,7 +253,7 @@ async function runPrompt(session, prompt, requestId) {
   if (text.includes('team-permission') || text.includes('other-permission')) {
     // Recorded from cursor-agent acp: the call opens empty, an update names the
     // server and tool, then the permission request carries only a title.
-    const provider = text.includes('team-permission') ? 'dsbot' : 'github'
+    const provider = text.includes('team-permission') ? 'anbot' : 'github'
     const toolCallId = 'call-1\nfc_1_0'
     update(sessionId, { sessionUpdate: 'tool_call', toolCallId, title: 'MCP: tool', kind: 'other', status: 'pending', rawInput: {} })
     update(sessionId, { sessionUpdate: 'tool_call_update', toolCallId, title: `${provider}: message_bot`, rawInput: { providerIdentifier: provider, toolName: 'message_bot', args: { to: 'River', message: 'ping' } } })
@@ -269,16 +269,16 @@ async function runPrompt(session, prompt, requestId) {
     })
     const outcome = answer?.result?.outcome
     if (outcome?.outcome !== 'selected' || outcome.optionId.startsWith('reject')) { finish('denied'); return }
-    if (provider !== 'dsbot') { finish(`allowed via ${outcome.optionId}`); return }
+    if (provider !== 'anbot') { finish(`allowed via ${outcome.optionId}`); return }
     const result = await mcpCall(session.mcp, 'message_bot', { to: 'River', message: 'ping' })
     finish(`allowed via ${outcome.optionId}; tool said: ${(result.content ?? []).map(block => block.text).join('')}`)
     return
   }
   if (text.includes('generic-mcp-')) {
     const isTeam = text.includes('generic-mcp-team')
-    const name = text.includes('generic-mcp-team-colon') ? 'dsbot:message_bot'
-      : isTeam ? 'mcp__dsbot__message_bot'
-        : text.includes('generic-mcp-other-prefix') ? 'dsbot-unrelated'
+    const name = text.includes('generic-mcp-team-colon') ? 'anbot:message_bot'
+      : isTeam ? 'mcp__anbot__message_bot'
+        : text.includes('generic-mcp-other-prefix') ? 'anbot-unrelated'
           : 'mcp__github__issue'
     const toolCallId = 'gm-1'
     update(sessionId, { sessionUpdate: 'tool_call', toolCallId, name, title: name, kind: 'other', rawInput: { to: 'River', message: 'ping' } })
@@ -299,7 +299,7 @@ async function runPrompt(session, prompt, requestId) {
   }
   if (text.includes('call-tool') || text.includes('two-calls')) {
     const server = session.mcp
-    update(sessionId, { sessionUpdate: 'tool_call', toolCallId: 't1', title: 'mcp dsbot message_bot', kind: 'other', status: 'in_progress' })
+    update(sessionId, { sessionUpdate: 'tool_call', toolCallId: 't1', title: 'mcp anbot message_bot', kind: 'other', status: 'in_progress' })
     try {
       const calls = text.includes('two-calls') ? 2 : 1
       const results = await Promise.all([...Array(calls)].map((_, i) => mcpCall(server, 'message_bot', { to: 'Chief', message: `hi ${i}` })))
@@ -354,7 +354,7 @@ process.stdin.on('data', (chunk) => {
         const servers = params.mcpServers ?? []
         if (rejectMcp && servers.length > 0) { fail(id, 'Invalid params: mcpServers unsupported'); break }
         if (rejectHttpMcp && servers.some(entry => entry.type === 'http')) { fail(id, 'Invalid params: http mcp unsupported'); break }
-        const server = servers.find(entry => entry.name === 'dsbot')
+        const server = servers.find(entry => entry.name === 'anbot')
         if (server?.command !== undefined && (server.type !== undefined || !Array.isArray(server.env))) {
           fail(id, 'Invalid params: McpServerStdio malformed'); break
         }
@@ -397,7 +397,7 @@ process.stdin.on('data', (chunk) => {
         const servers = params.mcpServers ?? []
         if (rejectMcp && servers.length > 0) { fail(id, 'Invalid params: mcpServers unsupported'); break }
         if (rejectHttpMcp && servers.some(entry => entry.type === 'http')) { fail(id, 'Invalid params: http mcp unsupported'); break }
-        const server = servers.find(entry => entry.name === 'dsbot')
+        const server = servers.find(entry => entry.name === 'anbot')
         if (server?.command !== undefined && (server.type !== undefined || !Array.isArray(server.env))) {
           fail(id, 'Invalid params: McpServerStdio malformed'); break
         }

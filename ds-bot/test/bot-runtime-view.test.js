@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { effectiveExtensions, observeBotRuntime } from '../src/host/bot-runtime-view.js'
+import { effectiveExtensions, observeBotRuntime } from '../src/features/details/host/bot-runtime-view.js'
 
 const observation = (value, at = 10) => ({ status: 'observed', value, at, source: 'test' })
 
@@ -83,4 +83,16 @@ test('failed capability observation is explicit and yields no effective extensio
   assert.equal(view.capabilities.status, 'unavailable')
   assert.equal(view.capabilities.reason, 'catalog unavailable')
   assert.deepEqual(view.extensions, [])
+})
+
+test('a Bot preset notice reaches the view and a Bot without a copy has none', async () => {
+  const session = { id: 'session-1', snapshotEvents: () => [], inheritedEventCount: 0 }
+  const agent = { session, model: { current: () => ({ provider: 'native', model: 'model' }) }, ctx: {} }
+  const rt = runtime({ capabilities: null, agent })
+  const notice = { state: 'changed', base: 'standard' }
+  rt.botOf = () => ({ id: 'chief', presetBinding: { id: 'anbot-preset-copy', base: 'standard' } })
+  rt.botPresetNotice = id => (id === 'anbot-preset-copy' ? notice : undefined)
+  assert.deepEqual((await observeBotRuntime(rt, 'chief', 'session-1')).presetNotice, notice)
+  rt.botOf = () => ({ id: 'chief' })
+  assert.equal((await observeBotRuntime(rt, 'chief', 'session-1')).presetNotice, null)
 })
