@@ -123,7 +123,7 @@
 | 6 | 只读模式作为硬开关，而不是靠 prompt 自律 | 岗位篇里是 prompt 级：「I've set mine to read-only.」（`grok-bot-for-work`） | `connectors/gateway.js:6`：只读时 `tools/list` 只回 `readOnlyHint` 工具，写调用在本地直接拒；`:66-68`、`:152-167` | 已覆盖且更强 |
 | 7 | 外环收集、内环执行，交给下层的是干净 prompt | 内层 agent 背着外层带来的脏上下文（`grok-bot-101`） | `handoffs.js:1-6`（活交给别的 Bot，结果自己往上升）；`prompt.js:58` 要求带可执行检查，缺证据算返工 | 已覆盖且更强 |
 | 8 | 桌面可交还给用户，Bot 不硬扛 | 桌面可以像远程电脑那样交还（`grok-bot-101`） | `computer/index.js:1-5`（按 Bot 的等级、应用同意、一应用一租约、接管/交还）；`browser/session.js:203` 等人接手时报错并给出恢复路径 | 已覆盖 |
-| 9 | 能力打包成分发单元（skill + memory + plugin），排除密钥与脚本 | 模板打包 skill、memory、plugin，自定义代码与脚本不打包（`templates-for-grok-bot`） | 22 个团队工具（`ds-bot/src/host/tools.js` 全部 `name: '<tool>'`）里没有 export/import/share/clone；`bot-presets.js:5` 的 `anbot-preset-` 只解决本机预设挂载 | 缺 |
+| 9 | 能力打包成分发单元（skill + memory + plugin），排除密钥与脚本 | 模板打包 skill、memory、plugin，自定义代码与脚本不打包、不含密钥与私密信息（`templates-for-grok-bot`） | 22 个团队工具（`ds-bot/src/host/tools.js` 全部 `name: '<tool>'`）里没有 export/import/share/clone；`bot-presets.js:5` 的 `anbot-preset-` 只解决本机预设挂载 | 缺 |
 | 10 | 建 Bot 复用优先、一次最多提五个、用户点头才建 | 复用现有 Bot、一次最多提五个、用户点头才建（`how-i-run-multiple-teams-of-grok-bots`） | `prompt.js:32` 只要求「call create_bot（先查 list_bots 避免重复）」；群人数有硬上限（`roster.js:789-790`，至少 2、至多 `constants.js:59` = 12），但没有「先提案再批准」这一步 | 半缺（2026-12-04 状态；已被 ADR-026、D-193 超越，见 §5） |
 | 11 | 岗位边界写进 Bot 自己的契约，而不是写进一段散文 | 岗位篇里每个 Bot 都有一段「它不做什么」 | `bot-contract.js:6` `SPEC_FIELDS`（domain / notResponsible / inputs / deliverables / dod / escalation / stopRules），`:12` 的 `PROMPT_LINES` 决定哪几节进身份段、由 `contractPrompt`（`:107`）输出 | 已覆盖 |
 | 12 | 定时/触发靠既有调度服务，不自建触发器 | 各岗位篇的 routines | `ds-bot/src/host/schedules.js:1-7` 头注释：由 DSH 定时服务按 Session 投递 prompt，服务可选（随 Automation tasks 包挂载） | 已覆盖 |
@@ -159,9 +159,9 @@
 
 现状：没有导出/分享入口；`bot-presets.js:5` 只管本机预设挂载。已有地基是桌面 App 的「导入已有团队」（`app/src/import.mjs:1`：从用户自己的 DSH 读团队，只读不改），但那是**本机迁移**，不是**跨人分发**。
 
-原文（`templates-for-grok-bot`）给的四条验收面可以直接借用（也正好避开了 Anbot 的软肋）：不含密钥（原文写明模板不含密钥与私密信息；Anbot 的 secret 本就是独立存储 + 按 Bot 收窄，打包天然不夹带）、不含脚本（打包只含 skill / memory / 契约 / 插件引用）、装回要重建（缺的插件、文件夹、连接器由安装者自己补齐）、发布前列清单（装之前能看清打了什么包）。
+原文（`templates-for-grok-bot`）给的四条验收面可以直接借用：不含密钥（原文写明模板不含密钥与私密信息；Anbot 的 secret 本就是独立存储 + 按 Bot 收窄，打包天然不夹带，正好避开了软肋）、不含脚本（打包只含 skill / memory / 契约 / 插件引用）、装回要重建（缺的插件、文件夹、连接器由安装者自己补齐）、发布前列清单（装之前能看清打了什么包）。
 
-三个待定口径：(a) 打包单元是 Bot 还是「Bot + 群 + 团队记忆」；(b) 记忆怎么脱敏（原文只说模板是匿名私有版本、不含密钥与私密信息，没说脱敏做法；`templates-for-grok-bot`）；(c) 分享面——只有本地文件/链接，还是要有可浏览的目录。
+三个待定口径：(a) 打包单元是 Bot 还是「Bot + 群 + 团队记忆」；(b) 记忆怎么脱敏（原文只说模板是匿名私有版本、不含密钥与私密信息、默认由 Bot 自己剔掉私人与内部记忆，没说脱敏做法；`templates-for-grok-bot`）；(c) 分享面——只有本地文件/链接，还是要有可浏览的目录。
 
 ### 5.3 编制纪律（成本最低）
 
@@ -219,6 +219,6 @@ URL 一律为 `https://grok.com/guides/bot/<slug>`（索引页另有 10 条分�
 ## 7. 未核实项
 
 - 指南所有数字（团队人数上限 6、提案≤5、2,000+ PR、20 个 agent、16 个 routine）都是作者自述，无第三方核对，本文只引用不复述为事实。
-- Grok Bot 的评审 agent 是否与主模型同源、模板打包是否真的剔除密钥（原文只说模板是匿名私有版本、不含密钥与私密信息，没说做法，`templates-for-grok-bot`），均无法从外部验证。
+- Grok Bot 的评审 agent 是否与主模型同源、模板打包是否真的剔除密钥（原文只说模板是匿名私有版本、不含密钥与私密信息、默认由 Bot 自己剔掉私人与内部记忆，没说做法，`templates-for-grok-bot`），均无法从外部验证。
 - Anbot 侧的行号基于 2026-12-04 上午的 `origin/main`（`0ab802f9`）。行号会随后续提交漂移，引用这一节时以文件内容为准、行号为定位起点。2026-12-10 起宿主文件迁到 `ds-bot/src/features/*/host/`，本文多数 `ds-bot/src/host/…` 路径在 main 上已不存在（内容仍在，路径需按新目录找）。
 - Anbot 侧的判定只覆盖本报告列出的 12 条做法，不构成对 Anbot 安全模型的完整评估（完整评估见 [`SECURITY_MODEL.md`](../../SECURITY_MODEL.md)）。
