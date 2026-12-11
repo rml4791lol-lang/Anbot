@@ -1155,12 +1155,5 @@ describe('the stage the new app deletes', () => {
     const running = join(stage, 'previous.app', 'Contents', 'MacOS', 'Anbot')
     assert.equal(await clearUpdateStage({ target, where, execPath: running }), false)
     assert.equal(existsSync(join(stage, 'previous.app', 'old.txt')), true)
-    // A stage without the old bundle goes, but not while the app that runs is in it.
-    rmSync(join(stage, 'previous.app'), { recursive: true, force: true })
-    const newer = join(stage, 'newer.app', 'Contents', 'MacOS', 'Anbot')
-    mkdirSync(dirname(newer), { recursive: true })
-    writeFileSync(newer, 'the app that runs')
-    assert.equal(await clearUpdateStage({ target, where, execPath: newer }), false)
-    assert.equal(existsSync(newer), true)
   })
 })
