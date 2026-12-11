@@ -312,7 +312,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 - **Context:** The evolution design §12.4 says users do not create Bots themselves, leads do not create directly, and every Bot goes through Anbot's draft card. `AGENTS.md` still says a Main Bot can create and change other Bots. #115 item 7 records the conflict and chooses the product flow; the conflict itself stays recorded in #104.
 - **Decision:** The product flow follows design §12.4: a user states a need, Anbot prepares one draft card, the user agrees, revises or rejects, and only then is the Bot created under a lead. A lead requests a Bot from Anbot; it does not create one directly. `AGENTS.md` is not changed in this program.
 - **Consequences:**
-  - The user-facing create form is removed; the existing Bot settings form stays (#98).
+  - The user-facing create form stays open beside the draft card until the owner retires it (#115's item 36); the existing Bot settings form stays (#98).
   - Anbot direct Bots remain limited to research and thinking types, at most three.
   - The prose conflict between §12.4 and `AGENTS.md` remains visible in #104 until the owner decides.
 - **Reopen condition:** The owner changes §12.4 or `AGENTS.md`, or decides the two rules can be reconciled.
