@@ -1499,7 +1499,7 @@ await step('a turn end asks the advisor and records the opinion in the session i
     ?? expect(opinions.every(opinion => opinion.trigger === 'turnEnd' && opinion.advisor?.kind === 'model' && opinion.advisor?.id === models.at(-1).ref), `opinion ${JSON.stringify(opinions[0])}`)
     ?? expect(opinions.every(opinion => opinion.items?.length === 2 && opinion.items.every(item => ['must', 'suggest', 'optional'].includes(item.level) && item.reason !== '')), `the opinion items are ${JSON.stringify(opinions[0]?.items)}`)
     ?? expect(records.length === opinions.length && records.every(record => record !== undefined), `the sessions hold ${records.filter(Boolean).length} of ${opinions.length} opinion records`)
-    ?? expect(new Set(opinions.map(opinion => `${opinion.sessionId}:${opinion.turn}`)).size === opinions.length, 'a turn was looked at twice')
+    ?? expect(new Set(opinions.map(opinion => `${opinion.sessionId}:${opinion.turn}`)).size === opinions.length, 'the same (session, turn) was looked at twice')
 })
 
 await step('the daily limit stops the next look', async () => {
