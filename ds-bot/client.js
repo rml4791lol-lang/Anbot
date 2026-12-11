@@ -74638,9 +74638,10 @@ function renderCall(call2, { sessionId, roster, actions, useRoster, useUi, useWo
     }
     case "update_bot": {
       const target = findBot(arg("name")) ?? findBot(arg("bot")) ?? (arg("bot") ? void 0 : self);
-      if (!done || !target) return (0, import_react110.createElement)(CellEmpty);
+      if (!done) return (0, import_react110.createElement)(CellEmpty);
       const result = contentText(call2.content).trim();
       if (call2.isError || !/^Updated \S/.test(result)) return result === "" ? (0, import_react110.createElement)(CellEmpty) : (0, import_react110.createElement)("div", { className: "bt-event" }, result);
+      if (!target) return (0, import_react110.createElement)(CellEmpty);
       return (0, import_react110.createElement)(EventLine, { prefix: t("Updated"), bots: [target], onOpen: (bot) => actions.openSession(bot.id) });
     }
     // The card comes from the team's record of the draft; the revise call only moves it.

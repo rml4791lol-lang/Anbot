@@ -1457,12 +1457,14 @@ function renderCall(call, { sessionId, roster, actions, useRoster, useUi, useWor
     }
     case 'update_bot': {
       const target = findBot(arg('name')) ?? findBot(arg('bot')) ?? (arg('bot') ? undefined : self)
-      if (!done || !target) return h(CellEmpty)
+      if (!done) return h(CellEmpty)
       // The host answers "Updated <name>." when it changed the Bot. Anything else is a
-      // refusal (a switched-off plugin, a Bot this caller may not change, a failure), and
-      // the card says what the host said instead of claiming the change.
+      // refusal (a switched-off plugin, a Bot this caller may not change, no such Bot, a
+      // failure), and the card says what the host said instead of claiming the change.
       const result = contentText(call.content).trim()
       if (call.isError || !/^Updated \S/.test(result)) return result === '' ? h(CellEmpty) : h('div', { className: 'bt-event' }, result)
+      // The Bot is needed only for the line that opens it; a change the team no longer lists draws nothing.
+      if (!target) return h(CellEmpty)
       return h(EventLine, { prefix: t('Updated'), bots: [target], onOpen: bot => actions.openSession(bot.id) })
     }
     // The card comes from the team's record of the draft; the revise call only moves it.

@@ -301,6 +301,10 @@ test('an update_bot the host refused shows the host\'s answer, not "Updated"', (
   const failed = shown(call('update_bot', 'direct', { args: { bot: 'Writer' }, content: 'Could not update the Bot: no such folder.', isError: true }), { roster })
   assert.match(failed, /Could not update the Bot/)
   assert.doesNotMatch(failed, /Updated/)
+  // The commonest refusal names a Bot the team does not have, so the card cannot open it.
+  const unknown = shown(call('update_bot', 'direct', { args: { bot: 'Ghost' }, content: 'No Bot named Ghost.' }), { roster })
+  assert.match(unknown, /No Bot named Ghost/)
+  assert.doesNotMatch(unknown, /Updated/)
   const kept = shown(call('update_bot', 'direct', { args: { name: 'Writer' }, content: 'Updated Writer. It now works in /work/notes.' }), { roster })
   assert.match(kept, /Updated.*Writer/)
   assert.ok(emptied(show(call('update_bot', 'direct', { args: { bot: 'Writer' } }), { roster })), 'a finished call with no answer draws nothing')
