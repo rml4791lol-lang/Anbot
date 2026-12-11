@@ -42,18 +42,30 @@ const FEATURES = {
   schedules: { id: 'anbot:schedules', names: ['定时任务', 'Scheduled tasks'] },
 }
 
-const evidence = {
+// One evidence.json holds every pass: a pass that runs only some phases keeps what the
+// earlier passes recorded, so both sides of each switch end up in the same file.
+const EVIDENCE = join(options.out, 'evidence.json')
+const earlier = (() => { try { return JSON.parse(readFileSync(EVIDENCE, 'utf8')) } catch { return undefined } })()
+const run = {
   startedAt: new Date().toISOString(),
-  bench: { name: options.bench, webPort: options.webPort, mockPort: options.mockPort, home: HOME_DIR },
-  command: `node dev/switch-check.mjs --bench ${options.bench} --web-port ${options.webPort} --out ${options.out}`,
-  switches: {},
+  command: `node dev/switch-check.mjs ${process.argv.slice(2).join(' ')}`,
+  phases: [],
   notes: [],
   errors: [],
 }
-const note = message => { evidence.notes.push(message); console.log(`note  ${message}`) }
+const evidence = {
+  startedAt: earlier?.startedAt ?? run.startedAt,
+  bench: { name: options.bench, webPort: options.webPort, mockPort: options.mockPort, home: HOME_DIR },
+  switches: earlier?.switches ?? {},
+  matters: earlier?.matters ?? null,
+  runs: [...(earlier?.runs ?? []), run],
+  errors: run.errors,
+}
+const save = () => writeFileSync(EVIDENCE, JSON.stringify(evidence, null, 2))
+const note = message => { run.notes.push(message); console.log(`note  ${message}`) }
 const fail = (where, error) => {
   const message = `${where}: ${error?.message ?? error}`
-  evidence.errors.push(message)
+  run.errors.push(message)
   console.log(`FAIL  ${message}`)
 }
 const sleep = ms => new Promise(done => setTimeout(done, ms))
@@ -97,6 +109,24 @@ const tidyCalls = () => mockCalls().filter(call => String(call.last ?? '').start
 // The result of a tool call rides in the next request to the model, so the mock's log
 // holds what the host answered the Bot.
 const selfRepairCalls = () => mockCalls().filter(call => String(call.last ?? '').startsWith('[Self-repair]'))
+// The host writes a tool result into the Session log as the turn goes: wait for it
+// rather than guess how long the turn takes.
+const waitForToolResults = async (sessionId, before, timeout = 90_000) => {
+  const deadline = Date.now() + timeout
+  for (;;) {
+    const rows = toolResults(sessionId).slice(before)
+    if (rows.length > 0) return rows
+    if (Date.now() > deadline) return []
+    await sleep(1000)
+  }
+}
+// The event lines the chat drew, oldest first: what a finished tool call left on screen.
+const cellEvents = () => page.locator('.bt-event').allTextContents()
+// What the diagnostics ledger holds, by line.
+const ledger = async () => {
+  const lines = String(await api('diagnostics-log', {})).split('\n').filter(Boolean)
+  return { total: lines.length, complaints: lines.filter(line => line.includes('COMPLAINT')).length }
+}
 
 let browser
 let page
@@ -342,6 +372,8 @@ const runPhase = async (name, fn) => {
     return
   }
   try { await fn() } catch (error) { fail(name, error) }
+  run.phases.push({ name, finishedAt: new Date().toISOString() })
+  save()
 }
 
 const main = async () => {
@@ -444,11 +476,29 @@ const main = async () => {
     const off = await setFeature('files', false)
     await waitFor(async () => (await page.locator('.bt-feature-off').count()) > 0, 20_000)
     await page.waitForTimeout(800)
+    // Leave the page and open it again with the switch off: the panel must ask the host
+    // for nothing, so no `folders` request may leave the client.
+    const offMark = requests.length
+    await clickSideEntry(['Workbench', '工作台'])
+    const offCard = page.locator('.bt-wb-card').filter({ has: page.locator('h2', { hasText: /^(File library|文件)$/ }) }).first()
+    let reopened = false
+    if (await offCard.count() > 0) {
+      const open = offCard.locator('button', { hasText: /^(Open|打开)$/ }).first()
+      if (await open.count() > 0) {
+        await open.click()
+        await page.waitForTimeout(1500)
+        reopened = true
+      }
+    }
     const offFiles = {
       ...off,
+      reopened,
       filesTree: await page.locator('.bt-files').count(),
       featureOff: await featureOffMarkers(),
+      foldersRequests: countRequests(offMark, 'folders'),
     }
+    if (!reopened) fail('files off', 'the file library page could not be opened again')
+    if (offFiles.foldersRequests !== 0) fail('files off', `the panel still sent ${offFiles.foldersRequests} folders request(s) with the switch off`)
     offFiles.screenshot = await shot('anbot-files-off')
     await setFeature('files', true)
     evidence.switches.files = { entry: 'The file library page of the workbench (module page module:files)', on: onFiles, off: offFiles }
@@ -590,9 +640,13 @@ const main = async () => {
     const script = `依次\nupdate_bot {"bot":"Writer","skills":[{"name":"${skillName}","purpose":"probe"}]}`
     const bubblesBefore = await bubbles()
     const resultsBefore = toolResults(evidence.team.mainBot.sessionId).length
+    const eventsBefore = (await cellEvents()).length
     await send(script)
     await waitForReply(bubblesBefore, 90_000)
-    await page.waitForTimeout(4000)
+    const toolResult = await waitForToolResults(evidence.team.mainBot.sessionId, resultsBefore)
+    if (toolResult.length === 0) fail('skill-setup on', 'the host wrote no tool result for update_bot')
+    await page.waitForTimeout(2000)
+    const events = (await cellEvents()).slice(eventsBefore)
     const stateOn = await api('state', {})
     const writerOn = stateOn.bots.find(bot => bot.id === writer.id)
     const onSetup = {
@@ -600,24 +654,36 @@ const main = async () => {
       skillName,
       clearedCards: cleared,
       shortlist: writerOn?.skillShortlist ?? [],
-      toolResult: toolResults(evidence.team.mainBot.sessionId).slice(resultsBefore),
+      toolResult,
+      events,
+      showsUpdated: events.some(line => /已更新|Updated/.test(line) && line.includes('Writer')),
+      showsRefusal: events.some(line => line.includes('switched off')),
       text: (await bodyText()).slice(-900),
     }
     onSetup.screenshot = await shot('anbot-skill-setup-on')
     const off = await setFeature('skill-setup', false)
     await openChat(mainId)
+    const clearedOff = await clearPendingCards()
     const bubblesBefore2 = await bubbles()
     const resultsBefore2 = toolResults(evidence.team.mainBot.sessionId).length
+    const eventsBefore2 = (await cellEvents()).length
     await send(`依次\nupdate_bot {"bot":"Writer","skills":[{"name":"${skillName}","purpose":"probe"}]}`)
     await waitForReply(bubblesBefore2, 90_000)
-    await page.waitForTimeout(4000)
+    const toolResult2 = await waitForToolResults(evidence.team.mainBot.sessionId, resultsBefore2)
+    if (toolResult2.length === 0) fail('skill-setup off', 'the host wrote no tool result for update_bot')
+    await page.waitForTimeout(2000)
+    const events2 = (await cellEvents()).slice(eventsBefore2)
     const stateOff = await api('state', {})
     const writerOff = stateOff.bots.find(bot => bot.id === writer.id)
     const offSetup = {
       ...off,
       skillName,
       shortlist: writerOff?.skillShortlist ?? [],
-      toolResult: toolResults(evidence.team.mainBot.sessionId).slice(resultsBefore2),
+      clearedCards: clearedOff,
+      toolResult: toolResult2,
+      events: events2,
+      showsUpdated: events2.some(line => /已更新|Updated/.test(line) && line.includes('Writer')),
+      showsRefusal: events2.some(line => line.includes('switched off')),
       text: (await bodyText()).slice(-900),
     }
     offSetup.screenshot = await shot('anbot-skill-setup-off')
@@ -635,6 +701,7 @@ const main = async () => {
     const on = await setFeature('self-repair', true)
     await openChat(mainId)
     const repairBefore = selfRepairCalls().length
+    const ledgerBefore = await ledger()
     const bubblesBefore = await bubbles()
     for (const line of ['这个功能关不掉', '还是关不掉']) {
       await send(line)
@@ -642,14 +709,17 @@ const main = async () => {
       await sleep(1500)
     }
     await sleep(80_000)
+    const ledgerOn = await ledger()
     const onRepair = {
       ...on,
       selfRepairCalls: selfRepairCalls().length - repairBefore,
-      diagnostics: (await api('diagnostics-log', {})).split('\n').filter(line => line.includes('COMPLAINT')).length,
+      complaints: ledgerOn.complaints - ledgerBefore.complaints,
+      ledgerEntries: ledgerOn.total - ledgerBefore.total,
     }
     onRepair.screenshot = await shot('anbot-self-repair-on')
     const off = await setFeature('self-repair', false)
     const countBefore = selfRepairCalls().length
+    const ledgerBeforeOff = await ledger()
     const bubblesBefore2 = await bubbles()
     for (const line of ['怎么还是关不掉', '这个也关不上']) {
       await send(line)
@@ -657,26 +727,124 @@ const main = async () => {
       await sleep(1500)
     }
     await sleep(90_000)
+    const ledgerOff = await ledger()
     const offRepair = {
       ...off,
       selfRepairCalls: selfRepairCalls().length - countBefore,
-      diagnostics: (await api('diagnostics-log', {})).split('\n').filter(line => line.includes('COMPLAINT')).length,
+      complaints: ledgerOff.complaints - ledgerBeforeOff.complaints,
+      ledgerEntries: ledgerOff.total - ledgerBeforeOff.total,
     }
     offRepair.screenshot = await shot('anbot-self-repair-off')
-    await setFeature('self-repair', true)
+    // Back on: a tick runs again, and it has nothing to hand over, because the
+    // complaints made while the switch was off were never written down.
+    const backOn = await setFeature('self-repair', true)
+    const countBack = selfRepairCalls().length
+    const ledgerBack = await ledger()
+    await sleep(90_000)
+    const ledgerAfterBack = await ledger()
+    const backOnRepair = {
+      ...backOn,
+      selfRepairCalls: selfRepairCalls().length - countBack,
+      complaints: ledgerAfterBack.complaints - ledgerBack.complaints,
+      ledgerEntries: ledgerAfterBack.total - ledgerBack.total,
+    }
     evidence.switches['self-repair'] = {
       entry: 'The self-repair tick: two complaints from the user in a Bot chat, clustered and handed to Anbot',
       on: onRepair,
       off: offRepair,
+      backOn: backOnRepair,
     }
-    console.log(`self-repair on=${onRepair.selfRepairCalls} off=${offRepair.selfRepairCalls}`)
+    console.log(`self-repair on=${onRepair.selfRepairCalls} off=${offRepair.selfRepairCalls} backOn=${backOnRepair.selfRepairCalls}`)
   })
 
-  // 6. anbot:memory-tidy ------------------------------------------------------
+  // 6. an ended matter opens its work order ------------------------------------
+  await runPhase('matters', async () => {
+    const panel = await featureState('anbot:my-matters')
+    // A hand-off from the Main Bot to Writer that Writer answers is an ended matter.
+    await openChat(mainId)
+    await clearPendingCards()
+    await send('转告 Writer：核对发布说明里的错别字')
+    let card
+    for (const deadline = Date.now() + 120_000; card === undefined && Date.now() < deadline; await sleep(1000)) {
+      const view = await api('matters', { viewer: mainId })
+      card = (view.cards ?? []).find(item => item.ended && item.fromId === mainId && item.toId === evidence.team.writer.id)
+    }
+    if (card === undefined) throw new Error('no ended matter from the Main Bot to Writer')
+    // The host closes a work when the reply is written and delivers that reply to the Bot
+    // that asked a moment later; until then it keeps no result to read. A user opens an
+    // ended matter once the reply has landed, so the check waits for it as well.
+    const endedAt = Date.now()
+    let resultWaitMs = 0
+    while (resultWaitMs < 30_000) {
+      const ready = await api('bot-work-order', { botId: mainId, id: card.id }).then(order => String(order?.result ?? '') !== '', () => false)
+      if (ready) break
+      await sleep(500)
+      resultWaitMs = Date.now() - endedAt
+    }
+    // The panel is the right column's own tab; a folded column has a button for it.
+    if (await page.locator('.bt-my-right').count() === 0) {
+      const reopen = page.locator('.bt-reopen-matters').first()
+      if (await reopen.count() > 0) await reopen.click()
+    }
+    await page.locator('.bt-my-right').first().waitFor({ timeout: 20_000 })
+    const fold = page.locator('.bt-my-fold').filter({ hasText: '已结束' }).first()
+    await fold.waitFor({ timeout: 20_000 })
+    if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click()
+    const endedCard = page.locator('.bt-my-card[data-done]').first()
+    await endedCard.waitFor({ timeout: 20_000 })
+    const mark = requests.length
+    await endedCard.click()
+    await page.locator('.bt-worder').first().waitFor({ timeout: 20_000 })
+    await waitFor(async () => (await page.locator('.bt-worder-text').count()) > 0, 20_000)
+    const workOrderRequests = countRequests(mark, 'bot-work-order')
+    const hostOrder = await api('bot-work-order', { botId: mainId, id: card.id })
+    const lists = page.locator('.bt-my-right .bt-my-lists').first()
+    const ui = {
+      title: await page.locator('.bt-worder-title').first().innerText(),
+      meta: await page.locator('.bt-worder-meta').first().innerText(),
+      texts: await page.locator('.bt-worder-text').allInnerTexts(),
+      listsHidden: await lists.evaluate(node => node.hidden),
+    }
+    const screenshot = await shot('anbot-matters-ended-detail')
+    const same = (a, b) => String(a).replace(/\s+/g, ' ').trim() === String(b).replace(/\s+/g, ' ').trim()
+    if (ui.texts.length < 2) fail('matters', `the detail shows ${ui.texts.length} text(s), not a request and a result`)
+    else if (!same(ui.texts[0], hostOrder.ask) || !same(ui.texts[1], hostOrder.result)) fail('matters', `the detail shows other words than the host kept: ${JSON.stringify(ui.texts)}`)
+    if (hostOrder.role !== 'given') fail('matters', `the work order reads as ${hostOrder.role}, not as given by the viewer`)
+    if (!ui.listsHidden) fail('matters', 'the lists stayed on screen under the detail')
+    // Back returns to the list, still unfolded.
+    await page.locator('.bt-worder-back').first().click()
+    await page.locator('.bt-worder').first().waitFor({ state: 'detached', timeout: 20_000 })
+    const back = {
+      cardVisible: await endedCard.isVisible(),
+      listsHidden: await lists.evaluate(node => node.hidden),
+    }
+    if (!back.cardVisible || back.listsHidden) fail('matters', 'Back did not return to the unfolded list')
+    // The keyboard opens it too.
+    await endedCard.focus()
+    await page.keyboard.press('Enter')
+    const keyboardOpened = await page.locator('.bt-worder').first().waitFor({ timeout: 10_000 }).then(() => true, () => false)
+    if (!keyboardOpened) fail('matters', 'Enter on the card did not open the detail')
+    else await page.locator('.bt-worder-back').first().click()
+    evidence.matters = {
+      entry: 'An ended card in 「我的事项」 opens the work order the host kept for it',
+      panel,
+      card: { id: card.id, title: card.title, from: card.from, to: card.to, ended: card.ended },
+      hostOrder: { role: hostOrder.role, from: hostOrder.from?.name, to: hostOrder.to?.name, ask: hostOrder.ask, result: hostOrder.result, taskId: hostOrder.taskId ?? null },
+      ui,
+      workOrderRequests,
+      resultWaitMs,
+      back,
+      keyboardOpened,
+      screenshot,
+    }
+    console.log(`matters title=${JSON.stringify(ui.title)} requests=${workOrderRequests} keyboard=${keyboardOpened} waited=${resultWaitMs}ms`)
+  })
+
+  // 7. anbot:memory-tidy ------------------------------------------------------
   await runPhase('memory-tidy', async () => {
     const started = webStartedAt()
     const on = await setFeature('memory-tidy', true)
-    await setFeature('memory-tidy', false)
+    const off = await setFeature('memory-tidy', false)
     // Nine entries in the Writer's own memory make its scope due for a tidy.
     await openChat(mainId)
     const bubblesBefore = await bubbles()
@@ -689,7 +857,7 @@ const main = async () => {
     const firstTick = nextTick(Date.now(), 5 * 60_000)
     note(`the memory tidy ticks at ${new Date(firstTick).toISOString()}; waiting with the switch off`)
     await sleep(Math.max(0, firstTick - Date.now()) + 90_000)
-    const offTidy = { ...on, wanted: false, tidyCalls: tidyCalls().length - tidyBefore, tick: new Date(firstTick).toISOString() }
+    const offTidy = { ...off, tidyCalls: tidyCalls().length - tidyBefore, tick: new Date(firstTick).toISOString() }
     offTidy.screenshot = await shot('anbot-memory-tidy-off')
     await setFeature('memory-tidy', true)
     const secondTick = nextTick()
@@ -708,14 +876,15 @@ const main = async () => {
   })
 
   await browser.close()
-  writeFileSync(join(options.out, `evidence${options.only === null ? '' : '-' + options.only.replace(/[^a-z0-9]+/gi, '-')}.json`), JSON.stringify(evidence, null, 2))
-  console.log(`evidence written to ${join(options.out, 'evidence.json')}`)
+  save()
+  console.log(`evidence written to ${EVIDENCE}`)
+  if (run.errors.length > 0) process.exitCode = 1
 }
 
 
 await main().catch(async error => {
   fail('main', error)
   try { await browser?.close() } catch {}
-  writeFileSync(join(options.out, 'evidence.json'), JSON.stringify(evidence, null, 2))
+  save()
   process.exitCode = 1
 })
