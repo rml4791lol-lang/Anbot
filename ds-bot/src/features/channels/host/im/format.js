@@ -15,6 +15,7 @@ function withCodeSpans(line, renderCode, renderInline) {
     spans.push(renderCode(code))
     return `\x00${spans.length - 1}\x00`
   })
+  // oxlint-disable-next-line eslint/no-control-regex -- The NUL bytes are this module's own placeholders for code spans.
   return renderInline(kept).replace(/\u0000(\d+)\u0000/g, (_all, index) => spans[Number(index)])
 }
 

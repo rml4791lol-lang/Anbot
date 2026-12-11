@@ -287,12 +287,12 @@ export function createMcpHandler({ service, log }) {
       const timeout = Math.min(50, Math.max(0, Number(args.timeout ?? 50) || 0)) * 1000
       const deadline = Date.now() + timeout
       let run
-      do {
+      for (;;) {
         if (principal.isCurrent?.() === false) throw httpError(403, 'api/token-changed', 'Token authorization changed')
         run = service.getRun(principal, runId)
         if (['completed', 'failed', 'stopped', 'waiting_human'].includes(run.status) || Date.now() >= deadline) break
         await new Promise(resolve => setTimeout(resolve, Math.min(100, deadline - Date.now())))
-      } while (true)
+      }
       audit.runId = runId
       return toolOk({
         done: ['completed', 'failed', 'stopped'].includes(run.status),

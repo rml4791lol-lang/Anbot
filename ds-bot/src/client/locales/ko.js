@@ -2402,6 +2402,7 @@ export const KO = {
   'Request': '요청',
   'Open the task log': '작업 기록 열기',
   'Back to work orders': '작업 지시 목록으로',
+  'Back to my matters': '내 사항으로 돌아가기',
   'The request was not kept.': '요청 내용은 보관되지 않았습니다.',
   'No result was kept for this work order.': '이 작업 지시의 결과는 보관되지 않았습니다.',
   'Only the start of the request is shown.': '요청의 앞부분만 표시하고 있습니다.',

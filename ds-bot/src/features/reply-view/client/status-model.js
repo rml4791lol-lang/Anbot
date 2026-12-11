@@ -137,9 +137,9 @@ function linesOf(diffs) {
     const after = typeof diff?.newText === 'string' ? diff.newText.split('\n') : []
     if (before.length > 400 || after.length > 400) { added += after.length; removed += before.length; continue }
     // The longest run of lines both share, line by line; the rest is what changed.
-    let shared = new Array(after.length + 1).fill(0)
+    let shared = Array.from({ length: after.length + 1 }, () => 0)
     for (let a = 1; a <= before.length; a += 1) {
-      const next = new Array(after.length + 1).fill(0)
+      const next = Array.from({ length: after.length + 1 }, () => 0)
       for (let b = 1; b <= after.length; b += 1) next[b] = before[a - 1] === after[b - 1] ? shared[b - 1] + 1 : Math.max(shared[b], next[b - 1])
       shared = next
     }

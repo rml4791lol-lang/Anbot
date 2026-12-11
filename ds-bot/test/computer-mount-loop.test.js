@@ -109,6 +109,7 @@ async function bootHarness({ enabled = true, externalProvider = false, delayedTo
     state,
     load: async () => {},
     save: async () => {
+      // oxlint-disable-next-line unicorn/no-useless-spread -- the save awaits; the snapshot keeps the pass to the listeners it began with.
       for (const listener of [...savedListeners]) await listener()
     },
     onSaved: (listener) => {

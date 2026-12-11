@@ -1,0 +1,10 @@
+{
+  "id": "side-chat",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": null,
+  "also": [],
+  "off": []
+}

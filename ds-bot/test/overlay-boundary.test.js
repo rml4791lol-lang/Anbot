@@ -40,7 +40,7 @@ function createRuntime() {
     Fragment: Symbol('Fragment'),
     createElement: (type, props, ...children) => ({
       type,
-      props: { ...(props ?? {}), ...(children.length === 1 ? { children: children[0] } : children.length > 1 ? { children } : {}) },
+      props: { ...props, ...(children.length === 1 ? { children: children[0] } : children.length > 1 ? { children } : {}) },
     }),
     createContext: value => ({ Provider: 'Provider', value }),
     useContext: context => context.value,
@@ -124,7 +124,7 @@ function createRuntime() {
   const render = (element) => {
     const seen = new Set()
     const tree = renderNode(element, '0', seen)
-    for (const key of [...instances.keys()]) {
+    for (const key of instances.keys()) {
       if (!seen.has(key)) instances.delete(key)
     }
     return tree

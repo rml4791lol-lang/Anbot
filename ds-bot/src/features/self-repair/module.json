@@ -1,0 +1,21 @@
+{
+  "id": "self-repair",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:self-repair",
+  "also": [],
+  "off": [
+    {
+      "file": "host/self-repair.js",
+      "reads": "rt.featureEnabled?.('anbot:self-repair')",
+      "stops": "const tick = async () => {"
+    },
+    {
+      "file": "host/self-repair.js",
+      "reads": "rt.featureEnabled?.('anbot:self-repair')",
+      "stops": "source: 'user', code, sessionId"
+    }
+  ]
+}

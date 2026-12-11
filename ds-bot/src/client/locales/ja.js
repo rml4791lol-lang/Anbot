@@ -2375,6 +2375,7 @@ export const JA = {
   "Request": "依頼内容",
   "Open the task log": "タスクログを開く",
   "Back to work orders": "ワークオーダー一覧に戻る",
+  "Back to my matters": "マイ事項に戻る",
   "The request was not kept.": "依頼内容は保存されていません。",
   "No result was kept for this work order.": "このワークオーダーの結果は保存されていません。",
   "Only the start of the request is shown.": "依頼内容の冒頭だけを表示しています。",

@@ -2402,6 +2402,7 @@ export const ES = {
   'Request': 'Solicitud',
   'Open the task log': 'Abrir el registro de la tarea',
   'Back to work orders': 'Volver a las órdenes de trabajo',
+  'Back to my matters': 'Volver a mis asuntos',
   'The request was not kept.': 'No se conservó la solicitud.',
   'No result was kept for this work order.': 'No se conservó ningún resultado para esta orden de trabajo.',
   'Only the start of the request is shown.': 'Solo se muestra el comienzo de la solicitud.',
