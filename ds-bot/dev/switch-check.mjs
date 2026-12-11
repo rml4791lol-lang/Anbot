@@ -65,7 +65,7 @@ const evidence = {
 }
 const save = () => {
   // Every pass's failures stay in the file, so a later clean pass cannot hide one.
-  evidence.errors = evidence.runs.flatMap(pass => pass.errors)
+  evidence.errors = evidence.runs.flatMap(pass => pass.errors ?? [])
   writeFileSync(EVIDENCE, JSON.stringify(evidence, null, 2))
 }
 const note = message => { run.notes.push(message); console.log(`note  ${message}`) }
@@ -814,7 +814,8 @@ const main = async () => {
     }
     const screenshot = await shot('anbot-matters-ended-detail')
     const same = (a, b) => String(a).replace(/\s+/g, ' ').trim() === String(b).replace(/\s+/g, ' ').trim()
-    if (!same(ui.title, card.title)) fail('matters', `the card that opened is not the matter the check found: ${JSON.stringify(ui.title)}`)
+    // The detail's title is the work order's own; the card's title is the matter's, and the two are not always the same.
+    if (!same(ui.title, hostOrder.title)) fail('matters', `the detail that opened is not the work order the host kept for this matter: ${JSON.stringify(ui.title)}`)
     if (workOrderRequests !== 1) fail('matters', `the card asked the host for the work order ${workOrderRequests} time(s), not once`)
     if (ui.texts.length < 2) fail('matters', `the detail shows ${ui.texts.length} text(s), not a request and a result`)
     else if (!same(ui.texts[0], hostOrder.ask) || !same(ui.texts[1], hostOrder.result)) fail('matters', `the detail shows other words than the host kept: ${JSON.stringify(ui.texts)}`)
