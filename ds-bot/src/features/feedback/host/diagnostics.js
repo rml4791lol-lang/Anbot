@@ -59,11 +59,19 @@ export function cleanText(text, { redact = value => value, home = homedir() } = 
 const errorText = error => `${error.name && error.name !== 'Error' ? `${error.name}: ` : ''}${error.message}`
 
 // One log line, as the downloaded log and the report show it.
+// The `{turns=2 tools=0 calls=1 outputTokens=0}` part of a line: only the keys it has.
+export function metricsText(entry) {
+  const metrics = entry?.metrics
+  if (metrics === null || typeof metrics !== 'object') return ''
+  const pairs = Object.entries(metrics).filter(([, value]) => Number.isFinite(value)).map(([key, value]) => `${key}=${value}`)
+  return pairs.length === 0 ? '' : ` {${pairs.join(' ')}}`
+}
+
 export function entryLine(entry) {
   const where = [entry.bot, entry.where].filter(Boolean).join(' · ')
   const code = entry.code ? ` [${entry.code}${entry.status ? ` ${entry.status}` : ''}]` : ''
-  const repeat = Number(entry.count) > 1 ? ` (${entry.count})` : ''
-  return `${new Date(entry.time).toISOString()} ${entry.level.toUpperCase()} ${entry.source}${where ? ` (${where})` : ''}${code} ${entry.text}`
+  const repeat = Number(entry.count) > 1 ? ` (×${entry.count})` : ''
+  return `${new Date(entry.time).toISOString()} ${entry.level.toUpperCase()} ${entry.source}${where ? ` (${where})` : ''}${code} ${entry.text}${metricsText(entry)}${repeat}`
 }
 
 // The Markdown block for an issue. `facts` come from this host, `client` from the

@@ -2,7 +2,7 @@
 // in, see the latest errors, and download the log. Also the toast for actions that
 // fail away from any form (menus, the palette).
 import { createElement as h, useEffect, useState } from 'react'
-import { clearClientErrors, clientErrors, clientFacts, failureLabel, issueUrl, WHAT_MAX } from './diagnostics.js'
+import { clearClientErrors, clientErrors, clientFacts, failureLabel, issueUrl, metricsText, WHAT_MAX } from './diagnostics.js'
 import { dateLocale, t } from '../../../client/i18n.js'
 import { CloseIcon } from '../../../client/icons.js'
 import { SPRING_SHAPE } from '../../../client/motion.js'
@@ -34,8 +34,8 @@ export function whenText(time) {
 }
 
 function entrySummary(entry) {
-  if (entry.source === 'turn') return failureLabel(entry.code, entry.text)
-  return entry.text
+  const text = entry.source === 'turn' ? failureLabel(entry.code, entry.text) : entry.text
+  return `${text}${metricsText(entry)}`
 }
 
 const SOURCES = { turn: 'Model call', host: 'Anbot', api: 'Anbot', browser: 'This window' }

@@ -75,6 +75,14 @@ const FAILURES = {
 // The short words for a known code, or undefined.
 export const knownFailure = code => (Object.hasOwn(FAILURES, code ?? '') ? t(FAILURES[code]) : undefined)
 
+// The `{turns=2 tools=0}` part of an entry, as the host's log writes it; only the keys it has.
+export function metricsText(entry) {
+  const metrics = entry?.metrics
+  if (metrics === null || typeof metrics !== 'object') return ''
+  const pairs = Object.entries(metrics).filter(([, value]) => Number.isFinite(value)).map(([key, value]) => `${key}=${value}`)
+  return pairs.length === 0 ? '' : ` {${pairs.join(' ')}}`
+}
+
 export function failureLabel(code, message) {
   return knownFailure(code) ?? (message || code || t('Unknown error'))
 }

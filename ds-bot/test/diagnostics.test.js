@@ -6,7 +6,7 @@ import { syncBuiltinESMExports } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { cleanText, install as installDiagnostics, reportMarkdown } from '../src/features/feedback/host/diagnostics.js'
+import { cleanText, install as installDiagnostics, metricsText, reportMarkdown } from '../src/features/feedback/host/diagnostics.js'
 import { BLOCKING_CODES, failureLine, install as installTurns, turnFailure } from '../src/host/turns.js'
 import { errorCode } from '../src/host/channel.js'
 import { SOURCE_KIND } from '../src/host/constants.js'
@@ -551,6 +551,36 @@ test('a cleared log stops counting the key it was counting', async (t) => {
   const lines = readFileSync(join(home, 'logs', 'diagnostics.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line))
   assert.equal(lines.length, 1, 'after the clear, the next occurrence is a first one again')
   assert.equal(lines[0].count, undefined)
+})
+
+test('the metrics of an entry are only the numbers it has', () => {
+  assert.equal(metricsText({ metrics: { turns: 2, tools: 0, calls: 1, outputTokens: 0 } }), ' {turns=2 tools=0 calls=1 outputTokens=0}')
+  assert.equal(metricsText({ metrics: { turns: 1 } }), ' {turns=1}')
+  assert.equal(metricsText({}), '')
+  assert.equal(metricsText({ metrics: { turns: 1, note: 'x' } }), ' {turns=1}')
+  assert.equal(metricsText({ metrics: { turns: 'two' } }), '')
+})
+
+test('the numbers an entry carries reach the log text and the report', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  const quiet = t.mock.method(console, 'error', () => {})
+  const rt = host(home)
+  rt.noteFailure({ source: 'turn', code: 'X', text: 'short', metrics: { turns: 2, tools: 0, calls: 1, outputTokens: 0 } })
+  assert.match(await rt.diagnostics.logText(), /short \{turns=2 tools=0 calls=1 outputTokens=0\}/)
+  assert.match((await rt.diagnostics.report()).markdown, /short \{turns=2 tools=0 calls=1 outputTokens=0\}/)
+  // Only the numbers that are there are shown.
+  rt.noteFailure({ source: 'turn', code: 'X', text: 'one', metrics: { turns: 1 } })
+  assert.match(await rt.diagnostics.logText(), /one \{turns=1\}/)
+  await rt.stop()
+})
+
+test('the browser shows the numbers an entry carries', async () => {
+  const { metricsText } = await import('../src/features/feedback/client/diagnostics.js')
+  assert.equal(metricsText({ metrics: { turns: 2, tools: 0, calls: 1, outputTokens: 0 } }), ' {turns=2 tools=0 calls=1 outputTokens=0}')
+  assert.equal(metricsText({ metrics: { turns: 1 } }), ' {turns=1}')
+  assert.equal(metricsText({}), '')
+  assert.equal(metricsText({ metrics: { turns: 1, note: 'x' } }), ' {turns=1}')
 })
 
 test('every new entry carries the schema version, the app version and its process', async (t) => {
