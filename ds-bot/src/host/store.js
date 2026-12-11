@@ -432,6 +432,12 @@ export function install(rt) {
         bot.capabilities = []
         migrated = true
       }
+      // The Bot's tool switches: a blacklist of tool names. An empty list means
+      // every tool is on, like a Bot that never touched the switch.
+      if (!Array.isArray(bot.toolsOff)) {
+        bot.toolsOff = []
+        migrated = true
+      }
       // A saved job contract keeps its known fields cleaned, and a field this version
       // does not know is carried over as it is. The comparison ignores key order, so a
       // contract written in any order is not read as a migration on every load.

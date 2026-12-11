@@ -1,0 +1,268 @@
+import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { createRuntime } from '../index.js'
+import { fakeContext } from './fake-ctx.js'
+import { BROWSER_ALLOWED } from '../src/shared/browser-endpoints.js'
+
+// A tool scope that behaves like DSH's: an Agent's own registrations are its own
+// tools, restrict() masks only the global ones, and a name the Agent registered
+// itself cannot be restricted.
+function toolScope({ globalTools = [], sessions = [] } = {}) {
+  const globalNames = new Set(globalTools.map(tool => tool.name))
+  const agents = []
+  const scopes = new Map()
+  for (const sessionId of sessions) {
+    const registered = new Map()
+    const denied = new Set()
+    const agent = {
+      id: `agent-${sessionId}`,
+      session: { id: sessionId },
+      ctx: {
+        tools: {
+          register(tool) {
+            registered.set(tool.name, tool)
+            return () => { registered.delete(tool.name) }
+          },
+          restrict(filter) {
+            const names = [...(filter?.deny ?? [])]
+            const unknown = names.filter(name => !globalNames.has(name))
+            if (unknown.length > 0) throw new Error(`tools.restrict() names unknown global tool ${unknown.join(', ')}`)
+            names.forEach(name => denied.add(name))
+            return () => { names.forEach(name => denied.delete(name)) }
+          },
+        },
+        effect: () => () => {},
+        on: () => () => {},
+      },
+    }
+    agents.push(agent)
+    scopes.set(sessionId, { registered, denied })
+  }
+  const schemas = scope => {
+    const own = scope === undefined ? [] : [...(scopes.get(scope.session?.id)?.registered.values() ?? [])]
+    return [...own, ...globalTools]
+      .filter(tool => scope === undefined || !scopes.get(scope.session?.id)?.denied.has(tool.name))
+      .map(tool => ({ name: tool.name, description: tool.description ?? '' }))
+  }
+  return {
+    agents: { list: () => agents, get: id => agents.find(agent => agent.session.id === id) },
+    schemas,
+    scopes,
+    globalNames,
+  }
+}
+
+function startRuntime({ state, services = {} } = {}) {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-tool-switches-'))
+  if (state) writeFileSync(join(home, 'state.json'), JSON.stringify(state))
+  const ctx = fakeContext({ services })
+  let route
+  const register = ctx.connection.fetch.register
+  ctx.connection.fetch.register = (options) => {
+    route = options
+    return register(options)
+  }
+  const rt = createRuntime(ctx, {
+    home,
+    // Avoid live network fetches during unit tests unless explicitly injected.
+    pluginFetch: async () => { throw new Error('offline in test') },
+  })
+  const call = async (endpoint, payload) => {
+    const response = await route.fetch(new Request('http://localhost/api/bot', {
+      method: 'POST',
+      body: JSON.stringify({ endpoint, payload }),
+    }))
+    return response.json()
+  }
+  const stop = async () => {
+    await ctx.dispose()
+    removeHome(home)
+  }
+  return { ctx, rt, call, stop, home }
+}
+
+const TEAM = {
+  version: 1,
+  mainBotIds: ['bot-a'],
+  bots: {
+    'bot-a': { id: 'bot-a', name: 'Alpha', role: 'Lead', capabilities: [], packs: [] },
+    'bot-b': { id: 'bot-b', name: 'Beta', role: 'Helper', capabilities: [], packs: [] },
+  },
+  rooms: {},
+}
+
+const namesOf = view => view.groups.flatMap(group => group.tools.map(tool => tool.name))
+const toolOf = (view, name) => view.groups.flatMap(group => group.tools).find(tool => tool.name === name)
+
+test('a Bot lists the tools the runtime really has, and not the connector tools', async (t) => {
+  const scope = toolScope({
+    globalTools: [{ name: 'bash', description: 'Run a shell command.' }],
+    sessions: ['bot-a'],
+  })
+  const { ctx, rt, call, stop } = startRuntime({ state: TEAM, services: { agents: scope.agents } })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+
+  const res = await call('bot-tools', { botId: 'bot-a' })
+  assert.equal(res.ok, true)
+  const names = namesOf(res.value)
+  assert.ok(names.includes('delegate_work'), 'a runtime team tool is listed')
+  assert.ok(names.includes('bash'), 'a DSH built-in tool is listed')
+  assert.equal(res.value.live, true, 'a Bot with a live Agent lists that Agent\'s own tools')
+  assert.equal(res.value.localAgent, false)
+  // The connector tools keep their own switch, so the card does not repeat them.
+  assert.equal(names.some(name => name.startsWith('mcp__')), false)
+})
+
+test('a tool the user turned off is hidden from the model and refused', async (t) => {
+  const scope = toolScope({
+    globalTools: [{ name: 'bash', description: 'Run a shell command.' }],
+    sessions: ['bot-a', 'bot-b'],
+  })
+  const { ctx, rt, call, stop } = startRuntime({ state: TEAM, services: { agents: scope.agents } })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+
+  const before = scope.scopes.get('bot-a')
+  assert.equal(before.registered.has('delegate_work'), true, 'the team tool starts in the Agent\'s scope')
+
+  const off = await call('bot-tool-toggle', { botId: 'bot-a', name: 'delegate_work', enabled: false })
+  assert.equal(off.ok, true)
+  assert.equal(toolOf(off.value, 'delegate_work').on, false)
+
+  // The model is not offered it, and the Agent\'s own scope no longer holds it.
+  assert.equal(rt.hiddenSessionTools('bot-a').has('delegate_work'), true)
+  assert.equal(before.registered.has('delegate_work'), false)
+  // An inherited DSH tool is masked with restrict(), not unmounted.
+  assert.equal(scope.scopes.get('bot-a').denied.has('bash'), false)
+
+  // A call to it is refused, and the reason names the switch.
+  const guard = ctx.guards[0]
+  const refusal = guard({ agent: { id: 'bot-a' }, name: 'delegate_work', arguments: {} })
+  assert.match(refusal, /tool switches/i)
+
+  // Another Bot keeps the tool.
+  assert.equal(rt.hiddenSessionTools('bot-b').has('delegate_work'), false)
+  assert.equal(scope.scopes.get('bot-b').registered.has('delegate_work'), true)
+  assert.equal(guard({ agent: { id: 'bot-b' }, name: 'delegate_work', arguments: {} }), undefined)
+})
+
+test('a DSH built-in tool the user turned off is masked for that Bot alone', async (t) => {
+  const scope = toolScope({
+    globalTools: [{ name: 'bash', description: 'Run a shell command.' }],
+    sessions: ['bot-a', 'bot-b'],
+  })
+  const { ctx, rt, call, stop } = startRuntime({ state: TEAM, services: { agents: scope.agents } })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+
+  const off = await call('bot-tool-toggle', { botId: 'bot-a', name: 'bash', enabled: false })
+  assert.equal(off.ok, true)
+  assert.equal(toolOf(off.value, 'bash').on, false)
+  assert.equal(rt.hiddenSessionTools('bot-a').has('bash'), true)
+  assert.equal(scope.scopes.get('bot-a').denied.has('bash'), true)
+  assert.equal(scope.scopes.get('bot-b').denied.has('bash'), false)
+  assert.equal(rt.hiddenSessionTools('bot-b').has('bash'), false)
+})
+
+test('turning a tool back on gives it back, and turning all on clears the list', async (t) => {
+  const scope = toolScope({
+    globalTools: [{ name: 'bash', description: 'Run a shell command.' }],
+    sessions: ['bot-a'],
+  })
+  const { ctx, rt, call, stop } = startRuntime({ state: TEAM, services: { agents: scope.agents } })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+
+  await call('bot-tool-toggle', { botId: 'bot-a', name: 'delegate_work', enabled: false })
+  await call('bot-tool-toggle', { botId: 'bot-a', name: 'bash', enabled: false })
+  assert.equal(rt.hiddenSessionTools('bot-a').has('delegate_work'), true)
+
+  const back = await call('bot-tool-toggle', { botId: 'bot-a', name: 'delegate_work', enabled: true })
+  assert.equal(back.ok, true)
+  assert.equal(toolOf(back.value, 'delegate_work').on, true)
+  assert.equal(rt.hiddenSessionTools('bot-a').has('delegate_work'), false)
+  assert.equal(scope.scopes.get('bot-a').registered.has('delegate_work'), true)
+  assert.equal(scope.scopes.get('bot-a').denied.has('bash'), true, 'the other tool stays off')
+
+  const all = await call('bot-tools-reset', { botId: 'bot-a' })
+  assert.equal(all.ok, true)
+  assert.equal(rt.state.bots['bot-a'].toolsOff.length, 0)
+  assert.equal(rt.hiddenSessionTools('bot-a').has('bash'), false)
+  assert.equal(scope.scopes.get('bot-a').denied.has('bash'), false)
+})
+
+test('a saved name that no longer exists is dropped, and no other tool is opened', async (t) => {
+  const scope = toolScope({ globalTools: [{ name: 'bash', description: 'Run a shell command.' }], sessions: ['bot-a'] })
+  const { ctx, rt, call, stop } = startRuntime({
+    state: {
+      ...TEAM,
+      bots: {
+        ...TEAM.bots,
+        'bot-a': { ...TEAM.bots['bot-a'], toolsOff: ['gone_tool', 'bash'] },
+      },
+    },
+    services: { agents: scope.agents },
+  })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+
+  const res = await call('bot-tools', { botId: 'bot-a' })
+  assert.equal(res.ok, true, 'the read does not fail on an unknown name')
+  assert.deepEqual(res.value.dropped, ['gone_tool'])
+  assert.equal(toolOf(res.value, 'bash').on, false, 'the known tool keeps its own switch')
+  assert.equal(toolOf(res.value, 'delegate_work').on, true, 'no other tool is opened by the drop')
+  assert.equal(rt.hiddenSessionTools('bot-a').has('bash'), true)
+})
+
+test('only the user changes a Bot\'s tool switches', async (t) => {
+  const { rt, call, stop } = startRuntime({ state: TEAM })
+  t.after(stop)
+  await rt.load()
+
+  // No team tool reaches the switch, so no Bot and no Main Bot can change it.
+  const teamNames = rt.teamTools.map(tool => tool.name)
+  assert.equal(teamNames.some(name => /tool_switch|bot_tool|tool_off/.test(name)), false)
+  // The endpoint is not in the remote browser allowlist, so it stays on the host.
+  for (const endpoint of ['bot-tools', 'bot-tool-toggle', 'bot-tools-reset']) {
+    assert.equal(BROWSER_ALLOWED.has(endpoint), false, `${endpoint} must stay host-only`)
+  }
+  // update_bot cannot carry the field, so a Bot cannot set it for itself.
+  const res = await call('update-bot', { id: 'bot-b', toolsOff: ['delegate_work'] })
+  assert.equal(res.ok, true)
+  assert.equal(rt.state.bots['bot-b'].toolsOff?.includes('delegate_work'), false)
+})
+
+test('a tool the feature already closed is greyed out and says which feature closed it', async (t) => {
+  const scope = toolScope({ globalTools: [], sessions: ['bot-a'] })
+  const { ctx, rt, call, stop } = startRuntime({ state: TEAM, services: { agents: scope.agents } })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+
+  // The dispatch feature owns the hand-off tools; turn it off for this Bot.
+  const off = await call('plugins-bot-toggle', { id: 'anbot:dispatch', botId: 'bot-a', enabled: false })
+  assert.equal(off.ok, true)
+
+  const res = await call('bot-tools', { botId: 'bot-a' })
+  assert.equal(res.ok, true)
+  const blocked = toolOf(res.value, 'delegate_work')
+  assert.equal(blocked.blocked, true)
+  assert.equal(blocked.blockedBy, 'anbot:dispatch')
+  assert.equal(blocked.on, true, 'the user\'s own switch is not the one that closed it')
+})
