@@ -26152,7 +26152,7 @@ var ZH = {
   "No Bot matches": "没有符合条件的 Bot",
   "Change a filter, or clear them all.": "改一个筛选条件，或者全部清掉。",
   "Could not load this Bot.": "这个 Bot 的资料加载失败。",
-  // The workbench (workbench.js, docs/design/desktop-prototype/src/text-workbench.js)
+  // The workbench (workbench.js; its text came from the prototype, removed from the repository on 2026-12-10)
   Workbench: "工作台",
   "{on} on · {off} can be turned on": "{on} 个在用 · {off} 个可以启用",
   "{on} on · {off} can be turned on · {rest} not available yet": "{on} 个在用 · {off} 个可以启用 · {rest} 个还没有",
