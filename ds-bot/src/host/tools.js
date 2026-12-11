@@ -3486,7 +3486,11 @@ export function install(rt) {
     const current = new Set(botToolsOffFor(botId))
     if (enabled === false) current.add(tool)
     else current.delete(tool)
-    bot.toolsOff = [...current]
+    // The list is saved only while it holds something: a Bot that never touched
+    // the switch keeps the state file it had, so installing this switch does not
+    // rewrite every saved team.
+    if (current.size === 0) delete bot.toolsOff
+    else bot.toolsOff = [...current]
     await rt.save()
     rt.reapplyToolMasks?.()
     return botToolsView(botId)
@@ -3495,7 +3499,7 @@ export function install(rt) {
   const clearBotToolsOff = async (botId) => {
     const bot = rt.botOf(botId)
     if (!bot) throw new Error('Unknown Bot')
-    bot.toolsOff = []
+    delete bot.toolsOff
     await rt.save()
     rt.reapplyToolMasks?.()
     return botToolsView(botId)

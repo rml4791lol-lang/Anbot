@@ -234,7 +234,7 @@ test('turning a tool back on gives it back, and turning all on clears the list',
 
   const all = await call('bot-tools-reset', { botId: 'bot-a' })
   assert.equal(all.ok, true)
-  assert.equal(rt.state.bots['bot-a'].toolsOff.length, 0)
+  assert.equal(rt.state.bots['bot-a'].toolsOff, undefined, 'an empty list is not saved')
   assert.equal(rt.hiddenSessionTools('bot-a').has('bash'), false)
   assert.equal(scope.scopes.get('bot-a').denied.has('bash'), false)
 })

@@ -79,7 +79,7 @@ that owns them.
 |---|---|
 | Scope | Anbot's own team tools (the ones the runtime really registers) and DSH's own tools, one tool at a time |
 | Default | Every tool is on |
-| Saved | `bot.toolsOff`, the tool names this Bot must not use — a blacklist, like the other per-Bot switches |
+| Saved | `bot.toolsOff`, the tool names this Bot must not use — a blacklist, like the other per-Bot switches. The list is written only while it holds a name, so a team that never touched the switch keeps its saved file as it was |
 | Who may change it | The user only. The endpoints hang on the `POST /api/bot` channel, no Bot has a tool for them and the external API has its own routes, so a Main Bot cannot change another Bot's tool switches |
 | When it takes effect | The next step of the next turn. A tool call that is already running is not interrupted |
 | A name that no longer exists | Dropped when the list is read, and logged once. The read does not fail and no other tool is opened by the drop |
