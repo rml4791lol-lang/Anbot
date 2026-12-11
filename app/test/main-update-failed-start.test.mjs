@@ -1,7 +1,7 @@
 // An install that fails on the failure page leaves the engine stopped: the start had already
 // failed, so there is no engine for the install to bring back, and the page's banner says what
-// the install did (issue #36). The Electron parts are test doubles: no display, no DSH, no data
-// of the user.
+// the install did. 〔重试〕 on that page then starts the engine again (issue #36). The Electron
+// parts are test doubles: no display, no DSH, no data of the user.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
@@ -10,7 +10,7 @@ import { updateJournalDir } from '../src/update-journal.mjs'
 import { app, paths, state } from './helpers/fake-electron.mjs'
 import { state as hostState } from './helpers/fake-host-process.mjs'
 import { state as updaterState, updater } from './helpers/fake-updater.mjs'
-import { startApp, startState, waitFor, window } from './helpers/app-harness.mjs'
+import { startAct, startApp, startState, waitFor, window } from './helpers/app-harness.mjs'
 import { installHooks } from './helpers/register.mjs'
 
 await installHooks()
@@ -56,6 +56,20 @@ test('an install that fails on the failure page leaves the engine stopped', asyn
   assert.deepEqual(startState().update, { state: 'installFailed', version: '9.9.9', reason: 'installer' })
   assert.equal(updaterState.quitAndInstall.length, 1, 'the installer was asked once, and refused')
   assert.equal(existsSync(dir), true, 'the record stays for the next start')
+})
+
+test('〔重试〕 after the refused install starts the engine again', async () => {
+  // What the test before leaves: the failure page, the install refused, no engine running. The
+  // install waited for the Host's stop before it asked the installer, so that stop is over when
+  // the retry starts a new one.
+  assert.equal(startState().view, 'failed')
+  assert.equal(hostState.stops, 1, 'the install stopped the Host that had failed to start')
+  assert.equal(hostState.starts, 1, 'no engine was started behind the failure page')
+
+  await startAct('retry')
+  await waitFor(() => hostState.starts === 2, 'start the engine again')
+  await waitFor(() => engineLoads(window()) === 1, 'load the engine in the team window')
+  assert.equal(hostState.stops, 1, 'the Host the install stopped is not stopped again')
 })
 
 test('the app ends after the update', async () => {

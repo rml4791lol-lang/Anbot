@@ -340,6 +340,22 @@ function stopHost() {
   return hostStop
 }
 
+// An install refused on the failure page stopped the Host and set the flags that say so, and
+// nothing is quitting any more. They go once that stop is over, and the Host it stopped is gone
+// with them, so that 〔重试〕 on the page starts the engine again. They stay while the stop is
+// under way: a new Host would race one that is still on its way out for the one port.
+function releaseHostStop() {
+  const stop = hostStop
+  if (stop === undefined) return
+  void stop.then(() => {
+    if (hostStop !== stop) return
+    stopping = false
+    stopped = false
+    hostStop = undefined
+    host = undefined
+  })
+}
+
 // A throwaway run (ANBOT_HOME or the compatible ANBOT_HOME) asks nothing and shows what a later start shows; ANBOT_START=first in one plays a first start's hand-off, for a check.
 const startKind = () => {
   if (homeFromEnv()) return process.env.ANBOT_START === 'first' ? 'first' : 'later'
@@ -782,10 +798,14 @@ async function startEngine(mine) {
         shell.cancelQuit()
         const failure = { version: state.version, reason: state.reason, fresh: true }
         // The installer failed after the Host was stopped for it: the engine starts again
-        // before the card says that the app goes on. A start that has failed keeps its page:
-        // no engine was up for the install to stop, and the banner there says what it did.
+        // before the card says that the app goes on. A start that has failed keeps its page
+        // and gets no engine behind it: the banner there says what the install did, and the
+        // stop the install began is released, so that 〔重试〕 on the page starts again.
         if (state.reason === 'installer' && !failed) void restartEngine().then((up) => (up ? tellUpdateFailure(failure) : undefined), (error) => { void fail(error) })
-        else void tellUpdateFailure(failure)
+        else {
+          if (state.reason === 'installer') releaseHostStop()
+          void tellUpdateFailure(failure)
+        }
       }
     })
 
