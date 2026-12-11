@@ -417,6 +417,9 @@ var JA = {
   "You control this worktree": "このワークツリーを操作中です",
   "Waiting for the Bot to stop": "Bot の停止を待っています",
   "Takeover is unavailable for this local Agent.": "このローカル Agent は操作の引き継ぎに対応していません。",
+  "Open the Bot Session before taking control of its workspace.": "ワークスペースを引き継ぐ前に、この Bot のセッションを開いてください。",
+  "Workspace takeover is not ready for this local Agent.": "このローカル Agent ではワークスペースの引き継ぎを利用できません。",
+  "This Session runs in {session}, not in the Bot's saved folder {saved}.": "このセッションは {session} で実行されており、Bot の保存済みフォルダー {saved} ではありません。",
   "Return worktree": "ワークツリーを返す",
   "Take over worktree": "ワークツリーを引き継ぐ",
   "Worktree found": "ワークツリーを検出",
@@ -5011,6 +5014,9 @@ var KO = {
   "You control this worktree": "이 작업 트리를 제어 중입니다",
   "Waiting for the Bot to stop": "Bot이 중지되기를 기다리는 중",
   "Takeover is unavailable for this local Agent.": "이 로컬 Agent에서는 제어권을 넘겨받을 수 없습니다.",
+  "Open the Bot Session before taking control of its workspace.": "작업 공간의 제어권을 넘겨받으려면 먼저 이 Bot의 세션을 여세요.",
+  "Workspace takeover is not ready for this local Agent.": "이 로컬 Agent에서는 작업 공간 제어권 넘겨받기를 사용할 수 없습니다.",
+  "This Session runs in {session}, not in the Bot's saved folder {saved}.": "이 세션은 {session}에서 실행되며, Bot의 저장된 폴더 {saved}가 아닙니다.",
   "Return worktree": "작업 트리 반환",
   "Take over worktree": "작업 트리 제어권 받기",
   "Worktree found": "작업 트리 발견",
@@ -9655,6 +9661,9 @@ var ES = {
   "You control this worktree": "Controlas este árbol de trabajo",
   "Waiting for the Bot to stop": "Esperando a que el Bot se detenga",
   "Takeover is unavailable for this local Agent.": "Este Agent local no admite la toma de control.",
+  "Open the Bot Session before taking control of its workspace.": "Abrir la sesión del Bot antes de tomar el control de su espacio de trabajo.",
+  "Workspace takeover is not ready for this local Agent.": "La toma de control del espacio de trabajo no está lista para este Agent local.",
+  "This Session runs in {session}, not in the Bot's saved folder {saved}.": "Esta sesión se ejecuta en {session}, no en la carpeta guardada del Bot {saved}.",
   "Return worktree": "Devolver el árbol de trabajo",
   "Take over worktree": "Tomar el control del árbol de trabajo",
   "Worktree found": "Árbol de trabajo encontrado",
@@ -14305,6 +14314,9 @@ var FR = {
   "You control this worktree": "Vous contrôlez ce worktree",
   "Waiting for the Bot to stop": "En attente de l’arrêt du Bot",
   "Takeover is unavailable for this local Agent.": "Cet Agent local ne permet pas la prise de contrôle.",
+  "Open the Bot Session before taking control of its workspace.": "Ouvrir la session du Bot avant de prendre le contrôle de son espace de travail.",
+  "Workspace takeover is not ready for this local Agent.": "La prise de contrôle de l'espace de travail n'est pas prête pour cet Agent local.",
+  "This Session runs in {session}, not in the Bot's saved folder {saved}.": "Cette session s'exécute dans {session}, et non dans le dossier enregistré du Bot {saved}.",
   "Return worktree": "Rendre le worktree",
   "Take over worktree": "Prendre le contrôle du worktree",
   "Worktree found": "Worktree trouvé",
@@ -18898,6 +18910,9 @@ var DE = {
   "You control this worktree": "Du steuerst diesen Worktree",
   "Waiting for the Bot to stop": "Warten, bis der Bot anhält",
   "Takeover is unavailable for this local Agent.": "Für diesen lokalen Agent ist keine Übernahme verfügbar.",
+  "Open the Bot Session before taking control of its workspace.": "Vor dem Übernehmen des Arbeitsbereichs die Sitzung des Bots öffnen.",
+  "Workspace takeover is not ready for this local Agent.": "Die Übernahme des Arbeitsbereichs ist für diesen lokalen Agent nicht bereit.",
+  "This Session runs in {session}, not in the Bot's saved folder {saved}.": "Diese Sitzung läuft in {session}, nicht im gespeicherten Ordner des Bots {saved}.",
   "Return worktree": "Worktree zurückgeben",
   "Take over worktree": "Worktree übernehmen",
   "Worktree found": "Worktree gefunden",
@@ -24238,6 +24253,9 @@ var ZH = {
   "You control this worktree": "你正在控制此 worktree",
   "Waiting for the Bot to stop": "正在等待 Bot 停止",
   "Takeover is unavailable for this local Agent.": "此本地 Agent 暂不支持接管。",
+  "Open the Bot Session before taking control of its workspace.": "先打开这个 Bot 的会话，才能接管它的工作区。",
+  "Workspace takeover is not ready for this local Agent.": "这个本地 Agent 的工作区接管还没就绪。",
+  "This Session runs in {session}, not in the Bot's saved folder {saved}.": "这个会话运行在 {session}，不是 Bot 保存的目录 {saved}。",
   "Return worktree": "交回 worktree",
   "Take over worktree": "接管工作区",
   "Worktree found": "已找到 worktree",
@@ -82171,8 +82189,9 @@ function BotWorktree({ botId, sessionId, readOnly, openSession, followRestore })
   const observed = view?.value;
   const hold = view?.hold;
   const ready = observed?.sessionId === sessionId && ["session-ready", "turn-started"].includes(observed?.state);
-  const detail3 = hold ? t(hold.status === "held" ? "You control this worktree" : "Waiting for the Bot to stop") : view?.canTakeOver === false ? t("Takeover is unavailable for this local Agent.") : observed ? t(STATES3[observed.state]) : view?.reason ? hostText(view.reason) : view?.reason;
+  const detail3 = hold ? t(hold.status === "held" ? "You control this worktree" : "Waiting for the Bot to stop") : view?.canTakeOver === false ? view.takeoverReason ? hostText(view.takeoverReason) : t("Takeover is unavailable for this local Agent.") : observed ? t(STATES3[observed.state]) : view?.reason ? hostText(view.reason) : view?.reason;
   const root = hold?.root ?? observed?.root;
+  const folders = view?.sessionFolder && view?.savedFolder && view.sessionFolder !== view.savedFolder ? t("This Session runs in {session}, not in the Bot's saved folder {saved}.", { session: view.sessionFolder, saved: view.savedFolder }) : null;
   const held = hold?.status === "held" && hold.sessionId === sessionId;
   const stopping = hold?.status === "stopping" && hold.sessionId === sessionId;
   const facts2 = [
@@ -82190,6 +82209,7 @@ function BotWorktree({ botId, sessionId, readOnly, openSession, followRestore })
     (0, import_react133.createElement)("div", { className: "bt-section-title" }, t("Worktree control")),
     (0, import_react133.createElement)("div", { className: "bt-note", role: "status" }, detail3 ?? ""),
     root ? (0, import_react133.createElement)("p", { className: "bt-note", style: { overflowWrap: "anywhere" } }, root) : null,
+    folders ? (0, import_react133.createElement)("p", { className: "bt-note", style: { overflowWrap: "anywhere" } }, folders) : null,
     root && facts2.length ? (0, import_react133.createElement)("dl", null, facts2.map(([label2, value]) => (0, import_react133.createElement)("div", { key: label2, className: "bt-kv" }, (0, import_react133.createElement)("dt", null, label2), (0, import_react133.createElement)("dd", { style: { overflowWrap: "anywhere" } }, value)))) : null,
     error ? (0, import_react133.createElement)("p", { className: "bt-error", role: "alert" }, error) : null,
     hold ? (0, import_react133.createElement)("button", {

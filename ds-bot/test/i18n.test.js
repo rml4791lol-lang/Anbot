@@ -197,6 +197,23 @@ test('the sign-in code has its own word, and what the host says about the accoun
   }
 })
 
+test('the worktree panel\'s takeover reasons are translated in every supported locale', () => {
+  const REASONS = [
+    'Open the Bot Session before taking control of its workspace.',
+    'Workspace takeover is not ready for this local Agent.',
+  ]
+  const mock = fakeLocale('zh')
+  const off = installLocale(mock)
+  try {
+    for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
+      mock.setActive(loc)
+      for (const message of REASONS) assert.notEqual(hostText(message), message, `${loc}: ${message}`)
+    }
+  } finally {
+    off()
+  }
+})
+
 test('HOST_ERRORS and DSH_LOCALE_PACKS stay aligned across all locales', () => {
   const hostTables = {
     ja: HOST_ERRORS_JA,
