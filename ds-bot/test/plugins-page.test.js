@@ -156,7 +156,7 @@ const DEFAULT_ROSTER = { bots: [{ id: 'chief', name: 'Chief' }, { id: 'writer', 
 
 const SAMPLE_VIEW = {
   managerAvailable: true,
-  officialRegistryUrl: 'https://raw.githubusercontent.com/Fei-Craft/anbot-plugins/main/registry.json',
+  officialRegistryUrl: '',
   catalog: { fetchedAt: 1700000000000, offline: false, errors: [] },
   sources: [{ id: 'src-1', name: 'Team Registry', url: 'https://team.example.com/registry.json' }],
   slots: {
@@ -271,6 +271,39 @@ test('PluginsPage renders borderless tiles with switch knobs, switches browser s
   assert.equal(links[0].props.href, 'https://example.com/ego')
   assert.equal(links[0].props.rel, 'noopener noreferrer')
   assert.equal(links[1].props.href, 'https://github.com/example/ego')
+})
+
+// Anbot publishes no online plugin market: the page says what the list is instead of
+// pointing at a registry that was never published.
+test('PluginsPage names the built-in catalog when no online market is published', async () => {
+  const { draw } = mountPluginsPage()
+  draw()
+  await flush()
+  let tree = draw()
+  assert.match(textOf(tree), /No online plugin market is published yet/)
+
+  // The Add plugin subview says it too, and the Official registry row shows no address.
+  findAll(tree, n => n.type === 'button' && textOf(n) === 'Add plugin')[0].props.onClick()
+  tree = draw()
+  const officialRow = findAll(tree, n => n.type === 'div' && textOf(n).startsWith('Official registry'))[0]
+  assert.ok(officialRow)
+  assert.match(textOf(tree), /No online plugin market is published yet/)
+  assert.doesNotMatch(textOf(officialRow), /https?:\/\//)
+})
+
+test('PluginsPage shows a named registry instead of the built-in notice', async () => {
+  const view = { ...SAMPLE_VIEW, officialRegistryUrl: 'https://registry.example.com/registry.json' }
+  const { draw } = mountPluginsPage({ view })
+  draw()
+  await flush()
+  let tree = draw()
+  assert.doesNotMatch(textOf(tree), /No online plugin market is published yet/)
+
+  findAll(tree, n => n.type === 'button' && textOf(n) === 'Add plugin')[0].props.onClick()
+  tree = draw()
+  const officialRow = findAll(tree, n => n.type === 'div' && textOf(n).startsWith('Official registry'))[0]
+  assert.ok(officialRow)
+  assert.match(textOf(officialRow), /https:\/\/registry\.example\.com\/registry\.json/)
 })
 
 test('PluginsPage handles pendingBuilds approval flow and retries with approvedBuilds', async () => {

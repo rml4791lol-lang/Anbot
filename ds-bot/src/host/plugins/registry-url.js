@@ -1,8 +1,11 @@
 // Default plugin registry URL and offline fallback snapshot for Anbot's plugin panel.
-// The URL can be overridden via ANBOT_PLUGIN_REGISTRY for self-hosted registries or testing.
+// Anbot publishes no online plugin market yet, so there is no default registry to
+// fetch: the panel shows the built-in catalog until a registry is named. A URL can
+// be set via ANBOT_PLUGIN_REGISTRY for a self-hosted registry or for testing.
 import { envValue } from '../../shared/env.js'
 
-export const DEFAULT_PLUGIN_REGISTRY_URL = 'https://raw.githubusercontent.com/Fei-Craft/anbot-plugins/main/registry.json'
+// Empty on purpose: the panel must not ask for a registry that was never published.
+export const DEFAULT_PLUGIN_REGISTRY_URL = ''
 
 export function defaultRegistryUrl(env = process.env) {
   const override = String(envValue('ANBOT_PLUGIN_REGISTRY', env ?? process.env) ?? '').trim()
