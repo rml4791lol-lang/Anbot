@@ -131,6 +131,25 @@ test('a Bot reads only its own sessions, the groups it is in, and what the team 
   assert.match(await call({ session_id: 'g1' }, 'm3'), /not one you can read/)
 })
 
+test('the structured form says how much of the log it read', async t => {
+  const { call } = setup(t)
+  const summary = JSON.parse(await call({ format: 'json' }))
+  assert.equal(summary.read.complete, true)
+  assert.equal(summary.read.events, events.length)
+  // A log longer than the read bound is cut, and the JSON says so.
+  const long = []
+  let seq = 0
+  for (let n = 1; n <= 10_001; n += 1) {
+    long.push({ type: 'turn/start', seq: seq++, time: n, data: { turn: n } })
+    long.push({ type: 'turn/end', seq: seq++, time: n, data: { turn: n, reason: { kind: 'completed' } } })
+  }
+  assert.ok(long.length > 10 * 2000)
+  const { call: readLong } = setup(t, { read: async () => ({ session: { id: 'm1' }, events: long }) })
+  const cut = JSON.parse(await readLong({ format: 'json' }))
+  assert.equal(cut.read.complete, false)
+  assert.equal(cut.read.events, 10 * 2000)
+})
+
 test('a session this Bot cannot read says so, and nothing is invented', async t => {
   const { call } = setup(t, { read: async () => { throw Object.assign(new Error('no such session'), { code: 'bot/not-found' }) } })
   const said = await call({ session_id: 'not-mine' })

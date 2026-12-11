@@ -11,8 +11,9 @@ const trace = traceOf(events)
 
 test('the summary is a fixed shape an agent can rely on', () => {
   const summary = starSummaryOf(trace)
-  assert.deepEqual(Object.keys(summary), ['version', 'session', 'stats', 'places', 'turns'])
+  assert.deepEqual(Object.keys(summary), ['version', 'session', 'stats', 'read', 'places', 'turns'])
   assert.equal(summary.version, STAR_SUMMARY_VERSION)
+  assert.deepEqual(Object.keys(summary.read), ['complete', 'events'])
   assert.deepEqual(Object.keys(summary.session), ['id', 'title', 'model', 'createdAt', 'open'])
   assert.deepEqual(Object.keys(summary.stats), ['turns', 'steps', 'places', 'majors', 'filesWritten', 'failed', 'calls'])
   assert.deepEqual(Object.keys(summary.places[0]), ['id', 'name', 'kind', 'key', 'title', 'changed', 'state', 'visits', 'ok', 'failed', 'pending', 'firstStep', 'lastStep'])

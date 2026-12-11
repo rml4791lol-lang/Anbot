@@ -14,7 +14,9 @@ const clone = value => (typeof structuredClone === 'function' ? structuredClone(
 
 // The map as data. Places keep the order they were first reached in, steps keep the session's own
 // order, and nothing here depends on the interface language: names are English source words.
-export function starSummaryOf(trace) {
+// `complete` says whether the whole log was read and `events` how many records it held, so a
+// reader can tell a whole map from a cut one.
+export function starSummaryOf(trace, { complete = true, events = null } = {}) {
   const model = mapOf(clone(trace))
   const places = model.stars.map(star => ({
     id: star.id,
@@ -64,6 +66,7 @@ export function starSummaryOf(trace) {
       open: turns.length > 0 && turns.at(-1).state === 'open',
     },
     stats: { ...model.stats },
+    read: { complete, events },
     places,
     turns,
   }
