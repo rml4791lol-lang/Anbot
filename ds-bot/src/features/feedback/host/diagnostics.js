@@ -147,7 +147,7 @@ export function install(rt) {
     // host stops, so the count is not lost.
     clearInterval(timer)
     timer = undefined
-    for (const kept of [...repeats.values()]) closeRepeat(kept)
+    for (const kept of repeats.values()) closeRepeat(kept)
     stopped = true
     return writing
   }, 'anbot: diagnostics log')
@@ -212,7 +212,7 @@ export function install(rt) {
   }
   const closeExpired = () => {
     const now = Date.now()
-    for (const kept of [...repeats.values()]) if (now - kept.at >= dedupeWindowMs) closeRepeat(kept)
+    for (const kept of repeats.values()) if (now - kept.at >= dedupeWindowMs) closeRepeat(kept)
   }
   let timer
   const arm = (kept) => {

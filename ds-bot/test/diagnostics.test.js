@@ -480,7 +480,7 @@ test('a browser error is noted once, repeats are counted, and clear empties the 
 test('a repeat never rewrites the log, and a summary line says how often it happened', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
   t.after(() => removeHome(home))
-  const quiet = t.mock.method(console, 'error', () => {})
+  t.mock.method(console, 'error', () => {})
   mkdirSync(join(home, 'logs'), { recursive: true })
   const log = join(home, 'logs', 'diagnostics.jsonl')
   const old = Array.from({ length: 200 }, (_, at) => JSON.stringify({ time: at + 1, level: 'error', source: 'host', text: `old ${at}` })).join('\n') + '\n'
@@ -507,7 +507,7 @@ test('a repeat never rewrites the log, and a summary line says how often it happ
 test('the summary line comes out when the window ends, once', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
   t.after(() => removeHome(home))
-  const quiet = t.mock.method(console, 'error', () => {})
+  t.mock.method(console, 'error', () => {})
   const rt = host(home, { config: { dedupeWindowMs: 30 } })
   const error = Object.assign(new Error('busy'), { code: 'EBUSY' })
   for (let at = 0; at < 3; at += 1) rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
@@ -525,7 +525,7 @@ test('the summary line comes out when the window ends, once', async (t) => {
 test('two different warnings on one Session are written as two lines', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
   t.after(() => removeHome(home))
-  const quiet = t.mock.method(console, 'error', () => {})
+  t.mock.method(console, 'error', () => {})
   const rt = host(home)
   const error = Object.assign(new Error('busy'), { code: 'EBUSY' })
   rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s failed: %s', 's1', error)
@@ -540,7 +540,7 @@ test('two different warnings on one Session are written as two lines', async (t)
 test('a cleared log stops counting the key it was counting', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
   t.after(() => removeHome(home))
-  const quiet = t.mock.method(console, 'error', () => {})
+  t.mock.method(console, 'error', () => {})
   const rt = host(home, { config: { dedupeWindowMs: 10_000 } })
   const error = Object.assign(new Error('busy'), { code: 'EBUSY' })
   rt.warnOnce('s1', 'skill-mask', 'anbot: skill mask for %s: %s', 's1', error)
@@ -551,6 +551,18 @@ test('a cleared log stops counting the key it was counting', async (t) => {
   const lines = readFileSync(join(home, 'logs', 'diagnostics.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line))
   assert.equal(lines.length, 1, 'after the clear, the next occurrence is a first one again')
   assert.equal(lines[0].count, undefined)
+})
+
+test('a no-op turn records the turn count, tool count and what the model spent', () => {
+  const { rt, emit, noted } = turnsHost()
+  emit('b', 'turn/start', { turn: 3 })
+  emit('b', 'user/message', { content: [{ type: 'text', text: 'routine' }], source: { kind: 'schedule' } })
+  emit('b', 'turn/end', { turn: 3, reason: { kind: 'completed' } })
+  const entry = noted.find(item => item.code === 'internalNoOp')
+  assert.ok(entry, 'the no-op is in the diagnostics')
+  assert.match(entry.text, /schedule turn completed with no output/)
+  assert.match(entry.detail, /turns: 3, toolCount: 0/)
+  assert.deepEqual(rt.state.exchangeTurns.b, [3])
 })
 
 test('the metrics of an entry are only the numbers it has', () => {
@@ -564,7 +576,7 @@ test('the metrics of an entry are only the numbers it has', () => {
 test('the numbers an entry carries reach the log text and the report', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
   t.after(() => removeHome(home))
-  const quiet = t.mock.method(console, 'error', () => {})
+  t.mock.method(console, 'error', () => {})
   const rt = host(home)
   rt.noteFailure({ source: 'turn', code: 'X', text: 'short', metrics: { turns: 2, tools: 0, calls: 1, outputTokens: 0 } })
   assert.match(await rt.diagnostics.logText(), /short \{turns=2 tools=0 calls=1 outputTokens=0\}/)
@@ -586,7 +598,7 @@ test('the browser shows the numbers an entry carries', async () => {
 test('every new entry carries the schema version, the app version and its process', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
   t.after(() => removeHome(home))
-  const quiet = t.mock.method(console, 'error', () => {})
+  t.mock.method(console, 'error', () => {})
   const saved = process.env.ANBOT_APP_VERSION
   t.after(() => {
     if (saved === undefined) delete process.env.ANBOT_APP_VERSION
@@ -618,7 +630,6 @@ test('every new entry carries the schema version, the app version and its proces
   assert.equal(browser.v, 1)
   assert.equal(browser.proc, 'browser')
   clearClientErrors()
-  quiet.mock.restore()
 })
 
 test('a log written before the fields existed is still read', async (t) => {

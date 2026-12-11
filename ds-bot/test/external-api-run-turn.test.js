@@ -253,3 +253,34 @@ test('a Run whose delivery is rejected reports failed instead of an empty comple
   assert.equal(list.runs[0].error.code, 'session/agent-busy')
   assert.equal(list.runs[0].output.text, '')
 })
+
+test('a Run counts its own start once, and an empty completion says what ran', async (t) => {
+  const { h, send, getRun } = await setup(t)
+
+  // Turn 1 belongs to the desktop, not to the Run queued behind it.
+  h.emit('b1', 'turn/start', { turn: 1 })
+  h.emit('b1', 'user/message', { content: [{ type: 'text', text: 'Earlier request' }], source: { kind: 'user', rpcId: 'desktop:1' } })
+  h.control.mode = 'hold'
+  const response = await send({ text: 'Do the API task', wait: 0 })
+  assert.equal(response.status, 202)
+  const created = await response.json()
+
+  // The Run's own turn runs empty: one start, one end, no text and no tool call.
+  const requestId = h.prompted.at(-1).requestId
+  h.emit('b1', 'turn/start', { turn: 2 })
+  h.emit('b1', 'user/message', { content: [{ type: 'text', text: 'Do the API task' }], source: { kind: 'user', rpcId: requestId } })
+  // A second start of the same turn (a resumed step) is not a new start.
+  h.emit('b1', 'turn/start', { turn: 2 })
+  h.emit('b1', 'turn/end', { turn: 2, reason: { kind: 'completed' } })
+
+  const done = await waitFor(async () => {
+    const run = await getRun(created.runId)
+    return run.status === 'completed' ? run : undefined
+  })
+  assert.equal(done?.status, 'completed')
+  assert.equal(done.output.text, '')
+  const entry = (await h.rt.diagnostics.entries()).find(item => item.code === 'api/empty-completion')
+  assert.ok(entry, 'the empty completion is in the diagnostics')
+  assert.deepEqual(entry.metrics, { turns: 1, tools: 0, calls: 0, outputTokens: 0 })
+  assert.match(await h.rt.diagnostics.logText(), /api\/empty-completion.*\{turns=1 tools=0 calls=0 outputTokens=0\}/)
+})

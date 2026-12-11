@@ -307,6 +307,24 @@ export function createRunCoordinator(rt, auth) {
     run.finishedAtMs = Date.now()
     run.pendingAction = null
     run.error = error
+    // A Run that completes with nothing to show is what the user reports as a lost
+    // message: the counts say whether its own turn ran and what it spent.
+    if (status === 'completed' && run.output.text.trim() === '' && run.output.messages.length === 0) {
+      const chat = run.target.kind !== 'group' && run.mode !== 'task'
+      rt.noteFailure({
+        level: 'warn',
+        source: 'api',
+        code: 'api/empty-completion',
+        text: `run ${run.runId} for ${run.target.name} completed with no output`,
+        metrics: {
+          ...(chat ? { turns: tracker.turnCount ?? 0 } : {}),
+          tools: tracker.toolCount ?? 0,
+          calls: run.usage.calls,
+          outputTokens: run.usage.outputTokens,
+        },
+        sessionId: run.sessionId ?? undefined,
+      })
+    }
     tracker.releaseSlot?.()
     tracker.releaseSlot = null
 
@@ -333,6 +351,9 @@ export function createRunCoordinator(rt, auth) {
     if (tracker.run.status !== 'queued') return
     tracker.run.status = 'running'
     tracker.run.startedAtMs = Date.now()
+    // The turn that carries this Run's message, counted where the Run starts: a Run
+    // queued behind another turn, a resumed waiting_human and a retried step add none.
+    tracker.turnCount = (tracker.turnCount ?? 0) + 1
     if (Number.isFinite(turnNum)) tracker.activeTurn = turnNum
     emitRunEvent(tracker, 'run.started', { sessionId: sid, partId: sid, ...(Number.isFinite(tracker.activeTurn) ? { turn: tracker.activeTurn } : {}) })
     scheduleSave()
@@ -650,6 +671,7 @@ export function createRunCoordinator(rt, auth) {
         // Work of another turn on this Session is not this Run's answer.
         continue
       } else if (event.type === 'tool/call') {
+        tracker.toolCount = (tracker.toolCount ?? 0) + 1
         emitRunEvent(tracker, 'tool.call', {
           sessionId: sid,
           callId: event.data?.callId ?? null,

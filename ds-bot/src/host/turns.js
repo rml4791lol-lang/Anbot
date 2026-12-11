@@ -1640,7 +1640,22 @@ export function install(rt) {
         const internalNoOp = failure === undefined && reason?.kind === 'completed' && !retry
           && !rt.groupOwners.has(id) && triggerKind !== undefined && triggerKind !== 'user'
           && (acknowledgementOnly || emptyWithNoWork)
-        if (internalNoOp && typeof event.data?.turn === 'number') markExchangeTurn(id, event.data.turn)
+        if (internalNoOp) {
+          // An empty completion the user never asked for ends with nothing to show and
+          // little to go on: the counts say whether the model ran at all.
+          rt.noteFailure({
+            level: 'warn',
+            source: 'turn',
+            code: 'internalNoOp',
+            text: `a ${triggerKind} turn completed with no output and no tool call, so nothing was delivered`,
+            bot: rt.botOf(rt.selfOf(id))?.name ?? (rt.roomOf(id) ? undefined : 'unknown Bot'),
+            where: placeOf(id),
+            sessionId: id,
+            detail: `turns: ${typeof turn === 'number' ? turn : 'unknown'}, toolCount: ${toolCount}, calls: ${Number(usage?.calls) || 0}, outputTokens: ${Number(usage?.outputTokens) || 0}`,
+            metrics: { ...(typeof turn === 'number' ? { turns: turn } : {}), tools: toolCount, ...(Number(usage?.calls) > 0 ? { calls: Number(usage.calls) } : {}), ...(Number(usage?.outputTokens) > 0 ? { outputTokens: Number(usage.outputTokens) } : {}) },
+          })
+          if (typeof event.data?.turn === 'number') markExchangeTurn(id, event.data.turn)
+        }
         let echoed = false
         const groupReply = () => {
           echoed = true
