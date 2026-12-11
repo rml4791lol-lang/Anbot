@@ -4,10 +4,12 @@
 
 The Anbot data is one folder: `rt.home`. In every installation it is the `bot` folder of the
 deployment's own data root, so `<data>/bot` — the desktop app's `<data>` is its `DSH_HOME`
-(`~/.ds-bot`), a plain DSH's is `~/.dsh`, and the test bench's is `.dsh-test-<name>`. The team
+(`~/.anbot`), a plain DSH's is `~/.dsh`, and the test bench's is `.dsh-test-<name>`. The team
 state is `<home>/state.json`; the rest of the folder is the team's ledger, memory, browsers and
 logs. The team workspace is a different place: `rt.config.workspace ?? ANBOT_WORKSPACE ??
-join(rt.home, 'workspace')`, and in the desktop app it is the folder the user chose (`~/DS Bot`).
+join(rt.home, 'workspace')`. The desktop app keeps it beside the data and not inside it: the
+data goes to `<root>/data` and the workspace to `<root>/workspace`, so the defaults are
+`~/.anbot` and `~/Anbot` (`~/.ds-bot` and `~/DS Bot` are the names before the rename).
 
 ## The marker
 
@@ -22,6 +24,11 @@ the state describes the team, and this describes where the team lives. A data di
 no marker yet — one from a build before the guard — gets one on its next start, and nothing else
 changes. The paths are real paths, so `/tmp` and `/private/tmp` are the same directory on macOS,
 and a data directory reached through a link is the same one.
+
+A copy that is started **before** the original is not seen as a copy: it holds the same data as
+the original and no marker of its own, so it writes a marker that names itself and the guard
+stays off. Afterwards each side holds a marker that names itself, and neither is ever seen as a
+copy. Copy the data only after the original has run once.
 
 ## A copy of the data
 
@@ -41,13 +48,19 @@ returns and the model is told the new one):
 - A Session that works **inside the original's data** is mapped to the same relative path in this
   copy. If that folder exists, the Session is moved there (`workingDirectory.set`), and the
   change is recorded in the Session's log.
-- A Session whose mapped folder does not exist in the copy, or one that works **outside the
-  original's data and outside the team folder**, is refused: the turn ends before the model runs,
-  with a reason that names where the data was copied from, where the Session still points and
-  how to go on. The refusal is in the diagnostics log (Settings → Diagnostics) and in the host
-  log.
+- A Session whose mapped folder does not exist in the copy, or one that works **outside this
+  copy's data**, is refused: the turn ends before the model runs, with a reason that names
+  where the data was copied from, where the Session still points and how to go on. The refusal is
+  in the diagnostics log (Settings → Diagnostics) and in the host log.
 
-A folder of this copy's own data, or the team folder, is left alone.
+A copy works only inside its own data. The team workspace is no exception: the desktop app keeps
+it beside the data, so a copied desktop data inherits the original's workspace, and every Session
+that works there is refused with the team folder named in the reason. Give the Bot a folder
+inside the copy (`<copy data>/...`) and it works again.
+
+The folders are compared with the rules of the platform they belong to, so a Windows
+installation is guarded as well as a POSIX one: a drive letter and a backslash make a Windows
+path, whichever host the guard runs on.
 
 ## The switch
 
@@ -79,3 +92,8 @@ installation, the same run answers with the original's folder instead.
 dev/bench.sh p6a 3496 9096 stop
 dev/bench.sh p6b 3497 9097 stop
 ```
+
+The bench keeps the team workspace inside the data (`<bench>/bot/workspace`), so a copied bench
+is moved into the copy. The desktop app keeps the workspace beside the data: a copy of that
+layout has no workspace of its own, so its Sessions are refused until it is given a folder
+inside its own data.
