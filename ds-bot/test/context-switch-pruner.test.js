@@ -29,10 +29,11 @@ async function waitFor(predicate, timeoutMs = 5_000) {
   return predicate()
 }
 
-// The idle context check condenses a part past its line, and it is dropped when the edge
-// lands before the turn's own bookkeeping is cleared: the next idle edge is its retry, and
-// a turn count alone does not guarantee that retry. Hand the runtime the same edge a later
-// turn would, until the condense has written what the test measures.
+// The idle context check condenses a part past its line. The edge starts that check
+// asynchronously, and a turn that begins before it reaches the steward leaves the check owed
+// to a later one: the next idle edge is its retry, and a turn count alone does not guarantee
+// that retry. Hand the runtime the same edge a later turn would, until the condense has
+// written what the test measures.
 async function condenseOnIdle(root, agent, done, timeoutMs = 30_000) {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
@@ -464,8 +465,12 @@ test('P1-1: checkpoint preserves route config on attempt 1 and steps down effort
   await runTurn('First request')
   await runTurn('Second request')
   const checkpoints = () => calls.filter(c => c.kind === 'checkpoint')
+  // The calls a failure names, by kind and count: the retry loop can make hundreds, and a
+  // message that lists every one buries the assertion.
+  const callKinds = () => Object.entries(calls.reduce((acc, call) => { acc[call.kind] = (acc[call.kind] ?? 0) + 1; return acc }, {}))
+    .map(([kind, count]) => `${kind} ${count}`).join(', ') || 'no model call'
   assert.equal(await condenseOnIdle(root, agent, () => checkpoints().length >= 2), true,
-    `the condense must write a checkpoint and its max-tokens retry; got ${calls.map(c => c.kind).join(', ') || 'no model call'}`)
+    `the condense must write a checkpoint and its max-tokens retry; got ${callKinds()}`)
 
   const ckpts = checkpoints()
   assert.equal(ckpts.length, 2, 'one condense writes one checkpoint and one max-tokens retry')
