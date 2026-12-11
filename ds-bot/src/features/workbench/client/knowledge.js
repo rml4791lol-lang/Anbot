@@ -1,6 +1,6 @@
 // The knowledge base page: Anbot's own manuals and technical notes, read-only, from the
-// anbot scope of the unified data source. The page is the prototype's NotesTool
-// (docs/design/desktop-prototype/src/tools.js): a rail of kinds on the left, the search
+// anbot scope of the unified data source. The page follows the prototype's NotesTool
+// (removed from the repository on 2026-12-10): a rail of kinds on the left, the search
 // field and the notes on the right, and a note's text under its row while it is open.
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MarkdownText } from '../../../client/dsh-primitives.js'

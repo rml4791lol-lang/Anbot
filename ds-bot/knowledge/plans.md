@@ -43,8 +43,7 @@ and the Electron binary with `--remote-debugging-port`.
 - `test/plan-panel.test.js`: the current card's line and counts, the other cards' Upgrade
   and Not decided yet rows, the header, the notice, and the aborted read on unmount.
 - `test/account-menu.test.js`: Upgrade plan is a row and opens panel `plan`.
-- Pictures: `docs/design/screenshots/plans/` (`proto-plan.png`, `app-plans-dark.png`,
-  `app-plans-light.png`, `app-plans-en.png`, `app-account-menu-plan-dark.png`).
+- The card wall in dark, light and English, plus the account menu's Upgrade plan row.
 
 ## Pitfalls met
 - **A saved plan makes the first save.** Old teams migrate at load, so tests that pin
