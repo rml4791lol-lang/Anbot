@@ -1,6 +1,18 @@
 // French (fr) localization for Anbot client and DSH settings namespaces.
 
 export const FR = {
+  // Per-Bot tool switches (features/bot-settings/client/tool-switches.js)
+  'Turn all on': 'Tout activer',
+  'Every tool is on.': 'Tous les outils sont activés.',
+  'Tools off: {count}': 'Outils désactivés : {count}',
+  'Anbot tools': 'Outils Anbot',
+  'DSH tools': 'Outils DSH',
+  'A tool that is off is not offered to the model and a call to it is refused. It takes effect from the next turn; a call that is already running is not interrupted.': 'Un outil désactivé n’est pas proposé au modèle et un appel est refusé. La prise d’effet est au tour suivant ; un appel déjà en cours n’est pas interrompu.',
+  'This Bot runs on a local agent, so its tools are the CLI\'s own. The switches here do not reach them.': 'Ce Bot tourne sur un agent local : ses outils sont ceux du CLI. Les interrupteurs d’ici ne les touchent pas.',
+  'This Bot has no live Session, so this list is the default tool set.': 'Ce Bot n’a aucune session active : cette liste est l’ensemble d’outils par défaut.',
+  'Some saved tools no longer exist and were dropped.': 'Certains outils enregistrés n’existent plus et ont été retirés.',
+  'Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.': 'Désactivée avec la fonctionnalité {name}. Réactivez la fonctionnalité dans Paramètres → Extensions → Accès du Bot.',
+  'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': 'Les outils de connecteurs sont dans les Connecteurs du détail du Bot, et les outils de capacités dans Capacités ci-dessous.',
   Interrupted: 'Interrompu',
   'Workflow': 'Flux de travail',
   "Handed a task to {name}": "Tâche confiée à {name}",

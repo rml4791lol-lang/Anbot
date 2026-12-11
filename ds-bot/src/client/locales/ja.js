@@ -1,6 +1,18 @@
 // Japanese (ja) localization for Anbot client and DSH settings namespaces.
 
 export const JA = {
+  // Per-Bot tool switches (features/bot-settings/client/tool-switches.js)
+  'Turn all on': 'すべてオン',
+  'Every tool is on.': 'すべてのツールがオンです。',
+  'Tools off: {count}': 'オフのツール: {count}',
+  'Anbot tools': 'Anbot のツール',
+  'DSH tools': 'DSH のツール',
+  'A tool that is off is not offered to the model and a call to it is refused. It takes effect from the next turn; a call that is already running is not interrupted.': 'オフのツールはモデルに提示されず、呼び出すと拒否されます。次のターンから反映され、実行中のツール呼び出しは中断されません。',
+  'This Bot runs on a local agent, so its tools are the CLI\'s own. The switches here do not reach them.': 'この Bot はローカルエージェントで動作するため、ツールは CLI 自身のもので、このスイッチでは変更できません。',
+  'This Bot has no live Session, so this list is the default tool set.': 'この Bot は実行中のセッションがないため、この一覧は既定のツールセットです。',
+  'Some saved tools no longer exist and were dropped.': '保存されていたツールの一部は存在しなくなったため、破棄されました。',
+  'Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.': '「{name}」機能とともにオフです。設定 → プラグイン → Bot アクセス で機能をオンに戻してください。',
+  'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': 'コネクタのツールは Bot の詳細の「コネクタ」に、機能のツールは下の「機能」にあります。',
   Interrupted: '中断',
   'Workflow': 'ワークフロー',
   'Handed a task to {name}': '{name}に依頼を渡しました',

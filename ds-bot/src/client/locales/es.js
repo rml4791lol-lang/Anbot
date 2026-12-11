@@ -1,6 +1,18 @@
 // Spanish (es) localization for Anbot client and DSH settings namespaces.
 
 export const ES = {
+  // Per-Bot tool switches (features/bot-settings/client/tool-switches.js)
+  'Turn all on': 'Activar todo',
+  'Every tool is on.': 'Todas las herramientas están encendidas.',
+  'Tools off: {count}': 'Herramientas apagadas: {count}',
+  'Anbot tools': 'Herramientas de Anbot',
+  'DSH tools': 'Herramientas de DSH',
+  'A tool that is off is not offered to the model and a call to it is refused. It takes effect from the next turn; a call that is already running is not interrupted.': 'Una herramienta apagada no se ofrece al modelo y llamarla se rechaza. Se aplica desde el siguiente turno; una llamada que ya está en marcha no se interrumpe.',
+  'This Bot runs on a local agent, so its tools are the CLI\'s own. The switches here do not reach them.': 'Este Bot se ejecuta en un agente local, así que sus herramientas son las del propio CLI. Los interruptores de aquí no las alcanzan.',
+  'This Bot has no live Session, so this list is the default tool set.': 'Este Bot no tiene ninguna sesión activa, así que esta lista es el conjunto de herramientas predeterminado.',
+  'Some saved tools no longer exist and were dropped.': 'Algunas herramientas guardadas ya no existen y se descartaron.',
+  'Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.': 'Apagada junto con la función {name}. Vuelve a encender la función en Ajustes → Complementos → Acceso del Bot.',
+  'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': 'Las herramientas de conectores están en los Conectores del detalle del Bot, y las de capacidades en Capacidades más abajo.',
   Interrupted: 'Interrumpido',
   'Workflow': 'Flujo de trabajo',
   'Workflow running': 'Flujo de trabajo en ejecución',

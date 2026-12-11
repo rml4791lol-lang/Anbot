@@ -11,6 +11,18 @@ import { DSH_DE, HOST_ERRORS_DE, DE } from './locales/de.js'
 export const NAMESPACE = 'anbot'
 
 const ZH = {
+  // Per-Bot tool switches (features/bot-settings/client/tool-switches.js)
+  'Turn all on': '全部打开',
+  'Every tool is on.': '所有工具都是开的。',
+  'Tools off: {count}': '已关闭 {count} 个',
+  'Anbot tools': 'Anbot 工具',
+  'DSH tools': 'DSH 工具',
+  'A tool that is off is not offered to the model and a call to it is refused. It takes effect from the next turn; a call that is already running is not interrupted.': '关掉的工具不会出现在模型可用的工具里，调用也会被拒绝。下一个回合起生效；已经在跑的工具调用不会被打断。',
+  'This Bot runs on a local agent, so its tools are the CLI\'s own. The switches here do not reach them.': '这个 Bot 跑在本地 agent 上，工具由 CLI 自己管。这里的开关管不到它们。',
+  'This Bot has no live Session, so this list is the default tool set.': '这个 Bot 现在没有会话在跑，这份清单是默认工具集。',
+  'Some saved tools no longer exist and were dropped.': '有些保存过的工具已经不存在，被丢弃了。',
+  'Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.': '随「{name}」功能一起关闭。在 设置 → 插件 → Bot 权限 里把功能打开。',
+  'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': '连接器工具在 Bot 详情里的「连接器」，能力工具在下面的「能力」里。',
   Interrupted: '已中断',
   // Workflow runs (workflow-run.js)
   'Workflow': '工作流',
