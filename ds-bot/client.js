@@ -38586,15 +38586,16 @@ function endOf(call2, meta, settled) {
 function activityOf(turn) {
   let operations = 0;
   let thoughts = 0;
-  let files = 0;
+  const files = /* @__PURE__ */ new Set();
   for (const step of turn.steps) {
     operations += step.calls.length;
     if (step.thinking !== "") thoughts += 1;
     for (const call2 of step.calls) {
-      if (placeOf(call2.name, call2.args, fill3, true).kind === "file") files += 1;
+      const place2 = placeOf(call2.name, call2.args, fill3, true);
+      if (place2.kind === "file") files.add(place2.key);
     }
   }
-  return { operations, thoughts, files };
+  return { operations, thoughts, files: files.size };
 }
 function activityLine(activity) {
   const parts = [];

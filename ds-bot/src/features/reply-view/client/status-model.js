@@ -68,7 +68,7 @@ export const STATUS_TEXT = {
   waiting: 'This turn stopped for you to decide.',
 }
 // The turn's own numbers, the way the shell counts the work of a turn: the calls it made,
-// the steps that thought, and the calls that touched a file.
+// the steps that thought, and the files it touched.
 export const ACTIVITY = {
   operations: ['1 operation', '{count} operations'],
   thoughts: ['1 thought', '{count} thoughts'],
@@ -276,20 +276,22 @@ function endOf(call, meta, settled) {
   return { outcome, running: false, failed: call.isError === true, exit: exitOf(call.result) }
 }
 
-// The turn's own numbers: the calls it made, the steps that thought, and the calls that
-// touched a file. The shell counts a turn the same way — one call is one operation.
+// The turn's own numbers: the calls it made, the steps that thought, and the files it
+// touched. The shell counts a turn the same way — one call is one operation. A file
+// opened three times is one file, so the number says how many files, not how many reads.
 function activityOf(turn) {
   let operations = 0
   let thoughts = 0
-  let files = 0
+  const files = new Set()
   for (const step of turn.steps) {
     operations += step.calls.length
     if (step.thinking !== '') thoughts += 1
     for (const call of step.calls) {
-      if (placeOf(call.name, call.args, fill, true).kind === 'file') files += 1
+      const place = placeOf(call.name, call.args, fill, true)
+      if (place.kind === 'file') files.add(place.key)
     }
   }
-  return { operations, thoughts, files }
+  return { operations, thoughts, files: files.size }
 }
 
 // The turn's numbers in words, or nothing when the turn did nothing to count.

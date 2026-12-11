@@ -191,17 +191,20 @@ test('the turn counts its calls, its thoughts and its files', () => {
   const events = [
     ...started(),
     ...readNotes(1000),
-    ...call('c3', 'read', { file_path: 'notes.md' }, 1100, 9, 2),
+    ...call('c3', 'read', { file_path: 'docs/plan.md' }, 1100, 9, 2),
     ...result('c3', 'x', 1120, 9, 2),
-    ev('step/end', { turn: 9, step: 2 }, 1125),
+    ...call('c4', 'read', { file_path: 'notes.md' }, 1130, 9, 2),
+    ...result('c4', 'x', 1140, 9, 2),
+    ev('step/end', { turn: 9, step: 2 }, 1145),
     ...reply(1200, 3, '好了。'),
     ended({ kind: 'completed' }, 1400),
   ]
   const status = turnStatusOf(events)
-  // Two calls, one step that thought, and two calls that touched a file.
-  assert.deepEqual(status.activity, { operations: 2, thoughts: 1, files: 2 })
+  // Three calls, one step that thought, and two files: the second read of notes.md is the
+  // same file again, and one file is not two.
+  assert.deepEqual(status.activity, { operations: 3, thoughts: 1, files: 2 })
   const line = activityLine(status.activity).map(part => text(part, zh))
-  assert.deepEqual(line, ['2 次操作', '1 次思考', '2 个文件'])
+  assert.deepEqual(line, ['3 次操作', '1 次思考', '2 个文件'])
   assert.equal(activityLine({ operations: 0, thoughts: 0, files: 0 }), null)
 })
 
