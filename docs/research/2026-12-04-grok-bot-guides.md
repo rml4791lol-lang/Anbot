@@ -3,7 +3,7 @@
 - 日期：2026-12-04
 - 读法：本文是 2026-12-04 的状态记录；§0 第 8 行、§3 第 10 行与 §5.3 的「半缺」已被 ADR-026（2026-12-05）与 D-193（2026-12-07）超越，现状以那两条为准。
 - 调研执行：2026-12-04 落盘（提交 `6d15d7589`），执行者未记录
-- 可信度：Anbot 侧基线的 47 条 `文件:行` 引用经独立评审在基线提交 `0ab802f9` 上逐条核对（47/47 命中）；ADR-026 实现的两处指针（`proposals.js`、`prompt.js:160`）按 2026-12-11 的 main `98914e22b` 核对，不属于基线；Grok 侧剩余短引文经 2026-12-11 复评联网逐条核对（`grok-bot-for-pms` 的 `attention list` 除外），其余只依据官方指南自述
+- 可信度：Anbot 侧基线的 48 条 `文件:行` 引用经独立评审在基线提交 `0ab802f9` 上逐条核对（48/48 命中）；ADR-026 实现的两处指针（`proposals.js`、`prompt.js:160`）按 2026-12-11 的 main `98914e22b` 核对，不属于基线；Grok 侧剩余短引文经 2026-12-11 复评联网逐条核对（`grok-bot-for-pms` 的 `attention list` 除外），其余只依据官方指南自述
 - 样本：`grok.com/guides/bot` 的 24 篇指南（2026-12-04 快照：索引页 34 条链接，其中 10 条是 `design`/`engineering`/`getting-started` 这类分类页与入口页，不属于正文样本；其后索引页又新增 11 篇）
 - 抓取：2026-12-04 用 `curl` 带 Chrome UA 逐篇取 HTML（页面是 Next.js，正文在 HTML 内），去 `script`/`style` 与标签后按 slug 落成纯文本，正文词数 650–3458
 - 引用口径：Grok 侧只保留少量短引文并逐条注明所在的指南 slug，其余一律转述；Anbot 侧每条对照给出 `文件:行`
@@ -85,7 +85,7 @@
 - 复杂模板的补丁：可以告诉 Bot 把 setup 步骤编成指令，让安装者自己补上缺的那一段。
 - 分享面两档：Team 或 public link；发布前 `View Details` 列出打了什么包。作者的判断是这类模板会大量出现，模板要按软件来评估，不是按 prompt 来评估：得读它的上下文与集成。
 
-原文给的三条约束（不含脚本、装回要重建、发布前列清单）是模板功能的**验收面**，不是宣传语；「不含密钥」是 Anbot 自己的结论——原文只说模板是匿名私有版本，没说做法，而 Anbot 的 secret 独立存储且按 Bot 收窄，打包天然不夹带。
+原文给的四条约束（不含密钥、不含脚本、装回要重建、发布前列清单）是模板功能的**验收面**，不是宣传语；原文写明模板不含密钥与私密信息，但没说脱敏做法。
 
 ### 2.3 `how-i-run-multiple-teams-of-grok-bots`：一项目 = 一渠道 + 一块板 + 一个 PM Bot
 
@@ -126,7 +126,7 @@
 | 9 | 能力打包成分发单元（skill + memory + plugin），排除密钥与脚本 | 模板打包 skill、memory、plugin，自定义代码与脚本不打包（`templates-for-grok-bot`） | 22 个团队工具（`ds-bot/src/host/tools.js` 全部 `name: '<tool>'`）里没有 export/import/share/clone；`bot-presets.js:5` 的 `anbot-preset-` 只解决本机预设挂载 | 缺 |
 | 10 | 建 Bot 复用优先、一次最多提五个、用户点头才建 | 复用现有 Bot、一次最多提五个、用户点头才建（`how-i-run-multiple-teams-of-grok-bots`） | `prompt.js:32` 只要求「call create_bot（先查 list_bots 避免重复）」；群人数有硬上限（`roster.js:789-790`，至少 2、至多 `constants.js:59` = 12），但没有「先提案再批准」这一步 | 半缺（2026-12-04 状态；已被 ADR-026、D-193 超越，见 §5） |
 | 11 | 岗位边界写进 Bot 自己的契约，而不是写进一段散文 | 岗位篇里每个 Bot 都有一段「它不做什么」 | `bot-contract.js:6` `SPEC_FIELDS`（domain / notResponsible / inputs / deliverables / dod / escalation / stopRules），`:12` 的 `PROMPT_LINES` 决定哪几节进身份段、由 `contractPrompt`（`:107`）输出 | 已覆盖 |
-| 12 | 定时/触发靠既有调度服务，不自建触发器 | 各岗位篇的 routines | `schedules.js` 头注释：由 DSH 定时服务按 Session 投递 prompt，服务可选（随 Automation tasks 包挂载） | 已覆盖 |
+| 12 | 定时/触发靠既有调度服务，不自建触发器 | 各岗位篇的 routines | `ds-bot/src/host/schedules.js:1-7` 头注释：由 DSH 定时服务按 Session 投递 prompt，服务可选（随 Automation tasks 包挂载） | 已覆盖 |
 
 ---
 
@@ -159,9 +159,9 @@
 
 现状：没有导出/分享入口；`bot-presets.js:5` 只管本机预设挂载。已有地基是桌面 App 的「导入已有团队」（`app/src/import.mjs:1`：从用户自己的 DSH 读团队，只读不改），但那是**本机迁移**，不是**跨人分发**。
 
-原文（`templates-for-grok-bot`）给的三条验收面可以直接借用：不含脚本（打包只含 skill / memory / 契约 / 插件引用）、装回要重建（缺的插件、文件夹、连接器由安装者自己补齐）、发布前列清单（装之前能看清打了什么包）；Anbot 自己再加一条不含密钥（secret 本就是独立存储 + 按 Bot 收窄，打包天然不夹带）——这一条原文没说，是按 Anbot 的存储方式推出来的，也正好避开软肋。
+原文（`templates-for-grok-bot`）给的四条验收面可以直接借用（也正好避开了 Anbot 的软肋）：不含密钥（原文写明模板不含密钥与私密信息；Anbot 的 secret 本就是独立存储 + 按 Bot 收窄，打包天然不夹带）、不含脚本（打包只含 skill / memory / 契约 / 插件引用）、装回要重建（缺的插件、文件夹、连接器由安装者自己补齐）、发布前列清单（装之前能看清打了什么包）。
 
-三个待定口径：(a) 打包单元是 Bot 还是「Bot + 群 + 团队记忆」；(b) 记忆怎么脱敏（原文只说「anonymized」，没说做法；`templates-for-grok-bot`）；(c) 分享面——只有本地文件/链接，还是要有可浏览的目录。
+三个待定口径：(a) 打包单元是 Bot 还是「Bot + 群 + 团队记忆」；(b) 记忆怎么脱敏（原文只说模板是匿名私有版本、不含密钥与私密信息，没说脱敏做法；`templates-for-grok-bot`）；(c) 分享面——只有本地文件/链接，还是要有可浏览的目录。
 
 ### 5.3 编制纪律（成本最低）
 
@@ -219,6 +219,6 @@ URL 一律为 `https://grok.com/guides/bot/<slug>`（索引页另有 10 条分�
 ## 7. 未核实项
 
 - 指南所有数字（团队人数上限 6、提案≤5、2,000+ PR、20 个 agent、16 个 routine）都是作者自述，无第三方核对，本文只引用不复述为事实。
-- Grok Bot 的评审 agent 是否与主模型同源、模板打包是否真的剔除密钥（原文只说「anonymized」，`templates-for-grok-bot`），均无法从外部验证。
+- Grok Bot 的评审 agent 是否与主模型同源、模板打包是否真的剔除密钥（原文只说模板是匿名私有版本、不含密钥与私密信息，没说做法，`templates-for-grok-bot`），均无法从外部验证。
 - Anbot 侧的行号基于 2026-12-04 上午的 `origin/main`（`0ab802f9`）。行号会随后续提交漂移，引用这一节时以文件内容为准、行号为定位起点。2026-12-10 起宿主文件迁到 `ds-bot/src/features/*/host/`，本文多数 `ds-bot/src/host/…` 路径在 main 上已不存在（内容仍在，路径需按新目录找）。
 - Anbot 侧的判定只覆盖本报告列出的 12 条做法，不构成对 Anbot 安全模型的完整评估（完整评估见 [`SECURITY_MODEL.md`](../../SECURITY_MODEL.md)）。
