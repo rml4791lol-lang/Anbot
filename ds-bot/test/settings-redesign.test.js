@@ -1178,3 +1178,51 @@ test('search names a model by provider when two share a name, and offers no swit
   const local = [{ id: 'l', name: 'L', model: 'local-codex-cli/default' }]
   assert.equal(searchHits('deepseek chat', { roster: { bots: local, rooms: [], models } }).filter(hit => hit.kind === 'action').length, 0)
 })
+
+test('the classic Agent mode entry says what it is, where the Bots are, and how to come back', async () => {
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { SettingsDialog } = mod.exports
+    const surfaces = []
+    const actions = {
+      openSettings() {},
+      closeSettings() {},
+      setPrefs: () => Promise.resolve(),
+      providers: () => Promise.resolve({ available: true, providers: [], revision: 1 }),
+      deepseekServices: () => Promise.resolve(null),
+      folders: () => Promise.resolve({ team: '/work' }),
+      schedules: () => Promise.resolve({ available: true, tasks: [] }),
+      diagnostics: () => Promise.resolve({ entries: [], total: 0, markdown: '' }),
+      repoStars: () => Promise.resolve(null),
+      setSurface: surface => { surfaces.push(surface) },
+      surfaceMode: () => 'bot',
+    }
+    const draw = () => harness.render(harness.React.createElement(SettingsDialog, { page: 'general', id: null, roster: baseRoster, actions, useUpdate: sel => sel({}) }))
+    let tree = draw()
+    const collapse = findAll(tree, n => n.type === 'button' && n.props?.className === 'bt-set-row bt-set-collapse')[0]
+    assert.ok(collapse, 'General has an Advanced section')
+    collapse.props.onClick()
+    tree = draw()
+
+    const row = findAll(tree, n => n.props?.className === 'bt-set-row' && textOf(n).includes('Classic Agent mode'))[0]
+    assert.ok(row, 'the classic Agent mode entry sits in Advanced')
+    const hint = findAll(row, n => n.props?.className === 'bt-set-hint')[0]
+    assert.ok(hint, 'the entry carries a sentence of its own')
+    // One sentence: it says what the mode is, where the Bots are, and how to come back.
+    assert.match(textOf(hint), /Plain DSH without the Bot team/)
+    assert.match(textOf(hint), /Anbot mode/)
+    assert.equal(textOf(hint).split('.').filter(part => part.trim() !== '').length, 1, 'the explanation is one sentence')
+
+    // The entry still switches, and it says where the way back is.
+    const button = findAll(row, n => n.type === 'button' && textOf(n) === 'Switch')[0]
+    assert.ok(button)
+    button.props.onClick()
+    assert.deepEqual(surfaces, ['agent'])
+    harness.unmount()
+  })
+})

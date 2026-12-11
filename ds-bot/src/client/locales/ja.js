@@ -878,6 +878,7 @@ export const JA = {
   "This DSH cannot load connectors": "この DSH ではコネクタを読み込めません",
   "No such connector": "該当するコネクタがありません",
   "Classic Agent mode": "クラシック Agent モード",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "Bot チームのない DSH：Anbot モードに戻すと Bot とチームに戻れます。",
   "Switch to classic Agent mode": "クラシック Agent モードに切り替え",
   "Bot mode": "Bot モード",
   "Switch": "切り替え",

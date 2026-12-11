@@ -675,6 +675,7 @@ const ZH = {
   'This DSH cannot load connectors': '这个 DSH 不能加载连接器',
   'No such connector': '没有这个连接器',
   'Classic Agent mode': '经典 Agent 模式',
+  'Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.': '原生 DSH，没有 Bot 团队：切回 Anbot 模式就能看到 Bot 和团队。',
   'Switch to classic Agent mode': '切换到经典 Agent 模式',
   'Bot mode': 'Bot 模式',
   'Switch': '切换',

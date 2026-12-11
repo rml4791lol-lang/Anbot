@@ -875,6 +875,7 @@ export const KO = {
   'This DSH cannot load connectors': '이 DSH에서는 커넥터를 불러올 수 없습니다',
   'No such connector': '해당 커넥터가 없습니다',
   'Classic Agent mode': '클래식 Agent 모드',
+  'Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.': 'Bot 팀이 없는 일반 DSH: Anbot 모드로 돌아가면 Bot과 팀이 다시 나타납니다.',
   'Switch to classic Agent mode': '클래식 Agent 모드로 전환',
   'Bot mode': 'Bot 모드',
   'Switch': '전환',

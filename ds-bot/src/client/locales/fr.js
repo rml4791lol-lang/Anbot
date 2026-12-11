@@ -880,6 +880,7 @@ export const FR = {
   "This DSH cannot load connectors": "Ce DSH ne peut pas charger les connecteurs",
   "No such connector": "Connecteur introuvable",
   "Classic Agent mode": "Mode Agent classique",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "DSH simple, sans équipe de Bots : le mode Anbot retrouve vos Bots et votre équipe.",
   "Switch to classic Agent mode": "Passer au mode Agent classique",
   "Bot mode": "Mode Bot",
   "Switch": "Basculer",

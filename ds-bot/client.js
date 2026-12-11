@@ -1005,6 +1005,7 @@ var JA = {
   "This DSH cannot load connectors": "この DSH ではコネクタを読み込めません",
   "No such connector": "該当するコネクタがありません",
   "Classic Agent mode": "クラシック Agent モード",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "Bot チームのない DSH：Anbot モードに戻すと Bot とチームに戻れます。",
   "Switch to classic Agent mode": "クラシック Agent モードに切り替え",
   "Bot mode": "Bot モード",
   "Switch": "切り替え",
@@ -5600,6 +5601,7 @@ var KO = {
   "This DSH cannot load connectors": "이 DSH에서는 커넥터를 불러올 수 없습니다",
   "No such connector": "해당 커넥터가 없습니다",
   "Classic Agent mode": "클래식 Agent 모드",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "Bot 팀이 없는 일반 DSH: Anbot 모드로 돌아가면 Bot과 팀이 다시 나타납니다.",
   "Switch to classic Agent mode": "클래식 Agent 모드로 전환",
   "Bot mode": "Bot 모드",
   "Switch": "전환",
@@ -10244,6 +10246,7 @@ var ES = {
   "This DSH cannot load connectors": "Este DSH no puede cargar conectores",
   "No such connector": "No existe ese conector",
   "Classic Agent mode": "Modo Agente clásico",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "DSH puro sin el equipo de Bots: vuelve al modo Anbot para recuperar tus Bots y el equipo.",
   "Switch to classic Agent mode": "Cambiar al modo Agente clásico",
   "Bot mode": "Modo Bot",
   "Switch": "Cambiar",
@@ -14894,6 +14897,7 @@ var FR = {
   "This DSH cannot load connectors": "Ce DSH ne peut pas charger les connecteurs",
   "No such connector": "Connecteur introuvable",
   "Classic Agent mode": "Mode Agent classique",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "DSH simple, sans équipe de Bots : le mode Anbot retrouve vos Bots et votre équipe.",
   "Switch to classic Agent mode": "Passer au mode Agent classique",
   "Bot mode": "Mode Bot",
   "Switch": "Basculer",
@@ -19489,6 +19493,7 @@ var DE = {
   "This DSH cannot load connectors": "Dieses DSH kann keine Konnektoren laden",
   "No such connector": "Konnektor nicht gefunden",
   "Classic Agent mode": "Klassischer Agent-Modus",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "Reines DSH ohne Bot-Team: Im Anbot-Modus finden sich die Bots und das Team wieder.",
   "Switch to classic Agent mode": "Zum klassischen Agent-Modus wechseln",
   "Bot mode": "Bot-Modus",
   "Switch": "Wechseln",
@@ -23922,6 +23927,7 @@ var ZH = {
   "This DSH cannot load connectors": "这个 DSH 不能加载连接器",
   "No such connector": "没有这个连接器",
   "Classic Agent mode": "经典 Agent 模式",
+  "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.": "原生 DSH，没有 Bot 团队：切回 Anbot 模式就能看到 Bot 和团队。",
   "Switch to classic Agent mode": "切换到经典 Agent 模式",
   "Bot mode": "Bot 模式",
   "Switch": "切换",
@@ -68263,7 +68269,11 @@ function GeneralPage({ roster, actions, run: run2, dsh, openAdvanced = 0 }) {
           { key: "bg", label: t("Background commands after (seconds)") },
           (0, import_react94.createElement)(SecondsField, { label: t("Background commands after (seconds)"), value: prefs.backgroundAfterSec ?? BACKGROUND_AFTER_SEC, save: (backgroundAfterSec) => run2(actions.setPrefs({ backgroundAfterSec })) })
         ),
-        actions.setSurface && !inAgentMode ? (0, import_react94.createElement)(SetRow, { key: "classic", label: t("Classic Agent mode") }, (0, import_react94.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.setSurface("agent") }, t("Switch"))) : null,
+        actions.setSurface && !inAgentMode ? (0, import_react94.createElement)(
+          SetRow,
+          { key: "classic", label: t("Classic Agent mode"), hint: t("Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.") },
+          (0, import_react94.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.setSurface("agent") }, t("Switch"))
+        ) : null,
         ...more.map((id) => dshItem(dsh, id))
       ] : null
     )
