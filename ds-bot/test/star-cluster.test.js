@@ -12,7 +12,7 @@ globalThis.document = dom.window.document
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { STAR_SPOTS, STAR_CLUSTER_CSS, StarCluster } = await import('../src/client/star-cluster.js')
+const { STAR_SPOTS, STAR_CLUSTER_CSS, StarCluster } = await import('../src/features/star-map/client/star-cluster.js')
 
 async function render(element) {
   const container = document.createElement('div')

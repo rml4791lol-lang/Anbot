@@ -34,7 +34,7 @@ dom.window.HTMLCanvasElement.prototype.getBoundingClientRect = function rect() {
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { LeadPage, LEAD_CSS } = await import('../src/client/lead-page.js')
+const { LeadPage, LEAD_CSS } = await import('../src/features/lead/client/lead-page.js')
 
 async function mount(element) {
   const container = document.createElement('div')

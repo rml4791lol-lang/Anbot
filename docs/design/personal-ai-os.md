@@ -477,7 +477,7 @@ Control Center 只读取稳定的 View model：
 
 ### Phase 1：MCP officialization
 
-把 `ds-bot/src/host/local-agents/mcp.js` 的手写 `2025-03-26` server 替换为官方 MCP server SDK，统一 DSH/Anbot client 版本。
+把 `ds-bot/src/features/local-agents/host/local-agents/mcp.js` 的手写 `2025-03-26` server 替换为官方 MCP server SDK，统一 DSH/Anbot client 版本。
 
 退出标准：
 

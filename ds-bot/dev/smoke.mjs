@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { modelsFor } from '../src/client/agent-routes.js'
+import { modelsFor } from '../src/features/local-agents/client/agent-routes.js'
 import { HOLEY, SURVEY } from './workflow-scripts.mjs'
 
 const [name, port, ...rest] = process.argv.slice(2)
@@ -1064,7 +1064,7 @@ await step('Chief runs the mounted workflow by name after the user confirms', as
 // recipes when it makes the Bot), and the bench's Chief was made without one, so the recipe is
 // a Bot of its own, made from that preset. It uses only the base engine hooks, so the mock's
 // plain-text children drive it to completion.
-const authoringSkill = join(ROOT, 'ds-bot', 'src', 'host', 'skills', 'anbot-workflow-authoring', 'SKILL.md')
+const authoringSkill = join(ROOT, 'ds-bot', 'src', 'features', 'skills', 'host', 'skills', 'anbot-workflow-authoring', 'SKILL.md')
 const authoringBytes = readFileSync(authoringSkill, 'utf8').length
 await step('Chief loads the workflow authoring skill', async () => {
   const before = mockLog().length

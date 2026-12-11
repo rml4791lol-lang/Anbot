@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { TicketReport } = await import('../src/client/ticket-report.js')
+const { TicketReport } = await import('../src/features/tasks/client/ticket-report.js')
 
 async function mount(element) {
   const container = document.createElement('div')

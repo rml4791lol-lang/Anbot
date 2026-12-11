@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join, sep } from 'node:path'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { install, maintenanceProvider, skillResourcePath } from '../src/host/maintenance-skills.js'
+import { install, maintenanceProvider, skillResourcePath } from '../src/features/skills/host/maintenance-skills.js'
 import { TEAM_TOOLS } from '../src/host/constants.js'
 
-const SKILLS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'host', 'skills')
+const SKILLS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'features', 'skills', 'host', 'skills')
 
 function skillFiles(skillName) {
   const dir = join(SKILLS_DIR, skillName)
@@ -58,7 +58,7 @@ test('maintenanceProvider lists anbot-maintenance and anbot-plugin-dev with bund
     assert.equal(item.rank, 550)
     assert.deepEqual(item.invocation, { modelInvocable: true, userInvocable: true })
     assert.equal(item.resourceBase?.kind, 'directory')
-    assert.ok((item.resourceBase?.path ?? '').endsWith(`/src/host/skills/${item.name}`))
+    assert.ok((item.resourceBase?.path ?? '').endsWith(`/src/features/skills/host/skills/${item.name}`))
     assert.equal(typeof item.locator, 'string')
   }
 })
@@ -111,19 +111,19 @@ test('maintenanceProvider.get never reads a locator the caller supplied', async 
 })
 
 test('skillResourcePath rewrites app.asar to app.asar.unpacked with forward slashes', () => {
-  const packed = ['root', 'resources', 'app.asar', 'node_modules', 'ds-bot', 'src', 'host', 'skills', 'anbot-maintenance'].join(sep)
+  const packed = ['root', 'resources', 'app.asar', 'node_modules', 'ds-bot', 'src', 'features', 'skills', 'host', 'skills', 'anbot-maintenance'].join(sep)
   assert.equal(
     skillResourcePath(packed),
-    'root/resources/app.asar.unpacked/node_modules/ds-bot/src/host/skills/anbot-maintenance',
+    'root/resources/app.asar.unpacked/node_modules/ds-bot/src/features/skills/host/skills/anbot-maintenance',
   )
-  const unpacked = ['root', 'ds-bot', 'src', 'host', 'skills', 'anbot-plugin-dev'].join(sep)
-  assert.equal(skillResourcePath(unpacked), 'root/ds-bot/src/host/skills/anbot-plugin-dev')
+  const unpacked = ['root', 'ds-bot', 'src', 'features', 'skills', 'host', 'skills', 'anbot-plugin-dev'].join(sep)
+  assert.equal(skillResourcePath(unpacked), 'root/ds-bot/src/features/skills/host/skills/anbot-plugin-dev')
 })
 
 test('maintenanceProvider rewrites app.asar to app.asar.unpacked for locator and get().path', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'dsb-maint-asar-'))
   t.after(() => removeHome(root))
-  const suffix = join('node_modules', 'ds-bot', 'src', 'host', 'skills')
+  const suffix = join('node_modules', 'ds-bot', 'src', 'features', 'skills', 'host', 'skills')
   const packedSkills = join(root, 'resources', 'app.asar', suffix)
   const unpackedSkills = join(root, 'resources', 'app.asar.unpacked', suffix)
   mkdirSync(dirname(unpackedSkills), { recursive: true })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EMPTY_ROSTER, indexRoster, isAgentSession } from '../src/client/sources.js'
+import { EMPTY_ROSTER, indexRoster, isAgentSession } from '../src/features/reply-view/client/sources.js'
 import { groupsFor } from '../src/client/surface.js'
 
 test('indexRoster preserves both capability tiers from the state response', () => {

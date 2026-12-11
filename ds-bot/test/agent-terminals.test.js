@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { watchAgentTerminals } from '../src/client/agent-terminals.js'
+import { watchAgentTerminals } from '../src/features/local-agents/client/agent-terminals.js'
 
 const ACTIONS = 'conversation.session.header.actions'
 const fakeSlots = () => {

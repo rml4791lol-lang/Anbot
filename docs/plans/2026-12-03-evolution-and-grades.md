@@ -416,7 +416,7 @@ dex.subscribe(cb: (change: { kind: 'entry' | 'offer' | 'evolved' | 'quote'; id: 
   - 真 3D 只给过了人审的角色：1 到 3 人日一个；动漫脸会变形，必须人修。
   - 避开 Hunyuan3D-2.1（许可排除欧盟、英国、韩国）、Depth Anything V2 的 Large 以上（非商用）、DepthFlow（AGPL）。
 - **分层必须在出图那一步产出。** 从现有的圆盘位图按颜色自动分离角色，会把头发一起吃掉：头发和圆盘是同一种深藏青。原始源图、PSD 和 Prompt 目前不在仓库里，做分层前要先进 `source/`。
-- 人格头像还没接进运行时：`ds-bot/assets/personas/` 现在只被资产的校验引用。原生接入的 Bot 在适配器（`ds-bot/src/host/local-agents/`）里登记自己的人格，客户端按 `avatar.persona` 渲染。
+- 人格头像还没接进运行时：`ds-bot/assets/personas/` 现在只被资产的校验引用。原生接入的 Bot 在适配器（`ds-bot/src/features/local-agents/host/local-agents/`）里登记自己的人格，客户端按 `avatar.persona` 渲染。
 - 校验进 CI：帧齐、尺寸、透明覆盖、体积、哈希。清单扩展现有的 `manifest.json`，不另建一套。
 
 ### 8. 落在代码的哪里
@@ -425,7 +425,7 @@ dex.subscribe(cb: (change: { kind: 'entry' | 'offer' | 'evolved' | 'quote'; id: 
 - 数据跟着现有的约定走，分两类：
   - 证据和形态是账本：按天分文件、只追加，放 `ledger/` 下，和 `ledger/tasks-<日期>.jsonl` 一个做法。`ledger/evidence-<日期>.jsonl`、`ledger/forms-<日期>.jsonl`。
   - 备注、名言和编号是配置：跟名册一起在 `state.json` 里，`bot.remark`、`bot.dexNo`、`state.quotes[botId]`。
-- 起点声明在哪：原生接入的在 `ds-bot/src/host/local-agents/` 的适配器里；内置的和市场的在各自的条目里。
+- 起点声明在哪：原生接入的在 `ds-bot/src/features/local-agents/host/local-agents/` 的适配器里；内置的和市场的在各自的条目里。
 - 对界面：走现有的客户端数据通道（和团队总览同一套），方法就是上面的契约；有变更时发事件。
 - 对 Bot：`message_bot` 加一个可选的 `predict`。不给「写证据」「申请进化」的工具。测评 Bot 用派活通道发盲测。
 - 依赖：#81 的治理审计（补全「没越界」）、#74 和 #81 的预算（「没超支」）、#81 的 Ticket 带预判的两个字段。
@@ -551,7 +551,7 @@ dex.subscribe(cb: (change: { kind: 'entry' | 'offer' | 'evolved' | 'quote'; id: 
 
 **12.1 现状（2026-12-04 读代码）**
 
-- **用户填表建 Bot**（`ds-bot/src/client/create-bot.js`，从「新对话」和「设置 → Bots」打开）：运行方式（模型或本地 agent）、形象（角色、颜色、照片、头像库）、名字、模型、思考档、工作文件夹；「这个 Bot 做什么」里还有工程预设、Agent 预设、角色、方法、验收、产出、技能（最多 5 个）。点「创建」之前什么都不存在，建完 Bot 自己打招呼并问用户它该专注什么。
+- **用户填表建 Bot**（`ds-bot/src/features/team/client/create-bot.js`，从「新对话」和「设置 → Bots」打开）：运行方式（模型或本地 agent）、形象（角色、颜色、照片、头像库）、名字、模型、思考档、工作文件夹；「这个 Bot 做什么」里还有工程预设、Agent 预设、角色、方法、验收、产出、技能（最多 5 个）。点「创建」之前什么都不存在，建完 Bot 自己打招呼并问用户它该专注什么。
 - **Main Bot 用工具建**（`create_bot`，`ds-bot/src/host/tools.js`）：只有 Main Bot 有。参数是名字、角色标签、说明、brief、模型、思考档、工作文件夹、分区、头像、技能和 `spec`（岗位契约）。
 - **岗位契约 `spec` 的七个字段**：负责的范围（domain）、不负责什么（notResponsible）、要什么输入（inputs）、交付什么（deliverables）、做到什么算完成（dod）、什么时候交给人（escalation）、什么时候停（stopRules）。`update_bot` 也能改它。
 - **谁能改**：每个 Bot 能改自己；只有 Main Bot 能改别的 Bot（`update_bot`）。用户专属的：审批和沙箱设置、浏览器权限、私有与否、在 DSH 模型和本地 agent 之间移动。

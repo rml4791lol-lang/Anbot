@@ -8,7 +8,7 @@ import { afterRound } from './relay-rows.js'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { ROOM_REPLY_TIMEOUT_MS, ROOM_WORK_GRACE_MS } from '../src/host/constants.js'
-import { AcpEngine } from '../src/host/local-agents/acp.js'
+import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
 
 let rt
 

@@ -6,7 +6,7 @@ that the `@changfenhuang/dsh-genui` renderer draws. The first layer holds what t
 glance (key numbers, a chart, options); the second opens on a click and holds the details and
 reasons. A reply without data stays text. Design: the layered-reply prototype kept with the
 day's evidence (outside the repo), and issue #162; the three card shapes are in
-`ds-bot/src/host/skills/anbot-manual/references/replies.md`.
+`ds-bot/src/features/skills/host/skills/anbot-manual/references/replies.md`.
 
 ## Run it
 

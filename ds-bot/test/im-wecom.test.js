@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { test } from 'node:test'
 import { promisify } from 'node:util'
-import wecom from '../src/host/im/platforms/wecom.js'
+import wecom from '../src/features/channels/host/im/platforms/wecom.js'
 import { fakeWsServer } from './fake-ws.js'
 
 const execFileP = promisify(execFile)
@@ -448,7 +448,7 @@ test('loading wecom does not load ws at import time', async () => {
       if (specifier === 'ws') throw new Error('ws loaded at import time')
       return next(specifier, context)
     } })
-    await import(${JSON.stringify(new URL('../src/host/im/platforms/wecom.js', import.meta.url).href)})
+    await import(${JSON.stringify(new URL('../src/features/channels/host/im/platforms/wecom.js', import.meta.url).href)})
   `
   await execFileP(process.execPath, ['--input-type=module', '-e', script])
 })

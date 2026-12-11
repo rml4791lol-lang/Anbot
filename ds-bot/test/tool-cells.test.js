@@ -11,9 +11,9 @@ const { outputFiles } = await build({
     contents: [
       "export { ToolCell, TriggerCell, callTree, CellEmpty, Bubbles } from './src/client/cells.js'",
       "export { stackReplies } from './src/shared/group-replies.js'",
-      "export { QuestionDock, SettledQuestion } from './src/client/questions.js'",
-      "export { SecretDock } from './src/client/secret-card.js'",
-      "export { countCards } from './src/client/sources.js'",
+      "export { QuestionDock, SettledQuestion } from './src/features/questions/client/questions.js'",
+      "export { SecretDock } from './src/features/secrets/client/secret-card.js'",
+      "export { countCards } from './src/features/reply-view/client/sources.js'",
       "export { ViewMenuList, WidgetView, WidgetDock, SettledView, AnsweredView, ClosedView } from './src/client/widget-cell.js'",
     ].join('\n'),
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
@@ -257,6 +257,27 @@ const BRANCHES = [
   ['propose_bot', { args: { name: 'Writer' }, content: 'Proposed Writer under Chief as proposal proposal-1. The card is in the chat; the Bot is created only when the user agrees.' }, /Drafted Writer/],
 ]
 const rosterFor = callId => team({ questions: { chief: question(callId) }, secretRequests: { chief: [request(callId)] } })
+
+test('a started background task is a chip that opens the task, and a delegated goal is one too', () => {
+  const opened = []
+  const actions = {
+    openTask: (...args) => opened.push(['task', ...args]),
+    openExchange: (...args) => opened.push(['exchange', ...args]),
+  }
+  const started = show(call('task_start', 'direct', { content: 'Started background task "Rewrite the deck" (task-1). It runs on its own; this chat stays free.' }), { actions })
+  const chip = find(started, node => node.props?.className === 'bt-work-chip')
+  assert.equal(text(chip), 'Rewrite the deckJust created')
+  chip.props.onClick()
+  assert.deepEqual(opened, [['task', chief.id, chief.id, 'task-1']])
+  assert.ok(emptied(show(call('task_start', 'direct', { content: 'No such task.', isError: true }))))
+  assert.ok(emptied(show(call('task_start', 'running', { running: true }))))
+  const delegated = show(call('delegate_work', 'direct', { args: { to: 'Writer', goal: 'Rewrite the deck' }, content: 'Delegated.' }), { actions })
+  const goal = findAll(delegated, node => node.props?.className === 'bt-work-chip')
+  assert.equal(goal.length, 1)
+  assert.equal(text(goal[0]), 'Rewrite the deckJust created')
+  goal[0].props.onClick()
+  assert.deepEqual(opened.at(-1), ['exchange', chief.id, writer.id])
+})
 
 test('every call ToolCell draws shows the same nested in a PTC program as on its own', () => {
   assert.equal(BRANCHES.length, 18)

@@ -3,13 +3,18 @@ import { removeHome } from './tmp-home.mjs'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test } from 'node:test'
+import { after, test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { install } from '../src/host/tasks.js'
+import { install } from '../src/features/tasks/host/tasks.js'
 import { fakeContext } from './fake-ctx.js'
 
 // The task board is room data: these tests start with the queue every new room has,
 // and the last one drives the panel's two endpoints through a whole runtime.
+
+// The task records provider measures a folder under the home, so the minimal host
+// needs one: the board itself is room data, but install() registers the provider.
+const HOST_HOME = mkdtempSync(join(tmpdir(), 'ds-bot-tasks-host-'))
+after(() => removeHome(HOST_HOME))
 
 function fakeHost(given) {
   const state = given ?? {
@@ -21,6 +26,7 @@ function fakeHost(given) {
   const calls = { save: 0 }
   const rt = {
     state,
+    home: HOST_HOME,
     teamTools: [],
     async load() {},
     async save() { calls.save += 1 },

@@ -7,7 +7,7 @@ import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 import { recordIdFor } from '../src/host/data-source/record.js'
-import { bundledNotes, syncKnowledge } from '../src/host/knowledge.js'
+import { bundledNotes, syncKnowledge } from '../src/features/workbench/host/knowledge.js'
 
 const TEAM = {
   version: 1,
@@ -22,7 +22,7 @@ const TEAM = {
   exchangeTurns: {},
   questions: {},
 }
-const SKILLS = new URL('../src/host/skills/', import.meta.url)
+const SKILLS = new URL('../src/features/skills/host/skills/', import.meta.url)
 const files = (folder, test) => existsSync(folder) ? readdirSync(folder).filter(name => name.endsWith('.md') && test(name)) : []
 const skillFiles = readdirSync(SKILLS).flatMap(skill => ['SKILL.md', ...files(new URL(`./${skill}/references/`, SKILLS), () => true)].map(name => `skills/${skill}/${name === 'SKILL.md' ? name : `references/${name}`}`))
 const noteFiles = files(new URL('../knowledge/', import.meta.url), () => true).map(name => `knowledge/${name}`)

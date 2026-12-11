@@ -90,6 +90,6 @@
 | 浮层防线 | 捕获浮层异常并安全关闭，避免拖垮主聊天页 | `OverlayBoundary` | `overlay-boundary.js` |
 | 对话框焦点 | 对话框打开时把焦点关在里面 | `trapDialogFocus` | `team-activity.js` |
 | 动效原语 | 滑块、重排、变形、退场、菜单键盘 | `useGlide`、`useFlip`、`useMorph`、`useLinger`、`stepMenuFocus` | `motion.js` |
-| 专业 Bot 的卡片 | 主区整页：页头、近况 / 设置页签、在做的事、证据、技能、它说的话、归档提示 | `.bt-bc-*`、`BotCard` | `ds-bot/src/client/bot-card.js` |
+| 专业 Bot 的卡片 | 主区整页：页头、近况 / 设置页签、在做的事、证据、技能、它说的话、归档提示 | `.bt-bc-*`、`BotCard` | `ds-bot/src/features/ownership/client/bot-card.js` |
 
 新页面不向左栏加入口：固定入口是一张表，只有注册了主区页面的项才出现（ADR-023）。模块只出现在工作台（设计说明 §11.2）。

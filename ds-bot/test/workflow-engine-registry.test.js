@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { install, normalizeEngineRegistration, WORKFLOW_ENGINE_SWITCHES } from '../src/host/workflow-engine-registry.js'
+import { install, normalizeEngineRegistration, WORKFLOW_ENGINE_SWITCHES } from '../src/features/workflow/host/workflow-engine-registry.js'
 
 test('a registration keeps only the seven switches and treats a missing one as off', () => {
   assert.equal(normalizeEngineRegistration({ name: 'ds-bot/workflow-engine' }), undefined)

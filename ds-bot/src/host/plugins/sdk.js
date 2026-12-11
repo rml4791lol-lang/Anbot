@@ -55,6 +55,9 @@ export function defineBotPlugin(spec) {
     toolPrefixes: cleanPrefixes(spec.toolPrefixes),
     supportsPerBot: slot === null ? spec.supportsPerBot !== false : false,
     supportsGrants: spec.supportsGrants === true,
+    // A feature that ships off says so here; the plugin store records only what someone
+    // changed, so the default is read when nobody has decided yet.
+    defaultEnabled: spec.defaultEnabled !== false,
     packageName: spec.packageName ? String(spec.packageName).trim() : undefined,
     locales: spec.locales && typeof spec.locales === 'object' ? spec.locales : undefined,
     mount: spec.mount,

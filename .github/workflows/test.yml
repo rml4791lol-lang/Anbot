@@ -111,7 +111,7 @@ jobs:
             docker=false
             if has '^(ds-bot/|link/|start\.ps1$)'; then anbot=true; fi
             if has '^(app/|ds-bot/|link/|README\.md$|README\.zh\.md$)'; then app_unit=true; fi
-            if has '^(app/|ds-bot/package\.json$|ds-bot/package-lock\.json$|ds-bot/cordis\.patch\.yml$|ds-bot/office\.js$|ds-bot/src/office/|ds-bot/src/host/computer/)'; then app_package_full=true; fi
+            if has '^(app/|ds-bot/package\.json$|ds-bot/package-lock\.json$|ds-bot/cordis\.patch\.yml$|ds-bot/office\.js$|ds-bot/src/office/|ds-bot/src/features/computer/host/computer/)'; then app_package_full=true; fi
             if [ "$app_package_full" = "true" ]; then app_package_linux=true; fi
             if has '^app/'; then app_update=true; fi
             if has '^(mobile/|link/|ds-bot/package\.json$|ds-bot/src/shared/|ds-bot/src/client/(i18n|themes|inks|characters)\.js$)'; then mobile=true; fi
@@ -288,6 +288,13 @@ jobs:
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - run: npm test
+      # The window's own build, which the unit tests do not cover: a module the split moved left
+      # an import the profile tests never load, and only `vite build` found it.
+      # That build bundles the plugin's interface sources from ../ds-bot, whose bare imports
+      # (qrcode-generator, deep-view, @firexcore/agent-orbs) resolve from the plugin's own
+      # node_modules. This job installs only the app's, so the build fails on the first of them.
+      - run: npm ci --prefix ../ds-bot --no-fund --no-audit
+      - run: npm run build
 
   mobile:
     name: Mobile app typecheck

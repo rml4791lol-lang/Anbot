@@ -44,7 +44,7 @@ rules, and the replay of a fill on resume. The host half is
 - A fill runs in the same confined process with the same globals plus the bindings `scope`
   names; it may not bind a global, and it may not call `hole`. Its subagents count toward the
   run.
-- `ds-bot/src/host/workflow-escalate.js` listens to the engine's four events and keeps what
+- `ds-bot/src/features/workflow/host/workflow-escalate.js` listens to the engine's four events and keeps what
   the run's view shows: `questions` / `holes` with `waiting`, `answered`, `no answer`,
   `cancelled` or `filled`. A question or hole of a running run is delivered to the Bot's
   session as a card (`role: 'question'` / `'hole'`, `workflowQuestion` / `workflowHole` in the

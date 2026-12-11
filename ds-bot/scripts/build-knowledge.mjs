@@ -1,5 +1,5 @@
 // Copies the technical notes a Bot can read from docs/dev into the plugin package, where
-// the knowledge base registers them from at run time (src/host/knowledge.js). The package
+// the knowledge base registers them from at run time (src/features/workbench/host/knowledge.js). The package
 // is packed from ds-bot/ alone, so a note has to be in it to reach an installed Anbot.
 // One file per note, the same text.
 //

@@ -1,21 +1,22 @@
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
-import { NotificationWatcher } from './notifications.js'
+import { NotificationWatcher } from '../features/notify/client.notifications.js'
 import { createPortal } from 'react-dom'
-import { CommandPalette } from './palette.js'
-import { GroupSearch } from './group-search.js'
-import { NewChat } from './new-chat.js'
-import { ExchangeDialog } from './exchange.js'
-import { VoiceMode } from './voice.js'
-import { SettingsDialog } from './settings.js'
-import { ContextMenu } from './context-menu.js'
-import { PANEL_LINGER_MS, BotPanel } from './browser-pane.js'
+import { CommandPalette } from '../features/search/client.palette.js'
+import { GroupSearch } from '../features/search/client.group-search.js'
+import { NewChat } from '../features/composer/client.new-chat.js'
+import { ExchangeDialog } from '../features/exchange/client.exchange.js'
+import { Bubbles } from './cells.js'
+import { VoiceMode } from '../features/voice/client.voice.js'
+import { SettingsDialog } from '../features/settings/client.settings.js'
+import { ContextMenu } from '../features/local-agents/client.context-menu.js'
+import { PANEL_LINGER_MS, BotPanel } from '../features/browser/client.browser-pane.js'
 import { frameLayout, FALLBACK_SIDEBAR_WIDTH } from './frame-layout.js'
-import { MemoryDialog } from './memory-panel.js'
+import { MemoryDialog } from '../features/memory/client.memory-panel.js'
 import { reducedMotion, useLinger } from './motion.js'
-import { OpeningCover, openingModel } from './opening.js'
-import { TeamOverviewPanel, TeamOverviewTab } from './team-overview.js'
-import { TeamActivity } from './team-activity.js'
-import { RunSaveDialog, RunSurface } from './workflow-panel.js'
+import { OpeningCover, openingModel } from '../features/onboarding/client.opening.js'
+import { TeamOverviewPanel } from '../features/team-board/client.team-overview.js'
+import { TeamActivity } from '../features/team-board/client.team-activity.js'
+import { RunSaveDialog, RunSurface } from '../features/workflow/client.workflow-panel.js'
 import { OverlayBoundary } from './overlay-boundary.js'
 
 // How long a closing dialog or menu stays for its exit (see their [data-leaving] CSS).
@@ -27,7 +28,7 @@ const useDefaultFrame = () => ({ viewport: typeof window === 'undefined' ? 0 : w
 const useDefaultSidebarPref = () => 'open'
 const useDefaultFalse = () => false
 
-export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity, useWork, useComputer, useRegistry, useBrowserPages, useBrowserTabs, useBrowserHolds, useUpdate, useFrame, useSidebarPref, useSettingsShellHeld, useSurface, useWorkflow, actions }) {
+export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity, useWork, useComputer, useRegistry, useBrowserPages, useBrowserTabs, useBrowserHolds, useUpdate, useFrame, useSidebarPref, useSettingsShellHeld, useWorkflow, actions }) {
   const roster = useRoster(value => value)
   const ui = useUi(value => value)
   useRegistry(value => value)
@@ -88,8 +89,8 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
   const groupSearchToken = ui.groupSearch?.token
   return h(Fragment, null,
     // The tab reads the surface mode; without that source (a bare overlay host) there is none.
-    useSurface ? h(TeamOverviewTab, { useUi, useSurface, actions }) : null,
-    h(OverlayBoundary, { key: 'anbot:notifications', name: 'notifications', notify: false },
+    // D-199: the team overview and its edge tab are gone.
+    h(OverlayBoundary, { key: 'ds-bot:notifications', name: 'notifications', notify: false },
       h(NotificationWatcher, { useSessions, useSessionStatus, useRoster, useWork, actions })),
     opening ? h(OverlayBoundary, { name: 'opening', reset: opening.id, notify: false },
       createPortal(h(OpeningCover, { model: opening, column: layout.column }), document.body)) : null,
@@ -120,7 +121,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     ui.exchange ? h(OverlayBoundary, {
       name: 'exchange', reset: Array.isArray(ui.exchange) ? ui.exchange.join(':') : String(ui.exchange),
       onDismiss: () => (actions.closeExchange ?? actions.closeOverlay)?.(), actions,
-    }, createPortal(h(ExchangeDialog, { pair: ui.exchange, paneLeft: layout.column, roster, actions, useWork }), document.body)) : null,
+    }, createPortal(h(ExchangeDialog, { pair: ui.exchange, paneLeft: layout.column, roster, actions, useWork, Bubbles }), document.body)) : null,
     ui.voice ? h(OverlayBoundary, {
       name: 'voice', reset: ui.voice,
       onDismiss: () => actions.closeVoice?.(), actions,

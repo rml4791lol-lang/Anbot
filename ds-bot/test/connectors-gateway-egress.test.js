@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { createGateway } from '../src/host/connectors/gateway.js'
+import { createGateway } from '../src/features/connectors/host/connectors/gateway.js'
 import { selfSigned } from './fixtures/self-signed.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))

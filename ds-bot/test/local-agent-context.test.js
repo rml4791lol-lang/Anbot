@@ -11,12 +11,12 @@ import { format } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { LocalAgentAdapter, mergeUsage } from '../src/host/local-agents/adapter.js'
-import { AcpEngine, modelsFromProbe, usageOf } from '../src/host/local-agents/acp.js'
-import { ClaudeEngine } from '../src/host/local-agents/claude.js'
-import { ENGINES } from '../src/host/local-agents/engines.js'
-import { CodexEngine } from '../src/host/local-agents/codex.js'
-import { install as partsInstall } from '../src/host/parts.js'
+import { LocalAgentAdapter, mergeUsage } from '../src/features/local-agents/host/local-agents/adapter.js'
+import { AcpEngine, modelsFromProbe, usageOf } from '../src/features/local-agents/host/local-agents/acp.js'
+import { ClaudeEngine } from '../src/features/local-agents/host/local-agents/claude.js'
+import { ENGINES } from '../src/features/local-agents/host/local-agents/engines.js'
+import { CodexEngine } from '../src/features/local-agents/host/local-agents/codex.js'
+import { install as partsInstall } from '../src/features/checkpoints/host/parts.js'
 import { runStatsOf } from '../src/client/text.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -601,6 +601,35 @@ test('a busy DSH maintenance owner defers local compaction without scheduling a 
   run.idle()
   await new Promise(setImmediate)
   assert.equal(run.calls.compacts.length, 1)
+  // The decision was made before the deferral: the retry asks nothing a second time.
+  assert.equal(run.calls.asks.length, 1)
+  assert.equal(run.bot.sessionId, 's1')
+})
+
+// #246 on a local agent CLI: the condense can lose the CLI to a turn that started first,
+// and the part must not go back to asking the steward for a decision it already made.
+test('a condense that lost the CLI to a turn keeps its decision: the next idle edge condenses without asking again', async () => {
+  const run = localPart({ context: { used: 220_000, size: 262_000, compactions: 0 }, decision: 'compact', after: { used: 30_000 } })
+  const agent = await run.rt.resolveAgent('s1')
+  const real = agent.runMaintenance
+  let attempts = 0
+  agent.runMaintenance = job => {
+    attempts += 1
+    // The turn that started first holds the agent: the CLI cannot condense yet.
+    if (attempts === 1) throw Object.assign(new Error('agent "s1" already has active work'), { code: 'busy' })
+    return real(job)
+  }
+  run.idle()
+  await new Promise(resolve => setTimeout(resolve, 50))
+  assert.equal(run.calls.asks.length, 1, 'the steward decided once before the deferral')
+  assert.equal(run.calls.compacts.length, 0, 'the condense could not run while the turn held the agent')
+  assert.equal(run.bot.sessionId, 's1', 'the part stays')
+
+  run.idle()
+  await new Promise(resolve => setTimeout(resolve, 50))
+  assert.equal(run.calls.asks.length, 1, 'the retry asks nothing: the decision is already made')
+  assert.equal(run.calls.compacts.length, 1, 'and the CLI condenses the part')
+  assert.equal(run.calls.compactsHeld, 1, 'under the agent maintenance, as always')
   assert.equal(run.bot.sessionId, 's1')
 })
 

@@ -20,7 +20,7 @@ globalThis.cancelAnimationFrame = () => {}
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { SkillLedger, judgeOf, rowsShown, skillLedgerActions, turnStamp, installSkillLedgerPanels } = await import('../src/client/skill-ledger.js')
+const { SkillLedger, judgeOf, rowsShown, skillLedgerActions, turnStamp, installSkillLedgerPanels } = await import('../src/features/skills/client/skill-ledger.js')
 
 async function mount(element) {
   const container = document.createElement('div')

@@ -6,9 +6,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { createApiAuth } from '../src/host/api/auth.js'
-import { createApiRoutes } from '../src/host/api/routes.js'
-import { createOpenAiHandler } from '../src/host/api/openai.js'
+import { createApiAuth } from '../src/features/api/host/api/auth.js'
+import { createApiRoutes } from '../src/features/api/host/api/routes.js'
+import { createOpenAiHandler } from '../src/features/api/host/api/openai.js'
 
 for (const transport of ['events', 'run', 'openai']) {
   for (const change of ['paused', 'revoked', 'scopes']) {

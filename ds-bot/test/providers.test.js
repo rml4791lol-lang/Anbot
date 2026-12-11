@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Config as PiAiConfig } from '@deepseek-ai/dsh-llm-pi-ai'
-import { install as installModels } from '../src/host/models.js'
-import { checkKey, install, keyRefFor } from '../src/host/providers.js'
+import { install as installModels } from '../src/features/models/host/models.js'
+import { checkKey, install, keyRefFor } from '../src/features/models/host/providers.js'
 
 // A DSH with the official DeepSeek route, an account route, and the pi-ai adapter: its
 // directory offers catalog providers, and its settings take path writes the way DSH's

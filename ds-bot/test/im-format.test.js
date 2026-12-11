@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chunkMarkdown, chunkTelegram, toPlain } from '../src/host/im/format.js'
+import { chunkMarkdown, chunkTelegram, toPlain } from '../src/features/channels/host/im/format.js'
 import { dshUiFence, LAYERED_CARDS } from '../dev/layered-cards.mjs'
 import { dshUiMarkdown, dshUiRead } from '../src/shared/dsh-ui-text.js'
 

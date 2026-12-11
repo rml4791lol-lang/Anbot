@@ -1,6 +1,6 @@
 // Checks the context steward's judgment on a real model: hand-written conversation endings,
 // each with the answer it should get, sent through the steward's own prompt and request
-// (src/host/steward.js) to an OpenAI-compatible chat completions route, or with
+// (src/features/context/host/steward.js) to an OpenAI-compatible chat completions route, or with
 // `--api messages` to an Anthropic Messages route with thinking off, as DSH's DeepSeek
 // adapter sends it (base URL e.g. https://api.deepseek.com/anthropic). Costs real tokens,
 // about 3,000 per call.
@@ -10,7 +10,7 @@
 // `expect` is compact, switch or either (a judgment call; the answer is only recorded).
 import { writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { STEWARD_SYSTEM, parseDecision, stewardRequest } from '../src/host/steward.js'
+import { STEWARD_SYSTEM, parseDecision, stewardRequest } from '../src/features/context/host/steward.js'
 
 const { values: args } = parseArgs({ options: {
   'base-url': { type: 'string' },

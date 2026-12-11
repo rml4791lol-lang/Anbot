@@ -1,7 +1,7 @@
 # 从项目工作中提出 AGENTS.md 更新
 
 - 日期：2026-10-27 定行为
-- 代码：`ds-bot/src/host/learning.js`、`src/client/learning-card.js`
+- 代码：`ds-bot/src/features/memory-tidy/host/learning.js`、`src/client/learning-card.js`
 
 ## 为什么
 

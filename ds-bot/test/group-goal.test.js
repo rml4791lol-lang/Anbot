@@ -8,8 +8,8 @@ import { afterRound } from './relay-rows.js'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { ROOM_WORK_GRACE_MS } from '../src/host/constants.js'
-import { buildTaskDetail } from '../src/host/task-detail.js'
-import { buildTeamActivity } from '../src/host/team-activity.js'
+import { buildTaskDetail } from '../src/features/tasks/host/task-detail.js'
+import { buildTeamActivity } from '../src/features/team-board/host/team-activity.js'
 
 // Chief, the admin of group 'r1', speaks there from 'ga'; Writer from 'gb'; Tester from 'gc'.
 const seed = (room = {}, extraRooms = {}) => ({

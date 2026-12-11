@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const referencePath = process.argv[2]
-const skillPath = process.argv[3] ?? fileURLToPath(new URL('../src/host/skills/anbot-workflow-authoring/SKILL.md', import.meta.url))
+const skillPath = process.argv[3] ?? fileURLToPath(new URL('../src/features/skills/host/skills/anbot-workflow-authoring/SKILL.md', import.meta.url))
 if (referencePath === undefined) {
   console.error('usage: node dev/skill-overlap.mjs <reference.md> [skill.md]')
   process.exit(2)

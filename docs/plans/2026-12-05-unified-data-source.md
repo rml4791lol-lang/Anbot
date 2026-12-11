@@ -7,7 +7,7 @@
 
 ## 为什么
 
-今天同一个团队的长期知识散在几处：`ds-bot/src/host/memory.js` 的 Markdown 记忆、Bot 的 `spec` 岗位契约、项目里的 `.ds-bot/standards.json`、数据目录里的 `project-records/changes.jsonl`，术语只在仓库的 `GLOSSARY.md` 里，文档没有统一的读写口。记忆有单一写入者（ADR-006）和四种读法，但没有项目作用域，也没有跨设备合并。第 1 批要做的不是第四个库，而是一个入口、一套记录格式和一条可验证的合并路径。
+今天同一个团队的长期知识散在几处：`ds-bot/src/features/memory/host/memory.js` 的 Markdown 记忆、Bot 的 `spec` 岗位契约、项目里的 `.ds-bot/standards.json`、数据目录里的 `project-records/changes.jsonl`，术语只在仓库的 `GLOSSARY.md` 里，文档没有统一的读写口。记忆有单一写入者（ADR-006）和四种读法，但没有项目作用域，也没有跨设备合并。第 1 批要做的不是第四个库，而是一个入口、一套记录格式和一条可验证的合并路径。
 
 ## 已定的行为
 
@@ -20,11 +20,11 @@
 
 ## 现状（2026-12-05，只写查得到的）
 
-- 记忆：`ds-bot/src/host/memory.js` 是唯一写入者；目录为 `<Anbot 数据目录>/memory/bots/<botId>/`、`memory/groups/<roomId>/`、`memory/team/`；`memory/journal.jsonl` 记非私密变更，私密 Bot 另有 `journal.jsonl`；`memory/snapshots/`、`summaries/`、`archive/`、`reviewed.json` 都在数据目录。条目是一条带 `[key: value; …]` 元数据的 Markdown 列表行，`memory-entries.js` 的 `entryId` 优先读元数据里的 `id`，否则取正文哈希前 4 位；`newEntryId` 生成短 id。
+- 记忆：`ds-bot/src/features/memory/host/memory.js` 是唯一写入者；目录为 `<Anbot 数据目录>/memory/bots/<botId>/`、`memory/groups/<roomId>/`、`memory/team/`；`memory/journal.jsonl` 记非私密变更，私密 Bot 另有 `journal.jsonl`；`memory/snapshots/`、`summaries/`、`archive/`、`reviewed.json` 都在数据目录。条目是一条带 `[key: value; …]` 元数据的 Markdown 列表行，`memory-entries.js` 的 `entryId` 优先读元数据里的 `id`，否则取正文哈希前 4 位；`newEntryId` 生成短 id。
 - 召回：`memory-search.js` 的 `rankEntries` 在内存里按 BM25 排序；`chat-index.js` 用 SQLite FTS5 索引聊天正文，是现成的可重建索引先例。
 - 没有项目作用域的记忆：`memory.js` 的 scope 只有 `team`、`group`、`bot`；`<Anbot 数据目录>/memory/` 下没有 `projects/`。
 - 没有术语库：仓库根 `GLOSSARY.md` 是产品词表；运行时没有 `glossary/` 目录，也没有「先读术语」的 skill。
-- 项目记录：`ds-bot/src/host/project-records.js` 把单账本写在 `<Anbot 数据目录>/project-records/changes.jsonl`，项目状态快照写在 `project-records/state/<hash>.json`；代码注释明确账本不写项目目录。`overview-insights.js` 只读项目里的 `.ds-bot/quality.json` 与 `.ds-bot/standards.json`。
+- 项目记录：`ds-bot/src/features/tasks/host/project-records.js` 把单账本写在 `<Anbot 数据目录>/project-records/changes.jsonl`，项目状态快照写在 `project-records/state/<hash>.json`；代码注释明确账本不写项目目录。`overview-insights.js` 只读项目里的 `.ds-bot/quality.json` 与 `.ds-bot/standards.json`。
 - 没有合并器：仓库里没有多设备同步代码；`state.json` 是单机状态。
 
 ## 设计选择（草案）

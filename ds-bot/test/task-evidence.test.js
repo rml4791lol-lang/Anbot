@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
 import { test } from 'node:test'
 import {
   PendingCallCache,
   evidenceFromEvents,
+  anchorArtifactChecks,
   invalidateAcceptance,
   normalizeAcceptanceChecks,
   progressAfterTurn,
   progressFingerprint,
   verifyAcceptance,
-} from '../src/host/task-evidence.js'
+} from '../src/features/tasks/host/task-evidence.js'
 
 const textBlock = text => [{ type: 'text', text }]
 
@@ -231,4 +233,39 @@ test('command exit and artifact digest must be present, not merely implied', () 
     evidence,
     now: 13,
   }).state, 'pending')
+})
+
+test('a relative artifact check matches the absolute path the receiver presented, and only that file', () => {
+  const evidence = evidenceFromEvents({
+    sessionId: 's1',
+    events: [
+      { seq: 1, time: 10, type: 'deliverables/presented', data: { files: [{ path: '/private/tmp/team/reports/brief.md', digest: 'sha256:brief' }] } },
+    ],
+  })
+  const verify = path => verifyAcceptance({ checks: [{ id: 'brief', kind: 'artifact', path }], evidence, now: 11 }).state
+  // A path relative to the receiver's folder, and one with the same spelling quirks as macOS's /private.
+  assert.equal(verify('reports/brief.md'), 'verified')
+  assert.equal(verify('./reports/brief.md'), 'verified')
+  assert.equal(verify('/tmp/team/reports/brief.md'), 'verified')
+  assert.equal(verify('/private/tmp/team/reports/brief.md'), 'verified')
+  // Another file, a path that climbs out of the folder, or another absolute path does not.
+  assert.equal(verify('brief.md.bak'), 'pending')
+  assert.equal(verify('other/reports/brief.md'), 'pending')
+  assert.equal(verify('../reports/brief.md'), 'pending')
+  assert.equal(verify('/tmp/elsewhere/reports/brief.md'), 'pending')
+  assert.equal(verify('ports/brief.md'), 'pending')
+})
+
+test('anchorArtifactChecks makes a relative artifact path absolute in the receiver\'s folder and leaves the rest', () => {
+  const checks = [
+    { id: 'a', kind: 'artifact', path: 'reports/brief.md' },
+    { id: 'b', kind: 'artifact', path: '/abs/kept.md' },
+    { id: 'c', kind: 'diff', path: 'src/app.js' },
+    { id: 'd', kind: 'command', command: 'npm test' },
+  ]
+  const anchored = anchorArtifactChecks(checks, '/work/folder')
+  // The host resolves with node:path, so the anchored path is spelled the way this platform spells it.
+  assert.deepEqual(anchored.map(check => check.path ?? check.command), [resolve('/work/folder', 'reports/brief.md'), '/abs/kept.md', 'src/app.js', 'npm test'])
+  assert.equal(anchorArtifactChecks(checks, undefined), checks)
+  assert.equal(checks[0].path, 'reports/brief.md', 'the input is not changed')
 })

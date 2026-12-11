@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
-import discord from '../src/host/im/platforms/discord.js'
+import discord from '../src/features/channels/host/im/platforms/discord.js'
 import { fakeWsServer } from './fake-ws.js'
 
 // A fake Discord: REST answers from `replies`, the gateway sends an op-10 hello

@@ -1,8 +1,8 @@
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { mountBrowserPlugin } from '../../ds-bot/src/host/browser/mount.js'
-import { id, label, systemPrompt, toolDefs } from '../../ds-bot/src/host/browser/refs.js'
+import { mountBrowserPlugin } from '../../ds-bot/src/features/browser/host/browser/mount.js'
+import { id, label, systemPrompt, toolDefs } from '../../ds-bot/src/features/browser/host/browser/refs.js'
 
 export { id, label, systemPrompt, toolDefs }
 export const name = 'anbot-browser-refs'

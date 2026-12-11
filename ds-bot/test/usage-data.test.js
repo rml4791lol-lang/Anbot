@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { RANGES, bucketsOf, compact, percent, spanOf, spanRange, summarize } from '../src/client/usage-data.js'
-import { priceFor, costOf } from '../src/client/usage-prices.js'
+import { RANGES, bucketsOf, compact, percent, spanOf, spanRange, summarize } from '../src/features/usage/client/usage-data.js'
+import { priceFor, costOf } from '../src/features/usage/client/usage-prices.js'
 
 const range = id => RANGES.find(item => item.id === id)
 // [hour, owner, model, kind, input, cacheRead, cacheWrite, output, calls]
@@ -198,7 +198,7 @@ test('counts read short and shares round', () => {
 // controllable rAF / clock so tests exercise useTween and layout structure directly.
 async function mountStats({ reduced = false } = {}) {
   const bundle = await build({
-    entryPoints: [fileURLToPath(new URL('../src/client/usage-page.js', import.meta.url))],
+    entryPoints: [fileURLToPath(new URL('../src/features/usage/client/usage-page.js', import.meta.url))],
     bundle: true, format: 'cjs', platform: 'node', write: false,
     external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
   })

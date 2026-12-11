@@ -10,9 +10,9 @@ import { createRuntime } from '../index.js'
 import {
   MEMORY_LIMITS, addLink, cleanEntry, cleanTopic, formatEntry, insertEntry, looksLikeKey,
   looksSecret, matchEntries, parseAsk, parseMemory, parseReview, reviewEntries, removeLink, splitMeta, writtenIn,
-} from '../src/host/memory.js'
-import { fitWindow, promptEntry, wordsOf } from '../src/host/memory-entries.js'
-import { entryWords, rankEntries } from '../src/host/memory-search.js'
+} from '../src/features/memory/host/memory.js'
+import { fitWindow, promptEntry, wordsOf } from '../src/shared/memory-entries.js'
+import { entryWords, rankEntries } from '../src/shared/memory-search.js'
 import { estimateTokens } from '../src/host/text.js'
 import { latestMemoryChange, summaryBlocks } from '../src/client/text.js'
 import { fakeContext } from './fake-ctx.js'

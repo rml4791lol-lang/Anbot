@@ -12,9 +12,9 @@ import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
 import { Context } from '@deepseek-ai/cordis'
 import { LlmRuntime } from '@deepseek-ai/dsh-llm'
-import { ENGINES } from '../src/host/local-agents/engines.js'
-import { probeSignIn, refreshSearchDirs } from '../src/host/local-agents/discover.js'
-import { install as installLocalAgents } from '../src/host/local-agents/index.js'
+import { ENGINES } from '../src/features/local-agents/host/local-agents/engines.js'
+import { probeSignIn, refreshSearchDirs } from '../src/features/local-agents/host/local-agents/discover.js'
+import { install as installLocalAgents } from '../src/features/local-agents/host/local-agents/index.js'
 import { fakeContext } from './fake-ctx.js'
 
 // jsdom comes from the harness that test/harness-resolve.mjs found, like the dsh packages.
@@ -25,7 +25,7 @@ const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..
 // React stand-in whose useState survives re-renders (#1083).
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { AgentSignInRow, LocalAgentsPage } from './src/client/local-agents-page.js'\nexport { shortVersion, useLocalAgents } from './src/client/agent-cards.js'\nexport { AgentBadge } from './src/client/agent-badge.js'",
+    contents: "export { AgentSignInRow, LocalAgentsPage } from './src/features/local-agents/client/local-agents-page.js'\nexport { shortVersion, useLocalAgents } from './src/features/local-agents/client/agent-cards.js'\nexport { AgentBadge } from './src/features/local-agents/client/agent-badge.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

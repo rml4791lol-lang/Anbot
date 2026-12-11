@@ -817,8 +817,11 @@ test('inactive Ego Lite does not block active built-in browser tool execution', 
   const home = mkdtempSync(join(tmpdir(), 'anbot-ego-overlap-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
-    mainBotIds: ['bot-1'],
-    bots: { 'bot-1': { id: 'bot-1', name: 'Chief', role: 'Lead', capabilities: [], packs: [] } },
+    mainBotIds: ['lead'],
+    bots: {
+      lead: { id: 'lead', name: 'Lead', role: 'Lead', capabilities: [], packs: [] },
+      'bot-1': { id: 'bot-1', name: 'Worker', role: 'Browse', capabilities: [], packs: [], managers: ['lead'] },
+    },
     rooms: {},
   }))
   t.after(() => removeHome(home))

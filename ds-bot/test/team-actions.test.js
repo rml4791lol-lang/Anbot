@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createSource } from '../src/client/sources.js'
+import { createSource } from '../src/features/reply-view/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 
 // The requests the actions send, and how many of them read the team again after.

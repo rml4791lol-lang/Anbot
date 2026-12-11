@@ -9,8 +9,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { format } from 'node:util'
 import { createRuntime } from '../index.js'
-import { PENDING_FILE, record as pendingRecord } from '../src/host/memory-pending.js'
-import { cleanEntry, isEmptyTopic, matchEntries, newEntryId, parseMemory } from '../src/host/memory-entries.js'
+import { PENDING_FILE, record as pendingRecord } from '../src/features/memory/host/memory-pending.js'
+import { cleanEntry, isEmptyTopic, matchEntries, newEntryId, parseMemory } from '../src/shared/memory-entries.js'
 import { fakeContext } from './fake-ctx.js'
 
 const TEAM = {

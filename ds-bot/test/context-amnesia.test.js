@@ -11,9 +11,9 @@ import { createUserMessage, LlmAdapter } from '@deepseek-ai/dsh-llm'
 import { TokenMeter } from '@deepseek-ai/dsh-token-meter'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { createRuntime } from '../index.js'
-import { parseReview } from '../src/host/memory-entries.js'
-import { historyEntry, install as installParts } from '../src/host/parts.js'
-import { checkpointText, selectRetainedRange } from '../src/host/steward.js'
+import { parseReview } from '../src/shared/memory-entries.js'
+import { historyEntry, install as installParts } from '../src/features/checkpoints/host/parts.js'
+import { checkpointText, selectRetainedRange } from '../src/features/context/host/steward.js'
 import { output } from '../src/host/tools.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -805,10 +805,13 @@ async function bootRealDshBot(t, { contextWindow = 100_000, defaultMaxTokens = 4
 
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
-    mainBotIds: ['m1'],
+    mainBotIds: ['lead'],
     revision: 1,
     intent: { on: false },
-    bots: { m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief', instructions: '', createdAt: 1, model: 'mock/m' } },
+    bots: {
+      lead: { id: 'lead', sessionId: 'lead', name: 'Lead', role: 'Lead', instructions: '', createdAt: 1 },
+      m1: { id: 'm1', sessionId: 'm1', name: 'Writer', role: 'Write', instructions: '', createdAt: 2, model: 'mock/m', managers: ['lead'] },
+    },
     rooms: {},
     exchanges: [],
     exchangeTurns: {},

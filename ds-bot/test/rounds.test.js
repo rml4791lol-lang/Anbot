@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import { afterRound } from './relay-rows.js'
 import { createRuntime } from '../index.js'
 import { ROOM_IDLE_RELAY_LIMIT } from '../src/host/constants.js'
-import { isIdleRelayText, lineText } from '../src/host/groups.js'
+import { isIdleRelayText, lineText } from '../src/features/team/host/groups.js'
 import { fakeAttachments, fakeContext } from './fake-ctx.js'
 
 // A fake team of two Bots in one group; member answers are played back through the
@@ -508,7 +508,7 @@ test('a member turn that runs out of quota leaves a lasting line in the group lo
   assert.equal(failed.length, 1)
   assert.deepEqual(failed[0].names, ['Chief'])
   assert.match(failed[0].detail, /^QUOTA/)
-  const { lineText } = await import('../src/host/groups.js')
+  const { lineText } = await import('../src/features/team/host/groups.js')
   assert.match(lineText(failed[0]), /^\[Chief stopped: its model call failed \(QUOTA.*\)\. What it was doing here is not finished; the user can switch its model in its settings or ask it to go on\.\]$/)
 })
 

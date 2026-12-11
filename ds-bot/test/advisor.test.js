@@ -8,9 +8,9 @@ import * as dshSession from '@deepseek-ai/dsh-session'
 import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { validateStoredEvents } from '@deepseek-ai/dsh-session-persistence'
 import { createRuntime } from '../index.js'
-import { ADVISOR_MAX_ITEMS, ADVISOR_REASON_MAX, ADVISOR_WHERE_MAX, advisorPromptOf, parseAdvisorOpinion } from '../src/host/advisor.js'
-import { ADVISOR_SYSTEM } from '../src/host/advisor-prompt.js'
-import { advisorItemOf } from '../src/host/parts.js'
+import { ADVISOR_MAX_ITEMS, ADVISOR_REASON_MAX, ADVISOR_WHERE_MAX, advisorPromptOf, parseAdvisorOpinion } from '../src/features/advisor/host/advisor.js'
+import { ADVISOR_SYSTEM } from '../src/features/advisor/host/advisor-prompt.js'
+import { advisorItemOf } from '../src/features/checkpoints/host/parts.js'
 import { ADVISOR_ADOPTED_RECORD, ADVISOR_OPINION_RECORD, ADVISOR_SOURCE_KIND } from '../src/shared/advisor-records.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
@@ -71,7 +71,7 @@ function seedWork(session) {
   session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
 }
 
-async function setup(t, { state = team(), reply = okReply, stuckMs, seed = seedWork, fail = false, hold } = {}) {
+async function setup(t, { state = team(), reply = okReply, stuckMs, seed = seedWork, fail = false, hold, firstFailure, windowTokens } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'anbot-advisor-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(state))
   const requests = []
@@ -114,11 +114,15 @@ async function setup(t, { state = team(), reply = okReply, stuckMs, seed = seedW
     llm: {
       listProviders: () => [{ id: 'deepseek', name: 'DeepSeek' }],
       listModels: async () => [{ id: 'test', name: 'Test' }],
-      resolveModelInfo: async () => ({ defaultMaxTokens: 4096, reasoning: { efforts: [] } }),
+      resolveModelInfo: async () => ({ defaultMaxTokens: 4096, reasoning: { efforts: [] }, ...(windowTokens === undefined ? {} : { context: { contextWindow: windowTokens } }) }),
       async *stream(options) {
         requests.push(options)
         if (hold !== undefined) await hold
         if (fail) throw new Error('provider down')
+        if (requests.length === 1 && firstFailure !== undefined) {
+          yield { type: 'finish', reason: { kind: 'error', failure: firstFailure } }
+          return
+        }
         yield { type: 'text-delta', index: 0, text: typeof reply === 'function' ? reply(options, requests.length) : reply }
         yield { type: 'usage', usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 2 } }
         yield { type: 'finish', reason: { kind: 'stop' } }
@@ -442,6 +446,9 @@ test('show only records; send hands the notes to a running turn or to an idle Bo
   assert.equal(writer.calls.injected[0].source.kind, ADVISOR_SOURCE_KIND)
   assert.equal(writer.calls.injected[0].source.opinionId, sent.opinion.id)
   assert.match(writer.calls.injected[0].content[0].text, /The parser change has no new test/)
+  assert.equal(sent.opinion.delivered, true, 'a hand-off that reached the model is marked delivered')
+  assert.equal(env.rt.advisorView().opinions[sent.opinion.id].delivered, true)
+  assert.equal(env.rt.advisorView().opinions[sent.opinion.id].delivery, 'send')
   writer.status = 'idle'
   await env.rt.advisorReview({ botId: 'p1', sessionId: 'p1', trigger: 'manual' })
   assert.equal(writer.calls.followed.length, 1, 'an idle Bot gets the notes as its next turn')
@@ -463,6 +470,19 @@ test('show only records; send hands the notes to a running turn or to an idle Bo
   assert.equal(writer.calls.cancelled.length, 1)
   assert.equal(writer.calls.cancelled[0].options.keepInbox, true)
   assert.match(writer.calls.cancelled[0].cause.reason, /advisor-block/)
+  assert.equal(blocked.delivered, undefined, 'a block does not hand the notes over, so the card stays')
+})
+
+test('a send that does not reach the model stays for the user to adopt', async (t) => {
+  const env = await setup(t)
+  await env.configure({ delivery: 'send' })
+  const writer = env.agents.get('p1')
+  writer.status = 'running'
+  writer.inject = () => { throw new Error('inject failed') }
+  const sent = await env.rt.advisorReview({ botId: 'p1', sessionId: 'p1', trigger: 'manual' })
+  assert.equal(sent.opinion.delivered, false)
+  assert.equal(env.rt.advisorView().opinions[sent.opinion.id].delivered, false)
+  assert.equal(env.rt.advisorView().opinions[sent.opinion.id].delivery, 'send')
 })
 
 test('with show the end of a turn is not held up for the advisor', async (t) => {
@@ -511,6 +531,22 @@ test('the three read scopes add a change list and a cut test output, never the s
   assert.match(prompts[2], /\$ npm test\n✖ slugify lowercases and joins words/)
   assert.match(prompts[0], /结果：失败 · ✖ slugify/, 'the digest is the same text the star map shows')
   for (const prompt of prompts) assert.doesNotMatch(prompt, /export const parse/)
+})
+
+test('an advisor request past the window is sent again, smaller and without the session', async (t) => {
+  const env = await setup(t, {
+    windowTokens: 750_000,
+    firstFailure: { code: 'CONTEXT_WINDOW_EXCEEDED', status: 413, message: 'maximum context length is 750000 tokens, got about 1690000' },
+  })
+  await env.configure({ target: { kind: 'model', id: 'deepseek/test' } })
+  const result = await env.rt.advisorReview({ botId: 'p1', sessionId: 'p1', trigger: 'manual' })
+  assert.equal(result.reviewed, true, JSON.stringify(result))
+  assert.equal(env.requests.length, 2)
+  assert.equal(env.requests[0].sessionId, 'p1')
+  assert.equal(env.requests[1].sessionId, undefined)
+  assert.ok(env.requests[1].messages[0].content[0].text.length <= env.requests[0].messages[0].content[0].text.length)
+  const notes = (await env.rt.diagnostics.entries()).filter(entry => String(entry.code).startsWith('SIDE_REQUEST'))
+  assert.ok(notes.some(entry => entry.code === 'SIDE_REQUEST'))
 })
 
 test('the digest an advisor reads is bounded to the latest turns', async (t) => {

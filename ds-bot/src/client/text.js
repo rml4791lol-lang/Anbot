@@ -313,9 +313,20 @@ export function stripInternalText(text) {
       return !INTERNAL_TEXT.test(trimmed) && !INTERNAL_LINE.test(trimmed) && !/^收到[：:]\s*$/u.test(trimmed)
     })
     .join('\n')
+    // Shell plumbing and PR numbers the person does not need in the middle chat (t219).
+    .replace(/`stat[^`]*`\s*直接取的字节值，未换算，exit\s*\d+。?/g, '字节数已取好。')
+    .replace(/stat -f "%z"[^。\n]*exit\s*\d+。?/g, '字节数已取好。')
+    .replace(/PR\s*#(\d+)/g, '第$1号合并请求')
+    // Plain words for the PR state (t219/25): 「还没合并，也没发版本」.
+    .replace(/[（(]\s*未合并[、，,]\s*未打\s*tag\s*[）)]/gi, '（还没合并，也没发版本）')
+    .replace(/[（(]\s*未打\s*tag\s*[）)]/gi, '（还没发版本）')
+    .replace(/打\s*tag/gi, '发版本')
+    .replace(/\bexit\s*(?:code[=:]?\s*)?\d+\b/gi, '')
+    .replace(/[，,]\s*未换算/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
     .trim()
 }
-export const currentPart = bot => bot.sessionId ?? bot.id
+export { currentPart } from '../shared/chat-of-session.js'
 // The prompts in a due scheduled task's message. DSH frames it for the model: one
 // task as `reminder_prompt_json: "…"`, several as `reminders_json: [{reminder_prompt}]`.
 export function reminderPrompts(text) {
@@ -495,8 +506,8 @@ export function usageOf(list, ids) {
     output += usage.outputTokens ?? 0
   }
   if (input + output === 0) return ''
-  const hit = input > 0 ? Math.round((cacheRead / input) * 100) : 0
-  return t('{tokens} tok · Cache hit {hit}%', { tokens: formatTokens(input + output), hit })
+  void cacheRead
+  return t('{tokens} tokens used', { tokens: formatTokens(input + output) })
 }
 
 // A share that is not whole never reads as 100%: it gets decimals until it does not.

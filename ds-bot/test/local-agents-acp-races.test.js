@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { AcpEngine } from '../src/host/local-agents/acp.js'
+import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
 
 const deferred = () => {
   let resolve

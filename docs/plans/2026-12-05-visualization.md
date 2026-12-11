@@ -26,14 +26,14 @@
 
 ## 现状（2026-12-05，只写查得到的）
 
-- 左栏：三层金字塔与固定入口由 `ds-bot/src/shared/left-column.js`（`pyramidOf`、`tierOf`、`stageStateOf`）和 `ds-bot/src/client/sidebar.js` 实现；Anbot 直属上限 3（`DIRECT_CAP`）。
-- 会话星图（#110）：`ds-bot/src/client/star-map.js`、`star-model.js`、`star-trace.js`、`star-page.js`、`star-view.js`，宿主读会话事件的入口是 `ds-bot/src/host/star-events.js`（`sessionQuery.readSession`，每页最多 `STAR_EVENTS_PAGE` 条）。ADR-022 定它是一套组件、两个位置：会话自己的页和负责人页的「在做什么」。
+- 左栏：三层金字塔与固定入口由 `ds-bot/src/shared/left-column.js`（`pyramidOf`、`tierOf`、`stageStateOf`）和 `ds-bot/src/features/sidebar/client/sidebar.js` 实现；Anbot 直属上限 3（`DIRECT_CAP`）。
+- 会话星图（#110）：`ds-bot/src/features/star-map/client/star-map.js`、`star-model.js`、`star-trace.js`、`star-page.js`、`star-view.js`，宿主读会话事件的入口是 `ds-bot/src/features/star-map/host/star-events.js`（`sessionQuery.readSession`，每页最多 `STAR_EVENTS_PAGE` 条）。ADR-022 定它是一套组件、两个位置：会话自己的页和负责人页的「在做什么」。
 - 路线星图：已确认的可点原型里有负责人页的平面与 3D 形式（`docs/design/desktop-prototype/src/lead-view.js`、`routes.js`）；负责人页的插件实现在 #95 的分支上，主线还没有。
-- 图鉴：页面在 #93 的分支上（PR #108 的第一版是演示数据源，不按它合，ADR-024）；`main` 还没有宿主实现，但 #93 分支已有 `ds-bot/src/host/growth-grade.js`、`growth-evidence.js`、`growth-dex.js`，分支的 `docs/dev/dex.md` 写了 host half。
-- 工作台（#97）：`ds-bot/src/client/workbench.js` 与 `ds-bot/src/host/modules.js` 已在 `main` 上；模块有 `desk`、`files`、`notes`、`sites`、`video`、`board`、`circle`、`home`，没有项目模块。
-- 团队活动：`ds-bot/src/host/team-activity.js` 与 `ds-bot/src/client/team-activity.js` 是只读投影；团队总览页 `team-overview.js` 仍在，但负责人的决定是不要单独的团队视图页。
-- 控制动作：审批有 `ds-bot/src/host/approvals.js`、`approval-review.js`；Goal 的暂停 / 继续 / 停止 / 清除有 `goalControl`（`ds-bot/src/host/goals.js`，客户端 `team-actions.js` 的 `goalControl`）；工单暂停有 `holdWork` 与 `work-pause-card.js`；工作流取消有 `channel.js` 的 `workflow-run-cancel`；停 Bot 有 `stop_bot`；改派有 `group_goal` 的 `revise`（`goals.js`）。
-- 回滚没有面向用户的操作：`ds-bot/src/host/bot-checkpoint.js` 的 `snapshotWorktree`、`materializeCheckpoint` 只用于中断任务的恢复（`worktree-hold.js`），不是用户可点的回滚。
+- 图鉴：页面在 #93 的分支上（PR #108 的第一版是演示数据源，不按它合，ADR-024）；`main` 还没有宿主实现，但 #93 分支已有 `ds-bot/src/features/growth/host/growth-grade.js`、`growth-evidence.js`、`growth-dex.js`，分支的 `docs/dev/dex.md` 写了 host half。
+- 工作台（#97）：`ds-bot/src/features/workbench/client/workbench.js` 与 `ds-bot/src/features/workbench/host/modules.js` 已在 `main` 上；模块有 `desk`、`files`、`notes`、`sites`、`video`、`board`、`circle`、`home`，没有项目模块。
+- 团队活动：`ds-bot/src/features/team-board/host/team-activity.js` 与 `ds-bot/src/features/team-board/client/team-activity.js` 是只读投影；团队总览页 `team-overview.js` 仍在，但负责人的决定是不要单独的团队视图页。
+- 控制动作：审批有 `ds-bot/src/features/approvals/host/approvals.js`、`approval-review.js`；Goal 的暂停 / 继续 / 停止 / 清除有 `goalControl`（`ds-bot/src/features/goals/host/goals.js`，客户端 `team-actions.js` 的 `goalControl`）；工单暂停有 `holdWork` 与 `work-pause-card.js`；工作流取消有 `channel.js` 的 `workflow-run-cancel`；停 Bot 有 `stop_bot`；改派有 `group_goal` 的 `revise`（`goals.js`）。
+- 回滚没有面向用户的操作：`ds-bot/src/features/checkpoints/host/bot-checkpoint.js` 的 `snapshotWorktree`、`materializeCheckpoint` 只用于中断任务的恢复（`worktree-hold.js`），不是用户可点的回滚。
 
 ## 设计选择（草案）
 
@@ -54,7 +54,7 @@
 
 - 路线视图：Goal 的 `stages` / `tasks` / `verification` / `evidence`（`goals.js`）、工单的 `state` 与六态汇报（#81）、工作流运行（`workflow-runs.js`）、任务证据（`task-evidence.js`）。每个节点带 `sessionId` + `seq` 或 `evidenceId`，能下钻到 DSH 本地记录。
 - 会话的步骤与用量：读 DSH 的会话投影和统计（turn / step / call 的摘要与 usage），不回放日志；这是地图层草案的方向。新视图不再增加一条「回放原始日志」的路径。现有的会话星图仍按 `star-events.js` 的分页读事件，这是它的既有实现，不在第 2 批重写。
-- 项目视图：统一数据源（#82）的知识、文档、术语；项目变更账本 `ds-bot/src/host/project-records.js`；项目自己的 `.ds-bot/quality.json` / `.ds-bot/standards.json`（`overview-insights.js`）；Goal 的路线。没有真实来源的字段写「没有记录」，不画假进度条。
+- 项目视图：统一数据源（#82）的知识、文档、术语；项目变更账本 `ds-bot/src/features/tasks/host/project-records.js`；项目自己的 `.ds-bot/quality.json` / `.ds-bot/standards.json`（`overview-insights.js`）；Goal 的路线。没有真实来源的字段写「没有记录」，不画假进度条。
 - 团队视图：名册（`state.bots`、`mainBotIds`）、成长证据与品级（数据契约的 Grade / DexEntry，#87、#93）、会话星图、工单与运行态。品级没有宿主来源时不显示「未评估」，也不显示假字母。
 
 ### 3. 和已经落地的界面对上

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { resolve } from 'node:path'
-import { install } from '../src/host/approvals.js'
-import { parseReview, reviewContext } from '../src/host/approval-review.js'
+import { install } from '../src/features/approvals/host/approvals.js'
+import { parseReview, reviewContext } from '../src/features/approvals/host/approval-review.js'
 
 const tick = () => new Promise(resolve => setImmediate(resolve))
 const user = text => ({ type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text }] } })

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
-import { install, termQuery } from '../src/host/chat-index.js'
+import { install, termQuery } from '../src/features/search/host/chat-index.js'
 
 function runtime(t) {
   const home = mkdtempSync(join(tmpdir(), 'dsb-chat-index-'))
@@ -53,7 +53,7 @@ test('v4 index rebuilds to v5 so previously indexed scheduled reminders become s
     { seq: 1, time: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'Nightly build is green.' }] } } },
   ]
   const dispose = []
-  const { historyEntry } = await import('../src/host/parts.js')
+  const { historyEntry } = await import('../src/features/checkpoints/host/parts.js')
   const rt = {
     home,
     ctx: {
@@ -103,7 +103,7 @@ test('FTS and indexed history agree, including subsequent catch-up and empty rea
       const { sql, args } = termQuery([query], ['s1'], 20)
       assert.equal(db.prepare(sql).all(...args).length, 12)
     }
-    const source = readFileSync(new URL('../src/host/chat-index.js', import.meta.url), 'utf8')
+    const source = readFileSync(new URL('../src/features/search/host/chat-index.js', import.meta.url), 'utf8')
     for (const [name, params] of [['before', ['s1', 6, 6]], ['from', ['s1', 6, 6]], ['between', ['s1', 3, 6, 6]]]) {
       const sql = new RegExp(`${name}: db.prepare\\('([^']+)'\\)`).exec(source)?.[1]
       assert.ok(sql)

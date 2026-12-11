@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { siteCatalogModel } from '../src/client/site-directory-model.js'
+import { siteCatalogModel } from '../src/features/workbench/client/site-directory-model.js'
 
 const site = (id, name, patch = {}) => ({
   id, name, url: `https://${id}.example`, environment: 'production', groupId: null,

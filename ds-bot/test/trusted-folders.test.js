@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync,
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { test } from 'node:test'
-import { PROJECTS_FILE, folderIsTrusted, folderKey, install, normalizeFolder, readProjects, readProjectsState, trustedFoldersOf } from '../src/host/trusted-folders.js'
+import { PROJECTS_FILE, folderIsTrusted, folderKey, install, normalizeFolder, readProjects, readProjectsState, trustedFoldersOf } from '../src/features/files/host/trusted-folders.js'
 import { startTicketHost, team } from './ticket-host.mjs'
 
 // A folder outside every data root, made for the test and removed after it.

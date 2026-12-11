@@ -22,7 +22,7 @@
 | 总轮次 | 394 | 12 个 Bot 会话 |
 | 由 Bot 消息开轮 | **236（59.9%）** | reply 113 / request 98 / update 23 / stopped 2 |
 | 由用户开轮 | 54（13.7%） | 真正的人在说话 |
-| 由记忆通知开轮 | 84（21.3%） | `anbot-memory-update` 53 + `anbot-memory-recall` 31 |
+| 由记忆通知开轮 | 84（21.3%） | `ds-bot-memory-update` 53 + `ds-bot-memory-recall` 31 |
 | 其余 | 20 | OpenViking 9、question-reply 8、tool-jobs 1、其他 |
 | 单轮耗时 | p50 35.4 s / p75 111.7 s / p90 323.9 s | 最长 4278.5 s |
 | 工具调用 | 均值 7.9 次/轮 | **113 轮（28.7%）一次工具都没用** |
@@ -60,20 +60,20 @@
 ### T2 relay 静音规则（reply 113 + request 98）
 
 - 目标：Bot 之间的问答不超过两轮；纯确认不发。
-- 改动：`ds-bot/src/host/delivery.js`（投递前查 exchangeId 已回复次数）、`ds-bot/src/host/prompt.js`（Two-Reply Rule）。
+- 改动：`ds-bot/src/features/dispatch/host/delivery.js`（投递前查 exchangeId 已回复次数）、`ds-bot/src/host/prompt.js`（Two-Reply Rule）。
 - 验收：同一 `exchangeId` 的双向正文 ≤ 2 条；`Noted.` 类纯确认在样本里为 0。
 - 依赖：T7。
 
 ### T3 记忆通知合并（memory-update 53 + recall 31）
 
 - 目标：记忆读写通知最多每 10 分钟合并成一条，并且不开轮。
-- 改动：`ds-bot/src/host/memory.js`（若有）+ 投递侧统一走 `silent: true`。
-- 验收：`anbot-memory-*` 开轮数 = 0。
+- 改动：`ds-bot/src/features/memory/host/memory.js`（若有）+ 投递侧统一走 `silent: true`。
+- 验收：`ds-bot-memory-*` 开轮数 = 0。
 
 ### T4 群会话上下文减肥（注入 p90 6526 → ≤ 3000）
 
 - 目标：群头、私聊摘录、技能目录按需注入，不再每轮全量。
-- 改动：`ds-bot/src/host/groups.js` / `prompt.js`。
+- 改动：`ds-bot/src/features/team/host/groups.js` / `prompt.js`。
 - 验收：群会话一轮的注入字符 p90 ≤ 3000；同一轮回答的工具调用数不下降。
 
 ### T5 重复正文抑制
@@ -85,13 +85,13 @@
 ### T6 轮次预算
 
 - 目标：每个 Bot 每小时自动开轮（非 user 触发）≤ 6 轮，超出则排队到下一个整点。
-- 改动：`ds-bot/src/host/delivery.js`。
+- 改动：`ds-bot/src/features/dispatch/host/delivery.js`。
 - 验收：单 Bot 单小时自动开轮 ≤ 6；用户消息不被限流。
 
 ### T7 度量埋点（所有验收的前提）
 
 - 目标：把"这轮是谁点起来的、用了几个工具、正文多长、注入了多少字符"写进 `usage.sqlite` 或单独的 turn 表。
-- 改动：`ds-bot/src/host/usage.js`（新建）+ 本文件第一节的统计脚本入库为 `ds-bot/dev/turn-economy.mjs`。
+- 改动：`ds-bot/src/features/usage/host/usage.js`（新建）+ 本文件第一节的统计脚本入库为 `ds-bot/dev/turn-economy.mjs`。
 - 验收：`node ds-bot/dev/turn-economy.mjs --day 2026-11-14` 输出与上面基线表一致。
 
 ### T8 日报与回归

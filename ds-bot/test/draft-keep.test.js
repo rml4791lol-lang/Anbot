@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { chatOfSession, forgetKeptFiles, keepDraft, pruneDrafts, takeDraft } from '../src/client/draft-keep.js'
-import { createSource } from '../src/client/sources.js'
+import { chatOfSession, forgetKeptFiles, keepDraft, pruneDrafts, takeDraft } from '../src/features/composer/client/draft-keep.js'
+import { createSource } from '../src/features/reply-view/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 import { STORAGE } from '../src/client/storage.js'
 
@@ -44,7 +44,7 @@ const roster = {
 const PLUGIN_DIR = dirname(dirname(fileURLToPath(import.meta.url)))
 const keeperBundle = await build({
   stdin: {
-    contents: "export { DraftKeeper } from './src/client/composer.js'; export { keepDraft, takeDraft, forgetKeptFiles } from './src/client/draft-keep.js'",
+    contents: "export { DraftKeeper } from './src/features/composer/client/composer.js'; export { keepDraft, takeDraft, forgetKeptFiles } from './src/features/composer/client/draft-keep.js'",
     resolveDir: PLUGIN_DIR,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

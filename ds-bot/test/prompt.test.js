@@ -2,13 +2,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { manualDirectory } from '../src/host/manual-skills.js'
+import { manualDirectory } from '../src/features/skills/host/manual-skills.js'
 import { install } from '../src/host/prompt.js'
 import { fakeContext } from './fake-ctx.js'
-import { install as installBuiltinPacks, BUILTIN_PACKS } from '../src/host/builtin-packs.js'
+import { install as installBuiltinPacks, BUILTIN_PACKS } from '../src/features/skills/host/builtin-packs.js'
 import { LAYERED_CARDS } from '../dev/layered-cards.mjs'
 
-function start() {
+function start({ state = { mainBotIds: ['lead'] } } = {}) {
   const ctx = fakeContext()
   const bots = new Map([
     ['main', { name: 'Chief' }],
@@ -16,6 +16,7 @@ function start() {
   ])
   install({
     ctx,
+    state,
     selfOf: id => id === 'group-worker' ? 'worker' : id,
     botOf: id => bots.get(id),
     roomOf: id => id === 'room' ? {} : undefined,
@@ -39,8 +40,8 @@ const SECTION_TITLES = [
   '### 8. Failure handling',
 ]
 
-// 30 team rules and 15 Main Bot rules; a rendered prompt repeats no rule.
-const RULE_COUNTS = { main: 46, worker: 30 }
+// 30 team rules and 19 Main Bot rules; a rendered prompt repeats no rule.
+const RULE_COUNTS = { main: 49, worker: 30 }
 
 test('Bots get the eight rule sections in order, with every rule exactly once', (t) => {
   const { ctx, prompt } = start()
@@ -178,17 +179,22 @@ test('the group relay and non-Bot sessions do not get progress instructions', (t
 })
 
 test('only Main Bot gets the anbot-maintenance and anbot-plugin-dev rules while worker and group-worker stay unchanged', (t) => {
-  const { ctx, prompt } = start()
-  t.after(() => ctx.dispose())
-  const maintenanceRule = '- When the user asks to inspect, diagnose, update, back up, migrate, or repair Anbot itself, load the anbot-maintenance skill before acting, and never edit live team state or DSH files behind a running host.'
-  const pluginDevRule = '- When the user asks to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for Anbot, load the anbot-plugin-dev skill before acting.'
-  const main = prompt('main')
-  assert.equal(main.split(maintenanceRule).length - 1, 1)
-  assert.equal(main.split(pluginDevRule).length - 1, 1)
-  const worker = prompt('worker')
+  const lead = start()
+  const anbot = start({ state: { mainBotIds: ['main'] } })
+  t.after(() => { lead.ctx.dispose(); anbot.ctx.dispose() })
+  const leadText = lead.prompt('main')
+  const anbotText = anbot.prompt('main')
+  assert.match(leadText, /When Anbot asks you to inspect, diagnose, update, back up, migrate, or repair Anbot itself/)
+  assert.match(leadText, /delegate_work the repair to a professional Bot/)
+  assert.match(leadText, /Report the result to Anbot/)
+  assert.match(anbotText, /hand the repair to the 负责人 for that domain/)
+  assert.match(anbotText, /Tell the user only the result they report back/)
+  assert.equal(leadText.split('anbot-maintenance').length - 1, 1)
+  assert.equal(anbotText.split('anbot-plugin-dev').length - 1, 1)
+  const worker = lead.prompt('worker')
   assert.doesNotMatch(worker, /anbot-maintenance/)
   assert.doesNotMatch(worker, /anbot-plugin-dev/)
-  assert.equal(prompt('group-worker'), worker)
+  assert.equal(lead.prompt('group-worker'), worker)
 })
 
 // The owner's naming rule: every new Bot gets a plain profession name, not a pun.
@@ -207,6 +213,48 @@ test('only Main Bot is told how to name a new Bot and when to ask before creatin
   assert.match(create[0], /list_professional_bots/)
   assert.match(create[0], /ask_user/)
   assert.doesNotMatch(prompt('worker'), /name a new Bot/)
+})
+
+test('a Bot that is unsure offers tap-to-answer buttons, and a dispatched task is reported only after it is checked', (t) => {
+  const { ctx, prompt } = start()
+  t.after(() => ctx.dispose())
+  for (const id of ['main', 'worker']) {
+    const text = prompt(id)
+    assert.match(text, /When you are unsure which of a few options the user wants, call ask_user/)
+    assert.match(text, /Do not ask them to type the choice/)
+    assert.match(text, /It's running — I'll report back after it's checked/)
+    assert.match(text, /report back only after the work has been checked/)
+    assert.match(text, /An unchecked claim of done is not a report/)
+  }
+  assert.match(prompt('main'), /Report the outcome only after it has been checked/)
+  assert.match(prompt('main'), /You do not execute the work/)
+  assert.match(prompt('main'), /delegate_work it to a professional Bot/)
+  assert.match(prompt('main'), /When the user speaks to you in this chat, answer them/)
+  assert.match(prompt('main'), /report that result back to Anbot/)
+  assert.doesNotMatch(prompt('worker'), /You do not execute the work/)
+})
+
+test('Anbot tells the user only the result, and a 负责人 reports back to Anbot', (t) => {
+  const lead = start()
+  const anbot = start({ state: { mainBotIds: ['main'] } })
+  t.after(() => { lead.ctx.dispose(); anbot.ctx.dispose() })
+  const leadText = lead.prompt('main')
+  const anbotText = anbot.prompt('main')
+  assert.match(leadText, /You are a 负责人/)
+  assert.match(leadText, /When the user speaks to you in this chat, answer them/)
+  assert.doesNotMatch(leadText, /You are Anbot, the person's only entry/)
+  assert.match(anbotText, /You are Anbot, the person's only entry/)
+  assert.match(anbotText, /Hand the work to the 负责人/)
+  assert.match(anbotText, /Tell the user only that result/)
+  assert.match(anbotText, /You decide which 负责人 takes the work/)
+  assert.doesNotMatch(anbotText, /by default you are not driven by the user/)
+  assert.match(leadText, /You answer to Anbot/)
+  assert.match(leadText, /report back to Anbot/)
+  assert.match(leadText, /When Anbot hands you a \[Self-repair\] job/)
+  assert.match(leadText, /you do not tell the user/)
+  assert.match(anbotText, /Hand it to the named 负责人/)
+  assert.match(anbotText, /编制官 when that Bot leads this domain/)
+  assert.match(anbotText, /only the result/)
 })
 
 test('ordinary Bot prompts never direct calls to team-admin tools', (t) => {

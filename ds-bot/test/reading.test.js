@@ -14,7 +14,7 @@ const dom = new JSDOM('<!doctype html><body></body>')
 const { document } = dom.window
 
 const { outputFiles } = await build({
-  stdin: { contents: "export * from './src/client/reading.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export * from './src/features/reply-view/client/reading.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom'],
 })

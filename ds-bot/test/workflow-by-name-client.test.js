@@ -30,9 +30,9 @@ globalThis.fetch = async (route, init) => {
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { RunPanelView } = await import('../src/client/workflow-panel.js')
-const { WorkflowRunReviewCell } = await import('../src/client/workflow-run.js')
-const { BotWorkflowsCard } = await import('../src/client/workflow-settings.js')
+const { RunPanelView } = await import('../src/features/workflow/client/workflow-panel.js')
+const { WorkflowRunReviewCell } = await import('../src/features/workflow/client/workflow-run.js')
+const { BotWorkflowsCard } = await import('../src/features/workflow/client/workflow-settings.js')
 
 async function mount(element) {
   const container = document.createElement('div')
@@ -294,11 +294,11 @@ test('Escape puts the saved budget back instead of saving the draft', async (t) 
 })
 
 test('the client wires the mounting card, the confirmation card and the styles', () => {
-  const read = name => readFileSync(new URL(`../src/client/${name}`, import.meta.url), 'utf8')
-  const settings = read('bot-settings.js')
+  const read = name => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8')
+  const settings = read('features/bot-settings/client/bot-settings.js')
   assert.match(settings, /h\(BotCapabilitiesCard, \{ bot, roster, actions, run, Card \}\),\s+h\(BotWorkflowsCard, \{ bot, run, actions, Card \}\)/)
-  const cells = read('cells.js')
+  const cells = read('client/cells.js')
   assert.match(cells, /case 'workflow_run':\s+return h\(WorkflowRunReviewCell/)
-  const index = read('index.js')
+  const index = read('client/index.js')
   assert.match(index, /WORKFLOW_SETTINGS_CSS/)
 })

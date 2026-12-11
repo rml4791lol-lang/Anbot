@@ -22,8 +22,8 @@ waiting rows of a pending phase, and the review card's waiting plan.
 
 ## How it is built
 
-`ds-bot/src/client/workflow-run.js` has the card, its CSS (`RUN_CSS`) and the host read
-(`useRun`). The host side is `ds-bot/src/host/workflow-runs.js`: it folds the Session log events
+`ds-bot/src/features/workflow/client/workflow-run.js` has the card, its CSS (`RUN_CSS`) and the host read
+(`useRun`). The host side is `ds-bot/src/features/workflow/host/workflow-runs.js`: it folds the Session log events
 (`tool-workflow/run-start`, `agent-start`, `agent-end`, `run-end`) into one view.
 
 - `WorkflowRunCell` measures the chat slot, not the card: the card is narrower than the slot when

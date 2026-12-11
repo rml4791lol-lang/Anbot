@@ -10,16 +10,16 @@ import { createToolResultMessage, LlmError, ToolCallId } from '@deepseek-ai/dsh-
 import { Session } from '@deepseek-ai/dsh-session'
 import SystemPrompt, { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime, { defineTool } from '@deepseek-ai/dsh-tools'
-import { mountBrowserPlugin } from '../src/host/browser/mount.js'
-import { toolDefs as refsTools } from '../src/host/browser/refs.js'
-import { callAside } from '../src/host/btw.js'
-import { install as installCapabilities } from '../src/host/capabilities.js'
-import { install as installChatIndex, termQuery } from '../src/host/chat-index.js'
-import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
-import { install as installMemory } from '../src/host/memory.js'
+import { mountBrowserPlugin } from '../src/features/browser/host/browser/mount.js'
+import { toolDefs as refsTools } from '../src/features/browser/host/browser/refs.js'
+import { callAside } from '../src/features/side-chat/host/btw.js'
+import { install as installCapabilities } from '../src/features/skills/host/capabilities.js'
+import { install as installChatIndex, termQuery } from '../src/features/search/host/chat-index.js'
+import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
+import { install as installMemory } from '../src/features/memory/host/memory.js'
 import { install as installPrompt } from '../src/host/prompt.js'
-import { install as installSide } from '../src/host/side.js'
-import { install as installThinking } from '../src/host/thinking.js'
+import { install as installSide } from '../src/features/side-chat/host/side.js'
+import { install as installThinking } from '../src/features/reply-view/host/thinking.js'
 import { install as installTimeContext } from '../src/host/time-context.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -448,9 +448,10 @@ test('P1-2: real DSH SystemPrompt places shared bot-team-rules (640) and DSH sta
   assert.equal(mainPrompt.slice(0, cutMain), w1Prompt.slice(0, cutW1), 'Main Bot and Worker Bots must share the entire static prefix through DSH sections (800..10200)')
 
   // Main Bot authority rules sit inside bot-identity (after # Your identity, before # Feature packs).
-  const idxMainRules = mainPrompt.indexOf('## You are the Main Bot (Chief of Staff)')
+  const idxMainRules = mainPrompt.indexOf('## You are a 负责人. You answer to Anbot')
   assert.ok(idxMainRules > cutMain && idxMainRules < mainPrompt.indexOf('# Feature packs'), 'MAIN_RULES must sit inside bot-identity (order 10300)')
-  assert.equal(w1Prompt.includes('## You are the Main Bot (Chief of Staff)'), false, 'Worker Bots must not receive MAIN_RULES')
+  assert.equal(w1Prompt.includes('## You are a 负责人. You answer to Anbot'), false, 'Worker Bots must not receive MAIN_RULES')
+  assert.equal(w1Prompt.includes('## You are Anbot, the person\'s only entry'), false, 'Worker Bots must not receive Anbot rules')
 
   // Feature packs MUST NOT contain volatile runtime `(\d+ tools)` suffixes.
   assert.doesNotMatch(w1Prompt, /\(\d+ tools\)/)

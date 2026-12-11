@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { imViewFormText, isLegacyImViewFormAnswer, parseImViewForm } from '../src/host/im/view-form.js'
+import { imViewFormText, isLegacyImViewFormAnswer, parseImViewForm } from '../src/features/channels/host/im/view-form.js'
 
 const calculator = { type: 'stack', children: [
   { type: 'number', id: 'count', label: 'Count', min: 1, max: 10, value: 2 },

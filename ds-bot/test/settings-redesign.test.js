@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { sideFiles } from './source-path.mjs'
 
 const repoRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 
@@ -75,6 +76,7 @@ function makeStatefulReact() {
     },
     useCallback(fn) { return fn },
     useId() { return 'bt-id' },
+    useSyncExternalStore(_subscribe, getSnapshot) { return getSnapshot() },
     createContext(v) { return { Provider: ({ children }) => children, _v: v } },
     useContext(c) { return c?._v },
     useEffect(fn, deps) {
@@ -214,7 +216,7 @@ const withGlobals = async (fn) => {
 }
 
 test('SettingsDialog opens on Overview, lists 11 nav groups, and scrolls domain parts under anchors for every legacy deep link', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -248,7 +250,7 @@ test('SettingsDialog opens on Overview, lists 11 nav groups, and scrolls domain 
     assert.equal(textOf(findAll(home, n => n.type === 'h2')[0]), 'Overview')
     const nav = findAll(home, n => n.type === 'nav' && n.props?.className === 'bt-settings-nav')[0]
     const labels = findAll(nav, n => n.props?.className === 'bt-settings-label').map(textOf)
-    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Plugins', 'Usage', 'About Anbot'])
+    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Plugins', 'Usage', 'Storage', 'About Anbot'])
     // Team shows its count; About shows an update when one is out.
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-count')[0]), '2')
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-chip')[0]), 'Update')
@@ -325,7 +327,7 @@ test('SettingsDialog opens on Overview, lists 11 nav groups, and scrolls domain 
 })
 
 test('given the Chinese interface, the About section and its new sentence read Chinese', async () => {
-  const code = await loadBundle("export { AboutPage } from './src/client/about.js'; export { installLocale } from './src/client/i18n.js'")
+  const code = await loadBundle("export { AboutPage } from './src/features/updates/client/about.js'; export { installLocale } from './src/client/i18n.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -365,7 +367,7 @@ test('given the Chinese interface, the About section and its new sentence read C
 })
 
 test('Settings search opens as a palette from the rail or ⌘K, finds settings, Bots and models, and Escape closes it before Settings', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
   await withGlobals(async (listeners) => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -492,7 +494,7 @@ test('Settings search opens as a palette from the rail or ⌘K, finds settings, 
 })
 
 test('SettingsTour auto-runs once on first open, catches Escape before Settings, and replays from About and per-section header', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'; export { TOUR_SEEN_KEY, placeCard, stepsForTour } from './src/client/settings-tour.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'; export { TOUR_SEEN_KEY, placeCard, stepsForTour } from './src/features/settings/client/settings-tour.js'")
   await withGlobals(async (listeners) => {
     const store = new Map()
     globalThis.window.localStorage = {
@@ -590,7 +592,7 @@ test('SettingsTour auto-runs once on first open, catches Escape before Settings,
 
     // Every data-tour target referenced by settings-tour.js exists in client source.
     const clientDir = join(repoRoot, 'ds-bot/src/client')
-    const allClientSource = readdirSync(clientDir).filter(f => f.endsWith('.js') && f !== 'settings-tour.js').map(f => readFileSync(join(clientDir, f), 'utf8')).join('\n')
+    const allClientSource = sideFiles('client').filter(f => !f.endsWith('/settings-tour.js')).map(f => readFileSync(f, 'utf8')).join('\n')
     const modes = ['full', 'general', 'appearance', 'models', 'bot-models', 'local-agents', 'deepseek-services', 'bots', 'groups', 'schedules', 'connectors', 'im', 'phone', 'api', 'computer', 'browser', 'capabilities', 'secrets', 'usage']
     for (const mode of modes) {
       for (const step of stepsForTour(mode, { hasProviders: true, hasAdvancedModels: true })) {
@@ -610,7 +612,7 @@ test('SettingsTour auto-runs once on first open, catches Escape before Settings,
 })
 
 test('SettingsTour replays from step 0 without unmounting, ends when search opens, and avoids snap-back', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'; export { SettingsTour, TOUR_SEEN_KEY } from './src/client/settings-tour.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'; export { SettingsTour, TOUR_SEEN_KEY } from './src/features/settings/client/settings-tour.js'")
   await withGlobals(async () => {
     const store = new Map()
     globalThis.window.localStorage = {
@@ -747,7 +749,7 @@ test('SettingsTour replays from step 0 without unmounting, ends when search open
 })
 
 test('SettingsTour scrolls off-screen targets into view before clipping, tracks async mounts, and guards Arrow keys', async () => {
-  const code = await loadBundle("export { SettingsTour, measureSpotlight } from './src/client/settings-tour.js'")
+  const code = await loadBundle("export { SettingsTour, measureSpotlight } from './src/features/settings/client/settings-tour.js'")
   await withGlobals(async (listeners) => {
     const observers = []
     const prevMO = globalThis.MutationObserver
@@ -832,7 +834,7 @@ test('SettingsTour scrolls off-screen targets into view before clipping, tracks 
 })
 
 test('PhonePage offers one-click Turn on & pair and collapses custom relay server editor by default', async () => {
-  const code = await loadBundle("export { PhonePage } from './src/client/phone-page.js'")
+  const code = await loadBundle("export { PhonePage } from './src/features/channels/client/phone-page.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -931,7 +933,7 @@ test('PhonePage offers one-click Turn on & pair and collapses custom relay serve
 })
 
 test('BrowserPage collapses Allow an action form behind Allow action toggle and uses Segmented duration', async () => {
-  const code = await loadBundle("export { BrowserPage } from './src/client/browser-settings.js'")
+  const code = await loadBundle("export { BrowserPage } from './src/features/browser/client/browser-settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -985,7 +987,7 @@ test('BrowserPage collapses Allow an action form behind Allow action toggle and 
 })
 
 test('Overview fixes a missing API key in place, marks the Bots it stops, and sums the last 7 days', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -1070,7 +1072,7 @@ test('Overview fixes a missing API key in place, marks the Bots it stops, and su
 })
 
 test('a part keeps the request it opened with while the user moves to another part of its domain', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -1109,7 +1111,7 @@ test('a part keeps the request it opened with while the user moves to another pa
 })
 
 test('Scheduled tasks "Show all" clears a Bot filter, while an anchor round trip keeps it', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -1156,7 +1158,7 @@ test('Scheduled tasks "Show all" clears a Bot filter, while an anchor round trip
 })
 
 test('search names a model by provider when two share a name, and offers no switch when no Bot would move', async () => {
-  const code = await loadBundle("export { searchHits } from './src/client/settings-palette.js'")
+  const code = await loadBundle("export { searchHits } from './src/features/settings/client/settings-palette.js'")
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', code)(mod, mod.exports, () => makeStatefulReact().React)
   const { searchHits } = mod.exports

@@ -82,7 +82,7 @@ const sandbox = {
 }
 const bundle = await build({
   stdin: {
-    contents: "export * from './src/client/model-menu.js'",
+    contents: "export * from './src/features/models/client/model-menu.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'node', write: false,

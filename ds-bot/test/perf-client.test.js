@@ -5,19 +5,20 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { createAvatarRefCache } from '../src/client/avatar-refs.js'
+import { createAvatarRefCache } from '../src/features/avatars/client/avatar-refs.js'
 import { lruGet, lruSet } from '../src/client/memo.js'
 import { installFrameWatch } from '../src/client/frame-watch.js'
 import { installMotionRest } from '../src/client/motion-rest.js'
-import { openCapture } from '../src/client/speech.js'
-import { createAppViewProxy, createBotBrowsers } from '../src/client/bot-browsers.js'
-import { installAgentForks } from '../src/client/agent-fork.js'
+import { openCapture } from '../src/features/voice/client/speech.js'
+import { createAppViewProxy, createBotBrowsers } from '../src/features/browser/client/bot-browsers.js'
+import { installAgentForks } from '../src/features/local-agents/client/agent-fork.js'
 import { teamActions } from '../src/client/team-actions.js'
-import { createSource } from '../src/client/sources.js'
-import { characterMarkup, markupCache, maskCache, maskOf } from '../src/client/characters.js'
+import { createSource } from '../src/features/reply-view/client/sources.js'
+import { characterMarkup, markupCache, maskCache, maskOf } from '../src/features/avatars/client/characters.js'
 import { readSkinSurfaceVars, writeSkinSurfaceVars } from '../src/client/skin.js'
 import { STORAGE } from '../src/client/storage.js'
-import { install as installMobile } from '../src/host/mobile.js'
+import { install as installMobile } from '../src/features/channels/host/mobile.js'
+import { clientPath } from './source-path.mjs'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, 'dev', 'harness'), 'package.json'))('jsdom')
@@ -39,7 +40,7 @@ function makeStorage() {
 
 async function loadClientModule(entry, extraGlobals = {}, reactOverrides = {}) {
   const bundled = await build({
-    entryPoints: [fileURLToPath(new URL(`../src/client/${entry}`, import.meta.url))],
+    entryPoints: [clientPath(entry)],
     bundle: true,
     format: 'cjs',
     platform: 'node',
@@ -1991,8 +1992,8 @@ test('BtwDock skips turnFacts and watchTurns when the session has no btw cards',
 test('GPU animations avoid box-shadow and background-position infinite loops', async () => {
   const { readFileSync } = await import('node:fs')
   const stylesSrc = readFileSync(`${clientDir}styles.js`, 'utf8')
-  const imSrc = readFileSync(`${clientDir}im-page.js`, 'utf8')
-  const usageSrc = readFileSync(`${clientDir}usage-page.js`, 'utf8')
+  const imSrc = readFileSync(clientPath('im-page.js'), 'utf8')
+  const usageSrc = readFileSync(clientPath('usage-page.js'), 'utf8')
 
   const micKeyframes = /@keyframes bt-mic-pulse\{[^}]+\}/.exec(stylesSrc)?.[0] ?? ''
   assert.ok(micKeyframes.includes('transform:scale'), 'bt-mic-pulse must use composited transform:scale')

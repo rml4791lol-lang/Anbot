@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { browserPairingUrl } from '../src/client/phone-browser.js'
+import { browserPairingUrl } from '../src/features/channels/client/phone-browser.js'
 
 test('browser pairing uses the relay origin and preserves its path prefix', () => {
   const uri = 'anbot://pair?code=one-time&name=My%20computer'

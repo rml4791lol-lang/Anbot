@@ -5,7 +5,7 @@
 - `ds-bot/presets/<id>.json`: one built-in entry per file (17). `src/shared/bot-library.js`
   loads them, builds `instructions` from methods/acceptance/output and exports
   `botLibrary`, `engineeringPresets` (the ten old ones) and `isBuiltinPresetId`.
-- `ds-bot/src/host/library.js`: `libraryView`, `libraryEntry`, `libraryDefaults`,
+- `ds-bot/src/features/team/host/library.js`: `libraryView`, `libraryEntry`, `libraryDefaults`,
   `recordBotLibraryEntry`, `deleteBotLibraryEntry`, and the `list_professional_bots` tool.
   User entries live in `state.library`, keyed `user-<uuid>`; `store.js` drops an entry
   that fails a type, id or length check on load and names it in the log, but cuts an

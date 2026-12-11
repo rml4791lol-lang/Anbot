@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { createSource, heldCardKey } from '../src/client/sources.js'
+import { createSource, heldCardKey } from '../src/features/reply-view/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 
 // Keep each component's hook state across renders. The tool-cell tests cover where
@@ -11,12 +11,12 @@ import { teamActions } from '../src/client/team-actions.js'
 const { outputFiles } = await build({
   stdin: {
     contents: [
-      "export { useDockHold } from './src/client/card-hold.js'",
-      "export { PendingQuestion, SettledQuestion } from './src/client/questions.js'",
-      "export { SecretCard } from './src/client/secret-card.js'",
+      "export { useDockHold } from './src/shared/card-hold.js'",
+      "export { PendingQuestion, SettledQuestion } from './src/features/questions/client/questions.js'",
+      "export { SecretCard } from './src/features/secrets/client/secret-card.js'",
       "export { PendingView, AnsweredReply, SettledView } from './src/client/widget-cell.js'",
-      "export { AnsweredCell } from './src/client/questions.js'",
-      "export { HandoffCall, HandoffDock, PendingHandoff, SettledHandoff } from './src/client/handoff-card.js'",
+      "export { AnsweredCell } from './src/features/questions/client/questions.js'",
+      "export { HandoffCall, HandoffDock, PendingHandoff, SettledHandoff } from './src/features/dispatch/client/handoff-card.js'",
       "export { CellEmpty } from './src/client/cell-empty.js'",
     ].join('\n'),
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),

@@ -15,8 +15,8 @@ import * as toolJobs from '@deepseek-ai/dsh-tool-jobs'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
-import { capSentStore } from '../src/host/im/index.js'
-import { adapters } from '../src/host/im/platforms/index.js'
+import { capSentStore } from '../src/features/channels/host/im/index.js'
+import { adapters } from '../src/features/channels/host/im/platforms/index.js'
 
 // A platform adapter that records sends/edits and lets the test feed inbound
 // messages, actions and statuses. `fail` makes send throw once per call queued.

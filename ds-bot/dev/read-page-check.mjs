@@ -7,10 +7,10 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import '../test/harness-resolve.mjs'
-import { READ_PAGE_SCRIPT } from '../src/client/read-page.js'
+import { READ_PAGE_SCRIPT } from '../src/features/browser/client/read-page.js'
 
 // After the resolve hook above: browser.js imports @deepseek-ai/dsh-tools.
-const { pageText } = await import('../src/host/browser.js')
+const { pageText } = await import('../src/features/browser/host/browser.js')
 
 const args = process.argv.slice(2)
 const option = (name, fallback) => {

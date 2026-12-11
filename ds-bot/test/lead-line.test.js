@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 // arrays, so a rerender alone does not read the host again.
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { leadLineOf, useLeadNotes, useLeadRoutes } from './src/client/lead-line.js'",
+    contents: "export { leadLineOf, useLeadNotes, useLeadRoutes } from './src/features/lead/client/lead-line.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

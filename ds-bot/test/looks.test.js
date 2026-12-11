@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
-import { DEFAULT_COLORS, DEFAULT_SHAPES, FALLBACK_SHAPE, MAIN_LOOK, PICKER_SHAPES, defaultColor, defaultShape, lookOf, resolveShape } from '../src/client/characters.js'
+import { DEFAULT_COLORS, DEFAULT_SHAPES, FALLBACK_SHAPE, MAIN_LOOK, PICKER_SHAPES, defaultColor, defaultShape, lookOf, resolveShape } from '../src/features/avatars/client/characters.js'
 import { ANBOT_MARKS } from '../src/client/marks/anbot-assets.js'
-import { indexRoster } from '../src/client/sources.js'
+import { indexRoster } from '../src/features/reply-view/client/sources.js'
+import { sideFiles } from './source-path.mjs'
+import { basename } from 'node:path'
 
 const ASSETS = join(import.meta.dirname, '..', 'assets', 'marks')
 // Mean per-channel abs diff (64x64 RGBA) below this means the open and closed frames
@@ -116,8 +118,7 @@ test('open and closed blink frames are not the same image', async t => {
 })
 
 test('Bot settings is the only settings entry; nothing is called Team settings', () => {
-  const dir = new URL('../src/client/', import.meta.url)
-  const sources = readdirSync(dir).filter(name => name.endsWith('.js')).map(name => [name, readFileSync(new URL(name, dir), 'utf8')])
+  const sources = sideFiles('client').map(path => [basename(path), readFileSync(path, 'utf8')])
   for (const [name, text] of [...sources, ['client.js', readFileSync(new URL('../client.js', import.meta.url), 'utf8')]]) {
     assert.ok(!text.includes('Team settings'), `${name} still names Team settings`)
   }

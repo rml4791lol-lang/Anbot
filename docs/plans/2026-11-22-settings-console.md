@@ -2,7 +2,7 @@
 
 - 日期：2026-11-22
 - 相关：PR #2006、#2028、#2027
-- 代码：`ds-bot/src/client/settings.js`、`settings-overview.js`、`settings-palette.js`、`settings-shell.js`、`settings-tour.js`、`settings-preferences.js`
+- 代码：`ds-bot/src/features/settings/client/settings.js`、`settings-overview.js`、`settings-palette.js`、`settings-shell.js`、`settings-tour.js`、`settings-preferences.js`
 
 ## 为什么
 

@@ -1,7 +1,7 @@
 {
   "name": "anbot",
   "productName": "Anbot",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "private": true,
   "description": "Anbot desktop app: the anbot team on its own pinned DeepSeek Harness.",
   "author": "rml4791lol-lang",
@@ -70,6 +70,7 @@
     "@deepseek-ai/libreoffice-kit": "0.2.3",
     "deep-view": "0.1.2",
     "ds-bot": "file:../ds-bot",
+    "dsh-auto-memory": "^1.13.0",
     "electron-updater": "6.8.10",
     "js-yaml": "4.3.2",
     "pnpm": "11.29.0",

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { FIRST_PASS_MIN, earnedTagsOf, entryOf, formOf, lineageOf, originOf, quoteOf } from '../src/host/dex-detail.js'
-import { ENGINES, engineOf } from '../src/host/local-agents/engines.js'
+import { FIRST_PASS_MIN, earnedTagsOf, entryOf, formOf, lineageOf, originOf, quoteOf } from '../src/features/growth/host/dex-detail.js'
+import { ENGINES, engineOf } from '../src/features/local-agents/host/local-agents/engines.js'
 
 const row = (firstPass, extra = {}) => ({
   fitItems: firstPass === undefined ? [] : [{ key: 'firstPass', ok: firstPass }],
@@ -104,6 +104,42 @@ test('a code block after the first line does not suppress the quote', () => {
   const tail = { kind: 'bot', preview: 'Here is the fix. ```sh npm test ```', text: 'Here is the fix.\n```sh\nnpm test\n```', lastAt: 9, sessionId: 's1', seq: 42 }
   assert.deepEqual(quoteOf(tail), { id: 'said:s1:42', text: 'Here is the fix.' })
   assert.equal(quoteOf({ kind: 'bot', preview: 'Here is the fix. ~~~sh npm test ~~~', text: 'Here is the fix.\n~~~sh\nnpm test\n~~~', lastAt: 9 }).text, 'Here is the fix.')
+})
+
+test('a quote is plain text: the Markdown around the sentence is gone', () => {
+  const quote = text => quoteOf({ kind: 'bot', text, preview: text, lastAt: 9, sessionId: 's1', seq: 42 })?.text
+  // Bold and italic markers.
+  assert.equal(quote('**6 个 .md 文件**'), '6 个 .md 文件')
+  assert.equal(quote('*已经修好了*。'), '已经修好了。')
+  assert.equal(quote('_done_'), 'done')
+  // Inline code keeps its text and loses the backticks.
+  assert.equal(quote('跑一下 `npm test` 就好。'), '跑一下 npm test 就好。')
+  // A link is its text; a reference link leaves nothing behind.
+  assert.equal(quote('看 [文档](https://example.com/docs) 就好。'), '看 文档 就好。')
+  assert.equal(quote('看 [文档][1] 就好。'), '看 文档 就好。')
+  assert.equal(quote('看 [1] 就好。'), '看 1 就好。')
+  // Headings, list markers and quote markers.
+  assert.equal(quote('## 小结'), '小结')
+  assert.equal(quote('- 第一步：改代码。'), '第一步：改代码。')
+  assert.equal(quote('> 已经修好了。'), '已经修好了。')
+  // A block of code is not a saying.
+  assert.equal(quote('已经修好了。\n```sh\nnpm test\n```'), '已经修好了。')
+})
+
+test('a quote keeps the sentence and its punctuation', () => {
+  const quote = text => quoteOf({ kind: 'bot', text, preview: text, lastAt: 9 })
+  assert.equal(quote('已经修好了。下一步我会补上测试。').text, '已经修好了。')
+  assert.equal(quote('The build is green. 下一步我会补上测试。').text, 'The build is green.')
+  // A dot inside a word is not the end of the sentence.
+  assert.equal(quote('改了 6 个 .md 文件。').text, '改了 6 个 .md 文件。')
+  // An answer that is only markup says nothing.
+  assert.equal(quote('**  **'), null)
+})
+
+test('a long quote is still clipped', () => {
+  const quoted = quoteOf({ kind: 'bot', text: `**${'a'.repeat(200)}**.`, preview: 'x', lastAt: 9 })
+  assert.ok(quoted.text.length <= 120)
+  assert.match(quoted.text, /…$/)
 })
 
 test('an entry template names the role, the grade and the evidence the record holds', () => {

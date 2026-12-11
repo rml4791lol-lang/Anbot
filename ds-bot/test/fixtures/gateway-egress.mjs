@@ -4,7 +4,7 @@
 // loopback. A child keeps the process-wide dispatcher out of the test runner.
 import { createRequire } from 'node:module'
 import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
-import { createGateway } from '../../src/host/connectors/gateway.js'
+import { createGateway } from '../../src/features/connectors/host/connectors/gateway.js'
 
 const { upstream, undiciTimeoutMs, headers = { Authorization: 'Bearer private-token' }, control } = JSON.parse(process.env.GATEWAY_EGRESS)
 

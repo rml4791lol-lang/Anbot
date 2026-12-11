@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
-import { reminderText } from '../src/host/schedules.js'
+import { reminderText } from '../src/features/schedules/host/schedules.js'
 import { ScheduleInputError } from '@deepseek-ai/dsh-schedule'
 
 const TEAM = {

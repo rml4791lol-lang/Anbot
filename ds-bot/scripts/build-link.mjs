@@ -1,4 +1,4 @@
-// Builds link.js, the phone link that src/host/phone.js runs, from the shared code in ../link/src.
+// Builds link.js, the phone link that src/features/channels/host/phone.js runs, from the shared code in ../link/src.
 //
 //   node scripts/build-link.mjs           writes link.js
 //   node scripts/build-link.mjs --check   exits 1 when link.js differs from a fresh build

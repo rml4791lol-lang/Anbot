@@ -5,7 +5,7 @@ import {
   CONNECTING_MIN_VISIBLE_MS,
   RECOVERY_CONFIRMATION_MS,
   createConnectionFeedback,
-} from '../src/client/connection-feedback.js'
+} from '../src/features/sidebar/client/connection-feedback.js'
 
 function feedbackRig() {
   let current = 0

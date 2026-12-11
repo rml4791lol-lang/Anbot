@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { agentsAnswer, agentsProblem, agentsRequest, applyEdits, LEARNING, parseJson, skillEvidenceProblem, skillProblem, withoutReviewedAgentsRecords } from '../src/host/learning.js'
+import { agentsAnswer, agentsProblem, agentsRequest, applyEdits, LEARNING, parseJson, skillEvidenceProblem, skillProblem, withoutReviewedAgentsRecords } from '../src/features/memory-tidy/host/learning.js'
 import { fakeContext } from './fake-ctx.js'
 
 const TEAM = {

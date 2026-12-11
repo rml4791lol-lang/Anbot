@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { install, normalizeServices } from '../src/host/deepseek-services.js'
+import { install, normalizeServices } from '../src/features/deepseek-services/host/deepseek-services.js'
 
 // The DeepSeek services module over fakes: `keys` is the credential store,
 // `profile` the deepseek-official route's settings section, `env` the launch

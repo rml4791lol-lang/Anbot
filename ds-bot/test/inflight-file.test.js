@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { readNotes, writeNotes } from '../src/host/resume.js'
+import { readNotes, writeNotes } from '../src/features/context/host/resume.js'
 
 // The notes file is the only record that a Bot turn or a delivery was on its way: a
 // start that cannot read it, or a write that leaves it half, loses work nobody can

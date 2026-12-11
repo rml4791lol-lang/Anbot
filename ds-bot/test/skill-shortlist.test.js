@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { install } from '../src/host/prompt.js'
-import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from '../src/host/skill-catalog.js'
-import { fitSkillShortlist, SKILL_SHORTLIST_FALLBACK, SKILL_SHORTLIST_MAX, readSkillShortlist, skillShortlistSection } from '../src/host/skill-shortlist.js'
+import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from '../src/features/skills/host/skill-catalog.js'
+import { fitSkillShortlist, SKILL_SHORTLIST_FALLBACK, SKILL_SHORTLIST_MAX, readSkillShortlist, skillShortlistSection } from '../src/features/skills/host/skill-shortlist.js'
 import { fakeContext } from './fake-ctx.js'
 
 const entry = (name, purpose = `use ${name}`) => ({ name, purpose })

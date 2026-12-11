@@ -1,6 +1,6 @@
 {
   "name": "ds-bot",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "Anbot: a team of long-lived Bots for DeepSeek Harness, with Main Bots, Bot-to-Bot messages and group chats",
   "keywords": [
     "dsh-plugin",
@@ -39,9 +39,8 @@
     "index.js",
     "workflow-engine.js",
     "src/host/",
+    "src/features/",
     "src/workflow-engine/",
-    "src/client/agent-logos.js",
-    "src/client/agent-routes.js",
     "src/client/inks.js",
     "src/client/i18n.js",
     "src/client/locales/",

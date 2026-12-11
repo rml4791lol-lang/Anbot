@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
-import dingtalk from '../src/host/im/platforms/dingtalk.js'
+import dingtalk from '../src/features/channels/host/im/platforms/dingtalk.js'
 import { fakeWsServer } from './fake-ws.js'
 
 // A fake DingTalk: gettoken and the gateway REST on HTTP, the stream socket

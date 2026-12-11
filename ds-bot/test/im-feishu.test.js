@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
-import feishu, { decodeFrame, encodeFrame } from '../src/host/im/platforms/feishu.js'
+import feishu, { decodeFrame, encodeFrame } from '../src/features/channels/host/im/platforms/feishu.js'
 import { fakeWsServer } from './fake-ws.js'
 
 // Discovery uses the app credentials in the SDK's request shape. OpenAPI

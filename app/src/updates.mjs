@@ -2,8 +2,6 @@
 // opening the release page. main.mjs asks the questions, in the dialog.update.* copy of
 // start/text.mjs.
 
-import { envValue } from 'ds-bot/env'
-
 const CHECK_EVERY_MS = 4 * 60 * 60_000
 export const PRODUCT_NAME = 'Anbot'
 export const RELEASES_REPOSITORY = 'rml4791lol-lang/Anbot'
@@ -14,7 +12,7 @@ const MB = 1024 * 1024
 const LATEST_RELEASE_PAGE = RELEASE_PAGE
 
 /** The public update override. The DS_BOT name remains for existing installations and scripts. */
-export const updateFeedFromEnv = (env = process.env) => envValue('ANBOT_UPDATE_URL', env)
+export const updateFeedFromEnv = (env = process.env) => env.ANBOT_UPDATE_URL || env.DS_BOT_UPDATE_URL || undefined
 
 function parseVersion(version) {
   if (typeof version !== 'string') return null

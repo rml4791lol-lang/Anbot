@@ -22,7 +22,7 @@ dom.window.HTMLCanvasElement.prototype.getContext = () => null
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/star-map/session-events.json', import.meta.url), 'utf8'))
 const { createElement: h, act, useSyncExternalStore } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { StarPage, sessionEventsPayload } = await import('../src/client/star-page.js')
+const { StarPage, sessionEventsPayload } = await import('../src/features/star-map/client/star-page.js')
 
 async function mount(element) {
   const container = document.createElement('div')

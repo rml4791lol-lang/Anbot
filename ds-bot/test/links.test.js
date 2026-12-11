@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
-import { absoluteLinks, fileLinks } from '../src/host/links.js'
+import { absoluteLinks, fileLinks } from '../src/features/files/host/links.js'
 
 const folder = resolve('/work/group folder')
 // The path DSH opens for a link, as its chat decodes the destination.

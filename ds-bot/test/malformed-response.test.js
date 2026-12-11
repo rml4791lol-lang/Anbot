@@ -8,7 +8,7 @@ import { createUserMessage, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
 import * as llmRetry from '@deepseek-ai/dsh-llm-retry'
 import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import { SessionId } from '@deepseek-ai/dsh-session'
-import { assembleLlmStream, install } from '../src/host/models.js'
+import { assembleLlmStream, install } from '../src/features/models/host/models.js'
 
 const piApi = '@earendil-works/pi-ai/api/openai-completions.lazy'
 const adapterUrl = import.meta.resolve('@deepseek-ai/dsh-llm-pi-ai')

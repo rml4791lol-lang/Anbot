@@ -11,7 +11,7 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { CATALOG_PACK_TOOLS, ENGINE_TOOLS, GROUP_ONLY_TOOLS, TASK_HIDDEN_TEAM_TOOLS, TEAM_TOOLS } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
-import { BUILTIN_PACKS } from '../src/host/builtin-packs.js'
+import { BUILTIN_PACKS } from '../src/features/skills/host/builtin-packs.js'
 
 // tools.js keeps the DSH names a Bot Session never serves in one place; the
 // assemble must add none of them.
@@ -221,6 +221,23 @@ test('a Bot assembly can omit sections and tools without per-Agent hooks', async
   assert.equal(await listener({}, { agent: host.agentOf('plain') }, async () => plainInput), plainInput)
   const noAgentInput = sample()
   assert.equal(await listener({}, {}, async () => noAgentInput), noAgentInput)
+})
+
+test('a save scopes a Session the team newly owns, and an unchanged one adds no scope', async (t) => {
+  const host = start()
+  t.after(host.stop)
+  await host.call('state', {})
+  // A save now walks the scope only when its key changed; a walk that never ran for a
+  // Session the team did not own yet is what this holds. An Agent it does not own is
+  // outside the walk until a save records its Bot.
+  host.agentOf('late')
+  assert.equal(hasShowView(host, 'late'), false, 'a Session the team does not own is not scoped')
+  const settled = host.scoped.length
+  await rt.save()
+  assert.equal(host.scoped.length, settled, 'a save with nothing changed adds no scope')
+  rt.state.bots.late = { id: 'late', name: 'Late', role: 'Write', sessionId: 'late', createdAt: 9 }
+  await rt.save()
+  assert.equal(hasShowView(host, 'late'), true, 'the save that records a new Bot scopes it')
 })
 
 test('team-admin filtering preserves other tools and sessions, including empty and sessionless requests', async (t) => {
@@ -741,9 +758,12 @@ test("a Bot's own Session the creation path missed gets the whole scope at the a
   await host.call('state', {})
   const agent = host.agentOf('a')
   const assembled = await assemble(host, agent, { tools: [{ name: 'read' }], sections: [] })
-  const expected = [...TEAM_TOOLS].filter(name => !['read_browser', 'read_document', 'group_relay', 'lead_goal', 'advisor_adopt', ...CATALOG_PACK_TOOLS, ...ENGINE_TOOLS].includes(name)).sort()
-  assert.deepEqual(scopedNames(host, 'a').sort(), expected)
-  assert.deepEqual(assembled.tools.map(tool => tool.name).sort(), ['read', ...expected].sort())
+  const registered = [...TEAM_TOOLS].filter(name => !['read_browser', 'read_document', 'group_relay', 'lead_goal', 'advisor_adopt', ...CATALOG_PACK_TOOLS, ...ENGINE_TOOLS].includes(name)).sort()
+  assert.deepEqual(scopedNames(host, 'a').sort(), registered)
+  // A Main Bot is not offered the tools that do the work. They stay registered
+  // so a professional Bot's Session can use them; the guard refuses them here.
+  const offered = registered.filter(name => !['task_start', 'task_send', 'workflow_run'].includes(name))
+  assert.deepEqual(assembled.tools.map(tool => tool.name).sort(), offered)
   // The hidden DSH tools are masked and filtered as on the creation path: none
   // of their names joined the list the assemble added.
   assert.ok(denied(host, 'a'), 'the blocking question tool is denied')
@@ -756,7 +776,9 @@ test('the assemble registers nothing twice in an already scoped Session', async 
   await host.call('state', {})
   await host.agentCreated('a')
   const before = host.scoped.length
-  const assembly = { tools: [{ name: 'read' }], sections: [] }
+  // list_bots is coordination, so a Main Bot's assemble has nothing to drop and
+  // returns the same object. A file read would be dropped; that is the other test.
+  const assembly = { tools: [{ name: 'list_bots' }], sections: [] }
   assert.equal(await assemble(host, host.agentOf('a'), assembly), assembly)
   assert.equal(host.scoped.length, before)
 })

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { agentBoardModel, overviewModel, projectModel, workDetail } from '../src/client/team-overview-model.js'
+import { agentBoardModel, overviewModel, projectModel, workDetail } from '../src/features/team-board/client/team-overview-model.js'
 
 const bot = (id, name, patch = {}) => ({ id, name, sessionId: id, ...patch })
 

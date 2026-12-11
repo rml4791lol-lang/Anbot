@@ -1,0 +1,17 @@
+[Checkpoint 3]
+- Done: the first batch is verified
+- Under way: the second batch
+
+Older replies before the recent exchanges below are condensed above; read_own_chat finds all of them word for word.
+
+## Recent exchanges, word for word (oldest first)
+[part 2 #63 · 12-10 06:31] You: yes, that way
+[part 2 #64 · 12-10 06:31] Bot: done
+
+## Recent tool activity (oldest first)
+[part 2 #61 · 12-10 06:30] bash: npm test → 0
+
+## Earlier messages to you, word for word (oldest first)
+(Older messages are not shown here; read_own_chat finds them.)
+[part 2 #41 · 12-10 06:02] User: start with S0
+[part 2 #57 · 12-10 06:20] User: go on

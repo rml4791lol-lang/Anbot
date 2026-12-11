@@ -1,9 +1,9 @@
-// Tests for the anbot Office skill provider (src/host/office-skills.js).
+// Tests for the ds-bot Office skill provider (src/features/skills/host/office-skills.js).
 import { existsSync } from 'node:fs'
 import { sep } from 'node:path'
 import { describe, test } from 'node:test'
 import assert from 'node:assert'
-import { officeProvider, officeNode, cliPath } from '../src/host/office-skills.js'
+import { officeProvider, officeNode, cliPath } from '../src/features/skills/host/office-skills.js'
 
 describe('office skill provider', () => {
   test('lists office and office-tools with bundled metadata', async () => {
@@ -89,11 +89,11 @@ describe('office node selection', () => {
 
 describe('cli path mapping', () => {
   test('maps app.asar to app.asar.unpacked', () => {
-    const inAsar = `D:${sep}app${sep}resources${sep}app.asar${sep}node_modules${sep}anbot${sep}office.js`
-    assert.equal(cliPath(inAsar), `D:${sep}app${sep}resources${sep}app.asar.unpacked${sep}node_modules${sep}anbot${sep}office.js`)
+    const inAsar = `D:${sep}app${sep}resources${sep}app.asar${sep}node_modules${sep}ds-bot${sep}office.js`
+    assert.equal(cliPath(inAsar), `D:${sep}app${sep}resources${sep}app.asar.unpacked${sep}node_modules${sep}ds-bot${sep}office.js`)
   })
   test('leaves unpackaged paths alone', () => {
-    const plain = `D:${sep}repo${sep}anbot${sep}office.js`
+    const plain = `D:${sep}repo${sep}ds-bot${sep}office.js`
     assert.equal(cliPath(plain), plain)
   })
 })
