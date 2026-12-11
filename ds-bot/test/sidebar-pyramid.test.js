@@ -72,7 +72,8 @@ const textOf = (node) => {
 
 const calls = []
 const actions = {
-  ...Object.fromEntries(['openSession', 'openAgent', 'openAgentSession', 'newAgentSession', 'openMenu', 'clearUnread', 'toggleSidebar', 'setLeftDrawer', 'setPanelYield', 'reportError', 'seatAccount'].map(name => [name, () => {}])),
+  ...Object.fromEntries(['openAgent', 'openAgentSession', 'newAgentSession', 'openMenu', 'clearUnread', 'toggleSidebar', 'setLeftDrawer', 'setPanelYield', 'reportError', 'seatAccount'].map(name => [name, () => {}])),
+  openSession: id => calls.push(['session', id]),
   openPalette: query => calls.push(['palette', query]),
   openBot: id => calls.push(['bot', id]),
   openLead: id => calls.push(['lead', id]),
@@ -257,21 +258,22 @@ test('the shared professional group lists every professional Bot; archived Bots 
   assert.equal(directIds.includes('gone'), false)
 })
 
-test('a professional Bot row opens its card, a lead row its conversation', () => {
+test('every Bot row opens its own conversation', () => {
   const { roster } = team()
   const props = rowProps(roster)
   calls.length = 0
+  // The professional Bot's row opens its conversation; its card is in the row's menu.
   const writer = BotRow({ ...props, bot: roster.byId.writer, compact: true })
   walk(writer, node => node.type === 'button')[0].props.onClick()
-  assert.deepEqual(calls, [['bot', 'writer']])
+  assert.deepEqual(calls, [['session', 'writer']])
   // D-197: the lead's row is the conversation; its page is reached from the row's menu.
   const chef = BotRow({ ...props, bot: roster.byId.chef })
   walk(chef, node => node.type === 'button')[0].props.onClick()
-  assert.deepEqual(calls, [['bot', 'writer']])
-  // The Anbot tile has no card: it keeps opening its own conversation.
+  assert.deepEqual(calls, [['session', 'writer'], ['session', 'chef']])
+  // The Anbot tile keeps opening its own conversation.
   const anbot = BotRow({ ...props, bot: roster.byId.anbot })
   walk(anbot, node => node.type === 'button')[0].props.onClick()
-  assert.deepEqual(calls, [['bot', 'writer']])
+  assert.deepEqual(calls, [['session', 'writer'], ['session', 'chef'], ['session', 'anbot']])
 })
 
 test('compact rows carry a 26px avatar, a grade, a chain mark, and a note', () => {

@@ -24,6 +24,7 @@ import { useEscape } from '../../../client/overlay-hooks.js'
 import { pyramidOf } from '../../../shared/left-column.js'
 import { SideEntries } from './side-entries.js'
 import { useCollapsedTiers } from './tier-collapse.js'
+import { useNoComposer } from './no-composer.js'
 import { AccountSeat, AccountMenu } from '../../account/client.account-menu.js'
 import { useLeadNotes } from '../../lead/client.lead-line.js'
 
@@ -111,7 +112,6 @@ const sameBotRow = (a, b) => a.bot === b.bot
   && a.wide === b.wide
   && a.marked === b.marked
   && a.actions === b.actions
-  && a.onOpen === b.onOpen
   && a.useSessions === b.useSessions
   && a.useBotCompletions === b.useBotCompletions
   && a.useSessionStatus === b.useSessionStatus
@@ -135,7 +135,7 @@ const sameBotRow = (a, b) => a.bot === b.bot
   && a.note === b.note
   && a.onPage === b.onPage
 
-export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked, compact = false, grade, note, onPage = false, onOpen }) {
+export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked, compact = false, grade, note, onPage = false }) {
   const id = bot.id
   const part = currentPart(bot)
   const preview = useSessions(list => previewOf(list, part, roster.exchangeTurns[part]))
@@ -147,8 +147,9 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   useMarkedUnread(id, active, marked, actions)
   const main = isMainOf(roster, id)
   const tile = roster.mainBotId === id
-  // A professional Bot opens its card; a Main Bot still opens its own conversation.
-  const open = onOpen ?? (main || typeof actions.openBot !== 'function' ? () => actions.openSession(id) : () => actions.openBot(id))
+  // Every row opens the Bot's own conversation. The pages (the lead's, a Bot's
+  // card) are reached from the row's menu, never by the pick (the owner, 2026-12-12).
+  const open = () => actions.openSession(id)
   const fgApproval = useApproval(
     useWork,
     useComputer,
@@ -471,10 +472,10 @@ function TierLabel({ children, count, expanded = true, onToggle }) {
 
 // A lead's row with the professional Bots it manages indented under it (t209). A Bot
 // shared by several leads is drawn under each of them. The children are always shown.
-export function LeadBlock({ lead, pros = [], rowProps, markedUnread, note, onOpen }) {
+export function LeadBlock({ lead, pros = [], rowProps, markedUnread, note }) {
   const kids = pinnedFirst(pros)
   return h('div', { className: 'bt-side-lead', 'data-open': kids.length > 0 ? 'true' : undefined },
-    h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true, onOpen }),
+    h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true }),
     kids.length > 0
       ? h('div', { className: 'bt-side-kids' },
         h('div', { className: 'bt-side-kids-in' }, kids.map(bot => h(BotRow, {
@@ -523,6 +524,9 @@ export function TeamSidebar(props) {
     for (const row of Object.values(list.byId ?? {})) if ((row?.retainedBy?.mainView ?? 0) > 0) found = row.id
     return found
   })
+  // A professional Bot's conversation is read, not written to: the composer is not
+  // drawn there, and it comes back with every other conversation.
+  useNoComposer(roster, activeSession)
   const visibleBot = bot => bot.hidden !== true || currentPart(bot) === activeSession
   // The pyramid comes from the host's shared rules; archived Bots leave their tier and
   // are listed once at the end. Hidden Bots are not drawn, so they are not counted either.
@@ -815,10 +819,8 @@ export function TeamSidebar(props) {
         h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }))
   // A lead's row is its conversation, like every other row (D-197): the page is
   // reached from the row's menu and from the conversation header, never by the pick.
-  // The pick opens the lead's conversation, as every other row's does.
   const leadRows = leads.map(({ lead, pros }) => h(LeadBlock, {
     key: lead.id, lead, pros, note: leadNotes[lead.id] ?? '', rowProps, markedUnread,
-    onOpen: () => rowActions.openLead?.(lead.id),
   }))
   // Only professional Bots that no lead manages stay in a separate group.
   const directRows = direct.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))
