@@ -14,6 +14,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { createRuntime } from '../index.js'
 import { HANDOFF_ACK, REPLY_KIND, SOURCE_KIND } from '../src/host/constants.js'
 import { install as installParts } from '../src/features/checkpoints/host/parts.js'
+import { linesFor } from '../src/features/context/host.js'
 import { output } from '../src/host/tools.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -1772,14 +1773,21 @@ test('a part still running a workflow condenses in place at the check line inste
 test('#246 a part whose end-of-turn check lost to the next turn still condenses, at that turn next step', async (t) => {
   const toolOutput = 'TOOL_OUTPUT_LINE '.repeat(1400) // ~5k tokens per result
   const TURN1_STEPS = 5 // four tool steps and a closing answer
+  // The case's own window, reply room and check ratio, and the line the product works out
+  // from them. Nothing here is written twice: a change to the way the lines are computed, or
+  // to this case's ratio, has to move the assertions with it instead of leaving them vacuous.
+  const WINDOW = 100_000
+  const RESERVE = 4_000
+  const CHECK_RATIO = 0.3
+  const CHECK_LINE = linesFor({ window: WINDOW, reserve: RESERVE, checkRatio: CHECK_RATIO }).check
   let stepReached
   const secondTurnStep = new Promise(resolve => { stepReached = resolve })
   let releaseStep
   const stepGate = new Promise(resolve => { releaseStep = resolve })
   const { rt, agent, calls, runTurn } = await bootRealDshBot(t, {
-    contextWindow: 100_000,
-    defaultMaxTokens: 4_000,
-    checkRatio: 0.3, // usable=96k, check=28.8k, hard=88k
+    contextWindow: WINDOW,
+    defaultMaxTokens: RESERVE,
+    checkRatio: CHECK_RATIO, // usable=96k, check=28.8k, hard=91.2k
     withPruner: false,
     resolveDelayMs: 25, // the next turn starts inside the check's first await
     onSteward: () => ({ text: JSON.stringify({ action: 'compact', reason: 'work under way' }) }),
@@ -1814,7 +1822,7 @@ test('#246 a part whose end-of-turn check lost to the next turn still condenses,
 
   await runTurn('Finish task 1')
   const before = rt.sessionTokens(agent.session)
-  assert.ok(before !== undefined && before >= 28_800, `turn 1 leaves the part past its check line (${before})`)
+  assert.ok(before !== undefined && before >= CHECK_LINE, `turn 1 leaves the part past its check line (${before})`)
   await secondTurnStep
   // Read while turn 2 still runs: a check that only comes back at a later idle edge has
   // done nothing here, and the part waits for the user to stop before making room.
@@ -1826,10 +1834,10 @@ test('#246 a part whose end-of-turn check lost to the next turn still condenses,
     assert.match(spoken(), /\[Checkpoint 1\]/, 'the checkpoint shadows the older messages for good')
     const now = rt.sessionTokens(agent.session)
     // The backend's own pass leaves what it cannot compact, so where it lands moves with the
-    // length of the system prompt. The check line must sit clear of that landing, or the case
-    // passes or fails on a couple of tokens of prompt text (it did, at 23 989 to 24 001 against
-    // a 24 000 line, in seven checkouts of this repository).
-    assert.ok(now !== undefined && now < 28_800, `the part made room below its check line (${now})`)
+    // length of the prompt text. The check line must sit clear of that landing, or the case
+    // passes or fails on a few dozen tokens of it (it did: the landing moved from 23 961 to
+    // 24 036 against a 24 000 line, across checkouts whose paths differ by that much).
+    assert.ok(now !== undefined && now < CHECK_LINE, `the part made room below its check line (${now})`)
     assert.ok(now !== undefined && now <= before - 1_000, 'the room is the condense, not a recount')
     assert.equal(rt.chatOf('m1'), part, 'the part makes room and stays')
     assert.equal(rt.isSwitchingPart(part), false, 'nothing moves the part on mid-turn')
@@ -1856,7 +1864,7 @@ test('#246 a part with the switch off does no in-turn work when its end-of-turn 
   const { rt, calls, runTurn } = await bootRealDshBot(t, {
     contextWindow: 100_000,
     defaultMaxTokens: 4_000,
-    checkRatio: 0.25, // usable=96k, check=24k, hard=88k
+    checkRatio: 0.25, // usable=96k, check=24k, hard=91.2k
     withPruner: true,
     prunerConfig: { thresholdChars: 100, headChars: 20, tailChars: 20 },
     resolveDelayMs: 25, // the next turn starts inside the check's first await

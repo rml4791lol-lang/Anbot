@@ -272,6 +272,26 @@ export function install(rt) {
   }
   const known = owner => owner !== undefined && (owner.botId === undefined ? rt.roomOf(owner.roomId) !== undefined : rt.botOf(owner.botId) !== undefined)
 
+  // The Sessions a task involves: the ones that created or edited it, and the one it
+  // delivers to. DSH keeps them in `involvedSessionIds`.
+  const involvedOf = entry => (Array.isArray(entry.involvedSessionIds) ? entry.involvedSessionIds : [])
+  // The team's Session a task belongs to, and the Bot or group chat speaking for it:
+  // the Session it delivers to, or else the first of the Sessions that created or
+  // edited it. A task that opens its own Session still belongs to the Bot that asked
+  // for it, so the team keeps seeing it.
+  const ownerEntryOf = (entry) => {
+    const target = sessionOf(entry)
+    if (target !== undefined) {
+      const owner = ownerOf(target)
+      if (owner !== undefined) return { sessionId: target, owner }
+    }
+    for (const sessionId of involvedOf(entry)) {
+      const owner = ownerOf(sessionId)
+      if (owner !== undefined) return { sessionId, owner }
+    }
+    return undefined
+  }
+
   // A workflow binding on one scheduled task, keyed by the DSH task id. Only the
   // settings form writes one; a task a Bot makes with DSH's own tools has none.
   const bindings = () => {
@@ -457,11 +477,16 @@ export function install(rt) {
     return { ...decision, messages: kept }
   })
 
-  // A Host-wide task delivering to this team Session, or nothing.
+  // A Host-wide task belonging to this team, or nothing. The task belongs to the
+  // same Bot or group chat as the Session named, whether it delivers there or only
+  // involves it.
   const teamTask = async (id, sessionId) => {
-    if (ownerOf(sessionId) === undefined) return undefined
+    const owner = ownerOf(sessionId)
+    if (owner === undefined) return undefined
     const entry = (await service.catalog()).find(task => task.id === id)
-    return entry === undefined || sessionOf(entry) !== sessionId ? undefined : entry
+    if (entry === undefined) return undefined
+    const owned = ownerEntryOf(entry)
+    return owned === undefined || !sameOwner(owned.owner, owner) ? undefined : entry
   }
 
   async function schedulesView() {
@@ -469,9 +494,9 @@ export function install(rt) {
     const now = Date.now()
     const tasks = []
     for (const entry of await service.catalog()) {
-      const sessionId = sessionOf(entry)
-      const owner = sessionId === undefined ? undefined : ownerOf(sessionId)
-      if (!known(owner)) continue
+      const owned = ownerEntryOf(entry)
+      if (owned === undefined || !known(owned.owner)) continue
+      const { sessionId, owner } = owned
       // The state DSH derives for its own view: a task past its next firing reads
       // overdue; a paused one stays paused; any other is finished. catalog() carries
       // the status but not this state, so it is derived the same way here.
@@ -559,9 +584,11 @@ export function install(rt) {
         // would never run and could never resume.
         if (!active && (entry.kind === 'at' || entry.kind === 'after') && Date.parse(entry.scheduledAt) <= Date.now()) throw invalid('This task is due now and can’t be paused.')
         const patch = { active }
-        // A task left on an earlier part (a move that failed) resumes on the chat's
-        // current part: DSH refuses to resume onto an archived Session.
-        const current = active ? currentSessionOf(ownerOf(body.sessionId), body.sessionId) : undefined
+        // A task that delivers to the chat being resumed follows that chat to its
+        // current part: DSH refuses to resume onto an archived Session. A task that
+        // only involves that chat (it opens its own Session) keeps its destination.
+        const delivers = sessionOf(entry) === body.sessionId
+        const current = active && delivers ? currentSessionOf(ownerOf(body.sessionId), body.sessionId) : undefined
         if (current !== undefined && current !== body.sessionId) patch.target = { kind: 'session', sessionId: current }
         let result
         try {
@@ -657,8 +684,8 @@ export function install(rt) {
     // An unknown id gets DSH's own not-found result.
     if (entry === undefined) return decision
     if (exec.name === 'schedule_edit' && bindingOf(entry.id) !== undefined) return { kind: 'deny', reason: BOUND_TASK_REFUSAL }
-    const target = sessionOf(entry)
-    if (target !== undefined && sameOwner(ownerOf(caller), ownerOf(target))) return decision
+    const owned = ownerEntryOf(entry)
+    if (owned !== undefined && sameOwner(ownerOf(caller), owned.owner)) return decision
     return { kind: 'deny', reason: OTHER_TASK_REFUSAL }
   })
   // schedule_list pages over every Host task and cannot filter by Session, and only the
@@ -675,8 +702,8 @@ export function install(rt) {
     const limit = asked.limit ?? LIST_PAGE
     const offset = asked.offset ?? 0
     const mine = entry => {
-      const target = sessionOf(entry)
-      return target !== undefined && sameOwner(own, ownerOf(target))
+      const owned = ownerEntryOf(entry)
+      return owned !== undefined && sameOwner(own, owned.owner)
     }
     // An invalid page gets DSH's own input error; a page it accepts anyway is still narrowed.
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > LIST_READ_LIMIT || !Number.isSafeInteger(offset) || offset < 0) {

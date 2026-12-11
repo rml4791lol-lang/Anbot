@@ -80,11 +80,11 @@ function hostSchedule() {
     async create({ title, prompt, timing, target }) {
       const id = `schedule-${next++}`
       const [selector] = Object.keys(timing).filter(key => key !== 'kind')
-      tasks.set(id, { record: { id, kind: timing.kind, title, prompt, scheduledAt: timing.at ?? '2030-01-01T01:00:00.000Z' }, timing: timing[selector], target, status: 'active', updatedAt: stamp() })
+      tasks.set(id, { record: { id, kind: timing.kind, title, prompt, scheduledAt: timing.at ?? '2030-01-01T01:00:00.000Z' }, timing: timing[selector], target, involvedSessionIds: target.kind === 'new' ? [] : [target.sessionId], status: 'active', updatedAt: stamp() })
       return { id }
     },
     async catalog() {
-      return [...tasks.values()].map(task => ({ ...task.record, target: task.target, status: task.status, ...(task.updatedAt === undefined ? {} : { updatedAt: task.updatedAt }) }))
+      return [...tasks.values()].map(task => ({ ...task.record, target: task.target, involvedSessionIds: task.involvedSessionIds ?? [], status: task.status, ...(task.updatedAt === undefined ? {} : { updatedAt: task.updatedAt }) }))
     },
     async edit(request) {
       edits.push(request)
@@ -108,7 +108,11 @@ function hostSchedule() {
         // updateScheduleRecord recomputes a recurrence from now on every resume.
         if (!once) task.record = { ...task.record, scheduledAt: new Date(Date.now() + 3600_000).toISOString() }
       }
-      if (target !== undefined) task.target = target
+      if (target !== undefined) {
+        task.target = target
+        // A retarget keeps the Sessions already involved and adds the new one.
+        task.involvedSessionIds = [...new Set([...(task.involvedSessionIds ?? []), ...(target.kind !== 'new' ? [target.sessionId] : [])])]
+      }
       if (active !== undefined) task.status = active ? 'active' : 'paused'
       task.updatedAt = stamp()
       return { ...task.record, target: task.target, status: task.status, updatedAt: task.updatedAt }
@@ -240,7 +244,10 @@ test('on DSH 0.2.2 tasks target the Bot’s current part, list by target, delete
   assert.deepEqual(schedule.edits.map(edit => [edit.id, edit.patch?.target?.sessionId]), [['schedule-1', 's9'], ['schedule-paused', 's9']])
   assert.deepEqual(schedule.tasks.get('schedule-ended').target, { kind: 'session', sessionId: 'w2' })
 
-  assert.match((await call('schedule-delete', { sessionId: 'w2', id: 'schedule-1' })).error.message, /No such task/)
+  // The moved task is still Writer's task: the Sessions it involved keep it in the
+  // team, so it is deleted through the chat it was made in.
+  assert.equal((await call('schedule-delete', { sessionId: 'w2', id: 'schedule-1' })).ok, true)
+  // A task that belongs to no Bot is not the team's to delete.
   assert.match((await call('schedule-delete', { sessionId: 'm1', id: 'schedule-new' })).error.message, /No such task/)
   const removed = await call('schedule-delete', { sessionId: 'm1', id: 'schedule-2' })
   assert.equal(removed.ok, true, JSON.stringify(removed))
@@ -420,6 +427,66 @@ test('on DSH 0.2.2 a task pauses and resumes from Settings, and only a team task
   schedule.tasks.set('schedule-late', { record: { id: 'schedule-late', kind: 'at', title: 'Late', prompt: 'x', scheduledAt: '2020-01-01T00:00:00.000Z' }, target: { kind: 'session', sessionId: 'w2' }, status: 'paused' })
   assert.match((await call('schedule-pause', { sessionId: 'w2', id: 'schedule-late', active: true })).error.message, /Pick a time in the future/)
   assert.equal(schedule.tasks.get('schedule-late').status, 'paused')
+})
+
+// DSH keeps the Sessions that created or edited a task in involvedSessionIds, so a task
+// that opens a Session of its own still belongs to the Bot that asked for it.
+test('on DSH 0.2.2 a task the Bot only involves belongs to that Bot, and pauses and deletes', async (t) => {
+  const schedule = hostSchedule()
+  const { ctx, home, call } = setup({ schedule })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
+  const made = await call('schedule-create', { target: 'w1', title: 'Briefing', prompt: 'Sum up the day', when: { kind: 'daily', time: '09:00', timeZone: 'Asia/Shanghai' } })
+  assert.equal(made.ok, true, JSON.stringify(made))
+  const [created] = [...schedule.tasks.values()]
+  // The user moves the task to a Session of its own in DSH's Automation page: the
+  // target leaves the Bot's chat, and the Bot stays in the task's involved Sessions.
+  created.target = { kind: 'new_once', sessionId: 'session-new' }
+  created.involvedSessionIds = ['w2', 'session-new']
+
+  const listed = (await call('schedules', {})).value
+  assert.deepEqual(listed.tasks.map(task => [task.title, task.botId, task.sessionId]), [['Briefing', 'w1', 'w2']])
+
+  const paused = await call('schedule-pause', { sessionId: 'w2', id: created.record.id, active: false })
+  assert.equal(paused.ok, true, JSON.stringify(paused))
+  // A task that does not deliver to the chat keeps the destination it has.
+  assert.deepEqual(created.target, { kind: 'new_once', sessionId: 'session-new' })
+  const resumed = await call('schedule-pause', { sessionId: 'w2', id: created.record.id, active: true })
+  assert.equal(resumed.ok, true, JSON.stringify(resumed))
+  assert.deepEqual(created.target, { kind: 'new_once', sessionId: 'session-new' })
+
+  const removed = await call('schedule-delete', { sessionId: 'w2', id: created.record.id })
+  assert.equal(removed.ok, true, JSON.stringify(removed))
+  assert.equal(schedule.tasks.has(created.record.id), false)
+})
+
+test('on DSH 0.2.2 a task that involves a group chat lists under that group', async (t) => {
+  const schedule = hostSchedule()
+  const { ctx, home, call } = setup({ schedule })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
+  schedule.tasks.set('schedule-group', {
+    record: { id: 'schedule-group', kind: 'rrule', title: 'Standup', prompt: 'Where are we?', scheduledAt: '2030-01-01T00:00:00.000Z' },
+    target: { kind: 'new_once', sessionId: 'session-new' },
+    involvedSessionIds: ['g1', 'session-new'],
+    status: 'active',
+  })
+  const listed = (await call('schedules', {})).value
+  assert.deepEqual(listed.tasks.map(task => [task.title, task.roomId, task.botId, task.sessionId]), [['Standup', 'g1', undefined, 'g1']])
+  assert.equal((await call('schedule-delete', { sessionId: 'g1', id: 'schedule-group' })).ok, true)
+})
+
+test('on DSH 0.2.2 a task that belongs to no Bot does not appear, and cannot be paused or deleted', async (t) => {
+  const schedule = hostSchedule()
+  const { ctx, home, call } = setup({ schedule })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
+  schedule.tasks.set('schedule-elsewhere', {
+    record: { id: 'schedule-elsewhere', kind: 'rrule', title: 'Elsewhere', prompt: 'x', scheduledAt: '2030-01-01T00:00:00.000Z' },
+    target: { kind: 'new_once', sessionId: 'session-new' },
+    involvedSessionIds: ['session-new'],
+    status: 'active',
+  })
+  assert.deepEqual((await call('schedules', {})).value.tasks, [])
+  assert.match((await call('schedule-pause', { sessionId: 'm1', id: 'schedule-elsewhere', active: false })).error.message, /No such task/)
+  assert.match((await call('schedule-delete', { sessionId: 'm1', id: 'schedule-elsewhere' })).error.message, /No such task/)
 })
 
 test('on DSH 0.2.1 there is no pause', async (t) => {
