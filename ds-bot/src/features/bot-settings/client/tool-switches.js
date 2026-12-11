@@ -92,7 +92,7 @@ export function BotToolsCard({ bot, Card }) {
       : null,
     h('div', { className: 'bt-set-row' },
       h('span', { className: 'bt-set-hint' }, t('Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.'))),
-    view.dropped.length > 0
+    view.ignored.length > 0
       ? h('div', { className: 'bt-set-row' },
         h('span', { className: 'bt-set-hint' }, t('Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.')))
       : null,
@@ -113,9 +113,13 @@ export function BotToolsCard({ bot, Card }) {
         h('span', { className: 'bt-set-hint' }, String(group.tools.length))),
       group.tools.map(tool => {
         const blocked = tool.blocked === true
+        // An idle Bot cannot confirm that a saved name still exists, so the row says
+        // that instead of leaving the description blank.
         const hint = blocked
           ? t('Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.', { name: titleOf(tool.blockedBy) })
-          : shortText(tool.description)
+          : tool.unconfirmed === true
+            ? t('No live Session, so the runtime cannot confirm this tool still exists.')
+            : shortText(tool.description)
         return h('div', { key: tool.name, className: 'bt-set-row bt-bs-row', title: tool.description },
           h('span', { className: 'bt-set-copy' },
             h('span', { className: 'bt-bs-label' }, tool.name),

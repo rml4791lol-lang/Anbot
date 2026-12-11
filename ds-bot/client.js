@@ -138,6 +138,7 @@ var JA = {
   "A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.": "オフのツールはモデルに提示されず、呼び出すと拒否されます。次の呼び出しから反映され、実行中のターンでも同様です。モデルには次のリクエストからそのツールが提示されません。実行中のツール呼び出しは中断されません。",
   "This Bot runs on a local agent, so its tools are the CLI's own. The switches here do not reach them.": "この Bot はローカルエージェントで動作するため、ツールは CLI 自身のもので、このスイッチでは変更できません。",
   "This Bot has no live Session, so this list is the default tool set.": "この Bot は実行中のセッションがないため、この一覧は既定のツールセットです。",
+  "No live Session, so the runtime cannot confirm this tool still exists.": "実行中のセッションがないため、このツールがまだ存在するか確認できません。",
   "Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.": "保存されていたツールの一部は存在しなくなったため無視されます。ここでスイッチを変更すると、保存された一覧から取り除かれます。",
   "Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.": "「{name}」機能とともにオフです。設定 → プラグイン → Bot アクセス で機能をオンに戻してください。",
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "コネクタのツールは Bot の詳細の「コネクタ」に、機能のツールは下の「機能」にあります。",
@@ -4772,6 +4773,7 @@ var KO = {
   "A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.": "꺼진 도구는 모델에 제공되지 않고 호출도 거부됩니다. 다음 호출부터 적용되며, 이미 진행 중인 턴에서도 마찬가지입니다. 모델에는 다음 요청부터 그 도구가 제공되지 않습니다. 실행 중인 도구 호출은 중단되지 않습니다.",
   "This Bot runs on a local agent, so its tools are the CLI's own. The switches here do not reach them.": "이 Bot은 로컬 에이전트에서 실행되므로 도구는 CLI 자체의 것입니다. 여기서 켜고 끄는 스위치는 영향을 주지 않습니다.",
   "This Bot has no live Session, so this list is the default tool set.": "이 Bot은 실행 중인 세션이 없어 이 목록은 기본 도구 세트입니다.",
+  "No live Session, so the runtime cannot confirm this tool still exists.": "실행 중인 세션이 없어 이 도구가 아직 있는지 확인할 수 없습니다.",
   "Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.": "저장했던 일부 도구는 더 이상 존재하지 않아 무시됩니다. 여기서 스위치를 바꾸면 저장된 목록에서 빠집니다.",
   "Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.": "“{name}” 기능과 함께 꺼져 있습니다. 설정 → 플러그인 → Bot 접근에서 기능을 다시 켜세요.",
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "커넥터 도구는 Bot 상세의 커넥터에, 기능 도구는 아래의 기능에 있습니다.",
@@ -9451,6 +9453,7 @@ var ES = {
   "A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.": "Una herramienta apagada no se ofrece al modelo y llamarla se rechaza. Se aplica desde la siguiente llamada, incluso en un turno que ya está en marcha, y el modelo no la recibe desde la siguiente petición. Una llamada que ya está en marcha no se interrumpe.",
   "This Bot runs on a local agent, so its tools are the CLI's own. The switches here do not reach them.": "Este Bot se ejecuta en un agente local, así que sus herramientas son las del propio CLI. Los interruptores de aquí no las alcanzan.",
   "This Bot has no live Session, so this list is the default tool set.": "Este Bot no tiene ninguna sesión activa, así que esta lista es el conjunto de herramientas predeterminado.",
+  "No live Session, so the runtime cannot confirm this tool still exists.": "Sin una sesión activa no se puede confirmar que esta herramienta siga existiendo.",
   "Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.": "Algunas herramientas guardadas ya no existen y se ignoran. Salen de la lista guardada la próxima vez que cambies un interruptor aquí.",
   "Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.": "Apagada junto con la función {name}. Vuelve a encender la función en Ajustes → Complementos → Acceso del Bot.",
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "Las herramientas de conectores están en los Conectores del detalle del Bot, y las de capacidades en Capacidades más abajo.",
@@ -14127,9 +14130,10 @@ var FR = {
   "Tools off: {count}": "Outils désactivés : {count}",
   "Anbot tools": "Outils Anbot",
   "DSH tools": "Outils DSH",
-  "A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.": "Un outil désactivé n’est pas proposé au modèle et un appel est refusé. La prise d’effet est au prochain appel, même dans un tour déjà en cours, et le modèle ne le propose plus à partir de la requête suivante. Un appel déjà en cours n’est pas interrompu.",
+  "A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.": "Un outil désactivé n’est pas proposé au modèle et un appel est refusé. La prise d’effet est au prochain appel, même dans un tour déjà en cours, et le modèle ne le reçoit plus à partir de la requête suivante. Un appel déjà en cours n’est pas interrompu.",
   "This Bot runs on a local agent, so its tools are the CLI's own. The switches here do not reach them.": "Ce Bot tourne sur un agent local : ses outils sont ceux du CLI. Les interrupteurs d’ici ne les touchent pas.",
   "This Bot has no live Session, so this list is the default tool set.": "Ce Bot n’a aucune session active : cette liste est l’ensemble d’outils par défaut.",
+  "No live Session, so the runtime cannot confirm this tool still exists.": "Sans session active, impossible de confirmer que cet outil existe encore.",
   "Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.": "Certains outils enregistrés n’existent plus et sont ignorés. Ils quittent la liste enregistrée la prochaine fois que vous changez un interrupteur ici.",
   "Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.": "Désactivée avec la fonctionnalité {name}. Réactivez la fonctionnalité dans Paramètres → Extensions → Accès du Bot.",
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "Les outils de connecteurs sont dans les Connecteurs du détail du Bot, et les outils de capacités dans Capacités ci-dessous.",
@@ -18764,6 +18768,7 @@ var DE = {
   "A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.": "Ein ausgeschaltetes Werkzeug wird dem Modell nicht angeboten und ein Aufruf wird abgelehnt. Es gilt ab dem nächsten Aufruf, auch in einer bereits laufenden Runde, und das Modell erhält es ab der nächsten Anfrage nicht mehr. Ein laufender Werkzeugaufruf wird nicht unterbrochen.",
   "This Bot runs on a local agent, so its tools are the CLI's own. The switches here do not reach them.": "Dieser Bot läuft auf einem lokalen Agenten, seine Werkzeuge sind die des CLI. Die Schalter hier erreichen sie nicht.",
   "This Bot has no live Session, so this list is the default tool set.": "Dieser Bot hat keine laufende Sitzung, diese Liste ist also der Standard-Werkzeugsatz.",
+  "No live Session, so the runtime cannot confirm this tool still exists.": "Ohne laufende Sitzung lässt sich nicht bestätigen, dass dieses Werkzeug noch existiert.",
   "Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.": "Einige gespeicherte Werkzeuge gibt es nicht mehr und werden ignoriert. Beim nächsten Ändern eines Schalters hier verschwinden sie aus der gespeicherten Liste.",
   "Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.": "Mit der Funktion „{name}“ ausgeschaltet. Schalte die Funktion unter Einstellungen → Plugins → Bot-Zugriff wieder ein.",
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "Connector-Werkzeuge stehen bei den Connectors in den Bot-Details, Fähigkeits-Werkzeuge bei den Fähigkeiten unten.",
@@ -23444,6 +23449,7 @@ var ZH = {
   "A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.": "关掉的工具不会出现在模型可用的工具里，调用也会被拒绝。开关在下一次调用时生效，正在跑的回合里也一样；模型从下一次请求起就不会再拿到这个工具。已经在跑的工具调用不会被打断。",
   "This Bot runs on a local agent, so its tools are the CLI's own. The switches here do not reach them.": "这个 Bot 跑在本地 agent 上，工具由 CLI 自己管。这里的开关管不到它们。",
   "This Bot has no live Session, so this list is the default tool set.": "这个 Bot 现在没有会话在跑，这份清单是默认工具集。",
+  "No live Session, so the runtime cannot confirm this tool still exists.": "没有会话在跑，无法确认这个工具是否还存在。",
   "Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.": "有些保存过的工具已经不存在，会被忽略。你在这里改动开关时，它们会从保存的清单里消失。",
   "Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.": "随「{name}」功能一起关闭。在 设置 → 插件 → Bot 权限 里把功能打开。",
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "连接器工具在 Bot 详情里的「连接器」，能力工具在下面的「能力」里。",
@@ -53471,7 +53477,7 @@ function BotToolsCard({ bot, Card: Card4 }) {
       { className: "bt-set-row" },
       (0, import_react57.createElement)("span", { className: "bt-set-hint" }, t("Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below."))
     ),
-    view.dropped.length > 0 ? (0, import_react57.createElement)(
+    view.ignored.length > 0 ? (0, import_react57.createElement)(
       "div",
       { className: "bt-set-row" },
       (0, import_react57.createElement)("span", { className: "bt-set-hint" }, t("Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here."))
@@ -53509,7 +53515,7 @@ function BotToolsCard({ bot, Card: Card4 }) {
       ),
       group.tools.map((tool) => {
         const blocked = tool.blocked === true;
-        const hint = blocked ? t("Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.", { name: titleOf4(tool.blockedBy) }) : shortText(tool.description);
+        const hint = blocked ? t("Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.", { name: titleOf4(tool.blockedBy) }) : tool.unconfirmed === true ? t("No live Session, so the runtime cannot confirm this tool still exists.") : shortText(tool.description);
         return (0, import_react57.createElement)(
           "div",
           { key: tool.name, className: "bt-set-row bt-bs-row", title: tool.description },

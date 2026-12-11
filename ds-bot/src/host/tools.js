@@ -2267,20 +2267,42 @@ export function install(rt) {
   // A workflow starts from a Bot's own chat or a background task outside a group
   // (workflow-runs.js). A group round waits on its members, so there the tool goes too.
   const workflowInGroup = (id) => rt.groupOwners.has(id) || scopeOf(id).hasTaskRoom
+  // The Bot whose switches govern a Session: the Session itself, or the Bot a
+  // subagent Session runs work for. A workflow child is a DSH subagent Session: it
+  // composes its tools from the starting Bot's preset, so a tool that Bot closed is
+  // offered there too unless the switch reaches it (#267). The walk follows the
+  // direct parent each child header records while the link stays a subagent, and a
+  // parent that is not the Bot's stops it.
+  const toolSwitchBot = (id) => {
+    if (id === undefined) return undefined
+    const walked = new Set()
+    let cursor = id
+    while (cursor !== undefined && !walked.has(cursor)) {
+      walked.add(cursor)
+      const own = rt.selfOf(cursor)
+      if (own !== undefined) return own
+      const header = ctx.get?.('agents')?.get?.(cursor)?.session?.header
+      if (header?.origin !== 'subagent') return undefined
+      cursor = header.parentSession
+    }
+    return undefined
+  }
+  const toolsOffForSession = (id) => rt.botToolsOffFor?.(toolSwitchBot(id)) ?? []
   const hiddenSessionTools = (id) => {
     const hidden = hiddenTeamToolsFor(id)
-    if (!rt.isBotSession(id)) return hidden
+    // The Bot's own tool switches: a tool the user turned off is not offered to the
+    // model, and a subagent Session that runs the Bot's work follows the same switch.
+    const switched = toolsOffForSession(id)
+    if (!rt.isBotSession(id)) {
+      for (const name of switched) hidden.add(name)
+      return hidden
+    }
     for (const name of rt.hiddenBuiltinTools(id)) hidden.add(name)
     if (scopeOf(id).isTask) {
       for (const name of TASK_HIDDEN_GLOBAL_TOOLS) hidden.add(name)
     }
     if (workflowInGroup(id)) hidden.add('workflow')
-    // The Bot's own tool switches: a tool the user turned off for this Bot is
-    // not offered to the model, whichever layer it lives in.
-    const self = rt.selfOf(id)
-    if (self !== undefined) {
-      for (const name of rt.botToolsOffFor?.(self) ?? []) hidden.add(name)
-    }
+    for (const name of switched) hidden.add(name)
     return hidden
   }
 
@@ -2848,17 +2870,19 @@ export function install(rt) {
   // the guard refuses the question and delegation tools in any Bot Session, and a
   // goal made there is blocked.
   ctx.tools.guard((exec) => {
+    // The Bot's own tool switches come first, so the reason names the switch the
+    // user flipped and not the plugin configuration. A Session that runs work for
+    // the Bot follows its switches too: its own chat and group Sessions, and the
+    // workflow children it starts.
+    if (toolsOffForSession(exec.agent?.id).includes(exec.name)) {
+      return `Tool "${exec.name}" is turned off for this Bot by its tool switches.`
+    }
     if (!rt.isBotSession(exec.agent?.id)) return leadExecutionRefusal(rt, exec.agent?.id, exec.name)
     const botId = rt.selfOf(exec.agent?.id)
     if (exec.name === 'advisor_adopt' && !rt.advisorAdvised?.(botId)) return 'No advisor is set for this Bot, so there is no opinion to adopt.'
     // A professional Bot has no tool that asks the user, so the hint at ask_user is not for it.
     if ((exec.name === BLOCKING_QUESTION_TOOL || exec.name === 'ask_user') && rt.isProfessionalBot?.(botId)) return PROFESSIONAL_ASK_REFUSAL
     if (exec.name === BLOCKING_QUESTION_TOOL) return `Bots cannot use ${BLOCKING_QUESTION_TOOL}. Ask with ask_user in your own chat, or ask in your reply.`
-    // The Bot's own tool switches come before the plugin rules, so the reason names
-    // the switch the user flipped and not the plugin configuration.
-    if (botId && (rt.botToolsOffFor?.(botId) ?? []).includes(exec.name)) {
-      return `Tool "${exec.name}" is turned off for this Bot by its tool switches.`
-    }
     if (botId && rt.isPluginToolBlockedForBot?.(botId, exec.name)) {
       return `Tool "${exec.name}" is disabled for this Bot by the current plugin configuration.`
     }
@@ -2903,8 +2927,14 @@ export function install(rt) {
     // A Main Bot's older part is not a live Bot Session, and it still must not
     // be taught the tools that do the work.
     const lead = rt.isMain?.(rt.selfOf(id)) === true
-    if (!rt.isBotSession(id) && !lead) return assembled
-    const hidden = new Set([...HIDDEN_TOOLS, ...(rt.isBotSession(id) ? hiddenSessionTools(id) : [])])
+    const botSession = rt.isBotSession(id)
+    // A subagent Session that runs a Bot's work is taught only the Bot's own
+    // switches here: the hidden-team rules belong to the Bot's own Sessions.
+    const switched = botSession ? [] : toolsOffForSession(id)
+    if (!botSession && !lead && switched.length === 0) return assembled
+    const hidden = botSession
+      ? new Set([...HIDDEN_TOOLS, ...hiddenSessionTools(id)])
+      : new Set([...(lead ? HIDDEN_TOOLS : []), ...switched])
     const dropTool = tool => hidden.has(tool?.name) || (lead && !leadMayCall(tool?.name))
     const dropSection = section => HIDDEN_SECTIONS.has(section?.name)
       || (typeof section?.name === 'string' && section.name.startsWith('tool:') && (hidden.has(section.name.slice(5)) || (lead && !leadMayCall(section.name.slice(5)))))
@@ -3406,7 +3436,10 @@ export function install(rt) {
       if (live && !masked.has(name)) continue
       known.add(name)
       listed.add(name)
-      entries.push({ name, description: '', team: teamNames.has(name) })
+      // Without a live Session the runtime cannot tell a removed tool from one of a
+      // Session that is not running, so the name stays and the read says it could
+      // not confirm it.
+      entries.push({ name, description: '', team: teamNames.has(name), ...live ? {} : { unconfirmed: true } })
     }
     entries.sort((a, b) => a.name.localeCompare(b.name))
     return { bot, live, entries, known }
@@ -3417,7 +3450,7 @@ export function install(rt) {
   // tool by accident. The read does not write; the name leaves the saved list
   // with the next save of that Bot's switches.
   const warnedToolNames = new Set()
-  const warnDroppedTool = (botId, name) => {
+  const warnIgnoredTool = (botId, name) => {
     const key = `${botId}\0${name}`
     if (warnedToolNames.has(key)) return
     warnedToolNames.add(key)
@@ -3429,12 +3462,12 @@ export function install(rt) {
     const { bot, live, entries, known } = botToolEntries(botId)
     if (!bot) throw new Error('Unknown Bot')
     const off = new Set()
-    const dropped = []
+    const ignored = []
     for (const name of botToolsOffFor(botId)) {
       if (known.has(name)) off.add(name)
       else {
-        dropped.push(name)
-        warnDroppedTool(botId, name)
+        ignored.push(name)
+        warnIgnoredTool(botId, name)
       }
     }
     const features = rt.featureStatesFor?.(botId) ?? []
@@ -3463,6 +3496,7 @@ export function install(rt) {
         on: !off.has(entry.name),
         blocked: blocker !== undefined,
         blockedBy: blocker?.id ?? null,
+        ...(entry.unconfirmed === true ? { unconfirmed: true } : {}),
       }
       if (owner !== undefined) push(owner.id, owner.name, owner.locales, tool)
       else if (entry.team) push('anbot', 'Anbot tools', undefined, tool)
@@ -3473,9 +3507,18 @@ export function install(rt) {
       live,
       localAgent: rt.isLocalAgentRef?.(bot.model ?? bot.appliedModel) === true,
       groups,
-      dropped,
+      ignored,
     }
   }
+
+  // The switch writes on the Bot's own change chain, the one the roster uses for
+  // the other changes to that Bot: a change that fails puts back what it started
+  // from, and a switch that landed in the middle of it went with that rollback
+  // (#267). On that chain the switch lands before the other change's snapshot or
+  // after its rollback, never in between.
+  const writeBotToolsOff = (botId, write) => (typeof rt.botChange === 'function'
+    ? rt.botChange(botId, write)
+    : write())
 
   // The switch reads as the user left it: `enabled` is what the card shows.
   const setBotToolOff = async (botId, name, enabled) => {
@@ -3485,27 +3528,34 @@ export function install(rt) {
     if (tool === '') throw new Error('Which tool?')
     const { entries, known } = botToolEntries(botId)
     if (!entries.some(entry => entry.name === tool)) throw new Error(`No tool named ${tool}.`)
-    // A saved name that no longer exists is ignored, and this write drops it: the
-    // saved list keeps the names that still close a tool.
-    const current = new Set(botToolsOffFor(botId).filter(name => known.has(name)))
-    if (enabled === false) current.add(tool)
-    else current.delete(tool)
-    // The list is saved only while it holds something: a Bot that never touched
-    // the switch keeps the state file it had, so installing this switch does not
-    // rewrite every saved team.
-    if (current.size === 0) delete bot.toolsOff
-    else bot.toolsOff = [...current]
-    await rt.save()
-    rt.reapplyToolMasks?.()
+    await writeBotToolsOff(botId, async () => {
+      const entry = rt.botOf(botId)
+      if (!entry) throw new Error('Unknown Bot')
+      // A saved name that no longer exists is ignored, and this write drops it: the
+      // saved list keeps the names that still close a tool.
+      const current = new Set(botToolsOffFor(botId).filter(name => known.has(name)))
+      if (enabled === false) current.add(tool)
+      else current.delete(tool)
+      // The list is saved only while it holds something: a Bot that never touched
+      // the switch keeps the state file it had, so installing this switch does not
+      // rewrite every saved team.
+      if (current.size === 0) delete entry.toolsOff
+      else entry.toolsOff = [...current]
+      await rt.save()
+      rt.reapplyToolMasks?.()
+    })
     return botToolsView(botId)
   }
 
   const clearBotToolsOff = async (botId) => {
-    const bot = rt.botOf(botId)
-    if (!bot) throw new Error('Unknown Bot')
-    delete bot.toolsOff
-    await rt.save()
-    rt.reapplyToolMasks?.()
+    if (!rt.botOf(botId)) throw new Error('Unknown Bot')
+    await writeBotToolsOff(botId, async () => {
+      const entry = rt.botOf(botId)
+      if (!entry) throw new Error('Unknown Bot')
+      delete entry.toolsOff
+      await rt.save()
+      rt.reapplyToolMasks?.()
+    })
     return botToolsView(botId)
   }
 
