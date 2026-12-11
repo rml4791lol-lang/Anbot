@@ -83,13 +83,19 @@ offered: a turn offers the tools that Bot's Session holds at that moment.
 | Saved | `bot.toolsOff`, the tool names this Bot must not use — a blacklist, like the other per-Bot switches. The list is written only while it holds a name, so a team that never touched the switch keeps its saved file as it was |
 | Who may change it | The user only. The endpoints hang on the `POST /api/bot` channel and no Bot has a tool for them, and the token API rejects the field. The Remote method and the paired phone forward to the same channel behind DSH's own authentication, so they add no route around the switch: a Main Bot cannot change another Bot's tool switches |
 | When it takes effect | At the next call, even in a turn that is already running, and the model is not offered the tool from the next request on. A tool call that is already running is not interrupted |
-| A name that no longer exists | It names no tool, so it is ignored: it closes nothing, the read does not fail and no other tool is opened. It is logged once, and it leaves the saved list the next time that Bot's switches are saved |
+| A name that no longer exists | With a live Session the runtime can tell: the name closes no tool, the read does not fail and no other tool is opened. It is logged once, and it leaves the saved list the next time that Bot's switches are saved. Without a live Session the runtime cannot tell a removed tool from one of a Session that is not running, so the name stays as an off switch and the read marks it `unconfirmed`, which the card shows |
 
 Turning a tool off takes it away in three places at once: the model is not offered it in
 the request, the system prompt no longer teaches it, and a call to it is refused with the
 reason that this Bot's tool switch closed it. A team tool lives in the Agent's own scope
 and is unmounted from it; an inherited DSH tool is masked with `restrict()`. Turning the
 switch back on gives the tool back.
+
+The switch reaches a Session that runs work for that Bot as well. A workflow child is a
+DSH subagent Session, composed from the starting Bot's preset, so without this it would
+carry the very tools the Bot closed (#267). The system prompt no longer teaches a
+switched-off tool there and a call to it is refused, as it is for a child of that child.
+A subagent the Bot did not start keeps its own tools.
 
 ```js
 // one tool of one Bot

@@ -13,7 +13,9 @@ import { BROWSER_ALLOWED } from '../src/shared/browser-endpoints.js'
 // registered itself cannot be restricted. The Session's own tools (bash and the
 // like) live in the Session's scope: the Agent inherits them, the global view
 // does not have them, and restrict() masks them.
-function toolScope({ globalTools = [], sessionTools = {}, sessions = [] } = {}) {
+// `parentSessions` makes a Session a DSH subagent child: its header carries
+// `origin: 'subagent'` and the Session that started it, as a workflow child does.
+function toolScope({ globalTools = [], sessionTools = {}, sessions = [], parentSessions = {} } = {}) {
   const globalNames = new Set(globalTools.map(tool => tool.name))
   const agents = []
   const scopes = new Map()
@@ -21,9 +23,12 @@ function toolScope({ globalTools = [], sessionTools = {}, sessions = [] } = {}) 
     const registered = new Map()
     const denied = new Set()
     const inherited = new Set((sessionTools[sessionId] ?? []).map(tool => tool.name))
+    const parent = parentSessions[sessionId]
     const agent = {
       id: `agent-${sessionId}`,
-      session: { id: sessionId },
+      session: parent === undefined
+        ? { id: sessionId }
+        : { id: sessionId, header: { id: sessionId, parentSession: parent, origin: 'subagent' } },
       ctx: {
         tools: {
           register(tool) {
@@ -416,4 +421,107 @@ test('a tool the feature already closed is greyed out and says which feature clo
   assert.equal(blocked.blocked, true)
   assert.equal(blocked.blockedBy, 'anbot:dispatch')
   assert.equal(blocked.on, true, 'the user\'s own switch is not the one that closed it')
+})
+
+// A workflow child is a DSH subagent Session: the engine starts it with the Bot's
+// own Agent as its parent, so its header says `origin: 'subagent'` and names the
+// Bot's Session, and it composes its tools from the parent's preset. Without the
+// switch reaching that Session, a Bot with `bash` turned off still ran bash
+// through a workflow child (#267).
+test('a tool a Bot turned off is closed to the workflow children it starts', async (t) => {
+  const scope = toolScope({
+    globalTools: [{ name: 'bash', description: 'Run a shell command.' }],
+    sessions: ['bot-a', 'bot-a-child', 'bot-a-grandchild', 'bot-b', 'bot-b-child'],
+    parentSessions: { 'bot-a-child': 'bot-a', 'bot-a-grandchild': 'bot-a-child', 'bot-b-child': 'bot-b' },
+  })
+  const { ctx, rt, call, stop } = startRuntime({ state: TEAM, services: { agents: scope.agents } })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+
+  const guard = ctx.guards[0]
+  const assemble = ctx.listeners.get('system-prompt/assemble').find(listener => listener.name === 'scopeTeamTools')
+  const assemblyFor = (id) => {
+    const assembled = { tools: [{ name: 'bash' }, { name: 'read' }], sections: [{ name: 'tool:bash' }, { name: 'tool:read' }] }
+    return assemble({}, { agent: scope.agents.get(id) }, async () => assembled)
+  }
+  const offered = async id => (await assemblyFor(id)).tools.map(tool => tool.name)
+
+  // With the switch on, the child is offered the tool like any Session.
+  assert.equal((await offered('bot-a-child')).includes('bash'), true)
+  assert.equal(guard({ agent: { id: 'bot-a-child' }, name: 'bash', arguments: {} }), undefined)
+
+  const off = await call('bot-tool-toggle', { botId: 'bot-a', name: 'bash', enabled: false })
+  assert.equal(off.ok, true)
+
+  // The child, and the child it starts, are no longer offered it, and a call is refused.
+  for (const id of ['bot-a-child', 'bot-a-grandchild']) {
+    assert.equal(rt.hiddenSessionTools(id).has('bash'), true, id + ' has the switch')
+    const assembled = await assemblyFor(id)
+    assert.equal(assembled.tools.some(tool => tool.name === 'bash'), false, id + ' is dropped from the assembly')
+    assert.equal(assembled.sections.some(section => section.name === 'tool:bash'), false, id + ' is not taught bash')
+    assert.match(guard({ agent: { id }, name: 'bash', arguments: {} }), /tool switches/i, id + ' is refused')
+  }
+  // Another Bot's child keeps it.
+  assert.equal(rt.hiddenSessionTools('bot-b-child').has('bash'), false)
+  assert.equal((await offered('bot-b-child')).includes('bash'), true)
+  assert.equal(guard({ agent: { id: 'bot-b-child' }, name: 'bash', arguments: {} }), undefined)
+
+  // Turning the switch back on gives it back.
+  const back = await call('bot-tool-toggle', { botId: 'bot-a', name: 'bash', enabled: true })
+  assert.equal(back.ok, true)
+  assert.equal((await offered('bot-a-child')).includes('bash'), true)
+  assert.equal(guard({ agent: { id: 'bot-a-child' }, name: 'bash', arguments: {} }), undefined)
+})
+
+// The switch writes only a name the card lists. A name that is not a tool, a
+// prototype name, or an empty value is refused before the write, so it cannot
+// reach the saved list (#267).
+test('a switch refuses a name the Bot does not have', async (t) => {
+  const scope = toolScope({ globalTools: [{ name: 'bash', description: 'Run a shell command.' }], sessions: ['bot-a'] })
+  const { ctx, rt, call, stop, home } = startRuntime({ state: TEAM, services: { agents: scope.agents } })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+  const file = join(home, 'state.json')
+  const before = readFileSync(file, 'utf8')
+
+  for (const name of ['', '   ', 'not_a_tool', 'constructor', '__proto__', 'hasOwnProperty', 'toString']) {
+    const res = await call('bot-tool-toggle', { botId: 'bot-a', name, enabled: false })
+    assert.equal(res.ok, false, 'the switch refuses ' + JSON.stringify(name))
+  }
+  assert.equal(rt.state.bots['bot-a'].toolsOff, undefined, 'no name reached the Bot')
+  assert.equal(readFileSync(file, 'utf8'), before, 'the file did not change')
+})
+
+// Without a live Session the runtime cannot tell a tool that is gone from one
+// that belongs to a Session which is not running, so the saved name stays and
+// the read says it cannot confirm it (#267).
+test('without a live Session a saved name is kept and marked unconfirmed', async (t) => {
+  const scope = toolScope({ globalTools: [{ name: 'bash', description: 'Run a shell command.' }], sessions: ['bot-a'] })
+  const { ctx, rt, call, stop, home } = startRuntime({
+    state: { ...TEAM, bots: { ...TEAM.bots, 'bot-b': { ...TEAM.bots['bot-b'], toolsOff: ['session_only'] } } },
+    services: { agents: scope.agents },
+  })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+  const file = join(home, 'state.json')
+  const before = readFileSync(file, 'utf8')
+
+  const res = await call('bot-tools', { botId: 'bot-b' })
+  assert.equal(res.ok, true)
+  assert.equal(res.value.live, false)
+  const entry = toolOf(res.value, 'session_only')
+  assert.ok(entry, 'the saved name is still listed, so it can be turned back on')
+  assert.equal(entry.on, false)
+  assert.equal(entry.unconfirmed, true, 'the read says the tool cannot be confirmed')
+  assert.deepEqual(res.value.ignored, [], 'nothing is judged gone without a Session to check')
+  assert.equal(toolOf(res.value, 'delegate_work').unconfirmed, undefined, 'a listed tool is not marked')
+  // The read does not write.
+  assert.deepEqual(rt.state.bots['bot-b'].toolsOff, ['session_only'])
+  assert.equal(readFileSync(file, 'utf8'), before)
 })

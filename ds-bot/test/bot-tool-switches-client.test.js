@@ -197,3 +197,20 @@ test('a Bot on a local agent says so instead of showing switches that do nothing
   assert.equal(findAll(tree, node => node.props?.role === 'switch').length, 0, 'no switch is shown')
   assert.match(textOf(tree), /local agent/)
 })
+
+test('a saved name with no live Session says it cannot be confirmed', async (t) => {
+  // An idle Bot cannot tell a tool that is gone from one of a Session that is not
+  // running, so the card says so instead of calling the name gone.
+  const view = {
+    ...VIEW,
+    live: false,
+    groups: [{ id: 'anbot', label: 'Anbot tools', tools: [{ name: 'bash', description: '', on: false, blocked: false, blockedBy: null, unconfirmed: true }] }],
+  }
+  const { draw, restore } = mountCard({ view })
+  t.after(restore)
+  draw()
+  await flush()
+  const tree = draw()
+  assert.match(textOf(tree), /cannot confirm this tool still exists/)
+  assert.equal(findAll(tree, node => node.props?.role === 'switch').length, 1, 'it is still a switch, so it can be turned back on')
+})
