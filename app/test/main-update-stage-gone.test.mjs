@@ -35,10 +35,11 @@ const where = '.anbot-update-Ab3_x9'
 const stage = join(dirname(bundle), where)
 mkdirSync(join(stage, 'previous.app'), { recursive: true })
 writeFileSync(join(stage, 'previous.app', 'old.txt'), 'the old version')
-// What the update left in the download folder, and the marker that names the stage.
+// What the update left in the download folder, and a marker that names no stage: the stage is
+// the journal's to name, and only the new app deletes what the journal names.
 const leftovers = join(paths.userData, 'self-update')
 mkdirSync(leftovers, { recursive: true })
-writeFileSync(join(leftovers, 'installed.json'), JSON.stringify({ version: '0.2.2', stage }))
+writeFileSync(join(leftovers, 'installed.json'), JSON.stringify({ version: '0.2.2' }))
 
 const dir = updateJournalDir(paths.userData)
 beginUpdate({ dir, version: '0.2.2', via: 'swap' })
