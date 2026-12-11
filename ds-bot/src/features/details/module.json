@@ -1,0 +1,16 @@
+{
+  "id": "details",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:details",
+  "also": [],
+  "off": [
+    {
+      "file": "client/details-drawer.js",
+      "reads": "useFeature('anbot:details')",
+      "stops": "DetailsDrawerInner"
+    }
+  ]
+}

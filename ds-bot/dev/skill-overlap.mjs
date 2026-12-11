@@ -21,7 +21,7 @@ const proseOf = (raw) => {
   const out = []
   let fenced = false
   for (const line of lines) {
-    if (/^```/.test(line)) { fenced = !fenced; continue }
+    if (line.startsWith('```')) { fenced = !fenced; continue }
     if (fenced) continue
     // Frontmatter is metadata, not prose.
     if (!out.length && /^(name|description|when_to_use|whenToUse):/.test(line)) continue

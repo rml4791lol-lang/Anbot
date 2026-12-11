@@ -52,12 +52,14 @@ export function readPage(limits) {
     stash.push(text)
     return `\n\n\u0001${stash.length - 1}${end}\n\n`
   }
+  // oxlint-disable-next-line eslint/no-control-regex -- The marker bytes are this module's own placeholders for stashed text.
   const expand = text => text.replace(/\u0001(\d+)[\u0002\u0003]/g, (_, index) => expand(stash[Number(index)]))
   const flow = text => text
     .split('\n')
     .map(line => line.replace(/[ \t\f\v\u00a0\u2028\u2029]+/g, ' ').trim().replace(/^· /, ''))
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
+    // oxlint-disable-next-line eslint/no-control-regex -- The marker bytes are this module's own placeholders for stashed text.
     .replace(/\u0003\n\n(?=\u0001\d+\u0003)/g, '\u0003\n')
     .trim()
   const block = text => expand(flow(text))
@@ -216,6 +218,7 @@ export function readPage(limits) {
     stats.nodes += 1
     if (node.nodeType === 3) {
       if (!ctx.shown) return ''
+      // oxlint-disable-next-line eslint/no-control-regex -- Control characters are dropped from the extracted text on purpose.
       const data = node.data.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
       const text = ctx.pre ? data : data.replace(/[\t\n\r ]+/g, ' ')
       chars += text.length

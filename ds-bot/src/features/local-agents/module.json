@@ -1,0 +1,11 @@
+{
+  "id": "local-agents",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js",
+    "shared": "shared.js"
+  },
+  "switch": null,
+  "also": [],
+  "off": []
+}

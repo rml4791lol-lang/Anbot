@@ -449,6 +449,7 @@ export function install(rt) {
   // comes again finds none left to judge, so a replay writes nothing.
   const judge = (ticketId, outcome) => {
     if (!writes() || ticketId === undefined || !JUDGED.has(outcome)) return
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a verdict is appended to the same ledger; the snapshot keeps the pass to the turns it began with.
     for (const turn of [...index().values()]) {
       if (turn.ticketId !== ticketId || turn.outcome !== 'unjudged') continue
       append({ ...turn, outcome })

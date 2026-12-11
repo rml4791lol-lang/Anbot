@@ -11,6 +11,7 @@ export function createSource(initial) {
       const resolved = typeof next === 'function' ? next(value) : next
       if (resolved === value) return
       value = resolved
+      // oxlint-disable-next-line unicorn/no-useless-spread -- the listeners are notified as they were subscribed; one may unsubscribe during the call.
       for (const listener of [...listeners]) listener()
     },
   }

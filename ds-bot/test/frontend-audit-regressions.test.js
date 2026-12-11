@@ -438,6 +438,7 @@ function makeStatefulReact() {
     const seen = new Set()
     const effects = []
     const tree = renderNode(element, 'root', seen, effects)
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a cleanup may mount another instance; the snapshot keeps the pass to the instances it began with.
     for (const [key, inst] of [...instances.entries()]) {
       if (!seen.has(key)) {
         for (const hook of inst.hooks) {
@@ -558,6 +559,7 @@ test('BrowserView detects inline [role="menu"] added/removed inside [data-chat-f
     openOverlays.push(menuEl)
     observerCb([{ type: 'childList', target: chatFlowTarget, addedNodes: [menuEl], removedNodes: [] }])
     assert.equal(rafQueue.size, 1, 'inline [role="menu"] inside [data-chat-flow] must schedule rAF')
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a frame may schedule another one; the snapshot keeps the pass to the frames it began with.
     for (const fn of [...rafQueue.values()]) fn()
     rafQueue.clear()
     renderView()
@@ -567,6 +569,7 @@ test('BrowserView detects inline [role="menu"] added/removed inside [data-chat-f
     openOverlays.length = 0
     observerCb([{ type: 'childList', target: chatFlowTarget, addedNodes: [], removedNodes: [menuEl] }])
     assert.equal(rafQueue.size, 1, 'removing inline [role="menu"] inside [data-chat-flow] must schedule rAF')
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a frame may schedule another one; the snapshot keeps the pass to the frames it began with.
     for (const fn of [...rafQueue.values()]) fn()
     rafQueue.clear()
     renderView()
@@ -642,6 +645,7 @@ test('AppearancePage preset and default accent swatches cancel pending debounced
       btn.props.onClick()
       assert.equal(timers.size, timersBefore, 'clicking swatch must clear pending debounce timer')
 
+      // oxlint-disable-next-line unicorn/no-useless-spread -- a timer may schedule another one; the snapshot keeps the pass to the timers it began with.
       for (const fn of [...timers.values()]) fn()
       timers.clear()
       harness.unmount()
@@ -806,6 +810,7 @@ test('useEscape priority stack lets DetailsDrawer rename and ImportMenu consume 
 
   const fireWindowEscape = (extra = {}) => {
     const event = { key: 'Escape', isComposing: false, keyCode: 27, defaultPrevented: false, preventDefault() { this.defaultPrevented = true }, stopPropagation() {}, ...extra }
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a key handler may drop itself while the key is passed on.
     for (const fn of [...listeners]) fn(event)
     return event
   }

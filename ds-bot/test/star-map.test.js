@@ -22,7 +22,9 @@ globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.windo
 const events = JSON.parse(readFileSync(new URL('./fixtures/star-map/session-events.json', import.meta.url), 'utf8'))
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { StarMap } = await import('../src/features/star-map/client/star-map.js')
+const { StarMap, HUE_VAR } = await import('../src/features/star-map/client/star-map.js')
+const { KINDS, mapOf } = await import('../src/shared/star-model.js')
+const { traceOf } = await import('../src/shared/star-trace.js')
 
 async function mount(element) {
   const container = document.createElement('div')
@@ -123,3 +125,37 @@ test('there is no replay control, and escape closes the card', async () => {
   assert.equal(view.$('.bt-sm-side').hidden, true)
   await view.unmount()
 })
+
+// The colour each kind wears, as the page promises it: a search wears the find colour, a
+// question the agent colour, anything else the plan colour.
+const CHIP_COLOUR = { web: 'web', search: 'find', find: 'find', file: 'file', command: 'command', agent: 'agent', user: 'agent', plan: 'plan', tool: 'plan' }
+
+test('a place chip wears a colour the page has, for every kind of place', async () => {
+  // Every kind the model can produce wears a colour of its own, the colour the page promises,
+  // and every colour is a token the theme declares: a chip never asks for a colour that is
+  // not there.
+  const themes = readFileSync(join(PLUGIN, 'src', 'client', 'themes.js'), 'utf8')
+  for (const kind of Object.keys(KINDS)) {
+    const token = CHIP_COLOUR[kind]
+    assert.ok(token !== undefined, kind + ' wears no colour')
+    assert.equal(HUE_VAR[kind], token, kind + ' wears the wrong colour')
+    assert.ok(themes.includes(`'--bt-k-${token}':`), token + ' is no colour the theme declares')
+  }
+  // And the chip in the page wears the colour of the kind it names.
+  const model = mapOf(traceOf(events))
+  const kindOf = new Map(model.stars.map(star => [star.id, star.kind]))
+  const view = await mount(h(StarMap, { events, title: '修复文本工具测试并补文档', live: false }))
+  await view.click(view.$('.bt-sm-rows-toggle'))
+  for (const kind of [...new Set(model.stars.map(star => star.kind))]) {
+    const star = model.stars.find(item => item.kind === kind)
+    await view.click(view.$(`.bt-sm-row[data-gi="${star.firstGi}"]`))
+    const chips = view.$$('.bt-sm-chip')
+    assert.ok(chips.length > 0, 'the step card names the places it went')
+    for (const chip of chips) {
+      const own = kindOf.get(chip.getAttribute('data-star'))
+      assert.equal(chip.querySelector('.bt-sm-chip-dot').style.getPropertyValue('--hue'), `var(--bt-k-${CHIP_COLOUR[own]})`)
+    }
+  }
+  await view.unmount()
+})
+

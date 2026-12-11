@@ -1,0 +1,15 @@
+{
+  "id": "my-matters",
+  "entry": {
+    "client": "client.js"
+  },
+  "switch": "anbot:my-matters",
+  "also": [],
+  "off": [
+    {
+      "file": "client/right-matters.js",
+      "reads": "useFeature('anbot:my-matters')",
+      "stops": "RightMattersInner"
+    }
+  ]
+}

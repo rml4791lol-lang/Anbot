@@ -107,7 +107,7 @@ let failRemark = ''
 
 const detailOf = (id) => {
   const entry = ACTIVE.find(item => item.id === id)
-  return { ...entry, remark: REMARKS[id] ?? '', lineage: [], loadout: [], quotes: [], next: NEXT[entry.grade.letter], ...(DETAILS[id] ?? {}) }
+  return { ...entry, remark: REMARKS[id] ?? '', lineage: [], loadout: [], quotes: [], next: NEXT[entry.grade.letter], ...DETAILS[id] }
 }
 
 globalThis.fetch = async (route, init) => {

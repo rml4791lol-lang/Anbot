@@ -293,7 +293,7 @@ export class LoopbackMcp {
     // A caller waiting on a call gets its final error frame before its socket goes.
     let grace
     await Promise.race([
-      Promise.allSettled([...this.active]),
+      Promise.allSettled(this.active),
       new Promise(resolve => { grace = setTimeout(resolve, 200) }),
     ])
     clearTimeout(grace)
