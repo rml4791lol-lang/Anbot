@@ -97,7 +97,7 @@ export const NON_WORK_TOOLS = new Set([
   'delete_bot', 'set_main_bot',
   'list_bots', 'list_bot_models', 'list_professional_bots', 'post_to_group', 'group_relay',
   'bot_remember', 'bot_forget', 'bot_recall', 'remember', 'forget', 'recall',
-  'read_own_chat', 'read_group_chat', 'task_list', 'task_read',
+  'read_own_chat', 'read_group_chat', 'read_star_map', 'task_list', 'task_read',
   'list_secrets', 'list_capabilities', 'list_connectors', 'read_knowledge', 'advisor_adopt',
 ])
 export const isWorkTool = name => typeof name === 'string' && name !== '' && !NON_WORK_TOOLS.has(name)

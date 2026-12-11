@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
+import { isWorkTool } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 
@@ -150,6 +151,14 @@ test('the structured form says how much of the log it read', async t => {
   assert.equal(cut.read.events, 10 * 2000)
   // The brief says the same in words.
   assert.match(await readLong({}), /\(This session is longer than the read bound: only the first 20000 records were read\.\)/)
+})
+
+test('reading a star map is not external work', () => {
+  // A read of the team's own conversation must not clear a room's idle or zero-work streaks,
+  // nor mark a delegated work item as worked, the way the other inspection reads do not.
+  assert.equal(isWorkTool('read_star_map'), false)
+  assert.equal(isWorkTool('read_group_chat'), false)
+  assert.equal(isWorkTool('read_browser'), true)
 })
 
 test('a session this Bot cannot read says so, and nothing is invented', async t => {
