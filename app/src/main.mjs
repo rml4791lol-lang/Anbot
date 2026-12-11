@@ -526,7 +526,7 @@ async function boot(mine) {
   showingUpdateFailure = false
   const journalDir = updateJournalDir(app.getPath('userData'))
   const verdict = homeFromEnv() ? undefined : updateVerdict({ dir: journalDir, version: app.getVersion() })
-  if (verdict?.outcome === 'installed') clearUpdateJournal({ dir: journalDir })
+  if (verdict?.outcome === 'installed') forgetUpdateJournal(journalDir)
   else if (verdict?.outcome === 'failed') void tellUpdateFailure({ version: verdict.version, reason: verdict.reason, fresh: false })
   await mainCreated
   if (mine !== attempt || mainWindow === undefined) return
@@ -1951,6 +1951,16 @@ async function offerUpdate(mine) {
 const UPDATE_REASONS = new Set(['zip', 'digest', 'signature', 'busy', 'move', 'restore', 'open', 'stage', 'installer', 'unknown'])
 const reasonText = reason => tx(`reason.update.${UPDATE_REASONS.has(reason) ? reason : 'unknown'}`)
 
+// A journal that cannot be removed must not fail a start or the card: the next start tells the
+// same thing again. Only the code of the error is logged; its message carries the path.
+function forgetUpdateJournal(dir) {
+  try {
+    clearUpdateJournal({ dir })
+  } catch (error) {
+    console.error(`Anbot: the update journal could not be cleared (${typeof error?.code === 'string' ? error.code : 'unknown error'})`)
+  }
+}
+
 // An update that did not install, on the team window: what happened, that the version already
 // there still runs, and the two ways on—check again, or take the package from the release page of
 // the version this app is. One card at a time: the same failure reported twice must not stack,
@@ -1979,7 +1989,7 @@ async function showUpdateFailure({ version, reason, fresh }) {
     buttons, cancel: buttons.length - 1,
   })
   // The record has done its work once the card is up, whatever the answer: the user has been told.
-  clearUpdateJournal({ dir: updateJournalDir(app.getPath('userData')) })
+  forgetUpdateJournal(updateJournalDir(app.getPath('userData')))
   if (answer === 0 && updates !== undefined) { updates.check(); return true }
   if (answer === manual) void electronShell.openExternal(releasePageFor(current))
   return true
