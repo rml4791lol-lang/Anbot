@@ -9,15 +9,18 @@ import { fakeContext } from './fake-ctx.js'
 import { BROWSER_ALLOWED } from '../src/shared/browser-endpoints.js'
 
 // A tool scope that behaves like DSH's: an Agent's own registrations are its own
-// tools, restrict() masks only the global ones, and a name the Agent registered
-// itself cannot be restricted.
-function toolScope({ globalTools = [], sessions = [] } = {}) {
+// tools, restrict() masks only the inherited ones, and a name the Agent
+// registered itself cannot be restricted. The Session's own tools (bash and the
+// like) live in the Session's scope: the Agent inherits them, the global view
+// does not have them, and restrict() masks them.
+function toolScope({ globalTools = [], sessionTools = {}, sessions = [] } = {}) {
   const globalNames = new Set(globalTools.map(tool => tool.name))
   const agents = []
   const scopes = new Map()
   for (const sessionId of sessions) {
     const registered = new Map()
     const denied = new Set()
+    const inherited = new Set((sessionTools[sessionId] ?? []).map(tool => tool.name))
     const agent = {
       id: `agent-${sessionId}`,
       session: { id: sessionId },
@@ -29,7 +32,7 @@ function toolScope({ globalTools = [], sessions = [] } = {}) {
           },
           restrict(filter) {
             const names = [...(filter?.deny ?? [])]
-            const unknown = names.filter(name => !globalNames.has(name))
+            const unknown = names.filter(name => !globalNames.has(name) && !inherited.has(name))
             if (unknown.length > 0) throw new Error(`tools.restrict() names unknown global tool ${unknown.join(', ')}`)
             names.forEach(name => denied.add(name))
             return () => { names.forEach(name => denied.delete(name)) }
@@ -43,9 +46,12 @@ function toolScope({ globalTools = [], sessions = [] } = {}) {
     scopes.set(sessionId, { registered, denied })
   }
   const schemas = scope => {
-    const own = scope === undefined ? [] : [...(scopes.get(scope.session?.id)?.registered.values() ?? [])]
-    return [...own, ...globalTools]
-      .filter(tool => scope === undefined || !scopes.get(scope.session?.id)?.denied.has(tool.name))
+    if (scope === undefined) return globalTools.map(tool => ({ name: tool.name, description: tool.description ?? '' }))
+    const state = scopes.get(scope.session?.id)
+    const own = [...(state?.registered.values() ?? [])]
+    const session = sessionTools[scope.session?.id] ?? []
+    return [...own, ...session, ...globalTools]
+      .filter(tool => !state?.denied.has(tool.name))
       .map(tool => ({ name: tool.name, description: tool.description ?? '' }))
   }
   return {
@@ -175,6 +181,35 @@ test('a DSH built-in tool the user turned off is masked for that Bot alone', asy
   assert.equal(rt.hiddenSessionTools('bot-b').has('bash'), false)
 })
 
+test('a tool that lives in the Session stays in the card, so it can be turned back on', async (t) => {
+  const scope = toolScope({
+    globalTools: [{ name: 'web_search', description: 'Search the web.' }],
+    sessionTools: { 'bot-a': [{ name: 'bash', description: 'Run a shell command.' }] },
+    sessions: ['bot-a'],
+  })
+  const { ctx, rt, call, stop } = startRuntime({ state: TEAM, services: { agents: scope.agents } })
+  t.after(stop)
+  ctx.tools.schemas = scope.schemas
+  await rt.load()
+  rt.syncScopedTools()
+
+  const on = await call('bot-tools', { botId: 'bot-a' })
+  assert.ok(namesOf(on.value).includes('bash'), 'the Session tool is listed while it is on')
+
+  // Turning it off masks it, and a masked tool leaves the tool views.
+  const off = await call('bot-tool-toggle', { botId: 'bot-a', name: 'bash', enabled: false })
+  assert.equal(off.ok, true)
+  assert.equal(scope.scopes.get('bot-a').denied.has('bash'), true)
+  assert.equal(toolOf(off.value, 'bash')?.on, false, 'the masked tool is still listed, as off')
+  assert.deepEqual(off.value.dropped, [], 'a masked tool is not dropped as gone')
+
+  // And it can be turned back on.
+  const back = await call('bot-tool-toggle', { botId: 'bot-a', name: 'bash', enabled: true })
+  assert.equal(back.ok, true)
+  assert.equal(toolOf(back.value, 'bash')?.on, true)
+  assert.equal(scope.scopes.get('bot-a').denied.has('bash'), false)
+})
+
 test('turning a tool back on gives it back, and turning all on clears the list', async (t) => {
   const scope = toolScope({
     globalTools: [{ name: 'bash', description: 'Run a shell command.' }],
@@ -244,7 +279,7 @@ test('only the user changes a Bot\'s tool switches', async (t) => {
   // update_bot cannot carry the field, so a Bot cannot set it for itself.
   const res = await call('update-bot', { id: 'bot-b', toolsOff: ['delegate_work'] })
   assert.equal(res.ok, true)
-  assert.equal(rt.state.bots['bot-b'].toolsOff?.includes('delegate_work'), false)
+  assert.notEqual(rt.state.bots['bot-b'].toolsOff?.includes('delegate_work'), true)
 })
 
 test('a tool the feature already closed is greyed out and says which feature closed it', async (t) => {

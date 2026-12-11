@@ -3344,6 +3344,14 @@ export function install(rt) {
   // repeat them.
   const connectorToolName = name => name.startsWith('mcp__') || name.startsWith('mail_')
 
+  // The tools the runtime hides from this Bot right now: the ones it masked with
+  // restrict(), because this Bot's own switches or a plugin closed them.
+  const maskedToolNames = (chatId) => {
+    const held = chatId === undefined ? undefined : scoped.get(chatId)
+    if (held === undefined) return new Set()
+    return new Set([...(held.pluginDenied ?? []), ...(held.taskGlobalDenied ?? [])])
+  }
+
   // The tools a Bot may use, as the runtime really has them. A Bot with a live
   // Agent lists what that Agent sees; an idle Bot lists the runtime team tools
   // and DSH's own global tools, which is the default configuration, not a
@@ -3386,6 +3394,19 @@ export function install(rt) {
       if (saved.has(schema?.name)) add(schema)
     }
     for (const schema of globals) known.add(schema?.name)
+    // A masked tool leaves the tool views: the runtime's own tools live in the
+    // Session, so the global view does not have them either. The card has to show
+    // the tool the user turned off, or the switch cannot be put back on. A Bot
+    // without a live Session has no Session tools to look at, so nothing is
+    // judged to be gone there.
+    const masked = maskedToolNames(chatId)
+    for (const name of saved) {
+      if (known.has(name) || listed.has(name)) continue
+      if (live && !masked.has(name)) continue
+      known.add(name)
+      listed.add(name)
+      entries.push({ name, description: '', team: teamNames.has(name) })
+    }
     entries.sort((a, b) => a.name.localeCompare(b.name))
     return { bot, live, entries, known }
   }
