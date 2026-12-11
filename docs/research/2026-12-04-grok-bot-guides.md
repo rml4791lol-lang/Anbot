@@ -1,9 +1,10 @@
 # Grok Bot 官方指南调研：24 篇的机制与 Anbot 对照
 
 - 日期：2026-12-04
+- 读法：本文是 2026-12-04 的状态记录；§0 第 8 行、§3 第 10 行与 §5.3 的「半缺」已被 ADR-026（2026-12-05）与 D-193（2026-12-07）超越，现状以那两条为准。
 - 调研执行：2026-12-04 落盘（提交 `6d15d7589`），执行者未记录
-- 可信度：Anbot 侧 `文件:行` 引用经独立评审在基线提交 `0ab802f9` 上逐条核对（47/47 命中）；Grok 侧只依据官方指南自述，未联网复核
-- 样本：`grok.com/guides/bot` 的全部 24 篇指南（索引页 34 条链接，其中 10 条是 `design`/`engineering`/`getting-started` 这类分类页与入口页，不属于正文样本）
+- 可信度：Anbot 侧基线的 47 条 `文件:行` 引用经独立评审在基线提交 `0ab802f9` 上逐条核对（47/47 命中）；ADR-026 实现的两处指针（`proposals.js`、`prompt.js:160`）按 2026-12-11 的 main `98914e22b` 核对，不属于基线；Grok 侧剩余短引文经 2026-12-11 复评联网逐条核对（`grok-bot-for-pms` 的 `attention list` 除外），其余只依据官方指南自述
+- 样本：`grok.com/guides/bot` 的 24 篇指南（2026-12-04 快照：索引页 34 条链接，其中 10 条是 `design`/`engineering`/`getting-started` 这类分类页与入口页，不属于正文样本；其后索引页又新增 11 篇）
 - 抓取：2026-12-04 用 `curl` 带 Chrome UA 逐篇取 HTML（页面是 Next.js，正文在 HTML 内），去 `script`/`style` 与标签后按 slug 落成纯文本，正文词数 650–3458
 - 引用口径：Grok 侧只保留少量短引文并逐条注明所在的指南 slug，其余一律转述；Anbot 侧每条对照给出 `文件:行`
 - 局限：Grok Bot 是闭源云端产品，本文只依据官方指南的自述，不验证其实现；指南是用法文档与营销文案混写，其中数字类断言（例如某 Bot 一个月提了 2,000+ PR）只作原文引用，不作事实背书
@@ -32,9 +33,9 @@
 | 5 | 连接器凭证按 Bot 收窄，只读开关是硬开关 | `ds-bot/src/host/secrets.js:28`、`connectors/gateway.js:6` | **已覆盖且更强**，比原文更硬 |
 | 6 | 外环收集、内环执行，交给下层的是干净 prompt | `ds-bot/src/host/handoffs.js:1-6`、`prompt.js:58` | **已覆盖且更强**，且带可验证验收 |
 | 7 | 桌面可交还给用户 | `ds-bot/src/host/computer/index.js:1-5`、`browser/session.js:203` | **已覆盖** |
-| 8 | 建 Bot 复用优先、一次最多提 5 个、要我点头才建 | `ds-bot/src/host/prompt.js:32` 只说「先查重」 | **半缺**（见 §5.3） |
+| 8 | 建 Bot 复用优先、一次最多提 5 个、要我点头才建 | `ds-bot/src/host/prompt.js:32` 只说「先查重」 | **半缺**（2026-12-04 状态；已被 ADR-026、D-193 超越，见 §5.3） |
 
-一句话：**Anbot 的执行面（审批、凭证、交还、外环/内环）已经不比原文弱，缺的是「分发」与「团队治理」两段**——能力怎么交出去（模板）、团队怎么自组织而不膨胀（编制纪律与共享教学的批准）。
+一句话：**Anbot 的执行面（审批、凭证、交还、外环/内环）已经不比原文弱，缺的是「分发」与「团队治理」两段**——能力怎么交出去（模板）、团队怎么自组织而不膨胀（团队人数的软上限与共享教学的批准）。
 
 ---
 
@@ -84,7 +85,7 @@
 - 复杂模板的补丁：可以告诉 Bot 把 setup 步骤编成指令，让安装者自己补上缺的那一段。
 - 分享面两档：Team 或 public link；发布前 `View Details` 列出打了什么包。作者的判断是这类模板会大量出现，模板要按软件来评估，不是按 prompt 来评估：得读它的上下文与集成。
 
-这四条约束（不含密钥、不含脚本、装回要重建、发布前列清单）是模板功能的**验收面**，不是宣传语。
+原文给的三条约束（不含脚本、装回要重建、发布前列清单）是模板功能的**验收面**，不是宣传语；「不含密钥」是 Anbot 自己的结论——原文只说模板是匿名私有版本，没说做法，而 Anbot 的 secret 独立存储且按 Bot 收窄，打包天然不夹带。
 
 ### 2.3 `how-i-run-multiple-teams-of-grok-bots`：一项目 = 一渠道 + 一块板 + 一个 PM Bot
 
@@ -101,7 +102,7 @@
 - 连接器必须管理员在云控制台先开通，成员才看得见；每个人用自己连的账号，所以 Bot 只看到那个人的数据；共享服务账号是允许的例外。
 - 三种团队 Bot 角色：Owner 全能改；Manager 能改设置、能分享、能看它学到了什么；Collaborator 能用、能跟它聊、能教它。
 - 共享教学走建议队列：有人要教整个团队的东西时，Bot 先把它存成一条建议，owner 或 Manager 批准或驳回之后才对全队生效。
-- 隐私边界写得明确：「Managers can't read another member's individual chat with the Bot.」
+- 隐私边界写得明确：owner 与 Manager 都读不到别的成员与 Bot 的单独对话。
 - 治理面：Enterprise Conversation Insights 看「工作被交给 Bot 的比例」；SCIM/SSO/Cursor 策略沿用；开启会议能力后 Bot 进 Meet/Zoom/Teams 做纪要；Cursor Cloud Agents 走既有管控。
 
 这一篇的骨架是「**开通权在上、改动权分层、共享改动要批**」，与 Anbot 已定的三层（Anbot / 行业 Main Bot / 专业 Bot，ADR-018、D-039）不完全同构，但「共享改动要批」这条 Anbot 确实没有（§3 第 4 行）。
@@ -119,7 +120,7 @@
 | 3 | 规则用自然语言写，allow/block 名单引导 reviewer | 在设置里用自然语言写规则，allow/block 名单引导 reviewer（`grok-bot-101`） | 只有 DSH 权限预设 `ds-bot/src/host/permissions.js:1-5`（每个 Bot 一个预设、群可统一），没有书面规则这一层 | 缺 |
 | 4 | 团队级教学先成建议，owner/manager 批准才生效 | 共享教学先存成建议，owner 或 Manager 批准或驳回（`grok-bot-for-admins`） | 技能与 AGENTS.md 的提案要有批准卡（`learning.js:5` 「A proposal waits as a card in the Bot's chat until approved」），但**记忆**没有这一闸：群记忆由 keeper 的模型在闲时直接写入（`memory-review.js:1-8`），只有 `journal.jsonl` 留痕；跨 Bot 改记忆另要 Main Bot（`memory.js:686`） | 缺一道闸 |
 | 5 | 凭证按 Bot 收窄，登录态不自动扩散全队 | 原文自承代价：一个 Bot 登录过的站点，别的 Bot 也进得去（`grok-bot-101`） | `secrets.js:28` 凭证按 `scope`（`all` 或具体 `botId[]`）判定；`:520` 是同一个 `canUse(secret, botId)` 判据；连接器走本地网关，真实凭证不进 mcp-client 配置（`connectors/gateway.js:1-5`） | 已覆盖且更强 |
-| 6 | 只读模式作为硬开关，而不是靠 prompt 自律 | 岗位篇里是 prompt 级：「I've set mine to read-only.」 | `connectors/gateway.js:6`：只读时 `tools/list` 只回 `readOnlyHint` 工具，写调用在本地直接拒；`:66-68`、`:152-156` | 已覆盖且更强 |
+| 6 | 只读模式作为硬开关，而不是靠 prompt 自律 | 岗位篇里是 prompt 级：「I've set mine to read-only.」（`grok-bot-for-work`） | `connectors/gateway.js:6`：只读时 `tools/list` 只回 `readOnlyHint` 工具，写调用在本地直接拒；`:66-68`、`:152-167` | 已覆盖且更强 |
 | 7 | 外环收集、内环执行，交给下层的是干净 prompt | 内层 agent 背着外层带来的脏上下文（`grok-bot-101`） | `handoffs.js:1-6`（活交给别的 Bot，结果自己往上升）；`prompt.js:58` 要求带可执行检查，缺证据算返工 | 已覆盖且更强 |
 | 8 | 桌面可交还给用户，Bot 不硬扛 | 桌面可以像远程电脑那样交还（`grok-bot-101`） | `computer/index.js:1-5`（按 Bot 的等级、应用同意、一应用一租约、接管/交还）；`browser/session.js:203` 等人接手时报错并给出恢复路径 | 已覆盖 |
 | 9 | 能力打包成分发单元（skill + memory + plugin），排除密钥与脚本 | 模板打包 skill、memory、plugin，自定义代码与脚本不打包（`templates-for-grok-bot`） | 22 个团队工具（`ds-bot/src/host/tools.js` 全部 `name: '<tool>'`）里没有 export/import/share/clone；`bot-presets.js:5` 的 `anbot-preset-` 只解决本机预设挂载 | 缺 |
@@ -134,7 +135,7 @@
 写这一节是为了避免把「Anbot 没有」当成默认结论——有四处 Anbot 的实现比指南描述得更硬，回改反而会退步：
 
 1. **凭证不扩散。** 原文把「一个 Bot 登录全队可用」当已知代价写出来（`grok-bot-101`）；Anbot 的 secret 带 `scope`，默认能收窄到具体 Bot（`secrets.js:28`）。
-2. **只读是网关级拒写，不是 prompt 自律。** `gateway.js:152-156` 在读只读标记后直接拒 `tools/call`，`:66-68` 连 `tools/list` 都只回只读工具。
+2. **只读是网关级拒写，不是 prompt 自律。** `gateway.js:152-167` 在读只读标记后直接拒 `tools/call`，`:66-68` 连 `tools/list` 都只回只读工具。
 3. **验收要执行证据。** `prompt.js:58`：带 typed checks 的委派，回复里没有匹配的执行证据就退回返工，「Never treat a Bot's "done" sentence as acceptance」——这是原文（`grok-bot-101`）「交回结果」之上多出来的一层。
 4. **审批把不可信输入写进系统提示。** 不用靠每条业务 prompt 各自叮嘱「截图是数据不是指令」（岗位篇的做法），`REVIEW_SYSTEM` 一次写清。
 
@@ -158,13 +159,13 @@
 
 现状：没有导出/分享入口；`bot-presets.js:5` 只管本机预设挂载。已有地基是桌面 App 的「导入已有团队」（`app/src/import.mjs:1`：从用户自己的 DSH 读团队，只读不改），但那是**本机迁移**，不是**跨人分发**。
 
-原文（`templates-for-grok-bot`）给的四条验收面可以直接借用（也正好避开了 Anbot 的软肋）：不含密钥（Anbot 的 secret 本就是独立存储 + 按 Bot 收窄，打包天然不夹带）、不含脚本（打包只含 skill / memory / 契约 / 插件引用）、装回要重建（缺的插件、文件夹、连接器由安装者自己补齐）、发布前列清单（装之前能看清打了什么包）。
+原文（`templates-for-grok-bot`）给的三条验收面可以直接借用：不含脚本（打包只含 skill / memory / 契约 / 插件引用）、装回要重建（缺的插件、文件夹、连接器由安装者自己补齐）、发布前列清单（装之前能看清打了什么包）；Anbot 自己再加一条不含密钥（secret 本就是独立存储 + 按 Bot 收窄，打包天然不夹带）——这一条原文没说，是按 Anbot 的存储方式推出来的，也正好避开软肋。
 
 三个待定口径：(a) 打包单元是 Bot 还是「Bot + 群 + 团队记忆」；(b) 记忆怎么脱敏（原文只说「anonymized」，没说做法；`templates-for-grok-bot`）；(c) 分享面——只有本地文件/链接，还是要有可浏览的目录。
 
 ### 5.3 编制纪律（成本最低）
 
-现状：`prompt.js:32` 只查重就建；群有 12 人硬上限（`constants.js:59`），没有软上限，也没有「先提案后批准」。已有的同构机制是学习提案的批准卡（`learning.js:5`），但那条路只针对技能与 AGENTS.md。（这一条是 2026-12-04 的现状：ADR-026 与 D-193 之后建 Bot 已改成先出提案卡、用户点头才建，实现见 `ds-bot/src/features/proposals/host/proposals.js` 的 `propose_bot` / `revise_bot_proposal` 与 `ds-bot/src/host/prompt.js:160` 的 `ANBOT_NEW_BOT`，下面的建议已被它超越。）
+现状：`prompt.js:32` 只查重就建；群有 12 人硬上限（`constants.js:59`），没有软上限，也没有「先提案后批准」。已有的同构机制是学习提案的批准卡（`learning.js:5`），但那条路只针对技能与 AGENTS.md。（这一条是 2026-12-04 的现状：ADR-026 与 D-193 之后建 Bot 已改成先出提案卡、用户点头才建，实现见 `ds-bot/src/features/proposals/host/proposals.js` 的 `propose_bot` / `revise_bot_proposal` 与 `ds-bot/src/host/prompt.js:160` 的 `ANBOT_NEW_BOT`（这两处指针按 2026-12-11 的 main `98914e22b` 核对，不属于本文的基线 `0ab802f9`），下面的建议已被它超越。）
 
 可借的只有纪律，不借数字：复用优先 → 先提案（新建几个、各管什么、为什么现有 Bot 不够）→ 用户点头才 `create_bot`。落地位置就是 `prompt.js` 里 create_bot 那一段，不需要新工具（ADR-026 落地后改走提案卡，见上）。
 
