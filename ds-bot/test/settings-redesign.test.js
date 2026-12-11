@@ -440,7 +440,7 @@ test('Settings search opens as a palette from the rail or ⌘K, finds settings, 
     assert.ok(searchInput())
 
     // Exact visible control labels match.
-    for (const q of ['Show thinking', 'Bot animation', 'Bring up related memory', 'Background commands', 'Bubble width']) {
+    for (const q of ['Bot animation', 'Bring up related memory', 'Background commands', 'Bubble width']) {
       type(q)
       assert.ok(hits().length >= 1, `search should match "${q}"`)
     }

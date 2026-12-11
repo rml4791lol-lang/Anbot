@@ -9,7 +9,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const MarkdownText = () => null
 const bundle = await build({
   stdin: {
-    contents: "export { AssistantCell, Bubbles, ChatRows, ThinkingRow, ToolCell } from './src/client/cells.js'\nexport { UserMessageCell } from './src/features/reply-view/client/user-message.js'",
+    contents: "export { AssistantCell, Bubbles, ChatRows, ToolCell } from './src/client/cells.js'\nexport { UserMessageCell } from './src/features/reply-view/client/user-message.js'",
     resolveDir: root,
   },
   bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'silent',
@@ -35,9 +35,9 @@ runInNewContext(bundle.outputFiles[0].text, {
     return platform[name]
   },
 })
-const { AssistantCell, Bubbles, ChatRows, ThinkingRow, ToolCell, UserMessageCell } = module.exports
+const { AssistantCell, Bubbles, ChatRows, ToolCell, UserMessageCell } = module.exports
 
-const renderers = ['Bubbles', 'Bubble', 'ChatRows', 'EarlierUser', 'GroupMessage', 'GroupReplies', 'SpeakerHead', 'ThinkingRow', 'ToolCell', 'ProjectedContent']
+const renderers = ['Bubbles', 'Bubble', 'ChatRows', 'EarlierUser', 'GroupMessage', 'GroupReplies', 'SpeakerHead', 'ToolCell', 'ProjectedContent']
 const expand = (node) => {
   if (Array.isArray(node)) return node.flatMap(expand)
   if (node === null || typeof node !== 'object') return node
@@ -82,17 +82,6 @@ test('only a persistent settled Assistant reply exposes its text to the native q
     assert.equal(sources(tree).length, expected === '' ? 1 : 0)
     assert.equal(findAll(tree, node => node.type === MarkdownText)[0].props['data-text-interaction-source'], undefined)
   }
-})
-
-test('settled reasoning joins the interaction only after its live stream ends', () => {
-  const props = assistantProps({ blocks: [{ kind: 'reasoning', text: 'Check the evidence.' }] }, { thinking: true })
-  const cell = AssistantCell(props)
-  const row = findAll(cell, node => node.type === ThinkingRow)[0]
-  assert.equal(row.props.textInteractionSource, true)
-  const box = findAll(expand(row), node => withClass(node, 'bt-think-text'))[0]
-  assert.equal(box.props['data-text-interaction-source'], '')
-  const live = findAll(expand(ThinkingRow({ text: 'Still thinking', live: true, textInteractionSource: true })), node => withClass(node, 'bt-think-text'))[0]
-  assert.equal(live.props['data-text-interaction-source'], undefined)
 })
 
 // This bundle has the text projection of a DSH before 0.2.1-alpha.3: Anbot draws the

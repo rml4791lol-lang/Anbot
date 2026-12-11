@@ -29,7 +29,7 @@ runInNewContext(bundle.outputFiles[0].text, {
     return platform[name]
   },
 })
-const { AssistantCell, TurnTailCell, ThinkingRow, CellEmpty } = module.exports
+const { AssistantCell, TurnTailCell, CellEmpty } = module.exports
 
 // Renders the named components of an element tree, leaving the rest as elements.
 const expand = (node, names) => {
@@ -193,9 +193,9 @@ test('a Bot reply in its own chat stays whole up to 20,000 characters', () => {
   assert.equal(reply('w'.repeat(25_000)), 'w'.repeat(600))
 })
 
-// #465: the thinking row stays a switchable extra, and the one activity row is
-// never given up to it.
-test('the thinking row shows only with its switch on, and the activity row is never yielded to it', () => {
+// #009: the thinking row is gone. A step that only thinks draws nothing, and the
+// one activity row keeps its note for a reply.
+test('a step that only thinks draws nothing, and the activity row keeps its note for a reply', () => {
   const cell = (prefs, blocks, steps) => {
     effects.length = 0
     const noted = []
@@ -210,16 +210,14 @@ test('the thinking row shows only with its switch on, and the activity row is ne
   }
   const reason = [{ kind: 'reasoning', text: 'Weighing it' }]
   const thinking = { turn: 3, step: 1, status: 'running', blocks: reason }
-  // Off: a thinking step draws nothing — the empty mark — and notes nothing.
-  const off = cell({}, reason, [thinking])
-  assert.equal(off.out?.type, CellEmpty)
-  assert.deepEqual(off.noted, [])
-  // On: the live row shows — and still notes nothing, so the activity row stays.
-  const on = cell({ thinking: true }, reason, [thinking])
-  assert.equal(find(on.out, node => node.type === ThinkingRow).length, 1)
-  assert.equal(on.noted.filter(id => id.startsWith('think:')).length, 0)
-  assert.deepEqual(on.noted, [])
-  // A reply streaming in does give the activity row its one note, on or off.
+  // A thinking step draws nothing — the empty mark — and notes nothing, whatever the
+  // old switch says.
+  for (const prefs of [{}, { thinking: true }]) {
+    const only = cell(prefs, reason, [thinking])
+    assert.equal(only.out?.type, CellEmpty)
+    assert.deepEqual(only.noted, [])
+  }
+  // A reply streaming in does give the activity row its one note.
   const replying = { turn: 3, step: 1, status: 'running', blocks: [{ kind: 'reasoning', text: 'Weighing it' }, { kind: 'text', text: 'Done' }] }
   for (const prefs of [{}, { thinking: true }]) {
     const { noted } = cell(prefs, replying.blocks, [replying])

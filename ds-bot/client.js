@@ -1531,7 +1531,6 @@ var JA = {
   "Flat": "フラット",
   "Bubble width": "バブルの幅",
   "Text width": "本文の幅",
-  "Show thinking": "思考プロセスを表示",
   "Work status": "作業状態",
   "Detailed": "詳細",
   "Compact": "コンパクト",
@@ -3086,7 +3085,6 @@ var JA = {
   "Plan a three-day trip to Kyoto.": "京都3日間の旅程を考えて。",
   "Switch Bots to {model}…": "Bot を {model} に切り替え…",
   "Switch {names} to {model}?": "{names} を {model} に切り替えますか？",
-  "Thought for a few seconds": "数秒考えました",
   "Day one: the eastern temples. Day two: Arashiyama. Day three: Nishiki Market and a quiet tea house.": "1日目は東山の寺院、2日目は嵐山、3日目は錦市場と静かな茶屋へ。",
   "Today {count}": "今日 {count}",
   "Used by {names}": "{names} が使用中",
@@ -6143,7 +6141,6 @@ var KO = {
   Flat: "플랫",
   "Bubble width": "말풍선 너비",
   "Text width": "본문 너비",
-  "Show thinking": "사고 과정 표시",
   "Work status": "작업 상태",
   "Detailed": "상세",
   "Compact": "간결",
@@ -7730,7 +7727,6 @@ var KO = {
   "Plan a three-day trip to Kyoto.": "교토 3일 여행 일정을 짜 줘.",
   "Switch Bots to {model}…": "Bot을 {model}(으)로 전환…",
   "Switch {names} to {model}?": "{names}을(를) {model}(으)로 전환할까요?",
-  "Thought for a few seconds": "몇 초 동안 생각함",
   "Day one: the eastern temples. Day two: Arashiyama. Day three: Nishiki Market and a quiet tea house.": "첫째 날은 동쪽 사찰, 둘째 날은 아라시야마, 셋째 날은 니시키 시장과 조용한 찻집.",
   "Today {count}": "오늘 {count}",
   "Used by {names}": "{names} 사용 중",
@@ -10787,7 +10783,6 @@ var ES = {
   Flat: "Plano",
   "Bubble width": "Ancho de burbuja",
   "Text width": "Ancho de texto",
-  "Show thinking": "Mostrar razonamiento",
   "Work status": "Estado del trabajo",
   "Detailed": "Detallado",
   "Compact": "Compacto",
@@ -12374,7 +12369,6 @@ var ES = {
   "Plan a three-day trip to Kyoto.": "Planifica un viaje de tres días a Kioto.",
   "Switch Bots to {model}…": "Cambiar Bots a {model}…",
   "Switch {names} to {model}?": "¿Cambiar {names} a {model}?",
-  "Thought for a few seconds": "Pensó unos segundos",
   "Day one: the eastern temples. Day two: Arashiyama. Day three: Nishiki Market and a quiet tea house.": "Día uno: los templos del este. Día dos: Arashiyama. Día tres: el mercado de Nishiki y una casa de té tranquila.",
   "Today {count}": "Hoy {count}",
   "Used by {names}": "Lo usa {names}",
@@ -15420,7 +15414,6 @@ var FR = {
   "Flat": "Plat",
   "Bubble width": "Largeur des bulles",
   "Text width": "Largeur du texte",
-  "Show thinking": "Afficher la réflexion",
   "Work status": "État du travail",
   "Detailed": "Détaillé",
   "Compact": "Compact",
@@ -16974,7 +16967,6 @@ var FR = {
   "Plan a three-day trip to Kyoto.": "Prépare un voyage de trois jours à Kyoto.",
   "Switch Bots to {model}…": "Passer les Bots à {model}…",
   "Switch {names} to {model}?": "Passer {names} à {model} ?",
-  "Thought for a few seconds": "A réfléchi quelques secondes",
   "Day one: the eastern temples. Day two: Arashiyama. Day three: Nishiki Market and a quiet tea house.": "Jour un : les temples de l’est. Jour deux : Arashiyama. Jour trois : le marché Nishiki et une maison de thé paisible.",
   "Today {count}": "Aujourd’hui {count}",
   "Used by {names}": "Utilisé par {names}",
@@ -20032,7 +20024,6 @@ var DE = {
   Flat: "Flach",
   "Bubble width": "Blasenbreite",
   "Text width": "Textbreite",
-  "Show thinking": "Denkprozess anzeigen",
   "Work status": "Arbeitsstatus",
   "Detailed": "Ausführlich",
   "Compact": "Kompakt",
@@ -21617,7 +21608,6 @@ var DE = {
   "Plan a three-day trip to Kyoto.": "Plane eine dreitägige Reise nach Kyoto.",
   "Switch Bots to {model}…": "Bots auf {model} umstellen…",
   "Switch {names} to {model}?": "{names} auf {model} umstellen?",
-  "Thought for a few seconds": "Ein paar Sekunden nachgedacht",
   "Day one: the eastern temples. Day two: Arashiyama. Day three: Nishiki Market and a quiet tea house.": "Tag eins: die Tempel im Osten. Tag zwei: Arashiyama. Tag drei: der Nishiki-Markt und ein ruhiges Teehaus.",
   "Today {count}": "Heute {count}",
   "Used by {names}": "Genutzt von {names}",
@@ -24594,7 +24584,6 @@ var ZH = {
   Flat: "平铺",
   "Bubble width": "气泡宽度",
   "Text width": "正文宽度",
-  "Show thinking": "显示思考过程",
   "Work status": "工作状态",
   "Status bar": "状态条",
   "Context injection": "上下文注入",
@@ -25945,7 +25934,6 @@ var ZH = {
   "Plan a three-day trip to Kyoto.": "帮我规划一个三天的京都行程。",
   "Switch Bots to {model}…": "把 Bot 换成 {model}…",
   "Switch {names} to {model}?": "把 {names} 换成 {model}？",
-  "Thought for a few seconds": "思考了几秒",
   "Day one: the eastern temples. Day two: Arashiyama. Day three: Nishiki Market and a quiet tea house.": "第一天：东山的寺院。第二天：岚山。第三天：锦市场，再找一家安静的茶屋。",
   "Today {count}": "今天 {count}",
   "Used by {names}": "{names} 在用",
@@ -28136,16 +28124,16 @@ function keepDraft({ chatId, part, text: text3, files }, storage = globalThis.lo
   if (files.length === 0) keptFiles.delete(chatId);
   else keptFiles.set(chatId, { part, files: [...files] });
   const entry2 = entryFor(storage);
-  const texts2 = entry2.texts;
-  const before = texts2[chatId];
+  const texts = entry2.texts;
+  const before = texts[chatId];
   let changed = false;
   if (text3 === "") {
     if (before !== void 0) {
-      delete texts2[chatId];
+      delete texts[chatId];
       changed = true;
     }
   } else if (before?.part !== part || before?.text !== text3) {
-    texts2[chatId] = { part, text: text3 };
+    texts[chatId] = { part, text: text3 };
     changed = true;
   }
   if (!changed) {
@@ -28174,11 +28162,11 @@ function pruneDrafts(gone, storage = globalThis.localStorage) {
   if (gone.length === 0) return;
   for (const chatId of gone) keptFiles.delete(chatId);
   const entry2 = entryFor(storage, { sync: true });
-  const texts2 = entry2.texts;
-  const listed = gone.filter((chatId) => texts2[chatId] !== void 0);
+  const texts = entry2.texts;
+  const listed = gone.filter((chatId) => texts[chatId] !== void 0);
   if (listed.length === 0) return;
   for (const chatId of listed) {
-    delete texts2[chatId];
+    delete texts[chatId];
     entry2.dirtyKeys.add(chatId);
   }
   writeEntry(storage, entry2);
@@ -28908,7 +28896,6 @@ var MESSAGE_WIDTH = { min: 50, max: 100, step: 5 };
 var percent = (value, initial) => Number.isInteger(value) && value >= MESSAGE_WIDTH.min && value <= MESSAGE_WIDTH.max ? value : initial;
 var layoutOf = (prefs) => prefs?.layout === "flat" ? "flat" : "bubble";
 var effectsOf = (prefs) => prefs?.effects === "reduced" || prefs?.effects === "off" ? prefs.effects : "full";
-var thinkingShown = (prefs) => prefs?.thinking === true;
 var widthOf = (prefs) => percent(prefs?.width, 80);
 var flatWidthOf = (prefs) => percent(prefs?.flatWidth, 100);
 
@@ -29070,6 +29057,13 @@ function mentionSpans(text3, bots, { references = [] } = {}) {
   }
   return spans;
 }
+
+// src/shared/silent-text.js
+var SILENT_TURN_TEXT = /^\s*(?:[[【(（]\s*(?:pass|silent|silence|no\s*reply|nothing\s+to\s+report|done|noop|静默|收工|完|完毕|无回复|无需回复|略|跳过|待命)\s*[.。!！]*\s*[\]】)）]|pass\s*[.。!！]?)\s*$/i;
+var isSilentTurnText = (text3) => {
+  const trimmed2 = String(text3 ?? "").trim();
+  return trimmed2 === "" || SILENT_TURN_TEXT.test(trimmed2);
+};
 
 // src/shared/wire-tags.js
 var WIRE_TAG = /<\s*\/?\s*(?:[｜|]+\s*)?(?:DSML|antml|final|clusive)(?::[A-Za-z_-]+)?\s*(?:(?:[｜|]+\s*)?(?:invoke|calls|parameter)\b)?[^>\n]{0,200}>/giu;
@@ -29362,6 +29356,7 @@ function stripInternalText(text3) {
     return !INTERNAL_TEXT.test(trimmed2) && !INTERNAL_LINE.test(trimmed2) && !/^收到[：:]\s*$/u.test(trimmed2);
   }).join("\n").replace(/`stat[^`]*`\s*直接取的字节值，未换算，exit\s*\d+。?/g, "字节数已取好。").replace(/stat -f "%z"[^。\n]*exit\s*\d+。?/g, "字节数已取好。").replace(/PR\s*#(\d+)/g, "第$1号合并请求").replace(/[（(]\s*未合并[、，,]\s*未打\s*tag\s*[）)]/gi, "（还没合并，也没发版本）").replace(/[（(]\s*未打\s*tag\s*[）)]/gi, "（还没发版本）").replace(/打\s*tag/gi, "发版本").replace(/\bexit\s*(?:code[=:]?\s*)?\d+\b/gi, "").replace(/[，,]\s*未换算/g, "").replace(/[ \t]{2,}/g, " ").trim();
 }
+var visibleReplyTexts = (blocks) => (blocks ?? []).filter((block) => block.kind === "text").map((block) => stripInternalText(stripToolCallTags(block.text))).filter((text3) => text3.trim() !== "" && !isSilentTurnText(text3));
 function reminderPrompts(text3) {
   const one2 = /^reminder_prompt_json: (.*)$/m.exec(text3);
   const batch = /^reminders_json: (.*)$/m.exec(text3);
@@ -30298,7 +30293,7 @@ html[data-bt-collapsing] [class*="_frame"]:has(>[class*="_sidebarCol"]){transiti
 @media (prefers-reduced-motion:reduce){.bt-pill,.bt-pill-go,.bt-pill-go svg{transition:none!important}.bt-pill-go{filter:none}.bt-pill:active{transform:none}}
 
 /* The width settings: the share of the column a bubble may take, and the flat text. */
-body{--bt-msg-w:.8;--bt-flat-w:1;--bt-think-w:.62}
+body{--bt-msg-w:.8;--bt-flat-w:1}
 .bt-astack{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0}
 .bt-bubble{max-width:min(calc(var(--bt-msg-w) * 100%),calc(100% - 82px));background:var(--bt-bubble);color:var(--bt-ink);border-radius:18px;padding:7px 12px;font-size:var(--dsh-content-font-size,14px);line-height:calc(var(--dsh-content-font-size,14px) + 10px);box-sizing:border-box;overflow-wrap:anywhere;text-wrap:pretty;text-autospace:normal}
 .bt-msg:not(:first-child)>.bt-msg-line>.bt-bubble{border-start-start-radius:6px}
@@ -30866,8 +30861,6 @@ body[data-ds-dark-theme] .bt-set-palette-scrim{background:rgba(0,0,0,.5)}
 .bt-look-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-look-chat{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding:16px 18px 12px;box-sizing:border-box;font-size:var(--dsh-content-font-size,14px);line-height:1.57}
 .bt-look-user{align-self:flex-end;padding:8px 14px;border-radius:16px;background:var(--bt-user);color:var(--bt-user-ink);box-sizing:border-box;transition:max-width .3s ease}
-.bt-look-think{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--bt-ink-3)}
-.bt-look-think svg{width:13px;height:13px}
 .bt-look-bot{align-self:flex-start;padding:9px 14px;border-radius:16px;background:var(--bt-bubble);box-sizing:border-box;transition:max-width .3s ease,padding .2s ease}
 .bt-look[data-flat] .bt-look-bot{padding:0;background:none}
 .bt-look-composer{margin-top:auto;display:flex;align-items:center;gap:8px;height:38px;padding:0 5px 0 14px;border-radius:12px;background:var(--bt-card);box-shadow:0 0 0 .5px var(--bt-line-2);font-size:13px;color:var(--bt-ink-3)}
@@ -31659,17 +31652,6 @@ var CONVERSATION_CSS = `
 /* DSH's row spans share no semantic hooks beyond the option; keep descriptions
    beside their labels without changing their flex sizing or overflow. */
 [data-trigger-menu] [role=option]>span{text-align:left}
-.bt-think{font-size:13px;line-height:18px;color:var(--bt-ink-2);margin:2px 0 4px;width:fit-content;max-width:min(calc(var(--bt-think-w) * 100%),64ch)}
-body[data-bt-layout=flat] .bt-think{max-width:min(calc(var(--bt-think-w) * 100%),64ch)}
-.bt-think summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px}
-.bt-think summary::-webkit-details-marker{display:none}
-.bt-think-time{font-variant-numeric:tabular-nums;white-space:nowrap}
-/* Five lines of the 18px line height; the rest scrolls inside the box. */
-.bt-think-text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;padding-left:10px;border-left:2px solid var(--bt-line-2);max-height:90px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;outline:none}
-.bt-think-text:focus-visible{border-left-color:var(--bt-ink-2)}
-.bt-think-text[data-fade=top]{mask-image:linear-gradient(to bottom,transparent,#000 18px)}
-.bt-think-text[data-fade=bottom]{mask-image:linear-gradient(to top,transparent,#000 18px)}
-.bt-think-text[data-fade=both]{mask-image:linear-gradient(to bottom,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
 .bt-event{display:flex;justify-content:center;align-items:center;gap:2px;min-height:24px;margin:2px 0;font-size:12px;line-height:16px;color:var(--bt-ink-2);flex-wrap:wrap}
 .bt-work-chip{display:inline-flex;align-items:center;gap:8px;max-width:min(100%,360px);height:28px;padding:0 10px 0 12px;border:0;border-radius:999px;background:var(--bt-tag-bg);color:var(--bt-ink);font:inherit;font-size:12px;line-height:16px;cursor:pointer}
 .bt-work-chip:hover{background:var(--bt-hover)}
@@ -61666,7 +61648,7 @@ var import_react76 = require("react");
 var CATEGORIES = [["dev", "Developer"], ["docs", "Docs & files"], ["work", "Work"], ["design", "Design"], ["data", "Data"], ["commerce", "Commerce"], ["search", "Search"]];
 var FEATURED = ["github", "mail", "notion", "linear", "figma", "slack"];
 var PREVIEW = 6;
-var matches2 = (query, ...texts2) => query === "" || texts2.join(" ").toLowerCase().includes(query.toLowerCase());
+var matches2 = (query, ...texts) => query === "" || texts.join(" ").toLowerCase().includes(query.toLowerCase());
 function useJustConnected(state) {
   const last = (0, import_react76.useRef)(state);
   const [fresh, setFresh] = (0, import_react76.useState)(false);
@@ -68025,7 +68007,6 @@ function LookPreview({ roster, prefs }) {
       "div",
       { className: "bt-look-chat" },
       (0, import_react94.createElement)("div", { className: "bt-look-user", style: { maxWidth: `${width}%` } }, t("Plan a three-day trip to Kyoto.")),
-      thinkingShown(prefs) ? (0, import_react94.createElement)("div", { className: "bt-look-think" }, (0, import_react94.createElement)(ClockIcon), t("Thought for a few seconds"), (0, import_react94.createElement)(ChevronRightIcon)) : null,
       (0, import_react94.createElement)(
         "div",
         { className: "bt-look-bot", style: { maxWidth: `${flat ? flatWidthOf(prefs) : width}%` } },
@@ -68109,8 +68090,7 @@ function AppearancePage({ roster, actions, run: run2, dsh }) {
       (0, import_react94.createElement)(SetRow, { label: t("Message layout") }, (0, import_react94.createElement)(Choice2, { label: t("Message layout"), value: layoutOf(prefs), options: LAYOUTS, pick: (id) => run2(actions.setPrefs({ layout: id })) })),
       // The flat layout's text has a width of its own; the bubble width stays for the user's messages.
       layoutOf(prefs) === "flat" ? (0, import_react94.createElement)(SetRow, { label: t("Text width") }, (0, import_react94.createElement)(WidthSlider, { label: t("Text width"), value: flatWidthOf(prefs), save: (flatWidth) => run2(actions.setPrefs({ flatWidth })) })) : null,
-      (0, import_react94.createElement)(SetRow, { label: t("Bubble width") }, (0, import_react94.createElement)(WidthSlider, { label: t("Bubble width"), value: widthOf(prefs), save: (width) => run2(actions.setPrefs({ width })) })),
-      (0, import_react94.createElement)(SetRow, { label: t("Show thinking") }, (0, import_react94.createElement)(Switch, { label: t("Show thinking"), on: thinkingShown(prefs), onChange: (thinking) => run2(actions.setPrefs({ thinking })) }))
+      (0, import_react94.createElement)(SetRow, { label: t("Bubble width") }, (0, import_react94.createElement)(WidthSlider, { label: t("Bubble width"), value: widthOf(prefs), save: (width) => run2(actions.setPrefs({ width })) }))
     ),
     (0, import_react94.createElement)(
       SetSection,
@@ -72071,19 +72051,14 @@ var PROPOSE_CSS = `
 `;
 
 // src/features/reply-view/client/turn-reasoning.js
-function turnReasoning(steps, current2) {
+function opensReply(steps, current2) {
   const members = steps.length ? steps : [current2];
-  if (members.findLast((step) => stepReasoning(step) !== "")?.step !== current2.step) return "";
-  return members.map(stepReasoning).filter(Boolean).join("\n\n");
+  return members.find((step) => visibleReplyTexts(step.blocks).length > 0)?.step === current2.step;
 }
-function opensReply(steps, current2, withReasoning = true) {
-  const members = steps.length ? steps : [current2];
-  const reasoner = withReasoning ? members.findLast((step) => stepReasoning(step) !== "") : void 0;
-  return members.find((step) => texts(step).length > 0 || step === reasoner)?.step === current2.step;
-}
-var thinkingStep = (steps) => steps.find(thinkingLive);
-var thinkingLive = (step) => step.status === "running" && texts(step).length === 0 && step.blocks.some((block) => block.kind === "reasoning");
-var texts = (step) => step.blocks.filter((block) => block.kind === "text" && block.text.trim() !== "");
+var ACTIVITY = "▸ ";
+var isActivity = (line) => line.startsWith(ACTIVITY);
+var reasoningText = (step) => step.blocks.filter((block) => block.kind === "reasoning").map((block) => visibleReasoning(block.text)).join("\n");
+var stepActivity = (step) => reasoningText(step).split("\n").filter(isActivity).map((line) => line.slice(ACTIVITY.length).trim()).filter(Boolean);
 var visibleReasoning = (text3) => {
   if (text3[0] !== "<") return text3;
   if ("<signature>".startsWith(text3)) return "";
@@ -72091,11 +72066,6 @@ var visibleReasoning = (text3) => {
   const end = text3.indexOf("</signature>");
   return end === -1 ? "" : text3.slice(end + "</signature>".length).replace(/^(\r?\n)+/, "");
 };
-var ACTIVITY = "▸ ";
-var isActivity = (line) => line.startsWith(ACTIVITY);
-var reasoningText = (step) => step.blocks.filter((block) => block.kind === "reasoning").map((block) => visibleReasoning(block.text)).join("\n");
-var stepReasoning = (step) => reasoningText(step).split("\n").filter((line) => !isActivity(line)).join("\n").trim();
-var stepActivity = (step) => reasoningText(step).split("\n").filter(isActivity).map((line) => line.slice(ACTIVITY.length).trim()).filter(Boolean);
 
 // src/shared/group-replies.js
 function relayRange(text3) {
@@ -72903,28 +72873,28 @@ function installUserBubble(slots, drawRows) {
   };
 }
 function contentParts(content) {
-  const texts2 = [];
+  const texts = [];
   const attachments = [];
   const rest = [];
   for (const block of Array.isArray(content) ? content : []) {
-    if (block?.type === "text" && typeof block.text === "string") texts2.push(block.text);
+    if (block?.type === "text" && typeof block.text === "string") texts.push(block.text);
     else if ((block?.type === "image" || block?.type === "file") && block.attachment !== void 0) attachments.push(block);
     else rest.push(block);
   }
-  return { text: texts2.join("\n"), attachments, rest };
+  return { text: texts.join("\n"), attachments, rest };
 }
 function hostContent(content, { referenceLabels, skillNames: skillNames2 } = {}) {
-  const texts2 = [];
+  const texts = [];
   const attachments = [];
   const extraBlocks = [];
   for (const block of Array.isArray(content) ? content : []) {
-    if (block?.type === "text" && typeof block.text === "string") texts2.push(block.text);
+    if (block?.type === "text" && typeof block.text === "string") texts.push(block.text);
     else if (block?.type === "image" && block.attachment !== void 0) attachments.push({ type: "image", image: { attachment: block.attachment } });
     else if (block?.type === "file" && block.attachment !== void 0) attachments.push({ type: "file", file: block.attachment });
     else extraBlocks.push(block);
   }
   return {
-    text: texts2.join(""),
+    text: texts.join(""),
     attachments,
     extraBlocks,
     facts: { ...referenceLabels === void 0 ? {} : { sessionLabels: referenceLabels }, ...skillNames2 === void 0 ? {} : { skillNames: skillNames2 } }
@@ -73245,7 +73215,7 @@ var TRIGGER_ROSTER_FIELDS = ["bots", "byId", "roomsById", "exchangeTurns", "pref
 var TOOL_ROSTER_FIELDS = ["bots", "byId", "rooms", "roomsById", "exchangeTurns", "prefs", "closedCards", "questions", "views", "secrets", "secretRequests", "connectors", "connectorRequests", "mailRequests", "browser", "computer", "proposals", "models"];
 var sameStringList = (a, b) => a === b || Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, i) => item === b[i]);
 var sameBubbles = (a, b) => sameStringList(a.texts, b.texts) && a.selfId === b.selfId && a.actions === b.actions && a.streaming === b.streaming && a.sessionId === b.sessionId && a.msgKey === b.msgKey && a.useUi === b.useUi && a.lead === b.lead && a.mentions === b.mentions && a.fold === b.fold && a.whole === b.whole && a.time === b.time && a.textInteractionSource === b.textInteractionSource && a.roster?.bots === b.roster?.bots && a.roster?.byId?.[a.selfId]?.name === b.roster?.byId?.[b.selfId]?.name;
-var Bubbles = memo(function Bubbles2({ texts: texts2, roster, selfId, actions, streaming, sessionId, msgKey, useUi, lead, mentions, fold = FOLD_AT, whole: whole3, time, textInteractionSource }) {
+var Bubbles = memo(function Bubbles2({ texts, roster, selfId, actions, streaming, sessionId, msgKey, useUi, lead, mentions, fold = FOLD_AT, whole: whole3, time, textInteractionSource }) {
   const onClick = (event) => {
     const target = mentionTarget(event);
     if (target === null) return;
@@ -73253,7 +73223,7 @@ var Bubbles = memo(function Bubbles2({ texts: texts2, roster, selfId, actions, s
     event.stopPropagation();
     actions.openSession(target);
   };
-  const cleaned = texts2.map(stripToolCallTags).filter((text3) => text3.trim() !== "");
+  const cleaned = texts.map(stripToolCallTags).filter((text3) => text3.trim() !== "");
   const useReadUi = useUi ?? useNullUi;
   const reactions = useReadUi((state) => msgKey ? state.reactions?.[msgKey] ?? null : null);
   return (0, import_react110.createElement)(
@@ -73493,79 +73463,6 @@ function MessageTools({ text: text3, copySource = text3, name, sessionId, react,
     ), document.body) : null
   );
 }
-var MAX_THINKING_TIMES = 500;
-var thinkingTimes = /* @__PURE__ */ new Map();
-function useThinkingMs({ sessionId, turn, settledSteps, skip }) {
-  const key = `${sessionId}:${turn}`;
-  const initial = thinkingTimes.get(key);
-  const [ms2, setMs] = (0, import_react110.useState)(() => initial?.steps === settledSteps ? initial.ms : void 0);
-  (0, import_react110.useEffect)(() => {
-    const cached = lruGet(thinkingTimes, key);
-    if (skip) {
-      setMs(cached?.steps === settledSteps ? cached.ms : void 0);
-      return void 0;
-    }
-    if (cached !== void 0 && cached.steps === settledSteps) {
-      setMs(cached.ms);
-      return void 0;
-    }
-    const control = new AbortController();
-    call("thinking", { sessionId, turn }, control.signal).then((value) => {
-      lruSet(thinkingTimes, key, { steps: settledSteps, ms: value?.ms }, MAX_THINKING_TIMES);
-      setMs(value?.ms);
-    }).catch(() => {
-    });
-    return () => control.abort();
-  }, [key, settledSteps, skip]);
-  return ms2;
-}
-var MAX_ROW_VIEWS = 200;
-var rowViews = /* @__PURE__ */ new Map();
-function ThinkingRow({ text: text3, live, at, ms: ms2, viewKey, textInteractionSource }) {
-  const box2 = (0, import_react110.useRef)(null);
-  const view = (0, import_react110.useRef)(lruGet(rowViews, viewKey));
-  const atEnd = (0, import_react110.useRef)(view.current?.atEnd ?? true);
-  const [open, setOpen] = (0, import_react110.useState)(view.current?.open ?? false);
-  const [fade, setFade] = (0, import_react110.useState)(void 0);
-  const remember = (patch) => {
-    if (viewKey !== void 0) lruSet(rowViews, viewKey, { ...rowViews.get(viewKey), ...patch }, MAX_ROW_VIEWS);
-  };
-  const measure = () => {
-    const el = box2.current;
-    atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 2;
-    remember({ atEnd: atEnd.current, top: el.scrollTop });
-    const above = el.scrollTop > 0;
-    setFade(above && !atEnd.current ? "both" : above ? "top" : !atEnd.current ? "bottom" : void 0);
-  };
-  const toggle = (event) => {
-    const next = event.currentTarget.open;
-    if (next) atEnd.current = true;
-    remember({ open: next });
-    setOpen(next);
-  };
-  (0, import_react110.useLayoutEffect)(() => {
-    if (!open) return;
-    const el = box2.current;
-    const restore = view.current;
-    view.current = void 0;
-    if (atEnd.current) el.scrollTop = el.scrollHeight;
-    else if (restore?.top !== void 0) el.scrollTop = restore.top;
-    measure();
-  }, [text3, open]);
-  const title = live ? t("Thinking") : t("Thought it through");
-  return (0, import_react110.createElement)(
-    "details",
-    { className: "bt-think", open, onToggle: toggle },
-    (0, import_react110.createElement)(
-      "summary",
-      null,
-      title,
-      live && at !== void 0 ? (0, import_react110.createElement)(Elapsed, { at, className: "bt-think-time" }) : null,
-      !live && ms2 !== void 0 ? (0, import_react110.createElement)("span", { className: "bt-think-time" }, `· ${elapsedLabel(Math.max(1e3, ms2))}`) : null
-    ),
-    (0, import_react110.createElement)("div", { ref: box2, className: "bt-think-text", role: "region", "aria-label": title, tabIndex: 0, "data-fade": fade, "data-text-interaction-source": textInteractionSource && !live ? "" : void 0, onScroll: measure }, text3)
-  );
-}
 function useFileMentions({ node, openFile, fileMentions, useTurnData }) {
   const tail = useTurnData?.("turn-tail");
   const location2 = node.location;
@@ -73581,44 +73478,30 @@ function AssistantCell({ node, groupPart, sessionId, openFile, fileMentions, use
   const data = node.data;
   const steps = useTurnSteps(String(data.turn));
   const mentions = useFileMentions({ node, openFile, fileMentions, useTurnData });
-  const texts2 = groupPart === "reasoning" ? [] : data.blocks.filter((block) => block.kind === "text").map((block) => stripInternalText(stripToolCallTags(block.text))).filter((text3) => text3.trim() !== "");
+  const texts = groupPart === "reasoning" ? [] : visibleReplyTexts(data.blocks);
   const triggerKind = useTurnClock?.((state) => state[sessionId]?.[data.turn]?.trigger);
-  const idleOnly = texts2.length > 0 ? texts2.every(isAcknowledgementOnlyText) : turnProcess?.spec?.toolCallCount === 0;
+  const idleOnly = texts.length > 0 ? texts.every(isAcknowledgementOnlyText) : turnProcess?.spec?.toolCallCount === 0;
   const scheduledNoOp = data.status !== "running" && triggerKind === "schedule" && idleOnly;
   const hidden = Boolean(roster.roomsById[sessionId]) || isHiddenTurn(roster, sessionId, data.turn) || scheduledNoOp;
   const running = data.status === "running";
   const textInteractionSource = data.status === "settled" && data.finalNode?.messageId !== void 0;
-  const members = steps.length ? steps : [data];
-  const shown = thinkingShown(roster.prefs);
-  const reasoning = groupPart === "response" || !shown ? "" : turnReasoning(steps, data);
-  const thinking = groupPart === "response" || !shown ? void 0 : thinkingStep(members);
-  const ms2 = useThinkingMs({ sessionId, turn: data.turn, settledSteps: members.filter((step) => step.status !== "running").length, skip: hidden || reasoning === "" });
-  useLiveNote(actions, sessionId, `text:${node.key ?? data.seq}`, !hidden && running && texts2.length > 0 ? { text: true } : null);
+  useLiveNote(actions, sessionId, `text:${node.key ?? data.seq}`, !hidden && running && texts.length > 0 ? { text: true } : null);
   if (hidden) return (0, import_react110.createElement)(CellEmpty);
   const activity = groupPart === "response" ? [] : stepActivity(data);
-  if (texts2.length === 0 && !reasoning && activity.length === 0) return (0, import_react110.createElement)(CellEmpty);
+  if (texts.length === 0 && activity.length === 0) return (0, import_react110.createElement)(CellEmpty);
   const selfId = roster.byId[sessionId]?.id ?? sessionId;
   const speaker = layoutOf(roster.prefs) === "flat" ? roster.byId[sessionId] : void 0;
-  const head4 = speaker !== void 0 && opensReply(steps, data, shown) && (reasoning !== "" || texts2.length > 0 && !(groupPart === "response" && shown && turnReasoning(steps, data) !== ""));
+  const head4 = speaker !== void 0 && opensReply(steps, data) && texts.length > 0;
   return (0, import_react110.createElement)(
     import_react110.Fragment,
     null,
     head4 ? (0, import_react110.createElement)(SpeakerHead, { bot: speaker, time: data.time }) : null,
     activity.length ? (0, import_react110.createElement)("div", { className: "bt-agent-activity" }, activity.map((line, index) => (0, import_react110.createElement)("div", { key: index, className: "bt-agent-act", title: line }, (0, import_react110.createElement)("span", { className: "bt-agent-act-mark", "aria-hidden": true }), (0, import_react110.createElement)("span", { className: "bt-agent-act-text" }, activityParts(line))))) : null,
-    reasoning ? (0, import_react110.createElement)(ThinkingRow, {
-      text: reasoning,
-      live: thinking !== void 0,
-      viewKey: `${sessionId}:${data.turn}`,
-      textInteractionSource,
-      // The live clock counts the settled steps too: backing `at` by the settled
-      // time makes one Elapsed show settled + running.
-      ...thinking !== void 0 ? { at: typeof thinking.time === "number" ? thinking.time - (ms2 ?? 0) : void 0 } : { ms: ms2 }
-    }) : null,
-    texts2.length ? (0, import_react110.createElement)(
+    texts.length ? (0, import_react110.createElement)(
       import_react110.Fragment,
       null,
-      texts2.some((text3) => text3.length >= 1200) ? (0, import_react110.createElement)(AnswerQuestionLink, { key: sessionId, turn: data.turn }) : null,
-      (0, import_react110.createElement)(Bubbles, { texts: texts2, roster, selfId, actions, streaming: running, sessionId, msgKey: `${sessionId}:${data.turn}:${node.key ?? data.seq ?? ""}`, useUi, mentions, fold: FOLD_HUGE, time: speaker === void 0 ? data.time : void 0, textInteractionSource })
+      texts.some((text3) => text3.length >= 1200) ? (0, import_react110.createElement)(AnswerQuestionLink, { key: sessionId, turn: data.turn }) : null,
+      (0, import_react110.createElement)(Bubbles, { texts, roster, selfId, actions, streaming: running, sessionId, msgKey: `${sessionId}:${data.turn}:${node.key ?? data.seq ?? ""}`, useUi, mentions, fold: FOLD_HUGE, time: speaker === void 0 ? data.time : void 0, textInteractionSource })
     ) : null
   );
 }
@@ -73725,7 +73608,7 @@ function claimLines(claims) {
   for (const path3 of claims.missingFiles ?? []) lines3.push({ kind: "file", text: t("File not found: {path}", { path: path3 }) });
   return lines3;
 }
-function GroupMessage({ bot, text: text3, texts: texts2 = [text3], room: room2, sessionId, roster, actions, msgKey, useUi, whole: whole3, time, duration, claims, changes }) {
+function GroupMessage({ bot, text: text3, texts = [text3], room: room2, sessionId, roster, actions, msgKey, useUi, whole: whole3, time, duration, claims, changes }) {
   const ref = (0, import_react110.useRef)(null);
   (0, import_react110.useLayoutEffect)(() => {
     const el = ref.current;
@@ -73755,7 +73638,7 @@ function GroupMessage({ bot, text: text3, texts: texts2 = [text3], room: room2, 
       Number.isFinite(time) ? (0, import_react110.createElement)("span", { className: "bt-group-time", title: clockLabel(time) }, messageClock(time)) : null,
       took ? (0, import_react110.createElement)("span", { className: "bt-group-took", title: t("Ran for {duration}", { duration: took }) }, took) : null
     ),
-    (0, import_react110.createElement)(Bubbles, { texts: texts2, roster, selfId: bot.id, actions, sessionId: quoteSession, msgKey, useUi, lead: flat ? null : lead, whole: whole3, textInteractionSource: true }),
+    (0, import_react110.createElement)(Bubbles, { texts, roster, selfId: bot.id, actions, sessionId: quoteSession, msgKey, useUi, lead: flat ? null : lead, whole: whole3, textInteractionSource: true }),
     changes === void 0 ? null : (0, import_react110.createElement)(ChangesCard, { changes, actions }),
     claimLines(claims).map((line) => (0, import_react110.createElement)("div", { key: line.kind + line.text, className: `bt-claim bt-claim-${line.kind}`, role: "status", title: line.detail ?? void 0 }, line.text))
   );
@@ -74458,7 +74341,7 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
   return (0, import_react110.createElement)(
     "div",
     { className: "bt-group-replies" },
-    stacked.map(({ reply, index, texts: texts2, time, duration, claims, changes }, at) => {
+    stacked.map(({ reply, index, texts, time, duration, claims, changes }, at) => {
       const bot = roster.byId[reply.botId] ?? { id: reply.botId, name: reply.name, color: reply.color ?? "gray" };
       if (reply.kind === "user") {
         return (0, import_react110.createElement)(
@@ -74479,7 +74362,7 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
       if (reply.kind !== void 0) {
         return (0, import_react110.createElement)(RelayEvent, { key: `${reply.botId ?? reply.kind}-${index}`, reply, bot, room: room2, sessionId, actions, latestPaused: at === lastPausedIndex });
       }
-      return (0, import_react110.createElement)(GroupMessage, { key: `${reply.botId}-${index}`, bot, texts: texts2, room: room2, sessionId, roster, actions, msgKey: callId ? `${sessionId}:${callId}:${index}` : void 0, useUi, time, duration, claims, changes });
+      return (0, import_react110.createElement)(GroupMessage, { key: `${reply.botId}-${index}`, bot, texts, room: room2, sessionId, roster, actions, msgKey: callId ? `${sessionId}:${callId}:${index}` : void 0, useUi, time, duration, claims, changes });
     }),
     pending.map((id, at) => {
       const bot = roster.byId[id];

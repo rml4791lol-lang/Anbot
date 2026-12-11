@@ -2,6 +2,7 @@
 // Text helpers
 import { dateLocale, t } from './i18n.js'
 import { mentionSpans } from '../shared/mentions.js'
+import { isSilentTurnText } from '../shared/silent-text.js'
 import { stripWireTags } from '../shared/wire-tags.js'
 
 export const MENTION_ORIGIN = 'https://bots.local/'
@@ -326,6 +327,13 @@ export function stripInternalText(text) {
     .replace(/[ \t]{2,}/g, ' ')
     .trim()
 }
+// The reply text of a step: the wire tags and the internal notices taken out, and a
+// silent marker dropped. A text that is nothing but a silent marker ("[PASS]",
+// "（静默。）") is plumbing, not a reply, and never reaches the chat.
+export const visibleReplyTexts = blocks => (blocks ?? [])
+  .filter(block => block.kind === 'text')
+  .map(block => stripInternalText(stripToolCallTags(block.text)))
+  .filter(text => text.trim() !== '' && !isSilentTurnText(text))
 export { currentPart } from '../shared/chat-of-session.js'
 // The prompts in a due scheduled task's message. DSH frames it for the model: one
 // task as `reminder_prompt_json: "…"`, several as `reminders_json: [{reminder_prompt}]`.
