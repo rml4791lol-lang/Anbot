@@ -650,7 +650,7 @@ dex.subscribe(cb: (change: { kind: 'entry' | 'offer' | 'evolved' | 'quote'; id: 
 12. Bot 做事的规矩（草案是 11.6 的 v0）。
 13. 建 Bot 的规划（第 12 节）：草案卡的样子在 2026-12-04 的原型里确认；归档规则 2026-12-06 定了（见上面「专业 Bot 的卡片」下面两条）；查重怎么做、名称库、非技术岗位模板、负责人编制上限还没定。
 14. 套餐系统：页面形状已定（见「已定的行为 · 套餐」），其余未定项收在 [#103](https://github.com/rml4791lol-lang/Anbot/issues/103)。
-15. 星图的位置；以及第 12.4 节和 `AGENTS.md` 关于谁能建 Bot 的冲突。都收在 [#104](https://github.com/rml4791lol-lang/Anbot/issues/104)。
+15. 星图的位置；以及第 12.4 节和 `AGENTS.md` 还没对齐的那几条（删除、权限、Main Bot 身份）。都收在 [#104](https://github.com/rml4791lol-lang/Anbot/issues/104)。
 
 沿袭地图层的：内置专业 Bot 的首批名单；S 要不要。
 

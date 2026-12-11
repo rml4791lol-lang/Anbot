@@ -1,7 +1,7 @@
 // One professional Bot up close: the tasks it holds, the evidence those tasks left,
 // its skills, the last line of its own chat and its settings. The design is
-// docs/plans/2026-12-03-evolution-and-grades.md「专业 Bot 的卡片」; the prototype is
-// docs/design/desktop-prototype/src/bot-card.js. The host's `bot-card` read is the
+// docs/plans/2026-12-03-evolution-and-grades.md「专业 Bot 的卡片」; the page follows the
+// prototype (removed from the repository on 2026-12-10). The host's `bot-card` read is the
 // only source; a field with no source is left out of the page.
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { BotAvatar } from '../../../client/mark.js'

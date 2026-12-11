@@ -239,6 +239,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - A page that diverges from the prototype is not merged; a deliberate divergence goes back to a new prototype first, which is shown to the owner and does not wait for a confirmation.
 - **Reopen condition:** The owner asks for a redesign of a page, or adjusts the amendment of 2026-12-06.
 - **Change (2026-12-06):** Context and Decision now state the rule the amendment of 2026-12-06 records; the 2026-12-05 wording that named a confirmed prototype and a subagent is replaced.
+- **Change (2026-12-12):** The prototype and its screenshot sets were removed from the repository on 2026-12-10 with the owner's approval (`805c3e7ce`); Git history keeps them, so the paths this ADR names are no longer in the tree. The pages were built as the owner confirmed them on 2026-12-04. The rule is left as it is; what the acceptance reference becomes now that the prototype is out of the tree is the owner's to decide.
 
 ## ADR-020 — Missing backend features get the simplest real logic; no fake data
 
@@ -314,7 +315,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 - **Consequences:**
   - The user-facing create form stays open beside the draft card until the owner retires it (#115's item 36); the existing Bot settings form stays (#98).
   - Anbot direct Bots remain limited to research and thinking types, at most three.
-  - The prose conflict between §12.4 and `AGENTS.md` remains visible in #104 until the owner decides.
+  - The remaining prose conflict between §12.4 and `AGENTS.md` — deleting, permissions and Main Bot status — stays visible in #104 until the owner decides.
 - **Reopen condition:** The owner changes §12.4 or `AGENTS.md`, or decides the two rules can be reconciled.
 
 ## ADR-027 — The account menu keeps the product's real entries
@@ -461,7 +462,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - Every opinion is a plugin record in the reviewed session: `plugin:anbot/advisor-opinion` with `data.kind: 'advisor-opinion'` (`ds-bot/src/shared/advisor-records.js`). The star map names the note on that turn's star, and the adoption is a second record, `plugin:anbot/advisor-adopted`.
   - The delivery is one of `show`, `send` or `block`. `show` records the opinion and the card is how the user sees it; `send` hands the notes to the model it advises; `block` cancels the running turn when a note is `must`, with the inbox kept.
   - Adoption is the small `advisor_adopt` tool, offered only to a Bot that has an advisor, and the adopted notes are handed back to that Bot.
-  - The day's spending is recorded under `state.advisorUsage` and reset per UTC day; `perTurn` bounds the automatic looks of one turn, and a manual look is not counted.
+  - The day's spending is recorded under `state.advisorUsage` and reset per local day in `rt.config.timeZone`, the team's own midnight (`dayKey`, `ds-bot/src/features/advisor/host/advisor-config.js`); `perTurn` bounds the automatic looks of one turn, and a manual look is not counted.
 - **Consequences:**
   - Off by default: no model is called until a Bot's advisor is on and has a target.
   - Only the digest, a path list and a cut test output reach the advisor; the session text never does.
@@ -486,6 +487,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - Delegating from a lead's own chat attaches the work order to its own Goal task (`goal:<goal>:<stage>:<task>`), so one task and one ticket stay the same record; group Goals keep the existing group path.
   - Completion still needs every stage passed and typed checks verified (the group Goal rule); a goal with no typed checks can pass stages but not complete.
 - **Reopen condition:** The owner decides a professional Bot may be promoted automatically, a lead may keep several own Goals, or acceptance may be reversed by a manual decision.
+
 ## ADR-036 — The unified data source: one local library, five calls, files first
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
