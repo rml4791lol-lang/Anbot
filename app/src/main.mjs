@@ -2047,7 +2047,13 @@ async function showUpdateFailure({ version, reason, where, fresh }) {
   }
   if (typeof answer !== 'number' || answer < 0) return false
   forgetUpdateJournal(updateJournalDir(app.getPath('userData')))
-  if (answer === 0 && updates !== undefined) { updates.check(); return true }
+  if (answer === 0 && updates !== undefined) {
+    // A check that is still on from the start would swallow this one (check does nothing while
+    // a check, a download or a ready install is on): it is waited for, then the check goes.
+    await Promise.race([updates.latest(), sleep(UPDATE_CHECK_WAIT_MS, undefined, { ref: false }).then(() => null)])
+    updates.check()
+    return true
+  }
   if (answer === manual) void electronShell.openExternal(releasePageFor(current))
   return true
 }
