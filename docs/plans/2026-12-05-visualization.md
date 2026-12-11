@@ -28,7 +28,7 @@
 
 - 左栏：三层金字塔与固定入口由 `ds-bot/src/shared/left-column.js`（`pyramidOf`、`tierOf`、`stageStateOf`）和 `ds-bot/src/features/sidebar/client/sidebar.js` 实现；Anbot 直属上限 3（`DIRECT_CAP`）。
 - 会话星图（#110）：`ds-bot/src/features/star-map/client/star-map.js`、`star-model.js`、`star-trace.js`、`star-page.js`、`star-view.js`，宿主读会话事件的入口是 `ds-bot/src/features/star-map/host/star-events.js`（`sessionQuery.readSession`，每页最多 `STAR_EVENTS_PAGE` 条）。ADR-022 定它是一套组件、两个位置：会话自己的页和负责人页的「在做什么」。
-- 路线星图：已确认的可点原型里有负责人页的平面与 3D 形式（`docs/design/desktop-prototype/src/lead-view.js`、`routes.js`）；负责人页的插件实现在 #95 的分支上，主线还没有。
+- 路线星图：已确认的可点原型里有负责人页的平面与 3D 形式；负责人页的插件实现在 #95 的分支上，主线还没有。
 - 图鉴：页面在 #93 的分支上（PR #108 的第一版是演示数据源，不按它合，ADR-024）；`main` 还没有宿主实现，但 #93 分支已有 `ds-bot/src/features/growth/host/growth-grade.js`、`growth-evidence.js`、`growth-dex.js`，分支的 `docs/dev/dex.md` 写了 host half。
 - 工作台（#97）：`ds-bot/src/features/workbench/client/workbench.js` 与 `ds-bot/src/features/workbench/host/modules.js` 已在 `main` 上；模块有 `desk`、`files`、`notes`、`sites`、`video`、`board`、`circle`、`home`，没有项目模块。
 - 团队活动：`ds-bot/src/features/team-board/host/team-activity.js` 与 `ds-bot/src/features/team-board/client/team-activity.js` 是只读投影；团队总览页 `team-overview.js` 仍在，但负责人的决定是不要单独的团队视图页。
