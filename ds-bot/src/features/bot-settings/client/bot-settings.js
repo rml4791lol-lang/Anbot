@@ -9,6 +9,7 @@ import { RunModeCard } from '../../local-agents/client.agent-cards.js'
 import { ExtraFolders, FolderMenu } from '../../files/client.folder-menu.js'
 import { BotSchedules } from '../../schedules/client.schedules.js'
 import { BotCapabilitiesCard } from './capability-settings.js'
+import { BotToolsCard } from './tool-switches.js'
 import { BotWorkflowsCard } from '../../workflow/client.workflow-settings.js'
 import { BotComputerCard } from '../../computer/client.computer.js'
 import { AvatarLibraryPanel, avatarImage } from '../../avatars/client.avatar-library.js'
@@ -426,6 +427,7 @@ export function BotSettingsForm({ bot, roster, actions, run }) {
       h(Row, { label: t('What this Bot does'), hint: t('Its job on the team. Part of the Bot\'s system prompt.'), stack: true },
         h(InlineText, { label: t('Instructions'), value: bot.instructions, multiline: true, placeholder: t('What this Bot is responsible for…'), onSave: instructions => save({ instructions }) }))),
     h(BotCapabilitiesCard, { bot, roster, actions, run, Card }),
+    h(BotToolsCard, { bot, Card }),
     h(BotWorkflowsCard, { bot, run, actions, Card }),
     h(BotSkillShortlistCard, { bot, roster, actions, run, Card, SwitchRow }),
     h(BotComputerCard, { bot, roster, actions, run, Card, Row }),
