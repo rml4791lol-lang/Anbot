@@ -342,8 +342,11 @@ export function watchUpdates({ updater, beforeInstall, ask, feed, journalDir, lo
     // The installer runs after this process is gone: the next start reads the intent to know
     // whether the version it runs is the one that was installed (update-journal.mjs).
     if (journalDir !== undefined && typeof version === 'string') beginUpdate({ dir: journalDir, version })
-    // electron-updater reports an installer that will not start through an `error` event and not
-    // by throwing: quitAndInstall catches what its install step throws, emits and returns.
+    // electron-updater reports an install step that cannot start through an `error` event and
+    // not by throwing: its install() catches what the step throws, emits `error` and returns.
+    // Only an error emitted while quitAndInstall runs is caught here; one that arrives later (an
+    // installer the system could not spawn) comes after electron-updater has asked the app to
+    // quit, and is the next start's to tell.
     let refusal
     const refused = (error) => { refusal = error }
     updater.on('error', refused)

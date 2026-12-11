@@ -77,8 +77,10 @@ test('an install that fails while the window is open is told at once', async () 
 
 test('an installer electron-updater reports as an error is told the same way', async () => {
   const win = window()
-  // electron-updater's quitAndInstall does not throw when the installer will not start: it
-  // emits `error` and returns. The app must not be left with its engine stopped and nothing said.
+  // electron-updater's quitAndInstall does not throw when its install step cannot start: it
+  // emits `error`, returns, and does not ask the app to quit. That is the case here (the double
+  // emits at once, as electron-updater does when it has no installer file). The app must not be
+  // left with its engine stopped and nothing said.
   updater.quitAndInstall = () => { updater.emit('error', new Error('the installer could not start')) }
   updater.emit('update-downloaded', { version: '9.9.7' })
   await waitFor(() => windowCards().length === 4, 'ask whether to restart now')
