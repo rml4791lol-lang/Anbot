@@ -1,5 +1,6 @@
 // Fixed values shared by the host modules: colors, OCR settings, the client route, and
 // the limits on messages, group chats, and chat reads.
+import { isSilentTurnText } from '../shared/silent-text.js'
 
 // Classic avatar inks, offered as Bot colors.
 export const COLORS = ['deepseek', 'blue', 'violet', 'orange', 'green', 'magenta', 'cyan', 'red', 'yellow', 'brown', 'gray', 'black', 'aurora']
@@ -114,13 +115,10 @@ export const INSTANT_WORK_TOOLS = new Set([
   'use_pack', 'drop_pack', 'task_send', 'task_stop',
 ])
 
-// Pure silent/pass/stage-direction text produced on a Bot-triggered own-chat turn when
-// the Bot has nothing to tell the user (e.g. "[PASS]", "（静默。）", "（收工。）", "（完。）").
-const SILENT_TURN_TEXT = /^\s*(?:[[【(（]\s*(?:pass|silent|silence|no\s*reply|nothing\s+to\s+report|done|noop|静默|收工|完|完毕|无回复|无需回复|略|跳过|待命)\s*[.。!！]*\s*[\]】)）]|pass\s*[.。!！]?)\s*$/i
-export const isSilentTurnText = text => {
-  const trimmed = String(text ?? '').trim()
-  return trimmed === '' || SILENT_TURN_TEXT.test(trimmed)
-}
+// Pure silent/pass/stage-direction text: the rule is in src/shared/silent-text.js, so the
+// host and the client judge a silent marker the same way. Re-exported here for the
+// host modules that already read it from this file.
+export { isSilentTurnText }
 
 // Tools that render visible user-facing UI cards, interactive views, handoffs, or files.
 // A turn that invokes any of these must never be auto-hidden as a silent turn.
