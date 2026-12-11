@@ -188,6 +188,12 @@ jobs:
       - name: Lint
         if: matrix.lint
         run: npm run lint
+      # The gate's quick tier, the same three steps .githooks/pre-push runs: the module links,
+      # the module manifests and the performance baseline.
+      - name: Quick checks
+        if: matrix.lint
+        working-directory: .
+        run: GATE_STEPS=links,manifests,perf sh scripts/gate.sh
       # The Bot browser and settings layout tests drive a real Chromium; one Linux run is enough.
       - name: Cache Playwright Chromium
         if: matrix.browser

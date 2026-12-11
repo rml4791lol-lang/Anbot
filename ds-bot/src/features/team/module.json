@@ -1,0 +1,11 @@
+{
+  "id": "team",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:team",
+  "also": [],
+  "off": [],
+  "note": "No gate reads it here; the runtime hides the team's tools by prefix."
+}

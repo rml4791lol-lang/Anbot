@@ -1,0 +1,12 @@
+{
+  "id": "bot-settings",
+  "entry": {
+    "client": "client.js"
+  },
+  "switch": null,
+  "also": [
+    "anbot:skills"
+  ],
+  "off": [],
+  "note": "Reads the skills switch, which the skills module owns."
+}

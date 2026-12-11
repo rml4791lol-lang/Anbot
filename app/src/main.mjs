@@ -98,6 +98,7 @@ let downloadSaver, chooseLocations, defaultPlaces, lang, pickerLabels, pickRoot,
 let copySessions, findTeam, importTeam, restoreSessions, teamInUse, teamSizes, userDshHome, copyData, copyReason, moveProblem, BUNDLES, CHECK_PROFILE, PROFILE, ImportFlow
 let watchReleases, watchUpdates, RELEASE_PAGE, updateFeedFromEnv, readAutoUpdate, writeAutoUpdate, getDshRuntimeVersion, electronUpdater
 let readPublicKeySync, selfUpdateDir, clearFinishedSelfUpdate, watchSelfUpdate
+let updateJournalDir, updateVerdict, clearUpdateJournal, releasePageFor
 
 let mainWindow
 // Settles once the hidden team window exists.
@@ -273,7 +274,9 @@ if (canonical !== undefined) {
     }
     if (stopped || host === undefined) {
       // Nothing of the Host is left to stop: a downloaded update is staged now, without waiting
-      // for the swap, and the quit goes on.
+      // for the swap, and the quit goes on. The installer that runs at the quit leaves its
+      // intent behind first, so a start that finds the old version can say what happened.
+      updates?.noteInstall?.()
       relaunchAfterQuit()
       void updates?.installAtQuit?.()
       shell.beginQuit()
@@ -292,7 +295,7 @@ if (canonical !== undefined) {
       // A downloaded macOS update installs as the app quits: 「稍后重启」 was a promise, and the
       // swap script waits for this process to go before it moves the bundle.
       void stopHost()
-        .then(() => updates?.installAtQuit?.())
+        .then(() => { updates?.noteInstall?.(); return updates?.installAtQuit?.() })
         .then((swapped) => { swappedAtQuit = swapped === true; app.quit() })
     }, error => {
       quittingAfterWorkCheck = false
@@ -378,11 +381,12 @@ async function prepare() {
 }
 
 async function loadModules() {
-  const [browser, views, sources, cookies, cookieFiles, downloads, firstRun, hostProcess, imports, flows, moves, profile, updatesModule, updatePrefsModule, boot, updater, selfUpdateModule] = await Promise.all([
+  const [browser, views, sources, cookies, cookieFiles, downloads, firstRun, hostProcess, imports, flows, moves, profile, updatesModule, updatePrefsModule, boot, updater, selfUpdateModule, journalModule] = await Promise.all([
     import('./bot-browser.mjs'), import('./bot-views.mjs'), import('./browser-sources.mjs'), import('./cookie-import.mjs'),
     import('./cookie-parse.mjs'), import('./downloads.mjs'), import('./first-run.mjs'), import('./host-process.mjs'),
     import('./import.mjs'), import('./import-flow.mjs'), import('./move-data.mjs'), import('./profile.mjs'), import('./updates.mjs'),
     import('./update-prefs.mjs'), import('@deepseek-ai/dsh-app-boot'), import('electron-updater'), import('./self-update.mjs'),
+    import('./update-journal.mjs'),
   ])
   ;({ BotBrowserGuests, partitionOf } = browser)
   ;({ BotViews, isBotId } = views)
@@ -396,8 +400,9 @@ async function loadModules() {
   ;({ ImportFlow } = flows)
   ;({ copyData, copyReason, moveProblem } = moves)
   ;({ BUNDLES, CHECK_PROFILE, PROFILE } = profile)
-  ;({ watchReleases, watchUpdates, RELEASE_PAGE, updateFeedFromEnv } = updatesModule)
+  ;({ watchReleases, watchUpdates, RELEASE_PAGE, releasePageFor, updateFeedFromEnv } = updatesModule)
   ;({ readPublicKeySync, selfUpdateDir, clearFinishedSelfUpdate, watchSelfUpdate } = selfUpdateModule)
+  ;({ updateJournalDir, updateVerdict, clearUpdateJournal } = journalModule)
   ;({ readAutoUpdate, writeAutoUpdate } = updatePrefsModule)
   ;({ getDshRuntimeVersion } = boot)
   electronUpdater = updater.default
@@ -514,6 +519,15 @@ async function boot(mine) {
   // stage it was swapped in from can go. A build of another version clears nothing.
   void clearFinishedSelfUpdate({ dir: selfUpdateDir(app.getPath('userData')), version: app.getVersion(), target: selfUpdateTarget() })
     .catch((error) => { console.error(error) })
+  // The update that installed this build, or one that did not: the intent is written before the
+  // app quits into an installer, and a failure while the window was closed is told here (#36).
+  // A throwaway run reads nothing: its data is not the user's. A start that failed left a notice
+  // waiting on a hand-off that never came; this boot may tell it.
+  showingUpdateFailure = false
+  const journalDir = updateJournalDir(app.getPath('userData'))
+  const verdict = homeFromEnv() ? undefined : updateVerdict({ dir: journalDir, version: app.getVersion() })
+  if (verdict?.outcome === 'installed') clearUpdateJournal({ dir: journalDir })
+  else if (verdict?.outcome === 'failed') void tellUpdateFailure({ version: verdict.version, reason: verdict.reason, fresh: false })
   await mainCreated
   if (mine !== attempt || mainWindow === undefined) return
   startWindow.teamLoading()
@@ -718,7 +732,17 @@ async function startEngine(mine) {
   if (!updatesStarted) {
     updatesStarted = true
     updates = startUpdates()
-    updates?.subscribe((state) => { mainWindow?.webContents.send(IPC.appUpdateChanged, state) })
+    updates?.subscribe((state) => {
+      mainWindow?.webContents.send(IPC.appUpdateChanged, state)
+      // An install that fails while the window is open is told now: the click that started it
+      // must not end in nothing. One that fails after the app has gone is the journal's (below).
+      if (state.phase === 'failed' && state.stage === 'install' && typeof state.version === 'string') {
+        // The install stopped before the app could quit; the quit it began is taken back so the
+        // window and the tray go on as before.
+        shell.cancelQuit()
+        void tellUpdateFailure({ version: state.version, reason: 'stage', fresh: true })
+      }
+    })
 
   }
   // Before a new Host, which reads the Sessions; the engine warmed on an import that was not
@@ -1479,7 +1503,7 @@ function startSelfUpdate({ feed, autoUpdate }) {
   if (target === undefined) return undefined
   return watchSelfUpdate({
     current: app.getVersion(), arch: process.arch, feed, target, publicKey: key,
-    dir: selfUpdateDir(app.getPath('userData')), autoUpdate,
+    dir: selfUpdateDir(app.getPath('userData')), journalDir: updateJournalDir(app.getPath('userData')), autoUpdate,
     beforeInstall: async () => { shell.beginQuit(); await stopHost() },
     quit: () => app.quit(),
     ask: (version) => restartPrompt.prompt(version),
@@ -1521,6 +1545,7 @@ function startUpdates() {
     // installer replaces its files.
     return watchUpdates({
       updater: electronUpdater.autoUpdater, feed, autoUpdate, ask: throwaway ? undefined : (version) => restartPrompt.prompt(version),
+      journalDir: updateJournalDir(app.getPath('userData')),
       beforeInstall: () => { shell.beginQuit(); return stopHost() },
     })
   }
@@ -1916,7 +1941,48 @@ async function offerUpdate(mine) {
   if (!still()) return
   if (!downloaded) { startWindow.update({ state: 'failed', version }); return }
   startWindow.update({ state: 'installing', version })
-  await updates.install()
+  // A staging step that fails leaves the old version running and nothing swapped: the banner
+  // says so, with its reason, instead of sitting at 「正在安装」.
+  if (await updates.install() === false) startWindow.update({ state: 'installFailed', version, reason: 'stage' })
+}
+
+// The reasons a failed install can name. The swap script writes the token; anything this build
+// does not know reads as one that was not recorded, never as the token itself.
+const UPDATE_REASONS = new Set(['zip', 'digest', 'signature', 'busy', 'move', 'restore', 'open', 'stage', 'installer', 'unknown'])
+const reasonText = reason => tx(`reason.update.${UPDATE_REASONS.has(reason) ? reason : 'unknown'}`)
+
+// An update that did not install, on the team window: what happened, that the version already
+// there still runs, and the two ways on—check again, or take the package from the release page of
+// the version this app is. One card at a time: the same failure reported twice must not stack,
+// and a later attempt is told again (issue #36).
+let showingUpdateFailure = false
+async function tellUpdateFailure({ version, reason, fresh }) {
+  if (showingUpdateFailure || failed || !await afterHandoff()) return false
+  showingUpdateFailure = true
+  try {
+    return await showUpdateFailure({ version, reason, fresh })
+  } finally {
+    showingUpdateFailure = false
+  }
+}
+
+async function showUpdateFailure({ version, reason, fresh }) {
+  const current = app.getVersion()
+  const buttons = []
+  if (updates !== undefined) buttons.push({ label: tx('btn.retry'), primary: true })
+  const manual = buttons.length
+  buttons.push({ label: tx('btn.manualDownload') })
+  buttons.push({ label: tx('btn.ok') })
+  const answer = await askInWindow({
+    message: tx(fresh ? 'card.updateIncomplete.lead' : 'card.updateIncomplete.before', { version }),
+    detail: `${reasonText(reason)}${tx('card.updateIncomplete.stay', { current })}`,
+    buttons, cancel: buttons.length - 1,
+  })
+  // The record has done its work once the card is up, whatever the answer: the user has been told.
+  clearUpdateJournal({ dir: updateJournalDir(app.getPath('userData')) })
+  if (answer === 0 && updates !== undefined) { updates.check(); return true }
+  if (answer === manual) void electronShell.openExternal(releasePageFor(current))
+  return true
 }
 
 // The banner's buttons: 〔下载〕 and 「手动下载」 open the release page; 〔重试〕 after a failed

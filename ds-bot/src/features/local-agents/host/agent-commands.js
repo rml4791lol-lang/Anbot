@@ -164,6 +164,7 @@ export function install(rt) {
   ctx.effect(() => () => {
     applying = true
     offSaved?.()
+    // oxlint-disable-next-line unicorn/no-useless-spread -- unmounting a shield may mount another one; the snapshot keeps the cleanup to the shields it began with.
     for (const sessionId of [...shields.keys()]) unmount(sessionId)
   }, 'anbot: command shield cleanup')
   // A reload can inherit live agents; agent/created will not fire for them again.

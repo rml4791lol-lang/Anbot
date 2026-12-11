@@ -1,0 +1,19 @@
+{
+  "id": "memory",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:memory",
+  "also": [
+    "anbot:memory-auto"
+  ],
+  "off": [
+    {
+      "file": "client/memory-library.js",
+      "reads": "useFeature('anbot:memory')",
+      "stops": "MemoryLibraryPanelInner"
+    }
+  ],
+  "note": "Also reads anbot:memory-auto, the session-memory provider switch."
+}

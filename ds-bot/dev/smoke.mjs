@@ -15,8 +15,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { modelsFor } from '../src/features/local-agents/client/agent-routes.js'
-import { HOLEY, SURVEY } from './workflow-scripts.mjs'
+import { modelsFor } from '../src/shared/agent-routes.js'
+import { HOLEY, LONG, SURVEY } from './workflow-scripts.mjs'
 
 const [name, port, ...rest] = process.argv.slice(2)
 if (!name || !port) {
@@ -29,6 +29,9 @@ const HOME = join(ROOT, `.dsh-test-${name}`)
 const BASE = `http://127.0.0.1:${port}`
 const QUIET_MS = 2500
 const STEP_TIMEOUT_MS = 120_000
+// A request the host leaves unanswered this long is not a busy team: the step's clock
+// stops while it waits, and the step says how long that was.
+const HOST_ANSWER_MS = 5_000
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
@@ -71,23 +74,31 @@ const botNamed = wanted => Object.values(state().bots).find(bot => bot.name === 
 const roomNamed = wanted => Object.values(state().rooms).find(room => room.name === wanted)
 
 // Quiet: no Bot shows an activity and the mock has taken no call for QUIET_MS. Deliveries
-// start a moment after a turn ends, so activity alone is not enough.
+// start a moment after a turn ends, so activity alone is not enough. Returns how long
+// the host left a request unanswered while waiting.
 async function settle() {
-  const deadline = Date.now() + STEP_TIMEOUT_MS
+  let deadline = Date.now() + STEP_TIMEOUT_MS
   let calls = mockLog().length
   let since = Date.now()
+  let silent = 0
   while (Date.now() < deadline) {
     await sleep(400)
+    const asked = Date.now()
     const { activity = {} } = await api('state')
+    const waited = Date.now() - asked
+    if (waited > HOST_ANSWER_MS) {
+      deadline += waited
+      silent += waited
+    }
     const now = mockLog().length
     if (now !== calls || Object.keys(activity).length > 0) {
       calls = now
       since = Date.now()
     } else if (Date.now() - since >= QUIET_MS) {
-      return
+      return silent
     }
   }
-  throw new Error('the team did not go quiet')
+  throw new Error(silent > 0 ? `the team did not go quiet (the host took ${Math.round(silent / 1000)} s to answer)` : 'the team did not go quiet')
 }
 
 // Ids differ between runs, so the transcript names Bots, groups and Sessions by owner.
@@ -146,7 +157,8 @@ async function step(title, run, check) {
   let value
   try {
     value = await run()
-    await settle()
+    const silent = await settle()
+    if (silent > 0) console.log(`note  the host took ${(silent / 1000).toFixed(1)} s to answer while the step waited for quiet`)
   } catch (error) {
     failures.push(`${title}: ${error.message}`)
     console.log(`FAIL ${title}: ${error.message}`)
@@ -170,6 +182,13 @@ const saidText = (calls, pattern) => calls.some(call => (call.out ?? []).some(bl
 
 const send = (sessionId, text) => api('send', { sessionId, text })
 const chief = () => botNamed('Chief')
+// D-039: a Main Bot coordinates, a professional Bot does the work. The work steps
+// below drive the professional Bot: the user asks Chief, Chief hands the job over,
+// and the professional Bot runs it. The run, its approval and its report are its own.
+const worker = () => botNamed('Coder')
+const workerSession = () => worker().sessionId ?? worker().id
+const workerRuns = () => api('workflow-runs', { botId: worker().id })
+const handOver = goal => send(chief().id, `转告 ${worker().name}：${goal}`)
 
 let models = []
 // The workflow steps exercise the engine's journal, resume, questions and holes, which
@@ -571,6 +590,8 @@ const skillName = 'smoke-guide'
 const skillDescription = 'Smoke test skill'
 const echoServer = join(ROOT, 'ds-bot', 'dev', 'mcp-echo-server.mjs')
 const sees = `工具 mcp__${echoName}__echo；技能 ${skillName}（${skillDescription}）`
+// A Main Bot is offered its skills but not the tools of an attached capability (D-039).
+const seesSkillOnly = `工具 无；技能 ${skillName}（${skillDescription}）`
 const seesNothing = '工具 无；技能 无'
 const reportOf = (calls, bot) => calls.flatMap(call => call.out ?? []).find(block => block.type === 'text' && block.text.startsWith(`${bot} 能力：`))?.text
 const attach = (bot, name, attached) => api('bot-capability', { botId: bot.id, name, attached })
@@ -580,22 +601,35 @@ await api('capability-save', { name: skillName, kind: 'skill', description: skil
 await attach(chief(), echoName, true)
 await attach(chief(), skillName, true)
 
-await step('Chief sees its attached MCP and skill', () => send(chief().id, '查能力 smoke'), async (_value, calls) => {
+await step('a Main Bot sees its attached skill but not its MCP tool', () => send(chief().id, '查能力 smoke'), async (_value, calls) => {
   const report = reportOf(calls, 'Chief')
   const echo = (await extensionsOf(chief())).find(item => item.id === echoName && item.kind === 'mcp')
-  return expect(report?.endsWith(sees), `Chief reported ${report}`)
+  return expect(report?.endsWith(seesSkillOnly), `Chief reported ${report}`)
     ?? expect(echo?.observations.authorization.value === 'allowed', 'the runtime did not record the stdio MCP approval')
     ?? expect(echo?.observations.initialConnected.value === true, 'initial MCP connection was not observed')
     ?? expect(echo?.observations.liveness.status === 'unavailable', 'the pinned MCP client cannot establish current liveness')
 })
 
-// Writer, a Main Bot, is here to take the user's group line for a background task;
-// Coder stays a professional Bot.
+// Coder is a professional Bot: it is the one that does the work in the group below,
+// while Chief and Writer answer the user.
 const capabilityRoom = await api('create-room', { name: 'Capability smoke', members: [chief().id, botNamed('Writer').id, botNamed('Coder').id], admin: chief().id })
-await step('Chief first group turn sees its attached MCP and skill', () => send(capabilityRoom.id, '查能力 smoke'), (_value, calls) => {
+await step('Chief first group turn sees its attached skill but not its MCP tool', () => send(capabilityRoom.id, '查能力 smoke'), (_value, calls) => {
   const report = reportOf(calls, 'Chief')
-  return expect(report?.endsWith(sees), `Chief reported ${report} in the group`)
+  return expect(report?.endsWith(seesSkillOnly), `Chief reported ${report} in the group`)
 })
+
+// The capability's tools reach the professional Bot that carries the capability: the
+// user asks Chief, Chief hands the check over, and the professional Bot sees both.
+await step('a professional Bot sees its attached MCP and skill', async () => {
+  await attach(worker(), echoName, true)
+  await attach(worker(), skillName, true)
+  await handOver('查能力 smoke')
+}, (_value, calls) => {
+  const report = reportOf(calls, worker().name)
+  return expect(report?.endsWith(sees), `the professional Bot reported ${report}`)
+})
+await attach(worker(), echoName, false)
+await attach(worker(), skillName, false)
 
 // The user asks Chief, a Main Bot, to hand the capability check to Coder.
 await step('Coder does not inherit Chief capabilities', () => send(chief().id, '转告 Coder：查能力 smoke'), (_value, calls) => {
@@ -658,26 +692,27 @@ await step('the ledger file holds the missed turn and a turn that loaded the ski
     ?? expect(skill?.used === 1 && skill.missed === 1 && skill.samples === 1 && skill.successes === 1, `the skill line reads ${JSON.stringify(skill)}`)
 })
 
-// The context steward switches a part once its turn ends above the check line. The system
-// prompt is about 28k characters after merging main, so a part has room for about one turn
-// and Chief moves to a fresh part after nearly every turn. A task fork inherits the current
-// part: its handoff note and the last turn, three messages. That is all the context a fork
-// can carry here, so three proves it got the chat's context rather than starting empty;
-// more would only mean the part had not just switched.
-await step('Chief\'s background task inherits its chat\'s handoff and last turn, and its report comes back', async () => {
-  await send(chief().id, '调用 task_start {"title":"后台冒烟","brief":"检查上下文并回报"}')
-  const deadline = Date.now() + 25_000
+// The context steward switches a part once its turn ends above the check line, so a
+// hand-over opens its own Session. A task fork inherits that Session: its handoff note
+// and the last turn, three messages. That is all the context a fork can carry here, so
+// three proves it got the Session's context rather than starting empty; more would only
+// mean the part had not just switched.
+await step('a professional Bot\'s background task inherits the session it was started in, and its report comes back', async () => {
+  // A Main Bot does not start a background task (D-039): the professional Bot does the
+  // work, in the Session the hand-over opened.
+  await handOver('调用 task_start {"title":"后台冒烟","brief":"检查上下文并回报"}')
+  const deadline = Date.now() + 60_000
   let task
   while (Date.now() < deadline) {
     const view = await api('state')
-    const chiefView = view.bots?.find(item => item.id === chief().id)
-    task = (chiefView?.tasks ?? []).find(item => item.title === '后台冒烟')
+    const workerView = view.bots?.find(item => item.id === worker().id)
+    task = (workerView?.tasks ?? []).find(item => item.title === '后台冒烟')
     if (task?.status === 'completed') break
     await sleep(300)
   }
   await settle()
-  const page = task === undefined ? null : await api('bot-task-read', { botId: chief().id, taskId: task.id })
-  const swapBlocked = task === undefined ? false : await api('bot-open-part', { botId: chief().id, sessionId: task.sessionId }).then(() => false, () => true)
+  const page = task === undefined ? null : await api('bot-task-read', { botId: worker().id, taskId: task.id })
+  const swapBlocked = task === undefined ? false : await api('bot-open-part', { botId: worker().id, sessionId: task.sessionId }).then(() => false, () => true)
   return { task, page, swapBlocked }
 }, ({ task, page, swapBlocked }, calls) => {
   const outputs = calls.flatMap(call => call.out ?? []).filter(block => block.type === 'text').map(block => block.text)
@@ -780,23 +815,29 @@ await step('peer Bot messaging a busy Bot spawns a bot-handoff task without swit
 })
 
 await step('group member runs a background task in a group chat and reports back to the group', async () => {
-  // The user's group line calls a Main Bot (ADR-018); Writer takes it here.
-  await send(capabilityRoom.id, '@Writer 调用 task_start {"title":"群后台冒烟","brief":"检查群上下文并回报"}')
-  const deadline = Date.now() + 25_000
+  // In a group the admin answers the user and hands the job to a professional member
+  // (ADR-018); the member's task runs in the group's own context.
+  await send(capabilityRoom.id, `@Chief 转告 ${worker().name}：调用 task_start {"title":"群后台冒烟","brief":"检查群上下文并回报"}`)
+  const deadline = Date.now() + 60_000
   let task
   while (Date.now() < deadline) {
     const view = await api('state')
-    const writerView = view.bots?.find(item => item.id === botNamed('Writer').id)
-    task = (writerView?.tasks ?? []).find(item => item.title === '群后台冒烟')
+    const workerView = view.bots?.find(item => item.id === worker().id)
+    task = (workerView?.tasks ?? []).find(item => item.title === '群后台冒烟')
     if (task?.status === 'completed') break
     await sleep(300)
   }
   await settle()
-  const finalState = await api('state')
-  const roomView = finalState.rooms?.find(item => item.id === capabilityRoom.id)
-  const page = task === undefined ? null : await api('bot-task-read', { botId: botNamed('Writer').id, taskId: task.id })
-  return { task, preview: roomView?.preview ?? '', page }
-}, ({ task, preview, page }, calls) => {
+  // The report reaches the group a moment after the task's own turn has ended, which can
+  // be later than the team looks quiet: wait for the room's log to show it. The admin may
+  // say something after the report, so it need not be the room's last line.
+  const reported = () => (roomNamed(capabilityRoom.name)?.log ?? []).some(line => line.who === worker().name && String(line.text).includes('已收到后台任务汇报'))
+  const until = Date.now() + 30_000
+  while (Date.now() < until && !reported()) await sleep(300)
+  await settle()
+  const page = task === undefined ? null : await api('bot-task-read', { botId: worker().id, taskId: task.id })
+  return { task, reported: reported(), page }
+}, ({ task, reported, page }, calls) => {
   const outputs = calls.flatMap(call => call.out ?? []).filter(block => block.type === 'text').map(block => block.text)
   const taskLine = outputs.find(line => line.includes('后台任务已完成，共继承'))
   const groupReport = outputs.find(line => line.includes('已收到后台任务汇报'))
@@ -805,20 +846,19 @@ await step('group member runs a background task in a group chat and reports back
       && task?.roomId === capabilityRoom.id
       && taskLine !== undefined
       && groupReport !== undefined
-      && preview.includes('已收到后台任务汇报')
+      && reported
       && page?.sessionId === task.sessionId,
-    `task=${JSON.stringify(task)} taskLine=${taskLine} groupReport=${groupReport} preview=${preview} page=${page?.sessionId}`,
+    `task=${JSON.stringify(task)} taskLine=${taskLine} groupReport=${groupReport} reported=${reported} page=${page?.sessionId}`,
   )
 })
 
-// Workflows (workflow-runs.js): the Bot starts DSH's own `workflow` tool from its chat. The
-// mock sends SURVEY for 跑工作流 and LONG for 跑长工作流, and answers each child agent like any
-// other turn, so a run of two readers settles in about a second.
+// Workflows (workflow-runs.js): a professional Bot starts DSH's own `workflow` tool. The
+// user asks Chief, Chief hands the job over and the professional Bot calls the tool
+// with the script; the mock answers each child agent like any other turn, so a run of
+// two readers settles in about a second.
 const SURVEY_SCRIPT = SURVEY.script
 const workflowOrder = (name, script, phases, extra = {}) => `调用 workflow ${JSON.stringify({ script, meta: { name, description: `Smoke workflow ${name}`, phases }, ...extra })}`
-const chiefRuns = () => api('workflow-runs', { botId: chief().id })
-const chiefSession = () => chief().sessionId ?? chief().id
-const runViewOf = (run, sessionId = chiefSession()) => api('workflow-run', { runId: run.id, sessionId })
+const runViewOf = (run, sessionId = run.sessionId ?? workerSession()) => api('workflow-run', { runId: run.id, sessionId })
 // A pending approval shows as activity, so these steps do not settle until it is answered.
 async function awaitApproval(tool = 'workflow') {
   const deadline = Date.now() + 20_000
@@ -829,8 +869,8 @@ async function awaitApproval(tool = 'workflow') {
   }
   return approval
 }
-// The runs of one Bot (the Chief's by default) until one of them matches.
-async function runUntil(match, ms = 30_000, botId = chief().id) {
+// The runs of one Bot (the professional Bot's by default) until one of them matches.
+async function runUntil(match, ms = 30_000, botId = worker().id) {
   const deadline = Date.now() + ms
   let found
   while (Date.now() < deadline && !found) {
@@ -844,8 +884,8 @@ const saidLine = (calls, pattern) => calls.some(call => (call.out ?? []).some(bl
 
 let survey
 let longStopped
-await step('a workflow the Bot starts waits for the user, then runs in the background once approved', async () => {
-  await send(chief().id, '跑工作流')
+await step('a workflow the professional Bot starts waits for the user, then runs in the background once approved', async () => {
+  await handOver(`调用 workflow ${JSON.stringify(SURVEY)}`)
   const approval = await awaitApproval()
   const waiting = { approval, live: (await api('state')).workflow ?? [], rows: state().workflow?.runs ?? [] }
   if (!approval) return { waiting }
@@ -865,14 +905,14 @@ await step('a workflow the Bot starts waits for the user, then runs in the backg
     ?? expect(saidLine(calls, /工作流已经在后台跑了。/) && saidLine(calls, /^工作流跑完了：completed。$/), 'the Bot did not report the start and the finish')
 })
 
-await step('a workflow asked for in the foreground is refused with the way to retry, and nothing runs', () => send(chief().id, workflowOrder('smoke-fg', 'return 1', [{ title: 'Read' }])), async (_value, calls) => {
+await step('a workflow asked for in the foreground is refused with the way to retry, and nothing runs', () => handOver(workflowOrder('smoke-fg', 'return 1', [{ title: 'Read' }])), async (_value, calls) => {
   const approvals = (await api('state')).work.approvals.filter(entry => entry.tool === 'workflow')
   return expect(saidLine(calls, /工作流没启动：[\s\S]*run_in_background: true/), 'the Bot was not told to start the workflow in the background')
-    ?? expect(approvals.length === 0 && !(await chiefRuns()).some(run => run.name === 'smoke-fg'), 'a refused start left an approval or a run')
+    ?? expect(approvals.length === 0 && !(await workerRuns()).some(run => run.name === 'smoke-fg'), 'a refused start left an approval or a run')
 })
 
 await step('the user stops a running workflow: the chat stayed free and a stopped chat turn left it alone, and what finished stays', async () => {
-  await send(chief().id, '跑长工作流')
+  await handOver(`调用 workflow ${JSON.stringify(LONG)}`)
   const approval = await awaitApproval()
   if (!approval) return { approval }
   await api('approval-answer', { id: approval.id, choice: 'allow' })
@@ -892,7 +932,7 @@ await step('the user stops a running workflow: the chat stayed free and a stoppe
     replied = mockLog().slice(callsBefore).find(call => call.session === chatSession && String(call.last).includes('想想'))
     if (replied === undefined) await sleep(200)
   }
-  const during = running === undefined ? undefined : (await chiefRuns()).find(run => run.id === running.id)
+  const during = running === undefined ? undefined : (await workerRuns()).find(run => run.id === running.id)
   // Stopping the chat's own turn leaves the run to its job: a turn that is going is cut,
   // and the run goes on counting its steps.
   await send(chief().id, '慢慢说')
@@ -927,7 +967,7 @@ await step('a stopped workflow run resumes from its journal without starting the
   const before = longStopped === undefined ? null : await runViewOf(longStopped)
   if (before === null) return { before }
   const completed = before.phases.flatMap(phase => phase.members).filter(member => member.state === 'completed').length
-  const started = await api('workflow-run-resume', { runId: longStopped.id, sessionId: chiefSession() })
+  const started = await api('workflow-run-resume', { runId: longStopped.id, sessionId: longStopped.sessionId ?? workerSession() })
   const running = await runUntil(run => run.id === started.id && run.agents >= completed + 2, 30_000)
   const view = running === undefined ? null : await runViewOf(running)
   await api('workflow-run-cancel', { runId: started.id }).catch(() => {})
@@ -950,7 +990,7 @@ await step('a stopped workflow run resumes from its journal without starting the
 await step('a workflow fills a hole and answers a child through its Bot, and the run completes', async () => {
   // Anbot runs workflows in the background only, so the order carries the flag the
   // foreground step proves is required.
-  await send(chief().id, workflowOrder('smoke-hole', HOLEY.script, HOLEY.meta.phases, { run_in_background: true }))
+  await handOver(workflowOrder('smoke-hole', HOLEY.script, HOLEY.meta.phases, { run_in_background: true }))
   const approval = await awaitApproval()
   if (!approval) return { approval }
   await api('approval-answer', { id: approval.id, choice: 'allow' })
@@ -972,7 +1012,7 @@ await step('a workflow fills a hole and answers a child through its Bot, and the
 })
 
 await step('running a finished workflow again starts the same script without asking', async () => {
-  const started = await api('workflow-run-again', { runId: survey.id, sessionId: chiefSession() })
+  const started = await api('workflow-run-again', { runId: survey.id, sessionId: survey.sessionId ?? workerSession() })
   const asked = (await api('state')).work.approvals.filter(entry => entry.tool === 'workflow').length
   const settled = await runUntil(run => run.id === started.id && run.status !== 'running')
   return { started, asked, settled, view: settled ? await runViewOf(settled) : null }
@@ -987,10 +1027,10 @@ await step('running a finished workflow again starts the same script without ask
 
 const workflowFile = join(HOME, 'bot', 'workflows', 'smoke-survey.wf.js')
 await step('a run is saved as a workflow file that runs again and goes away when removed', async () => {
-  const saved = await api('workflow-run-save', { runId: survey.id, sessionId: chiefSession(), name: 'Smoke survey', description: 'Read two notes' })
-  const clash = await api('workflow-run-save', { runId: survey.id, sessionId: chiefSession(), name: 'Smoke survey' })
+  const saved = await api('workflow-run-save', { runId: survey.id, sessionId: survey.sessionId ?? workerSession(), name: 'Smoke survey', description: 'Read two notes' })
+  const clash = await api('workflow-run-save', { runId: survey.id, sessionId: survey.sessionId ?? workerSession(), name: 'Smoke survey' })
   const listed = await api('workflow-definitions')
-  const started = await api('workflow-run-again', { definitionId: 'smoke-survey', botId: chief().id, source: 'global' })
+  const started = await api('workflow-run-again', { definitionId: 'smoke-survey', botId: worker().id, source: 'global' })
   const settled = await runUntil(run => run.id === started.id && run.status !== 'running')
   const file = existsSync(workflowFile) ? readFileSync(workflowFile, 'utf8') : null
   const removed = await api('workflow-definition-remove', { id: 'smoke-survey', source: 'global' })
@@ -1019,13 +1059,13 @@ const namedMeta = {
 }
 const namedFile = join(HOME, 'bot', 'workflows', 'smoke-named.wf.js')
 let namedMount
-await step('a saved workflow is mounted on Chief by name', async () => {
+await step('a saved workflow is mounted on the professional Bot by name', async () => {
   mkdirSync(join(HOME, 'bot', 'workflows'), { recursive: true })
   writeFileSync(namedFile, `/* anbot-workflow\n${JSON.stringify(namedMeta, null, 2)}\n*/\n${SURVEY_SCRIPT}\n`)
-  const definitions = await api('workflow-definitions', { botId: chief().id })
+  const definitions = await api('workflow-definitions', { botId: worker().id })
   const entry = definitions.find(item => item.name === 'smoke-named')
-  namedMount = await api('workflow-mount', { botId: chief().id, name: 'smoke-named', mode: 'catalog' })
-  return { definitions, entry, mount: namedMount, mounts: await api('workflow-mounts', { botId: chief().id }) }
+  namedMount = await api('workflow-mount', { botId: worker().id, name: 'smoke-named', mode: 'catalog' })
+  return { definitions, entry, mount: namedMount, mounts: await api('workflow-mounts', { botId: worker().id }) }
 }, ({ definitions, entry, mount, mounts }) => {
   return expect(entry?.source === 'global' && entry?.hash?.length === 64, `definition ${JSON.stringify(entry)}`)
     ?? expect(definitions.filter(item => item.name === 'smoke-named').length === 1, 'the name is listed once')
@@ -1033,8 +1073,8 @@ await step('a saved workflow is mounted on Chief by name', async () => {
     ?? expect(mounts.length === 1 && mounts[0].name === 'smoke-named' && mounts[0].hash === entry?.hash, `mounts ${JSON.stringify(mounts)}`)
 })
 
-await step('Chief runs the mounted workflow by name after the user confirms', async () => {
-  await send(chief().id, `调用 workflow_run ${JSON.stringify({ name: 'smoke-named', args: { topics: ['alpha', 'beta'] } })}`)
+await step('the professional Bot runs the mounted workflow by name after the user confirms', async () => {
+  await handOver(`调用 workflow_run ${JSON.stringify({ name: 'smoke-named', args: { topics: ['alpha', 'beta'] } })}`)
   const approval = await awaitApproval('workflow_run')
   const rowsBefore = state().workflow?.runs ?? []
   if (!approval) return { approval }
@@ -1156,7 +1196,7 @@ let scheduledTaskId
 await step('a scheduled task bound to a workflow starts it by itself', async () => {
   const at = new Date(Date.now() + 5000).toISOString()
   const made = await api('schedule-create', {
-    target: chief().id, title: 'Scheduled survey', prompt: 'Start the scheduled survey',
+    target: worker().id, title: 'Scheduled survey', prompt: 'Start the scheduled survey',
     when: { kind: 'at', at },
     workflow: { name: 'smoke-scheduled', args: { topics: ['alpha', 'beta'] } },
   })
@@ -1172,7 +1212,9 @@ await step('a scheduled task bound to a workflow starts it by itself', async () 
   // record is closed: the calls are read once everything is quiet, as in every other step.
   return { listed, run, row, view, binding: scheduledTaskId === undefined ? undefined : state().scheduleWorkflows?.[scheduledTaskId] }
 }, ({ listed, run, row, view, binding }, calls) => {
-  const early = calls.filter(call => call.session === chiefSession() && Date.parse(call.t) < (row?.at ?? 0))
+  // The bound workflow starts by itself: the Bot's own Session holds no model turn
+  // before the run starts.
+  const early = calls.filter(call => call.session === (listed?.target?.sessionId ?? workerSession()) && Date.parse(call.t) < (row?.at ?? 0))
   const shown = view.tasks.find(task => task.id === scheduledTaskId)
   return expect(listed?.workflow?.name === 'smoke-scheduled' && JSON.stringify(listed.workflow.args) === JSON.stringify({ topics: ['alpha', 'beta'] }), `the list lost the workflow: ${JSON.stringify(listed)}`)
     ?? expect(run?.status === 'completed', `the scheduled run did not complete: ${JSON.stringify(run)}`)
@@ -1184,6 +1226,8 @@ await step('a scheduled task bound to a workflow starts it by itself', async () 
 })
 
 await step('a scheduled reminder’s turn cannot start a workflow from the model', async () => {
+  // A Main Bot is the only tier with a chat Session a reminder can reach, and it is
+  // not offered the workflow tools (D-039): the turn cannot start a workflow.
   const at = new Date(Date.now() + 5000).toISOString()
   const made = await api('schedule-create', {
     target: chief().id, title: 'Scheduled refusal', prompt: workflowOrder('smoke-scheduled-denied', 'return 1', [{ title: 'Read' }], { run_in_background: true }),
@@ -1193,7 +1237,7 @@ await step('a scheduled reminder’s turn cannot start a workflow from the model
   const deadline = Date.now() + 90_000
   let refused = false
   while (Date.now() < deadline && !refused) {
-    refused = mockLog().slice(mark).some(call => (call.out ?? []).some(block => block.type === 'text' && /工作流没启动/.test(block.text)))
+    refused = mockLog().slice(mark).some(call => (call.out ?? []).some(block => block.type === 'text' && /The tool workflow is not in my tool list\./.test(block.text)))
     if (!refused) await sleep(300)
   }
   return { made, refused }
@@ -1202,7 +1246,7 @@ await step('a scheduled reminder’s turn cannot start a workflow from the model
   return expect(refused, 'the scheduled reminder did not reach the Bot')
     ?? expect(!runs.some(entry => entry.name === 'smoke-scheduled-denied'), 'a refused start left a run')
     ?? expect((state().work?.approvals ?? []).every(entry => entry.tool !== 'workflow'), 'a refused start left an approval')
-    ?? expect(saidLine(calls, /工作流没启动：[\s\S]*scheduled reminder/i), 'the Bot did not report the refusal')
+    ?? expect(saidLine(calls, /The tool workflow is not in my tool list\./), 'the Bot did not report that it cannot start a workflow')
 })
 
 // Intent reader (#113): ordinary chat is recorded as one line and makes no card; a task

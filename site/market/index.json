@@ -702,7 +702,7 @@
       "homepage": "https://playwright.dev"
     },
     {
-      "id": "anbot",
+      "id": "anbot-plugin",
       "kind": "plugin",
       "name": "Anbot",
       "summary": "一队长期在线的 Bot：主 Bot、群聊、互相消息。",
@@ -722,7 +722,7 @@
         "子进程"
       ],
       "install": "内置插件，Anbot 默认启用",
-      "source": "anbot",
+      "source": "ds-bot",
       "homepage": "https://github.com/rml4791lol-lang/Anbot"
     },
     {

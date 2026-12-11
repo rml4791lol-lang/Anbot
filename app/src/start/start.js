@@ -95,6 +95,12 @@ function varsOf(snap) {
   if ((card.kind === 'importFailed' || card.kind === 'moveFailed') && card.reason) vars.reason = say(`reason.copy.${card.reason}`)
   if (card.kind === 'newerUpdating') vars.p = card.percent ?? 0
   if (update.version) Object.assign(vars, { version: update.version, p: update.percent ?? 0, a: update.received ?? 0, b: update.total ?? 0 })
+  if (update.reason) {
+    // A reason this build does not know reads as one that was not recorded, never as the key.
+    const key = `reason.update.${update.reason}`
+    const text = say(key)
+    vars.why = text === key ? say('reason.update.unknown') : text
+  }
   return vars
 }
 function announce(text) { if (text) live.textContent = text }
@@ -465,7 +471,7 @@ function failed(el) {
   const banner = el.querySelector('.banner')
   banner.hidden = !update
   if (update) for (const part of banner.querySelectorAll('[data-u]')) part.hidden = part.dataset.u !== update.state
-  el.querySelector('[data-main]').dataset.look = update && update.state !== 'failed' ? 'soft' : 'primary'
+  el.querySelector('[data-main]').dataset.look = update && !['failed', 'installFailed'].includes(update.state) ? 'soft' : 'primary'
   if (update?.state === 'downloading') bar(banner.querySelector('.bar-fill'), (update.percent ?? 0) / 100, true)
 }
 function toggleDetails(button) {

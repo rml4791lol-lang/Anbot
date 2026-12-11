@@ -240,7 +240,7 @@ const BRANCHES = [
   ['message_bot', { args: { to: 'Writer' } }, /Messaged.*Writer/],
   ['stop_bot', { args: { bot: 'Writer' } }, /Stopped.*Writer/],
   ['create_bot', { args: { name: 'Writer' } }, /Created.*Writer/],
-  ['update_bot', { args: { name: 'Writer' } }, /Updated.*Writer/],
+  ['update_bot', { args: { name: 'Writer' }, content: 'Updated Writer.' }, /Updated.*Writer/],
   ['group_relay', { content: { replies: [{ botId: 'writer', text: 'Relay reply.' }] } }, /Writer.*Relay reply\./],
   ['create_group', { content: 'Created group "Ops" with Writer.' }, /Created group.*Ops/],
   ['update_group', { content: 'Updated "Ops".' }, /Updated group.*Ops/],
@@ -289,6 +289,25 @@ test('every call ToolCell draws shows the same nested in a PTC program as on its
     const deep = shown(program([call('run_code', 'program:ptc:1', { subCalls: [call(name, 'program:ptc:1:ptc:1', options)] })]), { roster: rosterFor('program:ptc:1:ptc:1') })
     assert.equal(deep, native, `${name} two programs deep`)
   }
+})
+
+// The host refuses an update_bot in words (a switched-off plugin, a Bot the caller may not
+// change, a failure). The card shows what the host answered, never "Updated".
+test('an update_bot the host refused shows the host\'s answer, not "Updated"', () => {
+  const roster = rosterFor('direct')
+  const switchedOff = shown(call('update_bot', 'direct', { args: { bot: 'Writer' }, content: 'Setting another Bot\'s skills is switched off (技能按需配置 plugin).' }), { roster })
+  assert.match(switchedOff, /switched off/)
+  assert.doesNotMatch(switchedOff, /Updated/)
+  const failed = shown(call('update_bot', 'direct', { args: { bot: 'Writer' }, content: 'Could not update the Bot: no such folder.', isError: true }), { roster })
+  assert.match(failed, /Could not update the Bot/)
+  assert.doesNotMatch(failed, /Updated/)
+  // The commonest refusal names a Bot the team does not have, so the card cannot open it.
+  const unknown = shown(call('update_bot', 'direct', { args: { bot: 'Ghost' }, content: 'No Bot named Ghost.' }), { roster })
+  assert.match(unknown, /No Bot named Ghost/)
+  assert.doesNotMatch(unknown, /Updated/)
+  const kept = shown(call('update_bot', 'direct', { args: { name: 'Writer' }, content: 'Updated Writer. It now works in /work/notes.' }), { roster })
+  assert.match(kept, /Updated.*Writer/)
+  assert.ok(emptied(show(call('update_bot', 'direct', { args: { bot: 'Writer' } }), { roster })), 'a finished call with no answer draws nothing')
 })
 
 test('a program draws every known sub-call in dispatch order and each call once', () => {

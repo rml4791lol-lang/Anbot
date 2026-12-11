@@ -297,3 +297,38 @@ test('a quota failure on another Bot continues there and the user sentence goes 
   assert.match(anbotNote.text, /工程师/)
   assert.equal(state.bots.writer.model, 'glm/glm-4.6')
 })
+
+test('a complaint made while self-repair is switched off is not recorded, so nothing is dispatched when it is turned back on', async () => {
+  const notes = []
+  const followed = []
+  const handlers = {}
+  let on = false
+  const state = { prefs: {}, mainBotIds: ['ant'], bots: { ant: { id: 'ant', name: 'Antbot', sessionId: 'ant-chat' } } }
+  const rt = {
+    ctx: { on: (name, fn) => { handlers[name] = fn }, effect: () => {} },
+    state,
+    live: new Map(),
+    selfOf: () => 'ant',
+    botOf: id => state.bots[id],
+    chatOf: id => state.bots[id]?.sessionId,
+    isBotSession: () => true,
+    isProfessionalBot: () => false,
+    agentOf: id => (id === 'ant-chat' ? { status: 'idle', followup: message => followed.push(message) } : undefined),
+    noteFailure: entry => notes.push({ time: Date.now(), ...entry }),
+    diagnostics: { entries: async () => notes },
+    featureEnabled: id => (id === 'anbot:self-repair' ? on : undefined),
+    readOnly: () => undefined,
+    save: async () => {},
+  }
+  install(rt)
+  const complain = text => handlers['session/event']({ id: 'chat' }, { type: 'user/message', time: Date.now(), data: { source: { kind: 'user' }, content: [{ type: 'text', text }] } })
+  complain('这个功能关不掉')
+  complain('还是关不掉')
+  assert.equal(notes.length, 0, 'nothing is recorded while the switch is off')
+  on = true
+  await rt.selfRepairTick()
+  assert.equal(followed.length, 0, 'nothing piled up is dispatched when the switch is back on')
+  complain('这个也关不上')
+  assert.equal(notes.length, 1)
+  assert.equal(notes[0].code, 'COMPLAINT')
+})

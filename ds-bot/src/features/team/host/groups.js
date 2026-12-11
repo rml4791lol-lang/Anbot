@@ -1829,7 +1829,7 @@ export function install(rt) {
       }
       // No new turns can start once the loop exits; mark closed before draining so late joiners queue for the next round.
       round.closed = true
-      await Promise.allSettled([...turns])
+      await Promise.allSettled(turns)
     } finally {
       signal.removeEventListener('abort', onAbort)
       delete round.nudge
@@ -2114,6 +2114,7 @@ export function install(rt) {
     // A goal post queued for a goal that moved on is dropped: a check or resume
     // for a goal that is gone, idle or no longer active is stale, and a draft for
     // a goal that was written or stopped keeps only its user line.
+    // oxlint-disable-next-line unicorn/no-useless-spread -- the stale post is cut out of the list; the snapshot keeps the pass to the posts it began with.
     for (const post of [...posts]) {
       if (post.goal === 'nudge' || post.goal === 'resume') {
         if (room.goal?.id !== post.goalId || room.goal.status !== 'active' || (post.goal === 'nudge' && room.goal.idle === true)) posts.splice(posts.indexOf(post), 1)

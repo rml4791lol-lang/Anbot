@@ -1,0 +1,11 @@
+{
+  "save": {
+    "maxMedianMs": 10,
+    "maxSchemaReadsPerLiveAgent": 1
+  },
+  "turn": {
+    "modelRequestsPerTurn": 1,
+    "maxFixedPrefixChars": 90000,
+    "prefixStable": true
+  }
+}

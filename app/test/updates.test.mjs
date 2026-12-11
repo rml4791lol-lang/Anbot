@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { isNewer, RELEASE_PAGE, RELEASES_URL, watchReleases, watchUpdates } from '../src/updates.mjs'
+import { readUpdateJournal, updateJournalDir } from '../src/update-journal.mjs'
+import { isNewer, RELEASE_PAGE, RELEASES_URL, releasePageFor, watchReleases, watchUpdates } from '../src/updates.mjs'
 
 // electron-updater's AppUpdater, as far as the app uses it. `found` makes the answer of a
 // check that finds a version, with the download that autoDownload starts.
@@ -886,5 +890,65 @@ describe('watchUpdates', () => {
     assert.deepEqual(updates.state(), { phase: 'checking', autoUpdate: true })
     await updates.latest()
     assert.deepEqual(updates.state(), { phase: 'current', autoUpdate: true })
+  })
+})
+
+// The installer runs after the app is gone, so the attempt has to be written down first: the
+// next start reads it to tell a failed install from a silent one (issue #36).
+describe('the journal of an update that installs at the quit', () => {
+  const journalAt = (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'ds-bot-update-journal-'))
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    return updateJournalDir(dir)
+  }
+
+  test('a downloaded update leaves its intent when the quit installs it', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const updates = watchUpdates({ updater, beforeInstall: async () => {}, journalDir: dir, log: quietLog() })
+    t.after(updates.stop)
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(updates.noteInstall(), true)
+    assert.deepEqual(readUpdateJournal({ dir }).pending?.version, '0.1.9')
+    // A quit without a downloaded update writes nothing: there is no install to explain.
+    const other = journalAt(t)
+    const idle = watchUpdates({ updater, beforeInstall: async () => {}, journalDir: other, log: quietLog() })
+    t.after(idle.stop)
+    assert.equal(idle.noteInstall(), false)
+    assert.equal(existsSync(other), false)
+  })
+
+  test('install() writes the intent before the installer runs', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const steps = []
+    const updates = watchUpdates({ updater, beforeInstall: async () => { steps.push('host stopped') }, journalDir: dir, log: quietLog(), autoUpdate: false })
+    t.after(updates.stop)
+    await updates.latest()
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(await updates.install(), true)
+    assert.deepEqual(steps, ['host stopped'])
+    assert.deepEqual(updater.installs, [[true, true]])
+    assert.deepEqual(readUpdateJournal({ dir }).pending?.version, '0.1.9')
+  })
+
+  test('an install that cannot stop the Host says so and keeps the app running', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const updates = watchUpdates({ updater, beforeInstall: async () => { throw new Error('the Host did not stop') }, journalDir: dir, log: quietLog(), autoUpdate: false })
+    t.after(updates.stop)
+    await updates.latest()
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(await updates.install(), false)
+    assert.deepEqual(updater.installs, [], 'the installer does not run')
+    assert.equal(updates.state().phase, 'failed')
+    assert.equal(updates.state().stage, 'install')
+    assert.equal(updates.state().version, '0.1.9')
+    assert.equal(existsSync(dir), false, 'nothing is left that would tell the next start about an install that never began')
+  })
+
+  test('the release page of a version is the way back to it', () => {
+    assert.equal(releasePageFor('0.0.6'), 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.6')
+    assert.equal(releasePageFor('v0.0.6'), 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.6')
   })
 })

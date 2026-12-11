@@ -63,6 +63,7 @@ export const kindOf = (row) => {
 // split that scope, so a chip's number is what pressing the chip shows. A skill finds the
 // turns that expected it and those that loaded it on their own.
 export function rowsShown(page, { view, kind, skill }) {
+  // oxlint-disable-next-line eslint/no-unsafe-optional-chaining -- the missed branch keeps its bare chain: a fallback would change what a page without missedRows does here.
   const scope = (view === 'missed' ? page?.missedRows : page?.rows ?? [])
     .filter(row => skill === null || row.expectSkills?.includes(skill) || row.loaded?.includes(skill))
   const kinds = { never: [], offered: [], unknown: [] }

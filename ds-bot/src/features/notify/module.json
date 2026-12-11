@@ -1,0 +1,15 @@
+{
+  "id": "notify",
+  "entry": {
+    "client": "client.js"
+  },
+  "switch": "anbot:notify",
+  "also": [],
+  "off": [
+    {
+      "file": "client/notifications.js",
+      "reads": "roster.plugins?.features?.['anbot:notify'] !== false",
+      "stops": "NotificationWatcher"
+    }
+  ]
+}

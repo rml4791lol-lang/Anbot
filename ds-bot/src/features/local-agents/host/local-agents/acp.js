@@ -790,7 +790,7 @@ export class AcpEngine {
     this.pendingOpens.clear()
     const toClose = new Set(this.probeWorkers)
     this.probeWorkers.clear()
-    for (const worker of [...this.workers.values()]) {
+    for (const worker of this.workers.values()) {
       this.detachWorker(worker)
       toClose.add(worker)
     }

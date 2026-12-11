@@ -63,12 +63,12 @@ export function WorkOrderList({ orders, onOpen }) {
 }
 
 // One finished work order: what was asked, what came back, and how it ended.
-export function WorkOrderDetail({ order, onBack, onOpenTask }) {
+export function WorkOrderDetail({ order, onBack, onOpenTask, backLabel }) {
   if (order === undefined) return null
   const outcome = outcomeOf(order.report)
   return h('div', { className: 'bt-worder' },
     h('button', { type: 'button', className: 'bt-worder-back', onClick: onBack },
-      h(ChevronLeftIcon), h('span', null, t('Back to work orders'))),
+      h(ChevronLeftIcon), h('span', null, backLabel ?? t('Back to work orders'))),
     h('div', { className: 'bt-worder-title' }, titleOf(order)),
     h('div', { className: 'bt-worder-meta' },
       h('span', null, peerLabel(order)),
