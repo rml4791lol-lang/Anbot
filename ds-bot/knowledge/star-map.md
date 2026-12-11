@@ -80,11 +80,13 @@ what the page draws never disagree.
 |---|---|
 | `starBriefOf(trace, { turns })` (`src/shared/star-summary.js`) | the text a person copies from the page, one block per turn. One read takes at most ten pages of the log; the oldest turns are the ones left out for length, and the brief says how many. |
 | `starSummaryOf(trace)` (`src/shared/star-summary.js`) | the same map as data, `version: 1`: `session` (id, title, model, createdAt, open), `stats` (turns, steps, places, majors, filesWritten, failed, calls), `places` (id, name, kind, key, title, dir?, pages?, changed, state, visits, ok, failed, pending, firstStep, lastStep) and `turns` (n, start, end, state, request, advisor?, report, and steps of n, step, why, what, outcome, tone, places). The field names and the version are the contract. |
-| `readStarSummary(rt, sessionId, { format, turns })` (`src/features/star-map/host/summary.js`) | one read: the pages of the log walked to the end under one snapshot, then the brief or the JSON. The tool `read_star_map` is its only caller. |
+| `readStarSummary(rt, sessionId, { botId, format, turns })` (`src/features/star-map/host/summary.js`) | one read: the pages of the log walked to the end under one snapshot, then the brief or the JSON. The tool `read_star_map` is its only caller. `botId` is the Bot that asks; a session it may not read is refused before a single event is read. |
 
 The tool takes `session_id` (left out, this conversation), `format` (`brief` by default, or `json`) and
-`turns` (brief only). It reads only what `session-events` allows: a Bot's own conversation, a group it
-is in, or a DSH Agent Session the team adopted. Nothing on this path calls a model.
+`turns` (brief only). It reads only what the asking Bot may read: its own conversation (including its
+earlier parts), a group it is in (any group when it is a Main Bot), or a DSH Agent Session the team
+adopted. Another Bot's own chat is closed to it, the same way `read_own_chat` closes it, and the refusal
+comes before a single event is read. Nothing on this path calls a model.
 `test/star-summary.test.js` holds the shape and the brief; `test/star-read-map.test.js` drives the tool
 through the host.
 

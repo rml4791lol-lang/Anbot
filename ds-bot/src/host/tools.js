@@ -3228,7 +3228,7 @@ export function install(rt) {
       if (typeof asked !== 'string' || asked === '') return 'There is no session to read here.'
       await rt.load()
       try {
-        const read = await readStarSummary(rt, asked, { format: args.format === 'json' ? 'json' : 'brief', turns: Number(args.turns) })
+        const read = await readStarSummary(rt, asked, { botId: rt.selfOf(exec.agent?.id), format: args.format === 'json' ? 'json' : 'brief', turns: Number(args.turns) })
         return args.format === 'json' ? JSON.stringify(read) : read
       } catch (error) {
         if (error?.code === 'bot/not-found') return `Session ${asked} is not one you can read: only your own conversation, a group you are in, or a DSH Agent Session this team adopted.`

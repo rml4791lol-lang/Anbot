@@ -23,16 +23,34 @@ const TEAM = {
   exchangeTurns: {},
   questions: {},
 }
+// Two Bots in one group, and a third that is in none: what a Bot may read of the team's sessions.
+const TEAM_TWO = {
+  version: 1,
+  mainBotIds: ['m1'],
+  revision: 1,
+  bots: {
+    m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief of Staff', instructions: '', createdAt: 1 },
+    m2: { id: 'm2', sessionId: 'm2', name: 'Writer', role: 'Writer', instructions: '', createdAt: 2 },
+    m3: { id: 'm3', sessionId: 'm3', name: 'Outside', role: 'Outside', instructions: '', createdAt: 3 },
+  },
+  rooms: {
+    r1: { id: 'r1', sessionId: 'r1', name: 'Launch', named: true, members: ['m1', 'm2'], admin: 'm1', mode: 'admin', createdAt: 4, sessions: { m1: 'g1', m2: 'g2' } },
+  },
+  exchanges: [],
+  exchangeTurns: {},
+  questions: {},
+}
 
-function setup(t, { read = async () => ({ session: { id: 'm1', title: '修复文本工具测试并补文档' }, events }) } = {}) {
+function setup(t, { read = async () => ({ session: { id: 'm1', title: '修复文本工具测试并补文档' }, events }), team = TEAM } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'dsb-star-read-map-'))
-  writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
-  const ctx = fakeContext({ services: { sessionQuery: { readSession: read } } })
+  writeFileSync(join(home, 'state.json'), JSON.stringify(team))
+  const reads = []
+  const ctx = fakeContext({ services: { sessionQuery: { readSession: async sessionId => { reads.push(sessionId); return read(sessionId) } } } })
   const rt = createRuntime(ctx, { home })
   t.after(async () => { await ctx.dispose(); removeHome(home) })
   const tool = rt.teamTools.find(item => item.name === 'read_star_map')
   const call = (args, sessionId = 'm1') => tool.execute(args, { agent: { id: sessionId } })
-  return { home, rt, call, tool }
+  return { home, rt, call, tool, reads }
 }
 
 test('a Bot reads its own conversation as the brief a person copies', async t => {
@@ -93,6 +111,24 @@ test('a whole long log is walked page by page', async t => {
   assert.equal(summary.stats.turns, 60)
   assert.equal(reads, 1, 'one snapshot, walked page by page')
   assert.equal(summary.turns.at(-1).request, '第 60 轮')
+})
+
+test('a Bot reads only its own sessions, the groups it is in, and what the team adopted', async t => {
+  const { call, reads } = setup(t, { team: TEAM_TWO })
+  // Another Bot's own chat is closed to it, the Main Bot included, and the refusal
+  // comes before the log is read.
+  const closed = await call({ session_id: 'm2' }, 'm1')
+  assert.match(closed, /not one you can read/)
+  assert.doesNotMatch(closed, /第 1 轮/)
+  assert.deepEqual(reads, [], 'the refused session was never read')
+  // Its own conversation is its own.
+  assert.match(await call({}, 'm2'), /第 1 轮/)
+  // A group it is in: the group's own session, and the session its members speak from.
+  assert.match(await call({ session_id: 'r1' }, 'm2'), /第 1 轮/)
+  assert.match(await call({ session_id: 'g1' }, 'm2'), /第 1 轮/)
+  // A group it is not in is closed to it.
+  assert.match(await call({ session_id: 'r1' }, 'm3'), /not one you can read/)
+  assert.match(await call({ session_id: 'g1' }, 'm3'), /not one you can read/)
 })
 
 test('a session this Bot cannot read says so, and nothing is invented', async t => {

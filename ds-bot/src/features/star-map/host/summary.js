@@ -2,14 +2,16 @@
 // structured summary, both from the session's own events. The pages of the log are walked until it
 // ends, under the one snapshot readSessionEvents keeps; the read is bounded so a huge session
 // still answers.
-import { STAR_EVENTS_PAGE, readSessionEvents } from './star-events.js'
+import { STAR_EVENTS_PAGE, mayReadSession, readSessionEvents, sessionNotFound } from './star-events.js'
 import { starBriefOf, starSummaryOf } from '../../../shared/star-summary.js'
 import { traceOf } from '../../../shared/star-trace.js'
 
 // Ten pages is 20,000 events: more than any session this team runs, and a read that still ends.
 export const STAR_READ_PAGES = 10
 
-export async function readStarSummary(rt, sessionId, { format = 'brief', turns = 0 } = {}) {
+export async function readStarSummary(rt, sessionId, { botId, format = 'brief', turns = 0 } = {}) {
+  // The caller decides what it may read, before a single event is read.
+  if (!mayReadSession(rt, sessionId, botId)) throw sessionNotFound()
   const events = []
   let header = null
   let cursor = 0
