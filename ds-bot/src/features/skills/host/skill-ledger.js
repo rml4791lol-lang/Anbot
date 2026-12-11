@@ -473,6 +473,9 @@ export function install(rt) {
       botId,
       turns: mine.length,
       missed: missed.length,
+      // The turns that were marked as needing a skill. The missed count is drawn from
+      // them, so a zero of them says nothing was marked yet (#009).
+      needed: mine.filter(turn => turn.needed === 'yes').length,
       since: mine.at(-1)?.at ?? null,
       min: SKILL_PROFICIENCY_MIN,
       rows: mine.slice(0, SKILL_LEDGER_ROWS).map(row),

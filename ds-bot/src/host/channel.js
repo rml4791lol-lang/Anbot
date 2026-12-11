@@ -18,7 +18,7 @@ import { buildTaskDetail, redactCredentialText, taskSessionIds } from '../featur
 import { redactDeep } from '../features/secrets/host.js'
 import { createBotSpecAccess } from '../features/bot-spec/host.js'
 import { ACCOUNT_UNSET } from '../features/account/host.js'
-import { observeGitWorktreeStatus, probeBotWorktree } from '../features/details/host.js'
+import { botWorktreeView } from '../features/details/host.js'
 import { observeBotRuntime } from '../features/details/host.js'
 import { createWorktreeHold } from '../features/checkpoints/host.js'
 import { BACKGROUND_AFTER_MAX_SEC, COLORS, EXTRA_COLORS, ROUTE } from './constants.js'
@@ -648,13 +648,10 @@ export function install(rt) {
         case 'bot-spec-save':
           return ok(await botSpec.save(body.botId, body.sessionId, body))
         case 'bot-worktree': {
-          const worktree = await probeBotWorktree(rt, body.botId)
-          const bot = rt.botOf(body.botId)
-          const git = worktree.status === 'observed' ? await observeGitWorktreeStatus(worktree.value.root) : null
+          // The panel's canTakeOver is the gate the takeover itself runs, so the view
+          // cannot offer a takeover the host refuses (#009).
           const hold = workspaceHold.view(body.botId)
-          const allocation = worktree.value?.root === bot.projectWorkspace?.root ? bot.projectWorkspace : undefined
-          return ok({ ...worktree, hold, git, owner: bot.name, baseCommit: allocation?.baseCommit,
-            canTakeOver: workspaceHold.executorOf(body.botId).canTakeOver, checkpoints: bot.checkpoints ?? [], previews: bot.checkpointPreviews ?? [] })
+          return ok(await botWorktreeView(rt, body.botId, { hold, executorCanTakeOver: workspaceHold.executorOf(body.botId).canTakeOver }))
         }
         case 'bot-runtime':
           return ok(readModelPayload(await observeBotRuntime(rt, body.botId, body.sessionId)))
