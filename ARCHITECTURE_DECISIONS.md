@@ -486,6 +486,25 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - Delegating from a lead's own chat attaches the work order to its own Goal task (`goal:<goal>:<stage>:<task>`), so one task and one ticket stay the same record; group Goals keep the existing group path.
   - Completion still needs every stage passed and typed checks verified (the group Goal rule); a goal with no typed checks can pass stages but not complete.
 - **Reopen condition:** The owner decides a professional Bot may be promoted automatically, a lead may keep several own Goals, or acceptance may be reversed by a manual decision.
+## ADR-036 — The unified data source: one local library, five calls, files first
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #82 is the first host step of the unified data source: memory, knowledge, documents and terms in one local library, layered by Anbot's own scope and each project's. The design note (`docs/plans/2026-12-05-unified-data-source.md`) keeps eight points open for the owner and gives each a recommended default; the implementation landed on those defaults, and the owner may still change them.
+- **Decision:**
+  - One host service, `rt.dataSource`, with five calls — `get(scope, id)`, `put(scope, record)`, `list(scope, filter)`, `search(scope, query, options)` and `merge(scope, records)` — plus `device` and `reindex`. The storage sits behind them.
+  - The caller names the scope; nothing is guessed. The library's scopes are `anbot`, `shared` and `project:<id>`, read from the most specific to the widest (`project:<id>` → `shared` → `anbot`). `team`, `bot:<id>` and `group:<id>` are memory's, and they go through memory.js's own changes, never around it (ADR-006).
+  - The first version is files: one Markdown file per record under `<data directory>/library/`, with the record's id, type, scope, field times and devices, its sources and its delete mark in the frontmatter. The types are `knowledge`, `doc` and `term`, and a scope folder keeps them under `knowledge/`, `docs/` and `glossary/`. `INDEX.md` is written from the records for a person and is never edited.
+  - Merging follows four rules: the same record again is a no-op; a field takes the newer change; a field changed on both sides at the same moment keeps one deterministic copy and leaves the other in `library/conflicts/<id>-<device>-<at>.md`; a delete is a tombstone that wins, unless a later restore brings the record back. A change made beside a delete goes into the conflict file too.
+  - Search reads a SQLite FTS5 index with the trigram tokenizer under `library/.index/`, rebuilt when missing; when SQLite or FTS5 is unavailable the search reads every record and ranks with BM25. The index is never the truth: delete `.index/` and the next search rebuilds it.
+  - Anbot's own bundled notes — every skill under `ds-bot/src/features/skills/host/skills/` (its `SKILL.md` and its references) and the technical notes copied into `ds-bot/knowledge/` — are registered in the `anbot` scope at the first read of a writable host: a new note is added, a changed one rewritten and one the bundle no longer has retired. The records are the person's after that; nothing imports the person's own DSH and a note deleted by hand stays deleted.
+- **Consequences:**
+  - The data is portable and readable without the host; a damaged index costs one rebuild, not the data.
+  - Memory keeps its single writer and its own file format; the data source only adapts it.
+  - A delete is a tombstone, so a merge never revives a removed record, and the body stays in the file as a way back.
+  - The storage architecture is not a final decision: a later backend replaces the file implementation behind the same five calls, and a migration reuses the same record ids and tombstones.
+  - Field times come from each device's own clock, so a wrong clock lands in a conflict file rather than deciding by itself.
+- **Reopen condition:** The owner decides the storage architecture, a record type or scope beyond these, or a merge rule different from the four; or ADR-006's single memory writer changes.
+
 ## ADR-043 — A lead's own Goal is one `goal` field on its roster entry, read only
 
 - **Status:** Accepted — the owner's brief for #95 fixes this version's shape; the owner may extend it
