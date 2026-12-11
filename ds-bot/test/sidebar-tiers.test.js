@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { runInNewContext } from 'node:vm'
+import { createContext, runInContext } from 'node:vm'
 import { build } from 'esbuild'
 
 // jsdom comes from the harness that test/harness-resolve.mjs found, like the dsh packages.
@@ -42,8 +42,12 @@ const primitives = {
   Button: nothing('Button'), ConnectionIndicator: nothing('ConnectionIndicator'), Modal: nothing('Modal'), Tooltip: nothing('Tooltip'),
   FileTypeIcon: nothing('FileTypeIcon'), JsonBlock: nothing('JsonBlock'), fileExtension: () => '', fileSizeText: () => '', projectUserText: () => '',
 }
+// The window the column runs in. Its own storage is `localStorage`, which the column
+// reads as `globalThis.localStorage`, because the shell passes no `storage` prop. The
+// window starts without a storage, so a test that injects one cannot reach the window's
+// by accident; the product-path test below gives it one for the length of that test.
 const module = { exports: {} }
-runInNewContext(outputFiles[0].text, {
+const browser = {
   module,
   exports: module.exports,
   require: name => {
@@ -69,7 +73,8 @@ runInNewContext(outputFiles[0].text, {
   cancelAnimationFrame: () => {},
   CSS: { escape: value => value },
   localStorage: undefined,
-})
+}
+runInContext(outputFiles[0].text, createContext(browser))
 const { TeamSidebar } = module.exports
 
 // A storage that keeps what it is given, like the browser's.
@@ -217,6 +222,30 @@ test('storage that cannot be read or written leaves the fold to this window', as
   await click(titleOf('Pro Bot'))
   assert.equal(titleOf('Pro Bot').getAttribute('aria-expanded'), 'true')
   await view.unmount()
+})
+
+test('the product passes no storage: the fold goes to the window\'s own storage', async () => {
+  // The shell's sidebar slot passes no `storage` prop, so the column takes its default,
+  // `globalThis.localStorage`. Every user runs that path, so it is pinned here.
+  const store = memoryStorage()
+  browser.localStorage = store
+  const given = props(undefined)
+  delete given.storage
+  try {
+    const view = await mount(given)
+    assert.equal(titleOf('Pro Bot').getAttribute('aria-expanded'), 'true')
+    await click(titleOf('Pro Bot'))
+    assert.equal(titleOf('Pro Bot').getAttribute('aria-expanded'), 'false')
+    assert.deepEqual(JSON.parse(store.getItem(STORAGE.sidebarTiers)), { pro: true }, 'the fold is in the window\'s storage')
+    await view.unmount()
+
+    const again = await mount(given)
+    assert.equal(titleOf('Pro Bot').getAttribute('aria-expanded'), 'false', 'a fresh column reads the fold back')
+    assert.equal(rowsOf().includes('writer'), false)
+    await again.unmount()
+  } finally {
+    browser.localStorage = undefined
+  }
 })
 
 test('another window\'s fold reaches this one', async () => {
