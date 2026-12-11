@@ -29898,7 +29898,7 @@ function writeSidebar(value, storage = globalThis.localStorage) {
 // package.json
 var package_default = {
   name: "ds-bot",
-  version: "0.0.8",
+  version: "0.0.9",
   description: "Anbot: a team of long-lived Bots for DeepSeek Harness, with Main Bots, Bot-to-Bot messages and group chats",
   keywords: [
     "dsh-plugin",
@@ -34335,7 +34335,7 @@ body[data-ds-dark-theme] .bt-btask-btn.is-danger:hover:not(:disabled){background
 @media (prefers-reduced-motion:reduce){.bt-task-bar,.bt-task-panel{animation:none!important}}
 `;
 
-// node_modules/@firexcore/agent-orbs/dist/chunk-6EKMFFU7.js
+// ../../../ds-bot/node_modules/@firexcore/agent-orbs/dist/chunk-6EKMFFU7.js
 var ORB_STATES = [
   "idle",
   "working",
@@ -36933,7 +36933,7 @@ function jsx(type, props, key) {
 var jsxs = jsx;
 var jsxDEV = jsx;
 
-// node_modules/@firexcore/agent-orbs/dist/index.js
+// ../../../ds-bot/node_modules/@firexcore/agent-orbs/dist/index.js
 var import_react10 = require("react");
 var import_react11 = require("react");
 var import_react12 = require("react");
@@ -42368,7 +42368,7 @@ var SIDEBAR_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-agent-ava.bt-run{animation:none}}
 `;
 
-// node_modules/qrcode-generator/dist/qrcode.mjs
+// ../../../ds-bot/node_modules/qrcode-generator/dist/qrcode.mjs
 var qrcode = function(typeNumber, errorCorrectionLevel) {
   const PAD0 = 236;
   const PAD1 = 17;
@@ -58443,7 +58443,7 @@ function reserveWindow() {
 }
 var openPage = (url) => reserveWindow().go(url);
 
-// node_modules/deep-view/src/react/ui.js
+// ../../../ds-bot/node_modules/deep-view/src/react/ui.js
 var import_react69 = require("react");
 var FallbackMarkdown = ({ text: text3 }) => (0, import_react69.createElement)("span", null, String(text3 ?? ""));
 var ViewUi = (0, import_react69.createContext)({ t: (key) => key, Markdown: FallbackMarkdown });
@@ -58510,7 +58510,7 @@ function useOptionKeys(count3, onPick, ownRef) {
   return count3 > 0 && listening2 <= 1;
 }
 
-// node_modules/deep-view/src/core/formula.js
+// ../../../ds-bot/node_modules/deep-view/src/core/formula.js
 var FUNCTIONS = {
   min: { args: [1, Infinity], run: (...values) => Math.min(...values.map(num2)) },
   max: { args: [1, Infinity], run: (...values) => Math.max(...values.map(num2)) },
@@ -58791,7 +58791,7 @@ function evaluate(tree, lookup) {
   }
 }
 
-// node_modules/deep-view/src/core/views.js
+// ../../../ds-bot/node_modules/deep-view/src/core/views.js
 var LAYOUT = ["stack", "row"];
 var DISPLAY = ["text", "metric", "table", "chart", "progress", "callout", "sources", "html"];
 var INPUT_TYPES = ["slider", "choice", "toggle", "number"];
@@ -59423,7 +59423,7 @@ function validateForm(node, values) {
   return { fields };
 }
 
-// node_modules/deep-view/src/react/chart.js
+// ../../../ds-bot/node_modules/deep-view/src/react/chart.js
 var import_react70 = require("react");
 var PALETTE = ["var(--dv-accent)", "var(--dv-ink-tangerine)", "var(--dv-ink-green)", "var(--dv-ink-violet)", "var(--dv-ink-sky)", "var(--dv-ink-rose)", "var(--dv-ink-yellow)", "var(--dv-ink-cyan)", "var(--dv-ink-magenta)"];
 var colorAt = (index) => PALETTE[index % PALETTE.length];
@@ -59862,7 +59862,7 @@ var CHART_CSS = `
 @media (prefers-reduced-motion:reduce){.dv-chart-mark,.dv-chart-dot{transition:none}.dv-chart-tip{animation:none}}
 `;
 
-// node_modules/deep-view/src/react/frame.js
+// ../../../ds-bot/node_modules/deep-view/src/react/frame.js
 var import_react71 = require("react");
 var THEME_VARS = [
   ["--view-ink", "--bt-ink", "--dv-ink"],
@@ -59944,7 +59944,7 @@ var HTML_CSS = `
 .dv-view-frame-stopped{margin:0;font-size:13px;line-height:18px;color:var(--dv-ink-2)}
 `;
 
-// node_modules/deep-view/src/react/card.js
+// ../../../ds-bot/node_modules/deep-view/src/react/card.js
 var import_react72 = require("react");
 var mdLabels2 = (ui) => ({ code: { copyLabel: ui.t("Copy"), copiedLabel: ui.t("Copied") }, footnotes: ui.t("Footnotes") });
 var TONES2 = ["good", "warn", "bad"];
@@ -60686,7 +60686,7 @@ ${CHART_CSS}
 ${HTML_CSS}
 `;
 
-// node_modules/deep-view/src/react/styles.js
+// ../../../ds-bot/node_modules/deep-view/src/react/styles.js
 var THEME_CSS = `
 body{
 --dv-ink:var(--dsw-alias-label-primary);
@@ -60784,7 +60784,7 @@ button.dv-q-opt:active{background:var(--dv-active)}
 @media (prefers-reduced-motion:reduce){.dv-q,.dv-view-bare,.dv-q-submit,.dv-menu,.dv-q-check{animation:none}}
 `;
 
-// node_modules/deep-view/src/react/index.js
+// ../../../ds-bot/node_modules/deep-view/src/react/index.js
 var DEEP_VIEW_CSS = THEME_CSS + QUESTION_CSS + WIDGET_CSS;
 
 // src/features/ui-kit/client/cards.js
@@ -71503,7 +71503,7 @@ var HANDOFF_CSS = `
 .bt-handoff .bt-q-foot{flex-wrap:wrap}
 `;
 
-// node_modules/deep-view/src/core/reply.js
+// ../../../ds-bot/node_modules/deep-view/src/core/reply.js
 var REPLY_KIND = "user-question-reply";
 var REPLY_SOURCE_KIND = "deep-view-reply";
 function viewCardText(args) {
