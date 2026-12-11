@@ -3154,6 +3154,7 @@ var JA = {
   "Official registry": "公式レジストリ",
   "Registry name": "レジストリ名",
   "Add source": "ソースを追加",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "オンラインのプラグインマーケットはまだ公開されていません。表示されているのは組み込みカタログです。レジストリを追加すると、さらに多くのプラグインを表示できます。",
   "Copied command": "コマンドをコピーしました",
   "Search plugins": "プラグインを検索",
   "Categories": "カテゴリ",
@@ -7798,6 +7799,7 @@ var KO = {
   "Official registry": "공식 레지스트리",
   "Registry name": "레지스트리 이름",
   "Add source": "소스 추가",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "온라인 플러그인 마켓은 아직 공개되지 않았습니다. 지금 보이는 목록은 내장 카탈로그입니다. 소스를 추가하면 플러그인을 더 볼 수 있습니다.",
   "Copied command": "명령이 복사되었습니다",
   "Search plugins": "플러그인 검색",
   "Categories": "카테고리",
@@ -12442,6 +12444,7 @@ var ES = {
   "Official registry": "Registro oficial",
   "Registry name": "Nombre del registro",
   "Add source": "Añadir origen",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "El mercado de plugins en línea aún no está publicado. La lista es el catálogo integrado; añade una fuente para ver más plugins.",
   "Copied command": "Comando copiado",
   "Search plugins": "Buscar plugins",
   "Categories": "Categorías",
@@ -17042,6 +17045,7 @@ var FR = {
   "Official registry": "Registre officiel",
   "Registry name": "Nom du registre",
   "Add source": "Ajouter une source",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "La place de marché des extensions en ligne n’est pas encore publiée. La liste est le catalogue intégré ; ajoutez une source pour voir plus d’extensions.",
   "Copied command": "Commande copiée",
   "Search plugins": "Rechercher des extensions",
   "Categories": "Catégories",
@@ -21685,6 +21689,7 @@ var DE = {
   "Official registry": "Offizielles Register",
   "Registry name": "Registername",
   "Add source": "Quelle hinzufügen",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "Der Online-Plugin-Markt ist noch nicht veröffentlicht. Die Liste ist der integrierte Katalog; füge eine Quelle hinzu, um weitere Plugins zu sehen.",
   "Copied command": "Befehl kopiert",
   "Search plugins": "Plugins durchsuchen",
   "Categories": "Kategorien",
@@ -26014,6 +26019,7 @@ var ZH = {
   "Official registry": "官方收录仓库",
   "Registry name": "仓库名称",
   "Add source": "添加来源",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "在线插件市场尚未上线。这里显示的是内置清单；添加收录源即可看到更多插件。",
   "Copied command": "已复制命令",
   "Search plugins": "搜索插件",
   "Categories": "分类",
@@ -29949,6 +29955,9 @@ var package_default = {
     "README.md",
     "LICENSE"
   ],
+  engines: {
+    dsh: ">=0.2.2-rc.5 <0.3.0-0"
+  },
   scripts: {
     build: "node scripts/build-client.mjs && node scripts/build-link.mjs && node scripts/build-workflow-guest.mjs && node scripts/build-knowledge.mjs",
     test: 'node --import ./test/harness-resolve.mjs --import ./test/drain.mjs --test --test-timeout=120000 "test/*.test.js"',
@@ -64289,6 +64298,9 @@ function PluginDetailView({ plugin, bots, managerAvailable, busyId, readOnly, on
     ) : null
   );
 }
+function showsBuiltInCatalogNotice(view) {
+  return Boolean(view) && !view.officialRegistryUrl && (view.sources ?? []).length === 0;
+}
 function AddCustomSection({ view, busy, readOnly, onBack, onSaveCustom, onInstallDirect, onSaveSource, onRemoveSource, Section: Section2, Row: Row7 }) {
   const [kind, setKind] = (0, import_react83.useState)("dsh");
   const [name, setName] = (0, import_react83.useState)("");
@@ -64511,11 +64523,16 @@ function AddCustomSection({ view, busy, readOnly, onBack, onSaveCustom, onInstal
     (0, import_react83.createElement)(
       Section2,
       { title: t("Plugin registries") },
-      (0, import_react83.createElement)(
+      view?.officialRegistryUrl ? (0, import_react83.createElement)(
         Row7,
-        { label: t("Official registry"), hint: view?.officialRegistryUrl ?? "" },
+        { label: t("Official registry"), hint: view.officialRegistryUrl },
         (0, import_react83.createElement)("span", { className: "bt-chip" }, t("Built-in"))
-      ),
+      ) : null,
+      showsBuiltInCatalogNotice(view) ? (0, import_react83.createElement)(
+        "div",
+        { className: "bt-plg-banner", role: "status" },
+        (0, import_react83.createElement)("span", null, t("No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins."))
+      ) : null,
       ...(view?.sources ?? []).map((src) => (0, import_react83.createElement)(
         Row7,
         { key: src.id, label: src.name, hint: src.url },
@@ -64702,6 +64719,7 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row7, initialFil
     browserSlot?.status === "restart-required" || roster?.plugins?.pendingRestart || plugins.some((p) => p.status === "restart-required")
   );
   const catalogErrors = (view?.catalog?.errors ?? []).filter((e) => e.sourceId !== "official" || !view?.catalog?.offline);
+  const noOnlineMarket = showsBuiltInCatalogNotice(view);
   const availableCategories = (0, import_react83.useMemo)(() => {
     const present = /* @__PURE__ */ new Set(["all", "browser"]);
     for (const p of plugins) {
@@ -64741,6 +64759,13 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row7, initialFil
       (0, import_react83.createElement)("span", null, hostText(roster.readOnly))
     ) : null,
     error ? (0, import_react83.createElement)("div", { key: "err", className: "bt-error", role: "alert" }, error) : null,
+    // The Add subview puts the same notice beside the registries list, where the
+    // user adds a source, so the strip does not repeat it there.
+    noOnlineMarket && subview !== "add" ? (0, import_react83.createElement)(
+      "div",
+      { key: "market", className: "bt-plg-banner", role: "status" },
+      (0, import_react83.createElement)("span", null, t("No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins."))
+    ) : null,
     pendingApproval ? (0, import_react83.createElement)(
       "div",
       { key: "approval", className: "bt-plg-banner", "data-tone": "warn", role: "alert" },

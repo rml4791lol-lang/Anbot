@@ -3058,6 +3058,7 @@ export const ES = {
   "Official registry": "Registro oficial",
   "Registry name": "Nombre del registro",
   "Add source": "Añadir origen",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "El mercado de plugins en línea aún no está publicado. La lista es el catálogo integrado; añade una fuente para ver más plugins.",
   "Copied command": "Comando copiado",
   "Search plugins": "Buscar plugins",
   "Categories": "Categorías",
