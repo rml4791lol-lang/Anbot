@@ -42,6 +42,32 @@ const CREDENTIALS = [
   [/(["']?(?:api[_-]?key|authorization|x-api-key|password|secret)["']?\s*[:=]\s*["']?)[^\s"',}]{6,}/gi, '$1[hidden]'],
 ]
 
+// DSH names a stored Session's log with its absolute path, and the project folder in
+// that path folds the cwd into its name: the user's own folders. Only the log's own
+// name is kept, whichever entry point the path reaches. The leading path is bounded
+// and anchored behind a separator, so a long text is not rescanned from every offset.
+const SESSION_FILE = String.raw`session(?:\.v\d+)?\.jsonl(?:\.zstd)?`
+const SESSION_DIR = String.raw`[^\\/\s"'()<>]{1,255}`
+const SESSION_TAIL = String.raw`sessions[\\/]{1,2}(?:-{1,2}${SESSION_DIR}-{1,2}|_no-cwd)[\\/]{1,2}${SESSION_DIR}[\\/]{1,2}(${SESSION_FILE})`
+// An address keeps its own head: the host names no folder, the path behind it does.
+const URL_SESSION = new RegExp(String.raw`([A-Za-z][\w+.-]*:\/\/[^\s"'()<>]+?)\/${SESSION_TAIL}`, 'gu')
+const SESSION_PATH = new RegExp(String.raw`(?<=^|[\s"'(<=])(?:[A-Za-z]:)?(?:[^\s"'()<>]{0,512}[\\/]{1,2})?${SESSION_TAIL}`, 'gu')
+
+// One path segment as DSH stores it: safe code units stay, every other unit (and `~`)
+// becomes `~XXXX`. Follows encodeSegment in deepseek-harness
+// packages/session/session-persistence-jsonl/src/format.ts.
+function encodeSegment(raw) {
+  if (raw === '.') return '~002E'
+  if (raw === '..') return '~002E~002E'
+  let out = ''
+  for (let at = 0; at < raw.length; at += 1) {
+    const code = raw.charCodeAt(at)
+    const ch = String.fromCharCode(code)
+    out += ch !== '~' && /^[A-Za-z0-9._-]$/u.test(ch) ? ch : `~${code.toString(16).toUpperCase().padStart(4, '0')}`
+  }
+  return out
+}
+
 export function cleanText(text, { redact = value => value, home = homedir() } = {}) {
   let out = redact(String(text ?? ''))
   for (const [pattern, replacement] of CREDENTIALS) out = out.replace(pattern, replacement)
@@ -52,6 +78,33 @@ export function cleanText(text, { redact = value => value, home = homedir() } = 
     if (slashes !== home) out = out.replace(new RegExp(quote(slashes), 'g'), '~')
     const doubled = home.replace(/\\/g, '\\\\')
     if (doubled !== home) out = out.replace(new RegExp(quote(doubled), 'g'), '~')
+    // The same folder folded into one project name, as a filesystem names it. A space
+    // or a non-ASCII letter may be written as is or encoded the way a path segment is,
+    // so both spellings are tried, with and without a drive. A folded home sits behind
+    // a dash or a drive; a word that merely starts the same way (`root-owned`) does not.
+    const segments = home.split(/[\\/:]+/u).filter(Boolean)
+    const spellings = (parts) => {
+      const literal = parts.map(quote)
+      const encoded = parts.map(part => quote(encodeSegment(part)))
+      return literal.join('\u0000') === encoded.join('\u0000') ? [literal] : [literal, encoded]
+    }
+    const withDrive = /^[A-Za-z]$/u.test(segments[0] ?? '')
+    for (const parts of withDrive ? [segments.slice(1), segments] : [segments]) {
+      for (const spelling of spellings(parts)) {
+        if (spelling.length === 0) continue
+        // The dashes in front of the folded home stay, so a project key keeps its shape;
+        // a drive letter is part of the home and goes, and a match never starts inside a
+        // run of dashes (`C--Users-bob-` is one folded home, not two).
+        const folded = new RegExp(String.raw`(?<![A-Za-z0-9._~-])(?:[A-Za-z]:?)?(-{1,4})${spelling.join('-{1,2}')}-`, 'giu')
+        out = out.replace(folded, (_match, dashes) => `${dashes}~-`)
+      }
+    }
+  }
+  // After the home rules, which must still see a path with a space in it as it is.
+  // A text with no `sessions/` in it cannot hold one, and the rules are not run on it.
+  if (out.includes('sessions')) {
+    out = out.replace(URL_SESSION, (_match, head, file) => `${head}/${file}`)
+    out = out.replace(SESSION_PATH, '$1')
   }
   return out.length > TEXT_MAX ? `${out.slice(0, TEXT_MAX)}…` : out
 }

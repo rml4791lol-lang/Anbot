@@ -20,6 +20,103 @@ test('cleanText hides keys, tokens and the home folder', () => {
   assert.ok(cleanText('x'.repeat(5000)).length < 2100)
 })
 
+test('cleanText hides the folded home folder DSH names a project after', () => {
+  // DSH folds the cwd into a project folder name: separators become '-'.
+  assert.equal(cleanText('sessions/--Users-casey-DS~0020Bot--/x', { home: '/Users/casey' }), 'sessions/--~-DS~0020Bot--/x')
+  assert.equal(cleanText('sessions/--users-CASEY-Code--/x', { home: '/Users/casey' }), 'sessions/--~-Code--/x')
+  // A Linux home and a Windows drive are the same folder in folded form.
+  assert.equal(cleanText('--home-an-work--', { home: '/home/an' }), '--~-work--')
+  assert.equal(cleanText('--C-Users-casey-Code--', { home: 'C:\\Users\\casey' }), '--~-Code--')
+  // A home with a space or non-ASCII letters: the encoded spelling, and the literal one
+  // that a CLI folding without DSH's escaping writes.
+  assert.equal(cleanText('--Users-Bob~0020Smith-Clients-Acme--', { home: '/Users/Bob Smith' }), '--~-Clients-Acme--')
+  assert.equal(cleanText('--Users-~5F20~4E09-work--', { home: '/Users/\u5F20\u4E09' }), '--~-work--')
+  assert.equal(cleanText('--Users-\u5F20\u4E09-Code--', { home: '/Users/\u5F20\u4E09' }), '--~-Code--')
+  // A drive right before the folded home, at the start of the text, goes too.
+  // The cut keeps the dashes in front; no part of the home is left.
+  const cut = cleanText('C--Users-bob-Clients', { home: 'C:\\Users\\bob' })
+  assert.doesNotMatch(cut, /Users|bob/i)
+  assert.match(cut, /Clients/)
+  // A word that merely starts like the home is not a folder and stays.
+  assert.equal(cleanText('--Users-another-x--', { home: '/Users/casey' }), '--Users-another-x--')
+  assert.equal(cleanText('the file is root-owned and root-writable', { home: '/root' }), 'the file is root-owned and root-writable')
+  assert.equal(cleanText('powerUsers-casey-x', { home: '/Users/casey' }), 'powerUsers-casey-x')
+})
+
+test('a Session path that DSH names in other shapes keeps only the log file name', () => {
+  const outside = ['', 'Volumes', 'Clients', 'Acme'].join('/')
+  // The v0 generation is `session.jsonl`.
+  assert.equal(cleanText(`(raw log: ${outside}/.dsh/sessions/--Volumes-Clients-Acme--/s1/session.jsonl)`, { home: '/home/runner' }), '(raw log: session.jsonl)')
+  // A Session without a cwd lives under `_no-cwd`.
+  assert.equal(cleanText(`(raw log: ${outside}/.dsh/sessions/_no-cwd/s1/session.v4.jsonl.zstd)`, { home: '/home/runner' }), '(raw log: session.v4.jsonl.zstd)')
+  // A Windows path inside JSON is escaped, so every separator is doubled.
+  const escaped = `${['C:', 'Volumes', 'Clients', 'Acme'].join('\\\\')}\\\\sessions\\\\--C-Volumes-Clients-Acme--\\\\s1\\\\session.v4.jsonl.zstd`
+  assert.equal(cleanText(`(raw log: ${escaped})`, { home: 'C:\\Users\\runner' }), '(raw log: session.v4.jsonl.zstd)')
+  // An address that carries the path keeps its own head.
+  assert.equal(cleanText('https://example.com/sessions/--proj--/s1/session.v1.jsonl?x=1', { home: '/home/runner' }), 'https://example.com/session.v1.jsonl?x=1')
+})
+
+test('a Session path in a message keeps only the log file name', () => {
+  // DSH's own failure names the raw log with its absolute path, project folder included.
+  // The path is built at run time so the leak scan does not read the made-up one as real.
+  const home = ['', 'Users', 'casey', '.dsh'].join('/')
+  assert.equal(
+    cleanText(`stored session "x" is corrupt (raw log: ${home}/sessions/--Users-casey-Clients-Acme--/session-4f06/session.v4.jsonl.zstd)`, { home: '/home/runner' }),
+    'stored session "x" is corrupt (raw log: session.v4.jsonl.zstd)',
+  )
+  // A cwd outside the home folder never matches the home rule; the path still goes.
+  // Built at run time for the same reason.
+  const outside = ['', 'Volumes', 'Clients', 'Acme'].join('/')
+  assert.equal(
+    cleanText(`(raw log: ${outside}/sessions/--Volumes-Clients-Acme--/session-9/session.v1.jsonl)`, { home: '/home/runner' }),
+    '(raw log: session.v1.jsonl)',
+  )
+  assert.equal(cleanText('C:\\data\\sessions\\--C-Clients-Acme--\\session-1\\session.v4.jsonl.zstd', { home: 'C:\\Users\\runner' }), 'session.v4.jsonl.zstd')
+})
+
+test('cleanText stays fast on large inputs', () => {
+  const time = (run) => {
+    const from = performance.now()
+    run()
+    return performance.now() - from
+  }
+  // Plain text with no session path, and a minified JSON error body: both are bounded.
+  assert.ok(time(() => cleanText('a'.repeat(200 * 1024), { home: '/home/runner' })) < 250, 'plain 200 KB')
+  const json = JSON.stringify({ error: { message: 'x', detail: 'y'.repeat(200) }, lines: Array.from({ length: 4000 }, (_, at) => `sessions and session-${at} path/fragment`) })
+  assert.ok(json.length > 100 * 1024, `${json.length}`)
+  assert.ok(time(() => cleanText(json, { home: '/home/runner' })) < 250, 'json 100 KB')
+})
+
+test('a raw log path with a space in the home folder keeps no part of the user name', async (t) => {
+  const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE }
+  t.after(() => {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+  })
+  for (const home of ['/Users/Bob Smith', 'C:\\Users\\Bob Smith']) {
+    // The module reads the home it runs with, so the test runs with the same one.
+    process.env.HOME = home
+    process.env.USERPROFILE = home
+    const dir = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+    t.after(() => removeHome(dir))
+    const rt = host(dir)
+    const raw = `${home}/.dsh/sessions/--Users-Bob~0020Smith-Clients-Acme--/s1/session.v4.jsonl.zstd`
+    rt.noteFailure({ source: 'turn', code: 'SESSION_QUERY_CORRUPT_SESSION', text: `stored session "x" is corrupt (raw log: ${raw})` })
+    const [entry] = await rt.diagnostics.entries()
+    const text = await rt.diagnostics.logText()
+    const report = await rt.diagnostics.report()
+    // The stop waits for the queued write, so the file is whole when it is read.
+    await rt.stop()
+    const onDisk = readFileSync(join(dir, 'logs', 'diagnostics.jsonl'), 'utf8')
+    for (const shown of [entry.text, text, report.markdown, onDisk]) {
+      assert.doesNotMatch(shown, /Bob/, shown)
+      assert.match(shown, /raw log: session\.v4\.jsonl\.zstd/, shown)
+    }
+  }
+})
+
 test('cleanText hides standalone credentials it was never given', () => {
   // Synthetic shapes only, built from parts so no string looks like a real key.
   const made = (...parts) => parts.join('')
