@@ -50,16 +50,16 @@ test('an install that fails while the window is open is told at once', async () 
   const win = window()
   // The installer is there in electron-updater's answer but refuses to start: the click on
   // 「立即重启」 must not end in nothing, and the app must stay open on the old version.
-  updater.quitAndInstall = () => { throw new Error('the installer could not start') }
+  updater.quitAndInstall = (...args) => { updaterState.quitAndInstall.push(args); throw new Error('the installer could not start') }
   updater.emit('update-downloaded', { version: '9.9.8' })
   await waitFor(() => windowCards().length === 2, 'ask whether to restart now')
   answerCard(0, win)
   await waitFor(() => windowCards().length === 3, 'tell that the install failed')
   const card = windowCards().at(-1)
   assert.match(card.message, /The update to 9\.9\.8 did not finish/u)
-  assert.match(card.detail, /could not be prepared/u, 'the step it failed at is named')
+  assert.match(card.detail, /installer did not finish/u, 'the step it failed at is named')
   assert.match(card.detail, /0\.2\.2/u)
-  assert.equal(updaterState.quitAndInstall.length, 0, 'the installer never ran')
+  assert.equal(updaterState.quitAndInstall.length, 1, 'the installer was asked once, and refused')
   // The attempt is on record while the card waits; the answer ends it.
   assert.equal(existsSync(updateJournalDir(paths.userData)), true)
   answerCard(2, win)

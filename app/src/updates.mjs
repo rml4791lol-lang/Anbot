@@ -323,25 +323,30 @@ export function watchUpdates({ updater, beforeInstall, ask, feed, journalDir, lo
     }
     try { cancel?.cancel?.() } catch { /* ignore */ }
   }
-  // A staging step that fails leaves the app running on the old version: the failed state says
-  // so, with the step it failed at, instead of the click doing nothing (issue #36).
-  const installFailed = (error) => {
+  // An install step that fails leaves the app running on the old version: the failed state says
+  // so, with the step it failed at, instead of the click doing nothing (issue #36). `reason` is
+  // the token the card and the failure page name it by: the files (`stage`) or the installer.
+  const installFailed = (error, reason) => {
     const message = error instanceof Error ? error.message : String(error)
     log.error(`${PRODUCT_NAME}: update not installed: ${message}`)
-    set({ phase: 'failed', version: holder.state().version, stage: 'install', error: message })
+    set({ phase: 'failed', version: holder.state().version, stage: 'install', reason, error: message })
     return false
   }
   const install = async () => {
     const version = holder.state().version
     try {
       await beforeInstall()
-      // The installer runs after this process is gone: the next start reads the intent to know
-      // whether the version it runs is the one that was installed (update-journal.mjs).
-      if (journalDir !== undefined && typeof version === 'string') beginUpdate({ dir: journalDir, version })
+    } catch (error) {
+      return installFailed(error, 'stage')
+    }
+    // The installer runs after this process is gone: the next start reads the intent to know
+    // whether the version it runs is the one that was installed (update-journal.mjs).
+    if (journalDir !== undefined && typeof version === 'string') beginUpdate({ dir: journalDir, version })
+    try {
       updater.quitAndInstall(true, true)
       return true
     } catch (error) {
-      return installFailed(error)
+      return installFailed(error, 'installer')
     }
   }
   // The update that installs itself at the quit (autoInstallOnAppQuit) never takes the path

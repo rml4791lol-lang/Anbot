@@ -420,7 +420,7 @@ export function watchSelfUpdate(options) {
   const installFailed = (error) => {
     const message = error instanceof Error ? error.message : String(error)
     log.error(`Anbot: update ${String(found?.version)} not installed: ${message}`)
-    set({ phase: 'failed', version: found?.version, stage: 'install', error: message })
+    set({ phase: 'failed', version: found?.version, stage: 'install', reason: 'stage', error: message })
     return false
   }
   const install = async () => {

@@ -740,7 +740,7 @@ async function startEngine(mine) {
         // The install stopped before the app could quit; the quit it began is taken back so the
         // window and the tray go on as before.
         shell.cancelQuit()
-        void tellUpdateFailure({ version: state.version, reason: 'stage', fresh: true })
+        void tellUpdateFailure({ version: state.version, reason: state.reason, fresh: true })
       }
     })
 
@@ -1943,7 +1943,7 @@ async function offerUpdate(mine) {
   startWindow.update({ state: 'installing', version })
   // A staging step that fails leaves the old version running and nothing swapped: the banner
   // says so, with its reason, instead of sitting at 「正在安装」.
-  if (await updates.install() === false) startWindow.update({ state: 'installFailed', version, reason: 'stage' })
+  if (await updates.install() === false) startWindow.update({ state: 'installFailed', version, reason: updates.state().reason })
 }
 
 // The reasons a failed install can name. The swap script writes the token; anything this build

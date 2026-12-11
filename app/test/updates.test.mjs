@@ -977,6 +977,30 @@ describe('the journal of an update that installs at the quit', () => {
     assert.equal(existsSync(dir), false, 'nothing is left that would tell the next start about an install that never began')
   })
 
+  test('the step that failed names itself: the files, or the installer', async (t) => {
+    const dir = journalAt(t)
+    const updater = new FakeUpdater()
+    const updates = watchUpdates({ updater, beforeInstall: async () => { throw new Error('the Host did not stop') }, journalDir: dir, log: quietLog(), autoUpdate: false })
+    t.after(updates.stop)
+    updater.emit('update-downloaded', { version: '0.1.9' })
+    assert.equal(await updates.install(), false)
+    assert.equal(updates.state().reason, 'stage', 'the files for the install could not be prepared')
+    assert.deepEqual(updater.installs, [], 'the installer does not run')
+
+    const other = journalAt(t)
+    const refusing = new FakeUpdater()
+    const stopped = watchUpdates({ updater: refusing, beforeInstall: async () => {}, journalDir: other, log: quietLog(), autoUpdate: false })
+    t.after(stopped.stop)
+    refusing.emit('update-downloaded', { version: '0.1.9' })
+    refusing.quitAndInstall = () => { throw new Error('the installer could not start') }
+    assert.equal(await stopped.install(), false)
+    assert.equal(stopped.state().reason, 'installer', 'the installer itself refused')
+    assert.equal(stopped.state().stage, 'install')
+    assert.equal(stopped.state().version, '0.1.9')
+    // The attempt is on record: the intent was written before the installer was asked.
+    assert.equal(readUpdateJournal({ dir: other }).pending?.version, '0.1.9')
+  })
+
   test('the release page of a version is the way back to it', () => {
     assert.equal(releasePageFor('0.0.6'), 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.6')
     assert.equal(releasePageFor('v0.0.6'), 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.6')
