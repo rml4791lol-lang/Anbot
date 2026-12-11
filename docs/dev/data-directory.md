@@ -48,6 +48,10 @@ returns and the model is told the new one):
 - A Session that works **inside the original's data** is mapped to the same relative path in this
   copy. If that folder exists, the Session is moved there (`workingDirectory.set`), and the
   change is recorded in the Session's log.
+- A Session of a Bot on a local agent CLI is refused instead, even where that folder exists: the
+  CLI takes its folder when its own session opens (`session/new { cwd }`), and DSH's saved
+  folder never reaches it, so moving the Session would leave the CLI working in the original's
+  folder while the log and the system prompt named the copy.
 - A Session whose mapped folder does not exist in the copy, or one that works **outside this
   copy's data**, is refused: the turn ends before the model runs, with a reason that names
   where the data was copied from, where the Session still points and how to go on. The refusal is
@@ -55,8 +59,13 @@ returns and the model is told the new one):
 
 A copy works only inside its own data. The team workspace is no exception: the desktop app keeps
 it beside the data, so a copied desktop data inherits the original's workspace, and every Session
-that works there is refused with the team folder named in the reason. Give the Bot a folder
-inside the copy (`<copy data>/...`) and it works again.
+that works there is refused with the team folder named in the reason.
+
+A Bot's folder changes only from a chat turn (`update_bot`): the interface has no control for it,
+and a copy refuses every turn. So the way on is the switch below, for one turn: start the copy
+with `ANBOT_ALLOW_COPIED_HOME=1`, ask the Bot in a turn to move to a folder inside the copy
+(`<copy data>/...`), then remove the switch and start again. The Bot's next part works in the
+copy, and the guard has nothing left to refuse.
 
 The folders are compared with the rules of the platform they belong to, so a Windows
 installation is guarded as well as a POSIX one: a drive letter and a backslash make a Windows
@@ -65,8 +74,9 @@ path, whichever host the guard runs on.
 ## The switch
 
 `ANBOT_ALLOW_COPIED_HOME=1` turns the guard off for someone who knows the data was copied and
-means to work in the old folders on purpose. The data is still reported as a copy in the log, and
-every other value (`0`, `off`, an empty value) leaves the guard on.
+means to work in the old folders on purpose. The data is still reported as a copy in the log. A
+blank value counts as unset, and `0`, `false`, `off` and `no` (in any case) leave the guard on;
+every other value turns it off, `1`, `true` and `yes` as much as `00`.
 
 ## Checking it on the bench
 

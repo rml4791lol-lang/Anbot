@@ -13,7 +13,7 @@ const mk = name => {
 
 // A runtime with the pieces the guard reads: the data directory, the folders it may
 // work in, and the working directory service that holds a Session's folder.
-const harness = ({ home, dshHome, team, registered }) => {
+const harness = ({ home, dshHome, team, registered, model }) => {
   const calls = { warns: [], failures: [], sets: [] }
   const listeners = []
   const workingDirectory = {
@@ -35,7 +35,9 @@ const harness = ({ home, dshHome, team, registered }) => {
     isBotSession: id => id === 's1',
     taskOwners: new Map(),
     roomOf: () => undefined,
-    botOf: () => ({ name: 'Chief' }),
+    botOf: () => ({ name: 'Chief', model }),
+    // The routes a Bot can run on, as the local-agents module reports them.
+    localAgentBadge: ref => (ref === 'local/agent' ? 'local/agent' : undefined),
     selfOf: id => (id === 's1' ? 'b1' : undefined),
     defaultTeamFolder: () => team,
     teamFolder: () => registered,
@@ -148,6 +150,50 @@ test('a session that still works in the original data is moved into the copy', a
   const inCopy = join(await realpath(copy), 'bot', 'workspace')
   assert.deepEqual(second.calls.sets, [inCopy])
   assert.equal(agent.session.current, inCopy)
+  assert.deepEqual(second.calls.failures, [])
+  rmSync(root, { recursive: true, force: true })
+  rmSync(copy, { recursive: true, force: true })
+})
+
+// A Bot on a local agent CLI runs its turns in the folder the CLI session opened with, and
+// DSH's record of the Session's folder never reaches the CLI: moving the Session would leave
+// the CLI in the original's folders while the log and the system prompt named the copy.
+test('a session of a Bot on a local agent CLI is refused, not moved', async () => {
+  const root = data('local-agent')
+  const first = harness({ home: join(root, 'bot'), dshHome: root })
+  await first.run(join(root, 'bot', 'workspace'))
+
+  const copy = mk('local-agent-copy')
+  cpSync(root, copy, { recursive: true })
+  const second = harness({ home: join(copy, 'bot'), dshHome: copy, model: 'local/agent' })
+  const agent = second.agent(join(root, 'bot', 'workspace'))
+  await assert.rejects(() => second.assemble({}, { agent }, async () => 'assembled'), error => {
+    assert.equal(error.code, 'COPIED_HOME')
+    assert.match(error.message, /local\/agent/)
+    assert.match(error.message, new RegExp(`${ALLOW_ENV}=1`))
+    assert.match(error.message, /move to a folder inside/)
+    assert.doesNotMatch(error.message, /Give the Bot a folder/)
+    return true
+  })
+  assert.deepEqual(second.calls.sets, [])
+  assert.equal(agent.session.current, join(root, 'bot', 'workspace'))
+  assert.equal(second.calls.failures.length, 1)
+  rmSync(root, { recursive: true, force: true })
+  rmSync(copy, { recursive: true, force: true })
+})
+
+// The same Session of a Bot on an Anbot model is moved, so the refusal is the local CLI's.
+test('a session of a Bot on a model is still moved into the copy', async () => {
+  const root = data('model-route')
+  const first = harness({ home: join(root, 'bot'), dshHome: root })
+  await first.run(join(root, 'bot', 'workspace'))
+
+  const copy = mk('model-route-copy')
+  cpSync(root, copy, { recursive: true })
+  const second = harness({ home: join(copy, 'bot'), dshHome: copy, model: 'deepseek/chat' })
+  await second.run(join(root, 'bot', 'workspace'))
+
+  assert.deepEqual(second.calls.sets, [join(await realpath(copy), 'bot', 'workspace')])
   assert.deepEqual(second.calls.failures, [])
   rmSync(root, { recursive: true, force: true })
   rmSync(copy, { recursive: true, force: true })

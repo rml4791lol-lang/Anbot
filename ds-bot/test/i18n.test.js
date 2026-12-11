@@ -236,6 +236,8 @@ test('HOST_ERRORS and DSH_LOCALE_PACKS stay aligned across all locales', () => {
 
 test('user-facing host errors translate across all non-English locales', () => {
   const samples = [
+    // host/home-guard.js
+    "This Anbot data was copied from /tmp/original, so it must not work in the original's folders. This session works in /tmp/original/bot/workspace, and it cannot be moved into this copy (the matching folder /tmp/copy/bot/workspace does not exist in this copy). Nothing ran. To go on, start Anbot with ANBOT_ALLOW_COPIED_HOME=1, ask the Bot in a turn to move to a folder inside /tmp/copy, then remove the switch and start again.",
     // channel.js & roster.js
     'This message is no longer kept',
     'No file named',

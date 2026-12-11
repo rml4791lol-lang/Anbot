@@ -133,6 +133,27 @@ export function install(rt) {
     || rt.taskOwners?.has(id) === true
     || rt.roomOf?.(id) !== undefined
 
+  // A Session of a Bot on a local agent CLI cannot follow the move: the CLI takes its folder
+  // when its own session opens (session/new { cwd }), and DSH's record of the Session's
+  // folder never reaches it, so the CLI would keep working in the original's folder while
+  // the log and the system prompt named the copy.
+  const cliRouteOf = session => {
+    const botId = rt.selfOf?.(session.id) ?? rt.taskOwners?.get?.(session.id)?.botId
+    const bot = rt.botOf?.(botId)
+    return rt.localAgentBadge?.(bot?.model ?? bot?.appliedModel)
+  }
+
+  // Every refusal reads the same, so the interface translates one message: where the data
+  // was copied from, the folder the Session works in, and the way on. A Bot's folder can
+  // only be changed from a chat turn, and a copy refuses every turn, so the way on is the
+  // switch for one turn.
+  const refusalReason = (here, why) => {
+    const root = home.root
+    const recovery = `To go on, start Anbot with ${ALLOW_ENV}=1, ask the Bot in a turn to move to a folder inside ${root}, then remove the switch and start again.`
+    return `This Anbot data was copied from ${home.original}, so it must not work in the original's folders. This session works in ${here}, and it cannot be moved into this copy (${why}). Nothing ran. ${recovery}`
+  }
+  const refusal = (here, why) => ({ action: 'refuse', reason: refusalReason(here, why) })
+
   // What to do with a Session's folder: nothing, move it into this copy, or refuse.
   // `undefined` means the Session works where it is.
   async function decide(agent) {
@@ -153,19 +174,17 @@ export function install(rt) {
     if (within(here, home.original, platform)) {
       const rules = rulesOf(here)
       const target = rules.join(home.root, rules.relative(home.original, here))
-      if (await isDir(target)) return { action: 'rebind', from: here, path: target }
-      return {
-        action: 'refuse',
-        reason: `This Anbot data was copied from ${home.original}, so it must not work in the original's folders. This session still works in ${here}, and ${target} does not exist in this copy, so nothing ran. Give the Bot a folder of this copy, or set ${ALLOW_ENV}=1 to work in the original's folder on purpose.`,
+      if (await isDir(target)) {
+        const route = cliRouteOf(session)
+        if (route !== undefined) return refusal(here, `this Bot runs on ${route}, whose CLI keeps the folder its Session started with`)
+        return { action: 'rebind', from: here, path: target }
       }
+      return refusal(here, `the matching folder ${target} does not exist in this copy`)
     }
     if (within(here, home.root, platform)) return undefined
     const team = (await teamFolders()).find(folder => within(here, folder, platform))
     const teamHint = team === undefined ? '' : `; the team folder is ${team}, which is outside this copy's data as well`
-    return {
-      action: 'refuse',
-      reason: `This Anbot data was copied from ${home.original}, so it must not work in the original's folders. This session works in ${here}, which is not inside this copy's data (${home.root})${teamHint}, so nothing ran. Give the Bot a folder inside ${home.root}, or set ${ALLOW_ENV}=1 to work in the original's folder on purpose.`,
-    }
+    return refusal(here, `it is not inside this copy's data (${home.root})${teamHint}`)
   }
 
   // The refusal ends the turn before the model runs, so nothing is executed in the
@@ -194,11 +213,11 @@ export function install(rt) {
     if (decision === undefined) return next()
     if (decision.action === 'rebind') {
       const directories = ctx.get?.('workingDirectory')
-      if (directories?.set === undefined) return refuse(agent, `This Anbot data was copied from ${home.original}, and this session works in ${decision.from}, inside the original's folders. It could not be moved to ${decision.path}, so nothing ran.`)
+      if (directories?.set === undefined) return refuse(agent, refusalReason(decision.from, 'DSH offers no working-directory service to move it'))
       try {
         await directories.set(agent, decision.path, context.signal)
       } catch (error) {
-        return refuse(agent, `This Anbot data was copied from ${home.original}, and this session works in ${decision.from}, inside the original's folders. It could not be moved to ${decision.path} (${error?.message ?? error}), so nothing ran. Set ${ALLOW_ENV}=1 to work in the original's folder on purpose.`)
+        return refuse(agent, refusalReason(decision.from, `moving it to ${decision.path} failed: ${error?.message ?? error}`))
       }
       rt.warn?.('anbot: the session %s worked in %s, inside the data this was copied from; it now works in %s', agent.id, decision.from, decision.path)
       return next()
