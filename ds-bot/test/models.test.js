@@ -349,6 +349,30 @@ test('an attached Session or Agent cannot use a cold listing and matching witnes
   }
 })
 
+// A cordis context throws when a service that is not injected is read, and optional
+// chaining does not save it: `ctx.agents?.get?.(id)` raises "cannot get property
+// "agents" without inject". DSH 0.2.2 has no `agents` service, so reading the
+// registries by property lost every recorded selection.
+function withoutInjectedAgent(ctx) {
+  Object.defineProperty(ctx, 'agents', {
+    configurable: true,
+    get() { throw new Error('cannot get property "agents" without inject') },
+  })
+  return ctx
+}
+
+test('a context without the agents service still reads a stored selection', async () => {
+  const route = { provider: 'deepseek', model: 'v4-flash' }
+  const { rt, selected } = bench({ services: storedSessions({ g1: { selection: route } }) })
+  const warnings = []
+  rt.warn = (...args) => warnings.push(args)
+  withoutInjectedAgent(rt.ctx)
+  rt.state.sessionModelSelections = { g1: route }
+  await rt.selectSessionModel('g1', route)
+  assert.deepEqual(selected, [])
+  assert.deepEqual(warnings, [])
+})
+
 test('a provider registering after fallback selection cannot reuse its stale checkpoint', async () => {
   const route = { provider: 'late', model: 'a' }
   const { rt, selected, providers } = bench({
