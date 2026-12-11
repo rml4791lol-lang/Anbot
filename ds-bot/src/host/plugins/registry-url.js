@@ -32,7 +32,7 @@ export const BUNDLED_PLUGIN_CATALOG = [
       aliases: ['@dshworks/dsh-ego-browser'],
       spec: 'dsh-ego-browser',
     },
-    homepage: 'https://github.com/Fei-Craft/anbot-plugins',
+    // No homepage: this plugin has no published page to link to.
     locales: {
       zh: {
         name: 'Ego Lite 浏览器',

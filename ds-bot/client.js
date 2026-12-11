@@ -64188,6 +64188,9 @@ function PluginDetailView({ plugin, bots, managerAvailable, busyId, readOnly, on
     ) : null
   );
 }
+function showsBuiltInCatalogNotice(view) {
+  return Boolean(view) && !view.officialRegistryUrl && (view.sources ?? []).length === 0;
+}
 function AddCustomSection({ view, busy, readOnly, onBack, onSaveCustom, onInstallDirect, onSaveSource, onRemoveSource, Section: Section2, Row: Row7 }) {
   const [kind, setKind] = (0, import_react82.useState)("dsh");
   const [name, setName] = (0, import_react82.useState)("");
@@ -64410,12 +64413,12 @@ function AddCustomSection({ view, busy, readOnly, onBack, onSaveCustom, onInstal
     (0, import_react82.createElement)(
       Section2,
       { title: t("Plugin registries") },
-      (0, import_react82.createElement)(
+      view?.officialRegistryUrl ? (0, import_react82.createElement)(
         Row7,
-        { label: t("Official registry"), hint: view?.officialRegistryUrl || void 0 },
+        { label: t("Official registry"), hint: view.officialRegistryUrl },
         (0, import_react82.createElement)("span", { className: "bt-chip" }, t("Built-in"))
-      ),
-      view && !view.officialRegistryUrl ? (0, import_react82.createElement)(
+      ) : null,
+      showsBuiltInCatalogNotice(view) ? (0, import_react82.createElement)(
         "div",
         { className: "bt-plg-banner", role: "status" },
         (0, import_react82.createElement)("span", null, t("No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins."))
@@ -64606,7 +64609,7 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row7, initialFil
     browserSlot?.status === "restart-required" || roster?.plugins?.pendingRestart || plugins.some((p) => p.status === "restart-required")
   );
   const catalogErrors = (view?.catalog?.errors ?? []).filter((e) => e.sourceId !== "official" || !view?.catalog?.offline);
-  const noOnlineMarket = Boolean(view) && !view.officialRegistryUrl;
+  const noOnlineMarket = showsBuiltInCatalogNotice(view);
   const availableCategories = (0, import_react82.useMemo)(() => {
     const present = /* @__PURE__ */ new Set(["all", "browser"]);
     for (const p of plugins) {
