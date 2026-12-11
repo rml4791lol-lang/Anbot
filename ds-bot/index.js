@@ -105,6 +105,7 @@ import * as overviewSkills from './src/features/skills/host/overview-skills.js'
 import * as localAgents from './src/features/local-agents/host/local-agents/index.js'
 import * as webSearchGuard from './src/features/browser/host/web-search-guard.js'
 import * as deepseekServices from './src/features/deepseek-services/host/deepseek-services.js'
+import * as homeGuard from './src/host/home-guard.js'
 import { createRuntimeNamespace } from './src/host/runtime.js'
 
 export { COLORS } from './src/host/constants.js'
@@ -127,7 +128,11 @@ export { name, inject } from './src/host/entry.js'
 // after it.
 // advisor watches approvals and so is installed after approvals: a listener subscribed
 // before that module exists is never called.
-const MODULES = [diagnostics, store, storageCore, skillLedger, trustedFolders, professionalBot, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, insights, turns, selfRepair, steer, handoffs, requests, delivery, inbox, library, roster, folders, privacy, agents, prompt, timeContext, proposals, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, dataSource, knowledge, memoryLibrary, projectRecords, siteDirectory, modules, overviewInsights, intent, advisor, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, featurePlugins, computer, usage, storagePage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowBudget, workflowJournal, workflowEscalate, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, workOrders, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, overviewSkills, localAgents, webSearchGuard]
+// homeGuard listens to the system prompt without prepending, so it is the last of the
+// waterfall and has the last word on the folder a Session works in: a Session that still
+// points into the data this was copied from is moved or refused before the model is asked
+// for anything, and DSH reads the folder again after it returns.
+const MODULES = [diagnostics, store, storageCore, skillLedger, trustedFolders, professionalBot, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, insights, turns, selfRepair, steer, handoffs, requests, delivery, inbox, library, roster, folders, privacy, agents, prompt, timeContext, proposals, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, dataSource, knowledge, memoryLibrary, projectRecords, siteDirectory, modules, overviewInsights, intent, advisor, homeGuard, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, featurePlugins, computer, usage, storagePage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowBudget, workflowJournal, workflowEscalate, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, workOrders, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, overviewSkills, localAgents, webSearchGuard]
 
 export function apply(ctx, config = {}) {
   createRuntime(ctx, config)

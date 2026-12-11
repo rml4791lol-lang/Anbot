@@ -155,6 +155,7 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on agent/turn-stopping',
     'on agent/error',
     'effect anbot: advisor',
+    'on system-prompt/assemble',
     'effect anbot: stop part switches when the plugin unloads',
     'effect anbot: wake parts that wait for their run mode',
     'on agent/pre-step (prepend)',
