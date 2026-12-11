@@ -25,7 +25,7 @@ const FLAG = { ok: 'Succeeded', bad: 'Failed', wait: 'Working', none: '' }
 const MONO = new Set(['file', 'command', 'web'])
 // The token a kind wears, the same one the canvas reads: a search wears the find colour and
 // anything else the plan colour, so a chip never asks for a token that does not exist.
-const HUE_VAR = { web: 'web', search: 'find', find: 'find', file: 'file', command: 'command', agent: 'agent', user: 'agent', plan: 'plan', tool: 'plan' }
+export const HUE_VAR = { web: 'web', search: 'find', find: 'find', file: 'file', command: 'command', agent: 'agent', user: 'agent', plan: 'plan', tool: 'plan' }
 const hueVar = kind => `--bt-k-${HUE_VAR[kind] ?? 'plan'}`
 
 const plural = (count, one, many) => t(count === 1 ? one : many, { count })
