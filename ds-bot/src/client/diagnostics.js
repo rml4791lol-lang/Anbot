@@ -3,6 +3,8 @@
 import { t, language } from './i18n.js'
 
 const MAX = 30
+// The shape of one entry, the same fields the host's log carries.
+const ENTRY_VERSION = 1
 // The same failure again within this window bumps a count instead of a new line.
 const REPEAT_MS = 5 * 60 * 1000
 const entries = []
@@ -28,7 +30,7 @@ export function noteClientError(where, error) {
     last.count = (last.count ?? 1) + 1
     return
   }
-  entries.push({ time: now, level: 'error', text, ...(code ? { code } : {}) })
+  entries.push({ v: ENTRY_VERSION, time: now, level: 'error', proc: 'browser', text, ...(code ? { code } : {}) })
   if (entries.length > MAX) entries.splice(0, entries.length - MAX)
 }
 

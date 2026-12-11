@@ -27479,6 +27479,7 @@ function mdLabels() {
 
 // src/client/diagnostics.js
 var MAX = 30;
+var ENTRY_VERSION = 1;
 var REPEAT_MS = 5 * 60 * 1e3;
 var entries = [];
 var noted = /* @__PURE__ */ new WeakSet();
@@ -27501,7 +27502,7 @@ function noteClientError(where, error) {
     last.count = (last.count ?? 1) + 1;
     return;
   }
-  entries.push({ time: now, level: "error", text: text3, ...code2 ? { code: code2 } : {} });
+  entries.push({ v: ENTRY_VERSION, time: now, level: "error", proc: "browser", text: text3, ...code2 ? { code: code2 } : {} });
   if (entries.length > MAX) entries.splice(0, entries.length - MAX);
 }
 var quietly = (where) => (error) => noteClientError(where, error);

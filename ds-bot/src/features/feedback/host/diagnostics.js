@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url'
 import { format } from 'node:util'
 
 export const KEEP = 200
+// The shape of one entry. Lines written before it existed carry no `v`, `app` or `proc`.
+export const ENTRY_VERSION = 1
 const LOG_MAX_BYTES = 1 << 20
 const STACK_LINES = 8
 const TEXT_MAX = 2000
@@ -117,6 +119,10 @@ export function install(rt) {
   const { ctx, home, config } = rt
   const logPath = join(home, 'logs', 'diagnostics.jsonl')
   const toFile = config.diagnosticsFile !== false
+  // The app that runs this Host names its own version in the environment; a plain DSH has none.
+  const appVersion = typeof process.env.ANBOT_APP_VERSION === 'string' && process.env.ANBOT_APP_VERSION !== ''
+    ? process.env.ANBOT_APP_VERSION
+    : undefined
   let fresh = []
   let writing = Promise.resolve()
   let fileFailed = false
@@ -160,7 +166,8 @@ export function install(rt) {
 
   // `fields`: source ('host', 'turn', 'api'), level, code, status, bot, where, sessionId, stack.
   const note = ({ level = 'error', source = 'host', text, stack, ...fields }) => {
-    const entry = { time: Date.now(), level, source, text: clean(text) }
+    const entry = { v: ENTRY_VERSION, time: Date.now(), level, source, proc: 'host', text: clean(text) }
+    if (appVersion !== undefined) entry.app = appVersion
     for (const [key, value] of Object.entries(fields)) {
       if (value !== undefined && value !== null && value !== '') entry[key] = typeof value === 'string' ? clean(value) : value
     }
@@ -223,7 +230,7 @@ export function install(rt) {
   }
   const sanitizeClientEntries = list => (Array.isArray(list) ? list : []).slice(-20).flatMap((item) => {
     if (typeof item?.text !== 'string' || typeof item.time !== 'number') return []
-    return [{ time: item.time, level: item.level === 'warn' ? 'warn' : 'error', source: 'browser', text: clean(item.text.slice(0, 500)), ...(typeof item.code === 'string' ? { code: clean(item.code.slice(0, 40)) } : {}) }]
+    return [{ time: item.time, level: item.level === 'warn' ? 'warn' : 'error', source: 'browser', text: clean(item.text.slice(0, 500)), ...(typeof item.code === 'string' ? { code: clean(item.code.slice(0, 40)) } : {}), v: Number.isInteger(item.v) ? item.v : ENTRY_VERSION, proc: 'browser' }]
   })
 
   async function report(body = {}) {

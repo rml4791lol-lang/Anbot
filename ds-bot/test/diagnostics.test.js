@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { removeHome } from './tmp-home.mjs'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
 import { syncBuiltinESMExports } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
@@ -475,4 +475,55 @@ test('a browser error is noted once, repeats are counted, and clear empties the 
   assert.deepEqual(clientErrors().map(entry => entry.text), ['state: HTTP 502 (×2)'])
   clearClientErrors()
   assert.equal(clientErrors().length, 0)
+})
+
+test('every new entry carries the schema version, the app version and its process', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  const quiet = t.mock.method(console, 'error', () => {})
+  const saved = process.env.ANBOT_APP_VERSION
+  t.after(() => {
+    if (saved === undefined) delete process.env.ANBOT_APP_VERSION
+    else process.env.ANBOT_APP_VERSION = saved
+  })
+  process.env.ANBOT_APP_VERSION = '9.8.7'
+  const rt = host(home)
+  rt.noteFailure({ source: 'turn', text: 'Rate limited', code: 'RATE_LIMIT' })
+  const [entry] = await rt.diagnostics.entries()
+  assert.equal(entry.v, 1)
+  assert.equal(entry.app, '9.8.7')
+  assert.equal(entry.proc, 'host')
+  await rt.stop()
+
+  // A plain DSH sets no app version: the entry still has its own fields, without `app`.
+  delete process.env.ANBOT_APP_VERSION
+  const plain = host(home)
+  plain.noteFailure({ text: 'no app version here' })
+  const [last] = (await plain.diagnostics.entries()).slice(-1)
+  assert.equal(last.v, 1)
+  assert.equal(last.proc, 'host')
+  assert.equal('app' in last, false)
+  await plain.stop()
+
+  const { noteClientError, clientErrors, clearClientErrors } = await import('../src/features/feedback/client/diagnostics.js')
+  clearClientErrors()
+  noteClientError('menu', new Error('HTTP 502'))
+  const [browser] = clientErrors()
+  assert.equal(browser.v, 1)
+  assert.equal(browser.proc, 'browser')
+  clearClientErrors()
+  quiet.mock.restore()
+})
+
+test('a log written before the fields existed is still read', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-diag-'))
+  t.after(() => removeHome(home))
+  mkdirSync(join(home, 'logs'), { recursive: true })
+  writeFileSync(join(home, 'logs', 'diagnostics.jsonl'), `${JSON.stringify({ time: 1, level: 'error', source: 'host', text: 'old line' })}\n`)
+  const rt = host(home)
+  const entries = await rt.diagnostics.entries()
+  assert.deepEqual(entries.map(entry => entry.text), ['old line'])
+  assert.equal(entries[0].v, undefined)
+  assert.match(await rt.diagnostics.logText(), /old line/)
+  await rt.stop()
 })
