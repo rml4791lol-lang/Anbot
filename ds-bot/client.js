@@ -39017,7 +39017,7 @@ var unitsOf = (text3) => [...String(text3)].reduce((units, char) => units + (cha
 function brief(text3, fallback) {
   return typeof text3 === "string" && unitsOf(text3) <= BRIEF_UNITS ? text3 : fallback();
 }
-var briefOf = (row3) => row3.closed !== void 0 ? t(closedWord(row3.closed)) : brief(plainOf(row3.say), () => plainOf(categoryOf(row3)));
+var briefOf = (row3) => row3.closed !== void 0 ? closedWord(row3.closed) : brief(plainOf(row3.say), () => plainOf(categoryOf(row3)));
 var STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min-width:0;transition:opacity .16s ease}
 .bt-members[data-leaving]{opacity:0;pointer-events:none}
 .bt-status-seat{display:block;width:100%;min-width:0;container:bt-status/inline-size}

@@ -93,10 +93,9 @@ function brief(text, fallback) {
 }
 // A closed question card has nothing left to wait for, so the folded line says it is closed
 // rather than repeating "Waiting for your answer" over a card the chat already settled.
-// A closed question card has nothing left to wait for, so the folded line says it is closed
-// rather than repeating "Waiting for your answer" over a card the chat already settled.
+// `closedWord` already returns the translated word, as the row's own detail does.
 const briefOf = row => row.closed !== undefined
-  ? t(closedWord(row.closed))
+  ? closedWord(row.closed)
   : brief(plainOf(row.say), () => plainOf(categoryOf(row)))
 
 export const STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min-width:0;transition:opacity .16s ease}
