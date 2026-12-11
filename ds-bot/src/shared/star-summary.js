@@ -88,6 +88,9 @@ export function starBriefOf(trace, { turns = 0 } = {}) {
     start += 1
     text = `${blocks.slice(start).join('\n\n')}\n`
   }
-  const note = first + start > 0 ? `(only the last ${all.length - first - start} turns are shown; ${first + start} earlier turns are omitted)\n` : ''
+  const shown = all.length - first - start
+  const earlier = first + start
+  const turnsAre = count => (count === 1 ? 'turn is' : 'turns are')
+  const note = earlier > 0 ? `(only the last ${shown} ${turnsAre(shown)} shown; ${earlier} earlier ${turnsAre(earlier)} omitted)\n` : ''
   return `${note}${text}`
 }

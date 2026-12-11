@@ -67,7 +67,7 @@ test('a Bot reads its own conversation as the brief a person copies', async t =>
   // Asking for the last turn only is the same text, shorter.
   const last = await call({ turns: 1 })
   assert.equal(last.match(/^第 \d+ 轮/gm)?.length, 1)
-  assert.match(last, /^\(only the last 1 turns are shown; 3 earlier turns are omitted\)\n第 4 轮/)
+  assert.match(last, /^\(only the last 1 turn is shown; 3 earlier turns are omitted\)\n第 4 轮/)
   assert.ok(last.length < brief.length)
 })
 
