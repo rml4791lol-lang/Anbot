@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -64,7 +65,7 @@ test('a fresh data directory names itself and is never a copy', async () => {
 
   assert.equal(rt.homeGuard.state, HOME_STATE.FRESH)
   const marker = JSON.parse(readFileSync(join(root, 'bot', MARKER_NAME), 'utf8'))
-  assert.equal(marker.root, realpathSync(root))
+  assert.equal(marker.root, await realpath(root))
   assert.deepEqual(calls.sets, [])
   assert.deepEqual(calls.failures, [])
   rmSync(root, { recursive: true, force: true })
@@ -94,7 +95,7 @@ test('a copied data directory is seen, and the original is named', async () => {
   await second.run(join(copy, 'bot', 'workspace'))
 
   assert.equal(second.rt.homeGuard.state, HOME_STATE.COPIED)
-  assert.equal(second.rt.homeGuard.original, realpathSync(root))
+  assert.equal(second.rt.homeGuard.original, await realpath(root))
   rmSync(root, { recursive: true, force: true })
   rmSync(copy, { recursive: true, force: true })
 })
@@ -112,7 +113,7 @@ test('data that was moved is not a copy, and the marker names the new place', as
   assert.equal(second.rt.homeGuard.state, HOME_STATE.OWN)
   assert.equal(second.rt.homeGuard.original, undefined)
   const marker = JSON.parse(readFileSync(join(moved, 'bot', MARKER_NAME), 'utf8'))
-  assert.equal(marker.root, realpathSync(moved))
+  assert.equal(marker.root, await realpath(moved))
   rmSync(moved, { recursive: true, force: true })
 })
 
@@ -144,8 +145,9 @@ test('a session that still works in the original data is moved into the copy', a
   const agent = second.agent(join(root, 'bot', 'workspace'))
   await second.assemble({}, { agent }, async () => 'assembled')
 
-  assert.deepEqual(second.calls.sets, [join(realpathSync(copy), 'bot', 'workspace')])
-  assert.equal(agent.session.current, join(realpathSync(copy), 'bot', 'workspace'))
+  const inCopy = join(await realpath(copy), 'bot', 'workspace')
+  assert.deepEqual(second.calls.sets, [inCopy])
+  assert.equal(agent.session.current, inCopy)
   assert.deepEqual(second.calls.failures, [])
   rmSync(root, { recursive: true, force: true })
   rmSync(copy, { recursive: true, force: true })
@@ -186,7 +188,7 @@ test('a session outside the original data and outside the team folder is refused
   const second = harness({ home: join(copy, 'bot'), dshHome: copy, team: join(copy, 'bot', 'workspace') })
   await assert.rejects(() => second.run(elsewhere), error => {
     assert.equal(error.code, 'COPIED_HOME')
-    assert.match(error.message, /neither in this copy's data/)
+    assert.match(error.message, /not inside this copy's data/)
     return true
   })
   assert.deepEqual(second.calls.sets, [])
@@ -195,7 +197,9 @@ test('a session outside the original data and outside the team folder is refused
   rmSync(elsewhere, { recursive: true, force: true })
 })
 
-test('the team folder of this copy is left alone', async () => {
+// The team folder inside this copy's own data is a folder of the copy, so it is left
+// alone.
+test('the team folder inside this copy is left alone', async () => {
   const root = data('team')
   const first = harness({ home: join(root, 'bot'), dshHome: root })
   await first.run(join(root, 'bot', 'workspace'))
@@ -208,6 +212,67 @@ test('the team folder of this copy is left alone', async () => {
 
   assert.deepEqual(second.calls.sets, [])
   assert.deepEqual(second.calls.failures, [])
+  rmSync(root, { recursive: true, force: true })
+  rmSync(copy, { recursive: true, force: true })
+})
+
+// The desktop app keeps the team workspace beside the data and not inside it, so a copy
+// of the data inherits a workspace that belongs to the original. The copy must not work
+// there: the workspace is outside the copy's own data.
+test('the team folder outside the data root is refused', async () => {
+  const root = mk('desktop')
+  const dataDir = join(root, 'data')
+  mkdirSync(join(dataDir, 'bot'), { recursive: true })
+  writeFileSync(join(dataDir, 'bot', 'state.json'), '{}')
+  const workspace = join(root, 'workspace')
+  mkdirSync(workspace, { recursive: true })
+  const first = harness({ home: join(dataDir, 'bot'), dshHome: dataDir, team: workspace, registered: workspace })
+  await first.run(workspace)
+
+  const copy = mk('desktop-copy')
+  cpSync(dataDir, copy, { recursive: true })
+  const second = harness({ home: join(copy, 'bot'), dshHome: copy, team: workspace, registered: workspace })
+  await assert.rejects(() => second.run(workspace), error => {
+    assert.equal(error.code, 'COPIED_HOME')
+    assert.match(error.message, /copied from/)
+    assert.match(error.message, /not inside this copy's data/)
+    assert.match(error.message, new RegExp(ALLOW_ENV))
+    return true
+  })
+  assert.deepEqual(second.calls.sets, [])
+  assert.equal(second.calls.failures.length, 1)
+  assert.equal(second.calls.failures[0].code, 'COPIED_HOME')
+  rmSync(root, { recursive: true, force: true })
+  rmSync(copy, { recursive: true, force: true })
+})
+
+// A Windows installation: its paths carry the Windows rules, whichever host the guard
+// runs on. The state is set by hand, because a Windows path is no folder on this
+// machine and the marker cannot name one.
+test('a Windows path is contained the way a POSIX one is', async () => {
+  const root = data('win')
+  const first = harness({ home: join(root, 'bot'), dshHome: root })
+  await first.run(join(root, 'bot', 'workspace'))
+
+  const copy = mk('win-copy')
+  cpSync(root, copy, { recursive: true })
+  const second = harness({ home: join(copy, 'bot'), dshHome: copy })
+  await second.run(join(copy, 'bot', 'workspace'))
+
+  const original = 'C:\\anbot-home-guard\\original'
+  const dataRoot = 'C:\\anbot-home-guard\\copy'
+  Object.assign(second.rt.homeGuard, { state: HOME_STATE.COPIED, root: dataRoot, original })
+
+  // A folder inside the copy works where it is.
+  const inside = await second.rt.checkHomeGuard(second.agent('C:\\anbot-home-guard\\copy\\bot\\workspace'))
+  assert.equal(inside, undefined)
+
+  // A folder inside the original does not: it is mapped into the copy, and the folder
+  // the copy would need is no folder here, so the Session is refused.
+  const inOriginal = await second.rt.checkHomeGuard(second.agent('C:\\anbot-home-guard\\original\\bot\\workspace'))
+  assert.equal(inOriginal.action, 'refuse')
+  assert.match(inOriginal.reason, /copied from/)
+  assert.match(inOriginal.reason, /does not exist in this copy/)
   rmSync(root, { recursive: true, force: true })
   rmSync(copy, { recursive: true, force: true })
 })

@@ -6,7 +6,8 @@
 // every Session out of it. Data that was moved keeps the old name too, but the old
 // directory is gone, so the marker is written again and nothing changes.
 import { mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
-import { dirname, join, relative, resolve } from 'node:path'
+import { join, posix, win32 } from 'node:path'
+import { within } from '../features/files/host.js'
 import { envValueTrimmed } from '../shared/env.js'
 
 // The marker in the data directory. It is a file of its own, not a part of the team's
@@ -20,14 +21,19 @@ export const REFUSED_CODE = 'COPIED_HOME'
 
 const OFF = new Set(['0', 'false', 'off', 'no'])
 
-// Whether `inner` is `outer` or lies inside it. Both are real paths.
-export const within = (inner, outer) => inner === outer || inner.startsWith(outer.endsWith('/') ? outer : `${outer}/`)
+// A Windows path is a drive letter or a UNC name; a POSIX path is neither. The rules of a
+// path are named and not taken from the host, so that a Windows path is read the same way
+// on a Windows host and on a POSIX one.
+const windowsPath = path => /^[A-Za-z]:[\\/]/.test(path) || path.startsWith('\\\\')
+const rulesOf = path => (windowsPath(path) ? win32 : posix)
+const platformOf = path => (windowsPath(path) ? 'win32' : process.platform)
 
 // The data directory: the folder that holds the Anbot home, which is `<data>/bot`.
 export const dataRootOf = (home, dshHome) => {
-  const own = resolve(home)
-  const dsh = typeof dshHome === 'string' && dshHome !== '' ? resolve(dshHome) : undefined
-  if (dsh !== undefined && dirname(own) === dsh) return dsh
+  const rules = rulesOf(home)
+  const own = rules.resolve(home)
+  const dsh = typeof dshHome === 'string' && dshHome !== '' ? rules.resolve(dshHome) : undefined
+  if (dsh !== undefined && rules.dirname(own) === dsh) return dsh
   return own
 }
 
@@ -56,7 +62,7 @@ export function install(rt) {
   const home = { state: HOME_STATE.OWN, root: undefined, original: undefined }
   const setHome = next => Object.assign(home, next)
 
-  const realOf = async path => realpath(path).catch(() => resolve(path))
+  const realOf = async path => realpath(path).catch(() => rulesOf(path).resolve(path))
   const isDir = async path => stat(path).then(info => info.isDirectory(), () => false)
 
   // The marker is written once, where the data lives. A data directory that cannot hold
@@ -88,7 +94,7 @@ export function install(rt) {
       marked,
       current: root,
       originalExists: await isDir(marked),
-      originalIsAnbot: await isDir(join(marked, 'bot')) || (markedHome !== undefined && markedHome !== marked && await isDir(markedHome)),
+      originalIsAnbot: await isDir(rulesOf(marked).join(marked, 'bot')) || (markedHome !== undefined && markedHome !== marked && await isDir(markedHome)),
     })
     if (state !== HOME_STATE.COPIED) {
       // The data was moved: the old directory is gone, so the marker names this one now
@@ -101,7 +107,7 @@ export function install(rt) {
     if (allowedByEnv()) {
       rt.warn?.('anbot: this data was copied from %s, which is still there; %s is set, so the Sessions that still work there are left alone', marked, ALLOW_ENV)
     } else {
-      rt.warn?.('anbot: this data was copied from %s, which is still there; the Sessions that still work there are kept out of it', marked)
+      rt.warn?.('anbot: this data was copied from %s, which is still there; the Sessions that work outside this copy\'s data (%s) are kept out of it', marked, root)
     }
     return home
   }
@@ -109,8 +115,10 @@ export function install(rt) {
   const ready = load()
 
   // The folders this instance works in: the team workspace it uses by default, and the
-  // one it has registered. The registered one can still be the original's folder in a
-  // copy, and that one is mapped to the copy instead.
+  // one it has registered. In a copy the registered one is still the original's folder,
+  // and the desktop app keeps the workspace beside the data, so it is outside this
+  // copy's data: the guard names it in the refusal instead of letting the copy write
+  // there.
   const teamFolders = async () => {
     const list = []
     for (const folder of [rt.defaultTeamFolder?.(), rt.teamFolder?.()]) {
@@ -141,21 +149,22 @@ export function install(rt) {
       : recorded
     if (typeof current !== 'string' || current === '') return undefined
     const here = await realOf(current)
-    if (within(here, home.original)) {
-      const target = join(home.root, relative(home.original, here))
+    const platform = platformOf(here)
+    if (within(here, home.original, platform)) {
+      const rules = rulesOf(here)
+      const target = rules.join(home.root, rules.relative(home.original, here))
       if (await isDir(target)) return { action: 'rebind', from: here, path: target }
       return {
         action: 'refuse',
         reason: `This Anbot data was copied from ${home.original}, so it must not work in the original's folders. This session still works in ${here}, and ${target} does not exist in this copy, so nothing ran. Give the Bot a folder of this copy, or set ${ALLOW_ENV}=1 to work in the original's folder on purpose.`,
       }
     }
-    if (within(here, home.root)) return undefined
-    for (const folder of await teamFolders()) {
-      if (within(here, folder)) return undefined
-    }
+    if (within(here, home.root, platform)) return undefined
+    const team = (await teamFolders()).find(folder => within(here, folder, platform))
+    const teamHint = team === undefined ? '' : `; the team folder is ${team}, which is outside this copy's data as well`
     return {
       action: 'refuse',
-      reason: `This Anbot data was copied from ${home.original}, so it must not work in the original's folders. This session works in ${here}, which is neither in this copy's data (${home.root}) nor the team folder, so nothing ran. Give the Bot a folder of this copy, or set ${ALLOW_ENV}=1 to work there on purpose.`,
+      reason: `This Anbot data was copied from ${home.original}, so it must not work in the original's folders. This session works in ${here}, which is not inside this copy's data (${home.root})${teamHint}, so nothing ran. Give the Bot a folder inside ${home.root}, or set ${ALLOW_ENV}=1 to work in the original's folder on purpose.`,
     }
   }
 
