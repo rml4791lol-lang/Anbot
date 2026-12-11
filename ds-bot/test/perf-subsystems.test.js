@@ -1589,7 +1589,8 @@ test('plugins catalog hasExecutable handles POSIX X_OK, Windows PATHEXT, and sep
 
     // 3. force: true must NOT reuse an in-flight force: false disk-cache load; force: false MAY reuse in-flight force: true.
     const cachePath = join(dir, 'cat.json')
-    const sig = `official:${defaultRegistryUrl(process.env)}`
+    const registryEnv = { ANBOT_PLUGIN_REGISTRY: 'https://official.example.com/registry.json' }
+    const sig = `official:${defaultRegistryUrl(registryEnv)}`
     writeFileSync(cachePath, JSON.stringify({
       fetchedAt: 100_000,
       signature: sig,
@@ -1602,6 +1603,7 @@ test('plugins catalog hasExecutable handles POSIX X_OK, Windows PATHEXT, and sep
     let fetches = 0
     const mgr = createCatalogManager({
       cachePath,
+      env: registryEnv,
       now: () => clockMs,
       fetchImpl: async () => {
         fetches += 1
