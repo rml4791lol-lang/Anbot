@@ -447,6 +447,29 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The module page can show a truthful engine and switch state before any capability has behavior; until #68–#74 open them, all seven read `false`.
 - **Reopen condition:** DSH's base engine ships one of the capabilities, so the matching module only duplicates it; or the port is shown to weaken confinement or break parity, in which case ADR-001's DSH-change path applies to that capability.
 
+## ADR-033 — Advisor: one consultation layer, five real triggers, bounded and off by default
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #111 asks for a stronger model to look at what a Bot did and give advice. The owner's brief fixes the product semantics: a configuration layer, not a new Bot type; off by default; five real moments; a bounded context; a fixed machine-readable format; every opinion recorded in the session and visible on the star map. The advisor is Anbot's own plugin module over DSH's documented model service, not a second agent runtime.
+- **Decision:**
+  - The advisor is one record on a Bot (`bot.advisor`) and one host module (`ds-bot/src/features/advisor/host/`), not a new Bot type and not a second runtime. `normalizeAdvisor` cleans the saved record; a Bot without one has the advisor off.
+  - The defaults are: off, no target, all five triggers on, scope `digest`, delivery `show`, and the limits `perTurn` 1 and `tokensPerDay` 50,000.
+  - The five triggers are `plan`, `stage`, `turnEnd`, `failure` and `manual`. The first four are automatic; `manual` is the user's own `advisor-review` endpoint on the Bot channel.
+  - The target is a saved model or a saved Bot. With no saved target a professional Bot inherits its first manager; Anbot and the other Main Bots have no manager, so they must name a model and the advisor does not run without one. A Bot that advises answers in character: the advisor system prompt, then that Bot's name, role and the start of its instructions.
+  - What the advisor reads is the digest the star map shows (`digestOf`, `ds-bot/src/shared/star-model.js`), never the session text: the latest turns, at most eight of them and 24,000 characters. The scope widens it to the changed file paths — paths, never file bodies — and `digest-changes-tests` adds the test output cut to 4,000 characters.
+  - One model call outside the agent loop: `purpose: 'advisor'`, no tools, a 60-second deadline. The answer is at most five notes, each `must`, `suggest` or `optional` with a reason.
+  - Every opinion is a plugin record in the reviewed session: `plugin:anbot/advisor-opinion` with `data.kind: 'advisor-opinion'` (`ds-bot/src/shared/advisor-records.js`). The star map names the note on that turn's star, and the adoption is a second record, `plugin:anbot/advisor-adopted`.
+  - The delivery is one of `show`, `send` or `block`. `show` records the opinion and the card is how the user sees it; `send` hands the notes to the model it advises; `block` cancels the running turn when a note is `must`, with the inbox kept.
+  - Adoption is the small `advisor_adopt` tool, offered only to a Bot that has an advisor, and the adopted notes are handed back to that Bot.
+  - The day's spending is recorded under `state.advisorUsage` and reset per UTC day; `perTurn` bounds the automatic looks of one turn, and a manual look is not counted.
+- **Consequences:**
+  - Off by default: no model is called until a Bot's advisor is on and has a target.
+  - Only the digest, a path list and a cut test output reach the advisor; the session text never does.
+  - An answer that cannot be read becomes one `optional` note that says so, and a look that fails is the advisor's, never the Bot's: no opinion is dropped silently.
+  - The opinion is a record in the session, so the chat and the star map show it whether it was adopted or not.
+  - The advisor never speaks to the user: the user sees the opinion as a card, and the model it advises is the one that receives the notes.
+- **Reopen condition:** The owner changes the trigger set, the default target, a limit or the delivery; or DSH ships an advisor of its own that the plugin should use instead.
+
 ## ADR-035 — A lead is what the roster says, leads by a bundled skill, and acceptance comes from facts
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
