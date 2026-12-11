@@ -284,10 +284,12 @@ test('PluginsPage names the built-in catalog when no registry is published at al
   assert.match(textOf(tree), /No online plugin market is published yet/)
   assert.equal(findAll(tree, n => n.type === 'div' && textOf(n).startsWith('Official registry')).length, 0)
 
-  // The Add plugin subview says it too, and names no Official registry row to point at.
+  // The Add plugin subview says it once, beside the registries list, and names no
+  // Official registry row to point at.
   findAll(tree, n => n.type === 'button' && textOf(n) === 'Add plugin')[0].props.onClick()
   tree = draw()
   assert.match(textOf(tree), /No online plugin market is published yet/)
+  assert.equal(textOf(tree).match(/No online plugin market is published yet/g).length, 1, 'the notice is not repeated')
   assert.equal(findAll(tree, n => n.type === 'div' && textOf(n).startsWith('Official registry')).length, 0)
 })
 

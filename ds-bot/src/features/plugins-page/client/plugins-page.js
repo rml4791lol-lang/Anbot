@@ -809,7 +809,9 @@ export function PluginsPage({ roster, actions, Section, Row, initialFilter = nul
     readOnly ? h('div', { key: 'ro', className: 'bt-plg-banner', 'data-tone': 'warn', role: 'status' },
       h('span', null, hostText(roster.readOnly))) : null,
     error ? h('div', { key: 'err', className: 'bt-error', role: 'alert' }, error) : null,
-    noOnlineMarket ? h('div', { key: 'market', className: 'bt-plg-banner', role: 'status' },
+    // The Add subview puts the same notice beside the registries list, where the
+    // user adds a source, so the strip does not repeat it there.
+    noOnlineMarket && subview !== 'add' ? h('div', { key: 'market', className: 'bt-plg-banner', role: 'status' },
       h('span', null, t('No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.'))) : null,
     pendingApproval ? h('div', { key: 'approval', className: 'bt-plg-banner', 'data-tone': 'warn', role: 'alert' },
       h('span', null, t('Build scripts require approval for: {packages}', { packages: pendingApproval.packages.join(', ') })),

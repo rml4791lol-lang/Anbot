@@ -64649,7 +64649,9 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row7, initialFil
       (0, import_react82.createElement)("span", null, hostText(roster.readOnly))
     ) : null,
     error ? (0, import_react82.createElement)("div", { key: "err", className: "bt-error", role: "alert" }, error) : null,
-    noOnlineMarket ? (0, import_react82.createElement)(
+    // The Add subview puts the same notice beside the registries list, where the
+    // user adds a source, so the strip does not repeat it there.
+    noOnlineMarket && subview !== "add" ? (0, import_react82.createElement)(
       "div",
       { key: "market", className: "bt-plg-banner", role: "status" },
       (0, import_react82.createElement)("span", null, t("No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins."))
