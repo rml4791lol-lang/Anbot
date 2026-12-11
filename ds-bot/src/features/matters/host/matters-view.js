@@ -222,6 +222,9 @@ export function installMatters(rt) {
         project: text(work.project) || 'Anbot 项目',
         to: names.get(work.to) ?? '',
         from: names.get(work.from) ?? '',
+        // The ids of the two sides, so the card can open the work order the host keeps.
+        toId: work.to ?? '',
+        fromId: work.from ?? '',
         sentence: statusSentence(work, names, children),
         ended: !work.open,
         at: Number.isFinite(work.at) ? work.at : null,

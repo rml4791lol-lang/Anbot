@@ -194,7 +194,10 @@ function decide(body) {
     return [text(`Side note: ${pairs} earlier pair(s) seen.`)]
   }
   const me = /You are (.+?), a Bot on the user's team/.exec(system)?.[1] ?? 'Bot'
-  const isMain = system.includes('You are the Main Bot')
+  // A Main Bot's identity section heads its rules with '### Main Bot · <n>'; a
+  // professional Bot's rules are numbered plain ('### <n>') under 'How your Bot team
+  // works'. The first Main Bot is Anbot, the others are 负责人; both count as main.
+  const isMain = system.includes('### Main Bot · ')
   const isRelay = system.includes('# Group chat relay')
 
   // The intent reader (#113): ordinary chat is {kind:chat}; any work wording gets the
@@ -559,8 +562,15 @@ function decide(body) {
     if (/^\S+: 干完了/.test(userLine) && leads) return [text('收到，辛苦了。')]
     // Ping-pong: whoever is mentioned mentions back, to exercise the loop guard.
     if (/来回|回你/.test(block)) return [text(mentioner ? `@${mentioner} 回你` : leads && peer ? `@${peer} 来回` : '[PASS]')]
-    if (mentioner) return [text('进度正常，今天能交。')]
+    // A member answers the line the admin relayed to it. A tool order in that line is
+    // the member's work, so it is not a plain progress note.
+    if (mentioner && !/调用\s*\S+/.test(userLine)) return [text('进度正常，今天能交。')]
     if (/安排/.test(userLine)) return [text(leads && peer ? `@${peer} 你先说说进度。` : '[PASS]')]
+    // 转告 <Bot>: <goal> in a group: the admin hands the job to a member. A member is
+    // not addressed by the user (ADR-018), so the work lands in the group's context.
+    if ((ask = /转告\s*(\S+?)\s*[:：]\s*([\s\S]+)/.exec(userLine)) && leads && tools.has('delegate_work')) {
+      return [tool('delegate_work', { to: ask[1], goal: ask[2].trim() })]
+    }
     // 调用 <tool> <json> in a group: the same generic trigger as in a Bot's own chat,
     // so a member's turn can drive a real tool (a write, a shell command) in the group.
     if ((ask = /调用\s*(\S+)(?:\s+([\s\S]+))?/.exec(userLine))) {
@@ -599,7 +609,9 @@ function decide(body) {
     return [tool('update_group', { group: order[1], ...field })]
   }
   if ((order = /^删群\s*(\S+)$/.exec(userText))) return [tool('delete_group', { group: order[1] })]
-  if ((order = /^转告\s*(\S+?)\s*[:：]\s*([\s\S]+)$/.exec(userText))) return [tool('delegate_work', { to: order[1], goal: order[2] })]
+  // The work order in the user's line, wherever it stands in it: a stopped turn's
+  // message joins the next line, so the order is not always the whole line.
+  if ((order = /转告\s*(\S+?)\s*[:：]\s*([\s\S]+)/.exec(userText))) return [tool('delegate_work', { to: order[1], goal: order[2] })]
   if ((order = /^派技能\s*(\S+?)\s*[:：]\s*([\s\S]+?)\s*\|\s*([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+)*)\s*$/.exec(userText))) {
     return [tool('delegate_work', { to: order[1], goal: order[2].trim(), expect_skills: order[3].split(',').map(name => name.trim()) })]
   }
@@ -623,7 +635,9 @@ function decide(body) {
   // escalate tool the engine put in the preset's tool table. The parent's `调用 workflow`
   // order carries that prompt inside its script, so only a message that is not an order
   // can be the child's own turn.
-  if (!userText.startsWith('调用') && userText.includes('ask your Bot before') && tools.has('escalate')) return [tool('escalate', { question: 'Which file is the source?', evidence: 'Two files match the name.' })]
+  // A work order that asks for a tool is that tool's turn, not a workflow child's: the
+  // HOLEY script asks its Bot from a child, and the child carries the script alone.
+  if (!userText.startsWith('调用') && !/^\[(?:Message|Work)/.test(userText) && userText.includes('ask your Bot before') && tools.has('escalate')) return [tool('escalate', { question: 'Which file is the source?', evidence: 'Two files match the name.' })]
   // Workflows (dsh-tool-workflow), only where the Bot is offered the tool.
   if (userText.startsWith('跑工作流') && tools.has('workflow')) return [tool('workflow', SURVEY)]
   if (userText.startsWith('跑长工作流') && tools.has('workflow')) return [tool('workflow', LONG)]

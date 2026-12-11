@@ -55,6 +55,7 @@ globalThis.cancelAnimationFrame = () => {}
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const { DetailsDrawer } = await import('../src/features/details/client/details-drawer.js')
+const { MattersView } = await import('../src/features/matters/client/matters.js')
 
 // The About page draws with React's own elements; the test drives them through a
 // stand-in React, so the tree can be read without a renderer.
@@ -521,6 +522,91 @@ test('P0-4: a finished work order opens in detail from the drawer\'s Tasks tab',
   assert.ok(taskButton !== undefined)
   await view.click(taskButton)
   assert.deepEqual(opened, [['writer', 'writer', 'task-1']])
+})
+
+// P0-4, the other half. Modules: the matters view (src/features/matters/client/matters.js)
+// and the work order detail it opens (src/client/work-orders.js).
+// From the report: 「我的事项」里已结束的卡片点了没反应。
+test('P0-4: an ended matter in 「我的事项」 opens the work order the host kept for it', async (t) => {
+  const asked = []
+  const opened = []
+  const at = Date.now() - 3_600_000
+  const card = {
+    id: 'w7', title: 'Draft the release note', sentence: '已完成', at, ended: true, project: 'Anbot 项目',
+    to: 'Writer', from: 'Chief', toId: 'writer', fromId: 'chief', running: 0,
+    sessions: [{ id: 'w7', botId: 'writer', botName: 'Writer', name: 'Draft the release note', state: '已完成', open: false, at }],
+  }
+  const actions = {
+    matters: async () => ({ cards: [card], files: [], problems: [] }),
+    workOrder: (botId, id) => {
+      asked.push([botId, id])
+      return Promise.resolve({
+        id, ref: 'W7', role: 'given', from: { id: 'chief', name: 'Chief' }, to: { id: 'writer', name: 'Writer' },
+        status: 'closed', at, report: { state: 'ready' }, title: 'Draft the release note', taskId: 'task-1', sessionId: 's1',
+        ask: 'Draft the release note for 0.2.0.', askWhole: true, result: 'The note is written and checked.', resultWhole: true,
+      })
+    },
+    openTask: (...args) => { opened.push(args) },
+  }
+  const roster = {
+    mainBotId: 'chief', mainBotIds: ['chief'], roomsById: {}, exchangeTurns: {},
+    byId: { chief: { id: 'chief', name: 'Chief', sessionId: 'chief-chat' }, writer: { id: 'writer', name: 'Writer', sessionId: 'writer-chat' } },
+  }
+  const view = await mount(h(MattersView, { roster, actions, ownerId: 'chief' }))
+  t.after(() => view.unmount())
+
+  // The ended card is folded away; unfolding it shows the card, and the card opens.
+  await view.waitFor(() => view.$('.bt-my-fold') !== null)
+  await view.click(view.$('.bt-my-fold'))
+  const ended = view.$('.bt-my-card[data-done]')
+  assert.ok(ended !== null, 'the ended matter is listed')
+  assert.equal(ended.getAttribute('role'), 'button')
+  await view.click(ended)
+  await view.waitFor(() => view.$('.bt-worder') !== null)
+  assert.deepEqual(asked, [['chief', 'w7']], 'the host is asked for that matter\'s work order, of the Bot that gave it')
+  assert.equal(view.$('.bt-my-lists').hidden, true, 'the lists give way to the detail')
+  const texts = view.$$('.bt-worder-text').map(textOf)
+  assert.ok(texts.some(line => line.includes('Draft the release note for 0.2.0.')), 'the request is shown')
+  assert.ok(texts.some(line => line.includes('The note is written and checked.')), 'the result is shown')
+
+  // The steps of the work order are in the background task it ran in.
+  const taskButton = view.$$('button').find(button => textOf(button) === 'Open the task log')
+  assert.ok(taskButton !== undefined)
+  await view.click(taskButton)
+  assert.deepEqual(opened, [['chief-chat', 'writer', 'task-1']])
+
+  // Back returns to the list, still unfolded.
+  await view.click(view.$('.bt-worder-back'))
+  await view.waitFor(() => view.$('.bt-worder') === null && view.$('.bt-my-card[data-done]') !== null)
+  assert.equal(view.$('.bt-my-lists').hidden, false)
+})
+
+// The host keeps a work order only for a hand-off between two Bots. An ended matter with
+// none behind it still opens, with what the card itself knows.
+test('P0-4: an ended matter with no work order behind it opens with what the card knows', async (t) => {
+  const card = {
+    id: 'w8', title: 'Check the release note', sentence: '已完成', at: Date.now() - 7_200_000, ended: true, project: 'Anbot 项目',
+    to: 'Writer', from: 'Chief', toId: 'writer', fromId: 'chief', running: 0, sessions: [],
+  }
+  const actions = {
+    matters: async () => ({ cards: [card], files: [], problems: [] }),
+    workOrder: () => Promise.reject(new Error('No such work order')),
+  }
+  const roster = {
+    mainBotId: 'chief', mainBotIds: ['chief'], roomsById: {}, exchangeTurns: {},
+    byId: { chief: { id: 'chief', name: 'Chief', sessionId: 'chief-chat' } },
+  }
+  const view = await mount(h(MattersView, { roster, actions, ownerId: 'chief' }))
+  t.after(() => view.unmount())
+
+  await view.waitFor(() => view.$('.bt-my-fold') !== null)
+  await view.click(view.$('.bt-my-fold'))
+  await view.click(view.$('.bt-my-card[data-done]'))
+  await view.waitFor(() => view.$('.bt-worder') !== null)
+  assert.ok(textOf(view.$('.bt-worder-title')).includes('Check the release note'), 'the title the card knows is shown')
+  const texts = view.$$('.bt-worder-text').map(textOf)
+  assert.ok(texts.some(line => line.includes('The request was not kept.')), 'it says the request was not kept')
+  assert.ok(texts.some(line => line.includes('No result was kept for this work order.')), 'it says no result was kept')
 })
 
 // ---------------------------------------------------------------------------------------

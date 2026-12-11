@@ -13,6 +13,12 @@ const MOCK = fileURLToPath(new URL('../dev/mock-llm.mjs', import.meta.url))
 // asks for each: a finished job, numbers, a decision.
 const LAYERED_WORDS = [['活', LAYERED_CARDS.work], ['数', LAYERED_CARDS.numbers], ['定', LAYERED_CARDS.decision]]
 
+// What a Main Bot's identity section looks like (src/host/prompt.js): its rules are headed
+// '### Main Bot · <n>'. A professional Bot's rules are numbered plain ('### <n>') under
+// '## How your Bot team works', and the mock takes no Main Bot road for it.
+const MAIN_BOT = '## You are a 负责人. You answer to Anbot\n### Main Bot · 1. Identity and scope\n- You answer to Anbot.'
+const WORKER = '## How your Bot team works\n### 1. Identity and scope\n- Every Bot is its own long-lived conversation with the user.'
+
 // One Anthropic-shaped request, its SSE reply folded into { text, tools }.
 async function call(url, messages, names = ['list_bots'], system) {
   const res = await fetch(url, {
@@ -155,7 +161,7 @@ test('the think reply only answers a message that opens with it', async (t) => {
 // its big view back.
 test('the brief of a created Bot is the user\'s words, without the first-step context', async (t) => {
   const url = await startMock(t)
-  const system = 'You are the Main Bot of the team.'
+  const system = MAIN_BOT
   const plain = await call(url, [{ role: 'user', content: '创建一个叫Writer的bot' }], ['list_bots', 'create_bot'], system)
   const withContext = await call(url, [{ role: 'user', content: '创建一个叫Writer的bot\n<system-reminder>\nThe following workspace instructions may be relevant to your work.\nAGENTS.md: keep it short.\n</system-reminder>' }], ['list_bots', 'create_bot'], system)
   const expected = { name: 'Writer', role: 'er', instructions: '负责Writer相关的一切工作：规划、执行、复盘。', brief: '创建一个叫Writer的bot' }
@@ -168,7 +174,7 @@ test('the brief of a created Bot is the user\'s words, without the first-step co
 // one call that holds what a Bot needs.
 test('a Bot asked for in words is drafted on a card under a Main Bot of the team', async (t) => {
   const url = await startMock(t)
-  const system = 'You are the Main Bot of the team.'
+  const system = MAIN_BOT
   const tools = ['list_bots', 'create_bot', 'propose_bot', 'revise_bot_proposal']
   const messages = [{ role: 'user', content: '帮我建一个写文案的 Bot' }]
   const first = await call(url, messages, tools, system)
@@ -203,6 +209,9 @@ test('a Bot asked for in words is drafted on a card under a Main Bot of the team
   assert.deepEqual(named.tools.map(used => [used.name, used.input.name]), [['create_bot', 'Writer']])
   const other = await call(url, [{ role: 'user', content: '帮我建一个写文案的 Bot' }], ['list_bots', 'create_bot'], system)
   assert.deepEqual(other.tools.map(used => used.name), ['create_bot'])
+  // A professional Bot's prompt takes no Main Bot road: the same words make no draft card.
+  const worker = await call(url, [{ role: 'user', content: '帮我建一个写文案的 Bot' }], tools, WORKER)
+  assert.deepEqual(worker.tools, [])
 })
 
 // A change made on the card reaches the model as the user's own line, "<part>: <text>", or
@@ -210,7 +219,7 @@ test('a Bot asked for in words is drafted on a card under a Main Bot of the team
 // change, and only the part the line names moves.
 test('a line from the draft card revises only the part it names', async (t) => {
   const url = await startMock(t)
-  const system = 'You are the Main Bot of the team.'
+  const system = MAIN_BOT
   const tools = ['list_bots', 'propose_bot', 'revise_bot_proposal']
   const draft = {
     leads: ['厨师'], why: '返工少。',
@@ -261,7 +270,7 @@ test('a line from the draft card revises only the part it names', async (t) => {
 // for every first message, so the packaged app's check never saw its reply.
 test('a plain first message is answered as plain, whatever the first-step context says', async (t) => {
   const url = await startMock(t)
-  const system = 'You are the Main Bot of the team.'
+  const system = MAIN_BOT
   const context = '\n<system-reminder>\nThe following workspace instructions may be relevant to your work.\nYou lead a team of Bots.\n</system-reminder>\n<system-reminder>\nSkill catalog: create a bot with the team tools.\n</system-reminder>'
   for (const content of ['packaged app check', `packaged app check${context}`]) {
     const out = await call(url, [{ role: 'user', content }], ['list_bots'], system)

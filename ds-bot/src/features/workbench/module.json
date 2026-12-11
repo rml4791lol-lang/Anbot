@@ -6,7 +6,8 @@
   },
   "switch": "anbot:workbench",
   "also": [
-    "anbot:insights"
+    "anbot:insights",
+    "anbot:files"
   ],
   "off": [
     {
@@ -15,5 +16,5 @@
       "stops": "WorkbenchPanelInner"
     }
   ],
-  "note": "Also reads anbot:insights, the insights switch."
+  "note": "Also reads anbot:insights and anbot:files, the switches of the pages it opens."
 }

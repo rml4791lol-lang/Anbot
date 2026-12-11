@@ -361,8 +361,11 @@ export function ModulePanel({ moduleId, useRoster, actions }) {
   const [siteFailed, setSiteFailed] = useState(false)
   const [places, setPlaces] = useState(null)
   const module = modules?.find(item => item.id === moduleId)
+  // The file library's own switch, not the module's saved record: with anbot:files off the
+  // page shows its note and the panel asks the host for nothing.
+  const filesOn = useFeature('anbot:files')
   const wantsSites = module?.id === 'sites' && module.on && typeof actions.sites === 'function'
-  const wantsFiles = module?.id === 'files' && typeof actions.folders === 'function'
+  const wantsFiles = module?.id === 'files' && filesOn && typeof actions.folders === 'function'
   useEffect(() => {
     if (!wantsFiles) return undefined
     let live = true

@@ -11,6 +11,11 @@
       "file": "host/self-repair.js",
       "reads": "rt.featureEnabled?.('anbot:self-repair')",
       "stops": "const tick = async () => {"
+    },
+    {
+      "file": "host/self-repair.js",
+      "reads": "rt.featureEnabled?.('anbot:self-repair')",
+      "stops": "source: 'user', code, sessionId"
     }
   ]
 }
