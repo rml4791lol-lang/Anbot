@@ -3511,6 +3511,7 @@ export const DE = {
   "To do": "Zu tun",
   "Talk to {name}": "Mit {name} sprechen",
   "Open its page": "Seine Seite öffnen",
+  "Open its card": "Seine Karte öffnen",
   "How the map is shown": "Darstellung der Karte",
   "Step done": "Schritt erledigt",
   "Step working": "Schritt läuft",

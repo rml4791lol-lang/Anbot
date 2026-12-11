@@ -3197,6 +3197,7 @@ const ZH = {
   'To do': '待做',
   'Talk to {name}': '和{name}对话',
   'Open its page': '打开它的页面',
+  'Open its card': '打开它的卡片',
   'How the map is shown': '星图的看法',
   'Step done': '已完成',
   'Step working': '在做',

@@ -3482,6 +3482,7 @@ export const FR = {
   "To do": "À faire",
   "Talk to {name}": "Parler à {name}",
   "Open its page": "Ouvrir sa page",
+  "Open its card": "Ouvrir sa carte",
   "How the map is shown": "Affichage de la carte",
   "Step done": "Étape terminée",
   "Step working": "Étape en cours",

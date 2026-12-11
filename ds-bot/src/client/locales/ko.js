@@ -3511,6 +3511,7 @@ export const KO = {
   "To do": "할 일",
   "Talk to {name}": "{name}와 대화",
   "Open its page": "페이지 열기",
+  "Open its card": "카드 열기",
   "How the map is shown": "지도 표시 방식",
   "Step done": "완료된 단계",
   "Step working": "진행 중인 단계",
