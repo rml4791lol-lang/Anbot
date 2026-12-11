@@ -182,7 +182,7 @@ export function install(rt) {
   }
 
   // Backfill compatibility defaults onto custom routes (and catalog routes pointed at a
-  // custom gateway) that were saved before DS Bot wrote `compat`, or added through DSH's
+  // custom gateway) that were saved before Anbot wrote `compat`, or added through DSH's
   // own Models page. Explicit user settings win per field.
   let repairing = Promise.resolve()
   async function ensureCustomCompat() {
@@ -200,6 +200,24 @@ export function install(rt) {
     await found.settings.mutate(PI_AI, ops, section.revision)
     rt.dropCatalog()
   }
+  // A field the host now depends on, added to a route it made, in place: an install from
+  // before the field keeps its key, its models and its endpoint, and behaves like a new one.
+  // A value already there is left alone — a hand edit wins over the default.
+  async function patchRoute(provider, fields) {
+    const found = seams()
+    if (found === undefined) return false
+    const section = sections(found.settings).get(PI_AI)
+    const profile = section?.user?.providers?.[provider]
+    if (profile === null || typeof profile !== 'object') return false
+    const ops = Object.entries(fields)
+      .filter(([key, value]) => value !== undefined && profile[key] === undefined)
+      .map(([key, value]) => ({ op: 'set', path: ['providers', provider, key], value }))
+    if (ops.length === 0) return true
+    await found.settings.mutate(PI_AI, ops, section.revision)
+    rt.dropCatalog()
+    return true
+  }
+
   function repairRoutes() {
     repairing = repairing.then(ensureCustomCompat, ensureCustomCompat).catch(() => {})
     return repairing
@@ -375,6 +393,9 @@ export function install(rt) {
       api: body.api,
       baseURL: checkEndpoint(body.baseURL),
       ...(compat ? { compat: { ...compat } } : {}),
+      // A caller that knows how long a silent stream may wait writes it with the route;
+      // DSH's own default is five minutes.
+      ...(Number.isFinite(body.streamIdleTimeoutMs) && body.streamIdleTimeoutMs > 0 ? { streamIdleTimeoutMs: body.streamIdleTimeoutMs } : {}),
       models,
     }
   }
@@ -482,5 +503,5 @@ export function install(rt) {
     return providersView()
   }
 
-  Object.assign(rt, { keyRefs, missingKeys, declaredRoutes, providersView, setProviderKey, clearProviderKey, addProvider, discoverModels, saveProviderModels, removeProvider })
+  Object.assign(rt, { keyRefs, missingKeys, declaredRoutes, providersView, setProviderKey, clearProviderKey, addProvider, patchRoute, discoverModels, saveProviderModels, removeProvider })
 }

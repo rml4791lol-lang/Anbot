@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { BlockAssembler } from '@deepseek-ai/dsh-llm'
 import * as dshSession from '@deepseek-ai/dsh-session'
 import { INTENT_CORRECTION_RECORD, INTENT_RECORD } from '../../../host/constants.js'
-import { own } from '../../../host/store.js'
+import { own } from '../../../shared/own.js'
 import { headOf, splitRef, textOf } from '../../../host/text.js'
 
 export const INTENT_VERSION = 1
@@ -25,6 +25,9 @@ export const INTENT_CORRECTION_MAX = 2_000
 export const INTENT_KEPT = 1_000
 
 export const INTENT_PROMPT = readFileSync(new URL('./intent-prompt.md', import.meta.url), 'utf8')
+
+// A message that is a DSH chat command, not text for a Bot to read as a task.
+const COMMAND = /^\/[\w:-]+(\s|$)/
 
 const count = value => (Number.isSafeInteger(value) && value > 0 ? value : 0)
 const usageTokens = usage => count(usage?.inputTokens) + count(usage?.cacheReadTokens)
@@ -166,7 +169,7 @@ export function install(rt) {
       const saved = rt.save?.(required ? { required: true } : undefined)
       if (saved !== undefined && typeof saved.then === 'function') return saved
     } catch (error) {
-      rt.warn?.('ds-bot: the intent record was not saved: %s', error)
+      rt.warn?.('anbot: the intent record was not saved: %s', error)
     }
     return Promise.resolve()
   }
@@ -212,21 +215,33 @@ export function install(rt) {
     try {
       dshSession.appendPluginRecord(session, type, entry)
     } catch (error) {
-      rt.warn?.('ds-bot: the intent record did not reach the session: %s', error)
+      rt.warn?.('anbot: the intent record did not reach the session: %s', error)
     }
   }
 
-  // The reader runs before the user message is committed to the log, so the `intent`
-  // record waits for that message and lands right after it: the card reads below the
-  // message it reads. Appending inside a session listener is refused, hence the
-  // microtask; a turn that ends without the message still keeps the line at its end.
+  // The `intent` record lands right after the user message it read: the card reads
+  // below the message it reads. Appending inside a session listener is refused, hence
+  // the microtask; a turn that ends without the message still keeps the line at its
+  // end. A read now runs beside the turn, so it can reach this point after the message
+  // has landed; `logged` says so and the record goes at once instead of at the end.
   const held = new Map()
   const release = (session, entry) => {
     queueMicrotask(() => {
       try { dshSession.appendPluginRecord?.(session, INTENT_RECORD, entry) } catch (error) {
-        rt.warn?.('ds-bot: the held intent record did not reach the session: %s', error)
+        rt.warn?.('anbot: the held intent record did not reach the session: %s', error)
       }
     })
+  }
+  // Whether the message a read was started for is in the Session's log yet: the reader
+  // used to run before DSH commits that message, and now runs beside the turn.
+  const logged = (agent, messageId) => {
+    if (messageId === undefined) return false
+    try {
+      return (agent.session?.snapshotEvents?.() ?? []).some(event =>
+        event.type === 'user/message' && event.data?.id === messageId)
+    } catch {
+      return false
+    }
   }
   ctx.on('session/event', (session, event) => {
     const id = session?.id
@@ -250,7 +265,7 @@ export function install(rt) {
     const bot = rt.botOf?.(botId)
     const route = await routeOf(bot)
     if (route === undefined) {
-      rt.warn?.('ds-bot: the intent reader has no model to run on for %s', bot?.name ?? botId)
+      rt.warn?.('anbot: the intent reader has no model to run on for %s', bot?.name ?? botId)
       return
     }
     const text = textOf(user.content).trim()
@@ -295,8 +310,9 @@ export function install(rt) {
     }
     keep(entry)
     addUsage(tokens)
-    await save(entry.kind !== 'chat').catch(error => rt.warn?.('ds-bot: the intent record was not saved: %s', error))
-    held.set(agent.id, { entry, turn, triggerId, text })
+    await save(entry.kind !== 'chat').catch(error => rt.warn?.('anbot: the intent record was not saved: %s', error))
+    if (logged(agent, triggerId)) release(agent.session, entry)
+    else held.set(agent.id, { entry, turn, triggerId, text })
   }
 
   async function maybeRead({ agent, turn, step, messages, signal }) {
@@ -308,6 +324,10 @@ export function install(rt) {
     if (rt.readOnly?.() !== undefined) return
     const user = lastUserMessage(messages)
     if (user === undefined) return
+    // Nothing a delegation could come from: a chat command is not a task, and a team
+    // of one Bot has nobody to hand work to.
+    if (COMMAND.test(textOf(user.content).trim())) return
+    if (Object.keys(state.bots ?? {}).length < 2) return
     const config = intentConfigOf(state)
     if (!config.on) return
     if (intentUsedToday(state, timeZone) >= config.tokensPerDay) return
@@ -315,19 +335,37 @@ export function install(rt) {
     await readIntent({ agent, botId, turn, user, signal, triggerId: user.id })
   }
 
-  // Runs after the turn's input is fixed and before its first model step. A failed
-  // read is a line in the record, never a failure of the user's turn.
+  // The read a turn started, by Session and turn: a delegation from that turn waits
+  // for it (rt.intentReadyForTurn), the turn's own first step never does.
+  const reading = new Map()
+  const startRead = (payload) => {
+    const agentId = payload?.agent?.id
+    if (typeof agentId !== 'string') return
+    const key = `${agentId}:${payload?.turn}`
+    if (reading.has(key)) return
+    const running = maybeRead(payload)
+      .catch(error => rt.warn?.('anbot: the intent reader failed before a turn: %s', error))
+      .finally(() => { if (reading.get(key) === running) reading.delete(key) })
+    reading.set(key, running)
+  }
+
+  // Runs after the turn's input is fixed and before its first model step, and returns
+  // without waiting: the reader runs beside the turn's own call, so a slow or failed
+  // read costs the turn nothing. Only a delegation waits, and it is rare.
   ctx.on('agent/pre-step', async (payload, next) => {
     const decision = await next()
     if (decision?.kind === 'reject' || payload?.signal?.aborted) return decision
-    try {
-      await maybeRead(payload ?? {})
-    } catch (error) {
-      rt.warn?.('ds-bot: the intent reader failed before a turn: %s', error)
-    }
+    startRead(payload ?? {})
     return decision
   })
 
+  // The id of that intent once the read has settled: a delegation from a turn carries
+  // it, so a delegation is the one caller that waits for the read.
+  rt.intentReadyForTurn = async (sessionId, turn) => {
+    const running = reading.get(`${sessionId}:${turn}`)
+    if (running !== undefined) await running
+    return rt.intentForTurn(sessionId, turn)
+  }
   // The id of the task intent made for a turn, which a delegation from that turn
   // carries. Only a task intent can go on a work; chat leaves nothing to carry.
   rt.intentForTurn = (sessionId, turn) => {

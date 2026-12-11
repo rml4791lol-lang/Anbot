@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
 import { encodeUrlComponent } from '../../secrets/host.js'
-import { own } from '../../../host/store.js'
+import { own } from '../../../shared/own.js'
 import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from './skill-catalog.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_PURPOSE_MAX, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
 import { LEAD_SKILL } from './lead-skills.js'
 import { OVERVIEW_SKILL } from './overview-skills.js'
-import { activeTasksOf } from '../../../host/threads.js'
+import { activeTasksOf, corruptSession } from '../../../host/threads.js'
 
 const MCP_CLIENT = '@deepseek-ai/dsh-mcp-client'
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
@@ -157,7 +157,7 @@ export function install(rt) {
   }
   const listProfileSkills = async ({ agent, cwd, strict = false } = {}) => {
     // An agent-scoped read sees the preset's providers; a host read sees the
-    // root `ds-bot-profile` provider mounted by cordis.patch.yml. A test
+    // root `anbot-profile` provider mounted by cordis.patch.yml. A test
     // embedder with neither simply has no profile catalog.
     const service = scopedSkillService(agent) ?? hostSkillService()
     if (typeof service?.list !== 'function' && typeof service?.snapshot !== 'function') return []
@@ -241,7 +241,7 @@ export function install(rt) {
       }
       newBotCatalog = defaultCatalog
     } catch (error) {
-      rt.warn('ds-bot: skill catalog could not be read: %s', error)
+      rt.warn('anbot: skill catalog could not be read: %s', error)
     }
     // Do not make every save look like a catalog change. The live key is only
     // useful when the catalog actually moved (install, remove, rename, or scope).
@@ -292,12 +292,12 @@ export function install(rt) {
     try {
       add(rt.chatOf(botId))
     } catch (error) {
-      rt.warn('ds-bot: skill validation chat session for %s unreadable: %s', botId, error)
+      rt.warn('anbot: skill validation chat session for %s unreadable: %s', botId, error)
     }
     try {
       for (const sessionId of rt.groupSessionsOf(botId) ?? []) add(sessionId)
     } catch (error) {
-      rt.warn('ds-bot: skill validation group sessions for %s unreadable: %s', botId, error)
+      rt.warn('anbot: skill validation group sessions for %s unreadable: %s', botId, error)
     }
     if (live.length > 0) return live
     // Saving a policy already resolves this Agent before mounting, so the same
@@ -309,7 +309,7 @@ export function install(rt) {
         live.push(agent)
       }
     } catch (error) {
-      rt.warn('ds-bot: skill validation Agent for %s could not be resolved: %s', botId, error)
+      rt.warn('anbot: skill validation Agent for %s could not be resolved: %s', botId, error)
     }
     return live
   }
@@ -324,7 +324,7 @@ export function install(rt) {
         try {
           scoped = catalogEntries(await listProfileSkills({ agent, cwd }), skillItems(), { includeMasked: true })
         } catch (error) {
-          rt.warn('ds-bot: skill validation catalog for %s unreadable: %s', options.botId, error)
+          rt.warn('anbot: skill validation catalog for %s unreadable: %s', options.botId, error)
           continue
         }
         for (const skill of scoped) if (!byName.has(skill.name)) byName.set(skill.name, skill)
@@ -339,7 +339,7 @@ export function install(rt) {
     // Checked before the log, so a name that fails here leaves no "trimmed" note behind.
     const checked = validateShortlistAgainstCatalog(fitted, catalog)
     if (dropped.length > 0) {
-      rt.warn('ds-bot: skill shortlist for %s trimmed to %d; dropped %s', options.label ?? options.botId ?? 'a Bot', SKILL_SHORTLIST_MAX, dropped.join(', '))
+      rt.warn('anbot: skill shortlist for %s trimmed to %d; dropped %s', options.label ?? options.botId ?? 'a Bot', SKILL_SHORTLIST_MAX, dropped.join(', '))
     }
     return checked
   }
@@ -367,7 +367,7 @@ export function install(rt) {
       const capabilities = new Set(skillItems().map(skill => skill.name))
       for (const skill of profile) {
         // A chosen name is only exempt when it is a profile skill, or when a
-        // same-name DS-Bot capability actually mounted. If that mount failed,
+        // same-name Anbot capability actually mounted. If that mount failed,
         // keep the profile skill masked instead of silently falling back.
         if (!chosen.has(skill.name) || (capabilities.has(skill.name) && !mountedSkills.has(skill.name))) {
           hide.set(skill.name, skill)
@@ -389,7 +389,7 @@ export function install(rt) {
         return
       }
       const plugin = {
-        name: 'ds-bot-skill-mask',
+        name: 'anbot-skill-mask',
         inject: ['skills'],
         apply(c) {
           c.effect(() => {
@@ -437,7 +437,7 @@ export function install(rt) {
       try {
         dispose = agent.ctx?.tools?.restrict?.({ deny: ['skill'] })
       } catch (error) {
-        rt.warn('ds-bot: could not disable the skill loader for %s: %s', agent.session?.id, error)
+        rt.warn('anbot: could not disable the skill loader for %s: %s', agent.session?.id, error)
       }
       // Keep the gate armed even when this DSH has no tool restriction API.
       skillMaskUnavailable.set(agent, typeof dispose === 'function' ? dispose : null)
@@ -590,7 +590,7 @@ export function install(rt) {
       const skillCapabilities = new Set(Object.values(library()).filter(entry => entry.kind === 'skill').map(entry => entry.name))
       const { list: fitted, dropped } = fitSkillShortlist(shortlist, { capability: skillCapabilities })
       if (dropped.length > 0) {
-        rt.warn('ds-bot: skill shortlist for %s trimmed to %d; dropped %s', bot.name, SKILL_SHORTLIST_MAX, dropped.join(', '))
+        rt.warn('anbot: skill shortlist for %s trimmed to %d; dropped %s', bot.name, SKILL_SHORTLIST_MAX, dropped.join(', '))
       }
       shortlist = fitted
     }
@@ -815,7 +815,7 @@ export function install(rt) {
     for (const bot of Object.values(state.bots)) {
       const statuses = {}
       const names = new Set(bot.capabilities ?? [])
-      // A shortlisted DS-Bot skill is effective even though it is not a
+      // A shortlisted Anbot skill is effective even though it is not a
       // manual attachment. Show its real mount status and ownership.
       for (const skill of bot.skillShortlist ?? []) {
         if (own(library(), skill.name)?.kind === 'skill') names.add(skill.name)
@@ -886,7 +886,7 @@ export function install(rt) {
   const resolveUrl = (url, botId) => String(url).replace(SECRET_REFERENCE, (_match, name) => encodeUrlComponent(secretFor(name, botId)))
   const resolveList = (list, botId) => (list ?? []).map(raw => String(raw).replace(SECRET_REFERENCE, (_match, name) => secretFor(name, botId)))
   const configFor = (item, botId) => {
-    if (item.kind === 'skill') return { name: item.name, description: item.description, content: item.content, provider: 'ds-bot' }
+    if (item.kind === 'skill') return { name: item.name, description: item.description, content: item.content, provider: 'anbot' }
     if (item.transport === 'stdio') return { transport: 'stdio', serverName: item.name, command: item.command, args: resolveList(item.args, botId), env: resolveValues(item.env, botId), failOnStartupError: true }
     return { transport: 'streamable-http', serverName: item.name, url: resolveUrl(item.url, botId), headers: resolveValues(item.headers, botId), failOnStartupError: true }
   }
@@ -960,7 +960,7 @@ export function install(rt) {
       let plugin
       if (item.kind === 'skill') {
         plugin = {
-          name: `ds-bot-capability-skill-${name}`,
+          name: `anbot-capability-skill-${name}`,
           inject: ['skills'],
           apply(c) {
             c.effect(() => register(() => c.skills.register({ name: config.name, description: config.description, source: 'runtime', provider: config.provider, content: config.content })))
@@ -999,7 +999,7 @@ export function install(rt) {
           strict: true,
         })).find(skill => skill.name === name)
         if (winner?.provider !== config.provider) {
-          throw new Error(`The DS-Bot skill ${name} did not become the visible catalog entry.`)
+          throw new Error(`The Anbot skill ${name} did not become the visible catalog entry.`)
         }
         bodyLoadable = true
       }
@@ -1037,7 +1037,7 @@ export function install(rt) {
     const shortlist = bot?.skillShortlist
     const chosen = Array.isArray(shortlist) ? new Set(shortlist.map(skill => skill.name)) : undefined
     const attached = new Set(bot ? expandCapabilityNames(bot.capabilities, library()) : [])
-    // A shortlisted DS-Bot capability is an effective attachment without
+    // A shortlisted Anbot capability is an effective attachment without
     // rewriting the user's manual capability list.
     for (const skill of shortlist ?? []) {
       const item = own(library(), skill.name)
@@ -1092,7 +1092,7 @@ export function install(rt) {
     if (desired.size > 0) mounts.set(agent, agentMounts)
     await Promise.all([...desired].map(name => mountOne(agent, bot, agentMounts, name)))
     if (agentMounts.size === 0 && mounts.get(agent) === agentMounts) mounts.delete(agent)
-    // Profile skills are hidden after capability mounts, so a DS-Bot skill of the
+    // Profile skills are hidden after capability mounts, so a Anbot skill of the
     // same name has already won the Agent layer and the mask cannot displace it.
     const mountedSkills = new Set(bot ? [...agentMounts.keys()].filter(name =>
       own(library(), name)?.kind === 'skill' && statusFor(bot.id, name)?.state === 'ready') : [])
@@ -1104,7 +1104,7 @@ export function install(rt) {
       const firstFailure = !skillMaskUnavailable.has(agent)
       setSkillUnavailable(agent, true)
       if (firstFailure) {
-        rt.warn('ds-bot: skill mask for %s is unavailable; the skill loader is disabled: %s', agent.session.id, error)
+        rt.warn('anbot: skill mask for %s is unavailable; the skill loader is disabled: %s', agent.session.id, error)
       }
     }
   }
@@ -1119,7 +1119,7 @@ export function install(rt) {
       const sessionId = agent.session.id
       if (stopped || agents.get(sessionId)?.deref() !== agent) return
       await reconcileAgent(agent, botOfSession(sessionId))
-    }).catch(error => rt.warn('ds-bot: capability reconcile for %s failed: %s', agent.session?.id, error))
+    }).catch(error => rt.warn('anbot: capability reconcile for %s failed: %s', agent.session?.id, error))
     chains.set(agent, run)
     return run
   }
@@ -1156,7 +1156,7 @@ export function install(rt) {
     if (!scheduled) {
       scheduled = new Promise(resolve => queueMicrotask(() => {
         scheduled = null
-        resolve(reconcile().catch(error => rt.warn('ds-bot: capability reconcile failed: %s', error)))
+        resolve(reconcile().catch(error => rt.warn('anbot: capability reconcile failed: %s', error)))
       }))
     }
     return scheduled
@@ -1183,7 +1183,7 @@ export function install(rt) {
   const prepare = async (agent, sessionId) => {
     await pruneAgent(agent)
     const run = loadInputs().then(() => reconcileOne(agent)).then(() => true, error => {
-      rt.warn('ds-bot: capability mount for %s failed: %s', sessionId, error)
+      rt.warn('anbot: capability mount for %s failed: %s', sessionId, error)
       return true
     })
     if (stalled.has(agent)) return
@@ -1194,7 +1194,7 @@ export function install(rt) {
     if (completed) return
     stalled.add(agent)
     void run.then(() => stalled.delete(agent))
-    rt.warn('ds-bot: capability mount for %s did not finish within %dms; continuing', sessionId, timeoutMs)
+    rt.warn('anbot: capability mount for %s did not finish within %dms; continuing', sessionId, timeoutMs)
   }
   async function ensureCapabilities(sessionId) {
     await rt.load()
@@ -1205,7 +1205,11 @@ export function install(rt) {
     try {
       agent = await rt.resolveAgent(sessionId)
     } catch (error) {
-      rt.warn('ds-bot: capability Agent for %s could not be resolved: %s', sessionId, rt.redactSecrets(String(error)))
+      rt.warn('anbot: capability Agent for %s could not be resolved: %s', sessionId, rt.redactSecrets(String(error)))
+      // A stored log DSH cannot open must not leave the Bot parked on a part that can
+      // never load: set it aside and go on in a fresh one now (parts.js recoverLostChat),
+      // so the next resume or message finds a readable part instead of this failure.
+      if (corruptSession(error)) await rt.recoverLostChat?.(sessionId, error)
       return
     }
     trackAgent(agent)
@@ -1229,7 +1233,7 @@ export function install(rt) {
       void skillMasks.get(agent)?.fiber?.dispose?.()
       skillMasks.delete(agent)
       setSkillUnavailable(agent, false)
-    }, `ds-bot: capabilities ${sessionId}`)
+    }, `anbot: capabilities ${sessionId}`)
     // Profile skill changes are observed by the root skills/change listener.
     // Keeping this listener off the Agent context avoids adding a scoped prompt
     // listener for every Bot Session.
@@ -1240,20 +1244,20 @@ export function install(rt) {
       const sessionId = rt.chatOf(bot.id)
       if (typeof sessionId === 'string') sessionIds.add(sessionId)
     } catch (error) {
-      rt.warn('ds-bot: capability chat session for %s could not be read: %s', bot.id, error)
+      rt.warn('anbot: capability chat session for %s could not be read: %s', bot.id, error)
     }
     try {
       for (const sessionId of rt.groupSessionsOf(bot.id) ?? []) {
         if (typeof sessionId === 'string') sessionIds.add(sessionId)
       }
     } catch (error) {
-      rt.warn('ds-bot: capability group sessions for %s could not be read: %s', bot.id, error)
+      rt.warn('anbot: capability group sessions for %s could not be read: %s', bot.id, error)
     }
     for (const sessionId of sessionIds) {
       try {
         trackAgent(await rt.resolveAgent(sessionId))
       } catch (error) {
-        rt.warn('ds-bot: capability Agent for %s could not be resolved: %s', sessionId, error)
+        rt.warn('anbot: capability Agent for %s could not be resolved: %s', sessionId, error)
       }
     }
   }
@@ -1396,7 +1400,7 @@ export function install(rt) {
     const agent = agents.get(sessionId)?.deref()
     if (agent) {
       await pruneAgent(agent)
-      void reconcileOne(agent).catch(error => rt.warn('ds-bot: capability reconcile for %s failed: %s', sessionId, error))
+      void reconcileOne(agent).catch(error => rt.warn('anbot: capability reconcile for %s failed: %s', sessionId, error))
     }
   })
   // Creation waits for these listeners, so a new Agent's first request already has its
@@ -1408,7 +1412,7 @@ export function install(rt) {
       const bot = botOfSession(agent.session.id)
       if ((bot?.capabilities ?? []).length > 0 || bot?.skillShortlist !== undefined) await prepare(agent, agent.session.id)
     } catch (error) {
-      rt.warn('ds-bot: capability load failed: %s', error)
+      rt.warn('anbot: capability load failed: %s', error)
     }
   })
   ctx.effect(() => {
@@ -1418,7 +1422,7 @@ export function install(rt) {
         if ((bot.capabilities ?? []).length > 0 || bot.skillShortlist !== undefined) await trackBotAgents(bot)
       }
       await scheduleReconcile()
-    }).catch(error => rt.warn('ds-bot: capability startup failed: %s', error))
+    }).catch(error => rt.warn('anbot: capability startup failed: %s', error))
     return async () => {
       stopped = true
       const live = [...mounts.values()]
@@ -1435,7 +1439,7 @@ export function install(rt) {
       statusesCache = undefined
       await Promise.all(live.flatMap(agentMounts => [...agentMounts.values()].map(disposeMount)))
     }
-  }, 'ds-bot: capabilities')
+  }, 'anbot: capabilities')
   Object.assign(rt, {
     capabilitySave,
     capabilityDelete,

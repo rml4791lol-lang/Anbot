@@ -53,7 +53,7 @@ test('boot touches neither the app keychain nor browser cookie keychains', async
 test('a plain ChatGPT status query stays in memory and still touches no keychain', async () => {
   const engine = host()
   assert.ok(engine, 'the Host started')
-  engine.emit({ type: 'ds-bot:chatgpt', id: 'boot-status', method: 'chatgpt:status' })
+  engine.emit({ type: 'anbot:chatgpt', id: 'boot-status', method: 'chatgpt:status' })
   // The bridge answers asynchronously; let the reply settle before counting again.
   await new Promise(resolve => setImmediate(resolve))
   await new Promise(resolve => setImmediate(resolve))

@@ -8,7 +8,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { GOAL_IDLE_NUDGES, SOURCE_KIND } from '../../../host/constants.js'
 import { NAME_MAX } from '../../dispatch/host.js'
 import { headOf } from '../../../host/text.js'
-import { output } from '../../../host/tools.js'
+import { output } from '../../../shared/tool-fields.js'
 import { PendingCallCache, clearRecoveryNeeded, evidenceFromEvents, invalidateAcceptance, noteAttemptRecovery, noteRecoveryNeeded, progressAfterTurn, progressFingerprint, verifyAcceptance } from '../../tasks/host.js'
 
 const TITLE_MAX = 80
@@ -878,7 +878,7 @@ export function install(rt) {
       roomId: room.id,
       note: goal.status === 'complete' ? 'goal complete' : 'goal stopped',
       text,
-    }).catch(error => rt.warn('ds-bot: goal outcome report for %s failed: %s', room.name, error))
+    }).catch(error => rt.warn('anbot: goal outcome report for %s failed: %s', room.name, error))
   }
 
   // goal-draft { roomId, text }: the user's one-line ask opens a drafting goal.
@@ -988,7 +988,7 @@ export function install(rt) {
     try {
       await queueGoalRelay(room, 'nudge', '[Goal check]', 'Anbot')
     } catch (error) {
-      rt.warn('ds-bot: goal check relay in %s failed: %s', room.name, error)
+      rt.warn('anbot: goal check relay in %s failed: %s', room.name, error)
       goal.idle = true
       goal.revision += 1
       goal.updatedAt = Date.now()

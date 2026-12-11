@@ -49,6 +49,19 @@ test('extract-zip unpacks wheels through yauzl 3', () => {
   assert.equal(manifest.overrides.yauzl, '3.4.0')
 })
 
+// The Bot team ships beside the asar as a complete tree, so a fixed plugin needs no whole-app
+// update: the app loads it from its own data directory, and falls back to this copy.
+test('the Bot team ships as a plain seed beside the asar, not inside it', () => {
+  const config = parse(readFileSync(new URL('../electron-builder.yml', import.meta.url), 'utf8'))
+  assert.ok(config.files.includes('!node_modules/ds-bot{,/**/*}'), 'the team is left out of the asar')
+  assert.equal(config.asarUnpack.some(entry => entry.startsWith('node_modules/ds-bot')), false, 'and is not unpacked from it')
+  // The source is node_modules itself: electron-builder drops a node_modules at the root of what
+  // it copies (app-builder-lib/out/util/filter.js), and nothing else of the seed is needed at run
+  // time.
+  const seed = config.extraResources.find(set => set.to === 'ds-bot-seed/node_modules')
+  assert.equal(seed?.from, 'build/plugin-seed/node_modules', 'the seed is the built tree')
+})
+
 test('sharp native modules and versioned libvips libraries are unpacked together', () => {
   const config = parse(readFileSync(new URL('../electron-builder.yml', import.meta.url), 'utf8'))
   const root = resolve('app-fixture')
@@ -63,10 +76,7 @@ test('sharp native modules and versioned libvips libraries are unpacked together
     '@img/sharp-libvips-darwin-arm64/lib/libvips-cpp.8.18.7.dylib',
     '@img/sharp-win32-x64/lib/libvips-42.dll',
     'pnpm/bin/pnpm.cjs',
-    'ds-bot/src/features/skills/host/skills/ds-bot-maintenance/references/online-inspection.md',
-    'ds-bot/src/features/skills/host/skills/ds-bot-plugin-dev/references/capabilities-and-mcp.md',
-    'ds-bot/src/features/skills/host/skills/ds-bot-manual/SKILL.md',
-    'ds-bot/src/features/skills/host/skills/ds-bot-manual/references/settings.md',
+
   ]) assert.equal(filter(join(root, 'node_modules', file), stat), true, file)
   assert.equal(filter(join(root, 'node_modules/yaml/dist/index.js'), stat), false)
 })
@@ -85,10 +95,25 @@ test('the LibreOffice engine ships as plain files beside the asar, the kit insid
   assert.equal(packed('@deepseek-ai/libreoffice-kit/lib/index.js'), true)
   assert.equal(packed('yaml/dist/index.js'), true)
 
-  const beside = config.extraResources.find(set => set.to === 'node_modules/@deepseek-ai')
-  const extra = new FileMatcher(join(root, beside.from), beside.to, value => value, beside.filter).createFilter()
-  assert.equal(extra(join(root, beside.from, 'libreoffice-kit-win32-x64/bin/libreoffice-kit.exe'), stat), true)
-  assert.equal(extra(join(root, beside.from, 'libreoffice-kit/lib/index.js'), stat), false)
+  // Each platform copies the engine the kit resolves there, never every engine package.
+  const beside = platform => {
+    const set = config[platform].extraResources.find(entry => entry.to === 'node_modules/@deepseek-ai')
+    assert.ok(set !== undefined, `${platform} copies no engine beside the asar`)
+    return { set, filter: new FileMatcher(join(root, set.from), set.to, value => value, set.filter).createFilter() }
+  }
+  const engine = (platform, name, file) => beside(platform).filter(join(root, 'node_modules/@deepseek-ai', `libreoffice-kit-${name}`, file), stat)
+  // A macOS and a Windows host run their native engine; Linux has no native package, so the kit
+  // resolves the shared WASM engine there.
+  assert.equal(engine('mac', 'darwin-arm64', 'bin/soffice'), true)
+  assert.equal(engine('win', 'win32-x64', 'bin/libreoffice-kit.exe'), true)
+  assert.equal(engine('linux', 'wasm', 'assets/dsoffice.wasm'), true)
+  for (const platform of ['mac', 'win', 'linux'])
+    assert.equal(beside(platform).filter(join(root, 'node_modules/@deepseek-ai', 'libreoffice-kit/lib/index.js'), stat), false, platform)
+  // The WASM fallback is what a native host never loads; shipping it spent 42.5 MiB of the
+  // macOS zip on nothing (#171).
+  assert.equal(engine('mac', 'wasm', 'assets/dsoffice.wasm'), false)
+  assert.equal(engine('win', 'wasm', 'assets/dsoffice.wasm'), false)
+  assert.equal(engine('mac', 'win32-x64', 'bin/libreoffice-kit.exe'), false)
 })
 
 // The Cua Driver SDK passes its DLL's path, derived from its own module, to Windows' loader,
@@ -116,9 +141,9 @@ test('Linux leaves the Host and its dependencies readable by plain Node', () => 
   assert.notEqual(config.win.asar, false)
 })
 
-// A release is tagged with the version of ds-bot, and the installed apps compare their own
+// A release is tagged with the version of the anbot plugin, and the installed apps compare their own
 // version with the one in the release's latest.yml.
-test('the app has the version of ds-bot', () => {
+test('the app has the version of anbot', () => {
   const version = file => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8')).version
   assert.equal(version('../package.json'), version('../../ds-bot/package.json'))
 })

@@ -6,7 +6,9 @@
 // characters, so Chinese needs no word splitting; shorter words fall back to LIKE.
 // The index is derived from the Session logs: a part catches up when it is read, an
 // ended part is sealed once it is complete, and deleting the file only costs a
-// rebuild. Without SQLite, read_own_chat scans the logs as before.
+// rebuild. A catch-up reads its part through DSH's session query service, one exact cut
+// of the log; only a DSH without that service pages the log itself. Without SQLite,
+// read_own_chat scans the logs as before.
 import { mkdir, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ANCHOR_LINE_MAX, HISTORY_PAGE, HISTORY_PAGES_MAX, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, OWN_CHAT_BRIEF, OWN_CHAT_LINE_MAX, OWN_CHAT_READ, OWN_CHAT_SEARCH } from '../../../host/constants.js'
@@ -154,6 +156,37 @@ export function install(rt) {
     }
   }
 
+  // Nothing to index when the part is gone or its stored log is damaged: the search goes
+  // on with the parts that can be read, as a paged read of the same log already did.
+  const unreadable = error => error?.code === 'session/not-found'
+    || error?.code === 'SESSION_QUERY_SESSION_NOT_FOUND'
+    || corruptSession(error)
+
+  // The events of a part after `through`, oldest first, read as one exact cut through
+  // DSH's session query service: no pages of our own to stitch together, and a damaged
+  // log arrives as one typed error. Returns undefined when this DSH has no such service,
+  // so the caller reads the pages as before.
+  async function eventsAfter(sessionId, through, signal) {
+    const query = ctx.get?.('sessionQuery') ?? ctx.sessionQuery
+    if (typeof query?.observeSession === 'function') {
+      const observation = await query.observeSession(sessionId, { projectionMode: 'none', signal })
+      try {
+        // Reading the cut costs one copy of the log, so a part with nothing new is not read.
+        if (observation.cursor <= through) return []
+        return (observation.events ?? []).filter(event => event.seq > through)
+      } finally {
+        observation[Symbol.dispose]?.()
+      }
+    }
+    if (typeof query?.readSession === 'function') {
+      const seen = await query.readSession(sessionId)
+      const events = seen?.events ?? []
+      if (events.length === 0 || events.at(-1).seq <= through) return []
+      return events.filter(event => event.seq > through)
+    }
+    return undefined
+  }
+
   function openIndex() {
     if (chatIndex !== undefined) return Promise.resolve(chatIndex)
     const opening = indexOpening ??= (async () => {
@@ -162,7 +195,7 @@ export function install(rt) {
         ({ DatabaseSync } = await import('node:sqlite'))
         await mkdir(home, { recursive: true })
       } catch (error) {
-        rt.warn('ds-bot: no chat index, read_own_chat scans the logs: %s', error)
+        rt.warn('anbot: no chat index, read_own_chat scans the logs: %s', error)
         return null
       }
       // Only proven damage warrants a rebuild: Desktop and Web share this file,
@@ -177,7 +210,7 @@ export function install(rt) {
           return createIndex(new DatabaseSync(indexPath))
         } catch (error) {
           if (fresh || !damaged(error)) {
-            rt.warn('ds-bot: no chat index, read_own_chat scans the logs: %s', error)
+            rt.warn('anbot: no chat index, read_own_chat scans the logs: %s', error)
             return null
           }
         }
@@ -234,7 +267,7 @@ export function install(rt) {
     chatIndex?.db.close()
     chatIndex = undefined
     indexOpening = undefined
-  }, 'ds-bot: chat index')
+  }, 'anbot: chat index')
 
   // Adds what a part said since its mark. Reads of one part wait for each other, so no
   // line is added twice.
@@ -246,13 +279,23 @@ export function install(rt) {
       const mark = index.mark.get(part.sessionId)
       if (mark?.sealed) return
       const through = mark?.through ?? -1
-      const events = []
-      for await (const event of eventsBackwards(part.sessionId, AbortSignal.timeout(INDEX_TIMEOUT_MS), Infinity)) {
-        if (event.seq <= through) break
-        events.push(event)
+      const signal = AbortSignal.timeout(INDEX_TIMEOUT_MS)
+      let events
+      try {
+        events = await eventsAfter(part.sessionId, through, signal)
+      } catch (error) {
+        if (!unreadable(error)) throw error
+        events = []
       }
-      if (events.length > 0 && events.at(-1).seq !== through + 1) throw new Error(`the history of ${part.sessionId} came back with a gap`)
-      events.reverse()
+      if (events === undefined) {
+        const backwards = []
+        for await (const event of eventsBackwards(part.sessionId, signal, Infinity)) {
+          if (event.seq <= through) break
+          backwards.push(event)
+        }
+        events = backwards.reverse()
+      }
+      if (events.length > 0 && events[0].seq !== through + 1) throw new Error(`the history of ${part.sessionId} came back with a gap`)
       if (index !== chatIndex) return
       let keep = mark ? mark.keep === 1 : false
       let turn = mark?.turn ?? -1
@@ -306,7 +349,7 @@ export function install(rt) {
     if (index === null) return { index }
     const parts = askingId === undefined ? rt.partsOf(botId) : rt.partsOfThread(botId, askingId)
     // A part that cannot be read now is searched as far as it was indexed.
-    for (const part of parts) await catchUp(index, part).catch(error => rt.warn('ds-bot: indexing %s failed: %s', part.sessionId, error))
+    for (const part of parts) await catchUp(index, part).catch(error => rt.warn('anbot: indexing %s failed: %s', part.sessionId, error))
     const turn = askingId !== undefined && askingId === parts.at(-1)?.sessionId ? index.mark.get(askingId)?.turn : undefined
     return { index, parts, hidden: turn === undefined || turn < 0 ? undefined : { session: askingId, from: turn } }
   }
@@ -428,7 +471,7 @@ export function install(rt) {
 
   async function ownChatBrief(member) {
     let lines = []
-    try { lines = await latestOwnChat(member.id, { limit: OWN_CHAT_BRIEF }) } catch (error) { rt.warn('ds-bot: brief for %s failed: %s', member.name, error) }
+    try { lines = await latestOwnChat(member.id, { limit: OWN_CHAT_BRIEF }) } catch (error) { rt.warn('anbot: brief for %s failed: %s', member.name, error) }
     return [
       'Your own chat with the user so far (latest messages, oldest first; private, so share only what the group needs):',
       lines.length > 0 ? lines.join('\n') : 'Nothing yet.',

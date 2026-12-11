@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -76,6 +76,7 @@ function makeStatefulReact() {
     },
     useCallback(fn) { return fn },
     useId() { return 'bt-id' },
+    useSyncExternalStore(_subscribe, getSnapshot) { return getSnapshot() },
     createContext(v) { return { Provider: ({ children }) => children, _v: v } },
     useContext(c) { return c?._v },
     useEffect(fn, deps) {
@@ -249,7 +250,7 @@ test('SettingsDialog opens on Overview, lists 11 nav groups, and scrolls domain 
     assert.equal(textOf(findAll(home, n => n.type === 'h2')[0]), 'Overview')
     const nav = findAll(home, n => n.type === 'nav' && n.props?.className === 'bt-settings-nav')[0]
     const labels = findAll(nav, n => n.props?.className === 'bt-settings-label').map(textOf)
-    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Plugins', 'Usage', 'About Anbot'])
+    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Plugins', 'Usage', 'Storage', 'About Anbot'])
     // Team shows its count; About shows an update when one is out.
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-count')[0]), '2')
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-chip')[0]), 'Update')
@@ -918,7 +919,7 @@ test('PhonePage offers one-click Turn on & pair and collapses custom relay serve
       status: 'online',
       server: 'wss://relay.example/v1/link',
       phones: [{ id: 'p1', name: 'Pixel', connected: true, pairedAt: Date.now() }],
-      pairing: { uri: 'dsbot://pair?t=1', browserUri: '#pair=1', expiresAt: Date.now() + 60_000 },
+      pairing: { uri: 'anbot://pair?t=1', browserUri: '#pair=1', expiresAt: Date.now() + 60_000 },
     }
     const pairTree = draw()
     assert.match(textOf(pairTree), /Phone online/)

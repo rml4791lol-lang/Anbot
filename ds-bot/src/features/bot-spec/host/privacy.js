@@ -1,6 +1,6 @@
 // Private Bots. A private Bot reads the team like any Bot, but no other Bot reads it, and
 // what it sends out waits for the user. DSH does not fence reads, so this closes the
-// tools DS Bot owns and checks the paths that the file tools and the shell are given;
+// tools Anbot owns and checks the paths that the file tools and the shell are given;
 // a shell can still reach any file the account can (see docs/plans).
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { manualDirectory } from '../../skills/host.js'
@@ -39,7 +39,7 @@ export function install(rt) {
     rt.chatOf(bot.id), ...(bot.segments ?? []).map(segment => segment.sessionId),
     ...openSessions(bot), ...retiredTaskSessionIds(bot), ...rt.groupSessionsOf(bot.id),
   ])])]
-  const dataRoots = () => [rt.dshHome, rt.home, process.env.DS_BOT_USER_DSH_HOME?.trim()].filter(Boolean)
+  const dataRoots = () => [rt.dshHome, rt.home, process.env.ANBOT_USER_DSH_HOME?.trim()].filter(Boolean)
 
   // A path as it is and as the file system resolves it, folded for comparing. realBeyond
   // also resolves a link above a file that does not exist yet. A per-call memo deduplicates
@@ -89,7 +89,7 @@ export function install(rt) {
   ctx.effect?.(() => () => {
     offAdopted?.()
     clearDataRootsMemo()
-  }, 'ds-bot: privacy cache')
+  }, 'anbot: privacy cache')
 
   // Where a private Bot keeps what must stay closed: its folder and its memory. Its
   // Sessions and its id are in file names under DSH's and the team's data.
@@ -543,5 +543,8 @@ export function install(rt) {
   // What the settings list shows. Session ids stay on the host.
   const archivesView = () => (state.privateArchives ?? []).map(({ id, name, workDir }) => ({ id, name, ...(workDir === undefined ? {} : { workDir }) }))
 
-  Object.assign(rt, { isPrivate, privateClash, checkPrivacyChange: checkChange, checkNoPrivate, releaseArchive, archivesView })
+  // A deleted private Bot keeps its fence: what it left behind is not public. Readers outside
+  // this module (the insights ledger's) ask this rather than inventing their own test.
+  const isProtectedBot = id => protectedBots().some(bot => bot.id === id)
+  Object.assign(rt, { isPrivate, isProtectedBot, privateClash, checkPrivacyChange: checkChange, checkNoPrivate, releaseArchive, archivesView })
 }

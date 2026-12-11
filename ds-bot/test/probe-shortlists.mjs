@@ -2,7 +2,7 @@
 //
 // `update_bot` validates a shortlist against the union of
 //   1. the host skill catalog (the DSH profile providers), and
-//   2. the Bot's live Agent catalog: DS-Bot skills saved as capabilities
+//   2. the Bot's live Agent catalog: Anbot skills saved as capabilities
 //      (`capabilities.items[].kind === 'skill'`), skills shipped in
 //      `src/features/skills/host/skills/`, and skills an installed DSH plugin registers in the
 //      Agent scope (a `skills/<name>/SKILL.md` asset, or `ctx.skills.register()`
@@ -77,7 +77,7 @@ function listDirs(path) {
   }
 }
 
-// Layer 2a: DS-Bot capabilities saved as skills on the team state.
+// Layer 2a: Anbot capabilities saved as skills on the team state.
 function capabilitySkillNames() {
   const state = readJson(statePath)
   const items = state?.capabilities?.items ?? {}
@@ -90,7 +90,7 @@ function capabilitySkillNames() {
   return names
 }
 
-// Layer 2b: skills shipped with DS-Bot itself.
+// Layer 2b: skills shipped with Anbot itself.
 const builtinRoot = fileURLToPath(new URL('../src/features/skills/host/skills/', import.meta.url))
 function builtinSkillNames() {
   const names = new Map()
@@ -205,7 +205,7 @@ const botLists = parsed.cases ?? parsed
 
 const ctx = new Context()
 await ctx.plugin(SkillRegistry)
-await ctx.plugin(FsSkill, { providerName: 'ds-bot-profile' })
+await ctx.plugin(FsSkill, { providerName: 'anbot-profile' })
 
 const profile = await ctx.skills.list({ cwd })
 const catalog = catalogEntries(profile)

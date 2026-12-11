@@ -23,7 +23,7 @@
 | Cursor Rules | Always 全量；Auto 按 glob；Agent Requested 按描述；Manual `@`；正文置于上下文开头 | 规则类型决定：机械 / 模型 / 用户 | 缺 `description`、glob 不匹配、`.md` 被忽略；引用文件不内联 | [6] |
 | OpenCode | 每步列 id、名称、描述 | 模型调 `skill` 工具；`@skill-id` 显式 | 无描述不展示；V2 不限制描述长度；同名后注册者覆盖 | [7] |
 | Gemini CLI | 启动时全部名称 + 描述注入 system prompt | 模型调 `activate_skill`，用户确认 | 全量注入；需 `/skills disable` 管理；该页称免费 / Google One 用户已于 2026-06-18 转 Antigravity CLI | [8] |
-| DSH | 首步 user 消息 catalog，仅名称 + 描述，单条 500 字符截断，按名排序 | 模型调 `skill`；`/name` 由 host 直接注入全文 | 无总预算、无 shortlist / 选择步骤；`whenToUse` 不渲染；发现不完整或 DS-Bot mask 失败会禁用 loader（大目录无告警属推断） | [9][10][11] |
+| DSH | 首步 user 消息 catalog，仅名称 + 描述，单条 500 字符截断，按名排序 | 模型调 `skill`；`/name` 由 host 直接注入全文 | 无总预算、无 shortlist / 选择步骤；`whenToUse` 不渲染；发现不完整或 Anbot mask 失败会禁用 loader（大目录无告警属推断） | [9][10][11] |
 
 ## 「漏触发」证据与成因
 
@@ -43,7 +43,7 @@
 | 强制加载 A/B | 抽样未触发任务，强制加载与不加载各跑，比较通过率 / 纠正率 | 能：有 Δ = 漏触发；无 Δ = 不需要 | 中高 | [2] |
 | 描述优化 | 20 条查询（8–10 正、8–10 近邻负），算 precision / recall 并迭代 | 只覆盖触发侧 | 中 | [3] |
 | 轨迹断言 | promptfoo `skill-used` / `trajectory:tool-used` / `not-`；LangSmith `strict` / `subset`；Claude `tool_used: Skill` + 无插件基线 | 有期望标签时能 | 低 | [17][18][2] |
-| 生产遥测 | OTel `skill.name`、`tool_result`；`/skill-doctor` 未调用清单；DS-Bot ledger 按轮记技能名 | 单独不能，只给使用率 | 低 | [19][12] |
+| 生产遥测 | OTel `skill.name`、`tool_result`；`/skill-doctor` 未调用清单；Anbot ledger 按轮记技能名 | 单独不能，只给使用率 | 低 | [19][12] |
 | 事后审计 | LLM judge 或人审三态；LangSmith LLM-as-judge | 能，但有噪声 | 高 | [18] |
 
 ## 给 Anbot 的三个候选方案
@@ -80,8 +80,8 @@
 8. Gemini CLI Agent Skills — https://geminicli.com/docs/cli/skills
 9. DSH 技能子系统 — `DSH 仓库的 docs/subsystems/skills.md`
 10. DSH `dsh-tool-skill` — `DSH 仓库的 packages/skill/tool-skill/src/index.ts`
-11. DS-Bot 短名单 — `ds-bot/src/features/skills/host/skill-shortlist.js`（Anbot 仓库）
-12. DS-Bot 技能运维与度量 — `docs/design/bot-operations.md`（Anbot 仓库）
+11. Anbot 短名单 — `ds-bot/src/features/skills/host/skill-shortlist.js`（Anbot 仓库）
+12. Anbot 技能运维与度量 — `docs/design/bot-operations.md`（Anbot 仓库）
 13. BFCL 类别 — https://raw.githubusercontent.com/ShishirPatil/gorilla/main/berkeley-function-call-leaderboard/TEST_CATEGORIES.md
 14. MetaTool — https://arxiv.org/abs/2310.03128
 15. ToolRet — https://aclanthology.org/2025.findings-acl.1258/

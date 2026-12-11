@@ -46,7 +46,7 @@ export function team(over = {}) {
 }
 
 export async function startTicketHost(t, { state, files, approval = 'allowed-once', services = {} } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-tickets-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-tickets-'))
   if (state !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(state))
   // Other files of the data folder a test starts from, by name.
   for (const [name, content] of Object.entries(files ?? {})) writeFileSync(join(home, name), typeof content === 'string' ? content : JSON.stringify(content))

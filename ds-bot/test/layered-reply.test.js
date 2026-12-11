@@ -10,7 +10,7 @@ import { LAYERED_CARDS } from '../dev/layered-cards.mjs'
 import { dshUiMarkdown, dshUiRead, dshUiReadable } from '../src/shared/dsh-ui-text.js'
 import { clientPath } from './source-path.mjs'
 
-// #162: a dsh-ui fence in a Bot's reply. The chat's flow hands it to DS Bot's layer, which
+// #162: a dsh-ui fence in a Bot's reply. The chat's flow hands it to Anbot's layer, which
 // keeps the code block the renderer takes over and reads the card as text beside it,
 // until the renderer has drawn it and wherever none is mounted.
 

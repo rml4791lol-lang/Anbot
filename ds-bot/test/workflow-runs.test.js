@@ -420,7 +420,7 @@ test('a run that needs a look leaves the live list once dismissed', async () => 
 })
 
 test('the client channel reads runs, stops them and carries them with the live state', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-workflow-runs-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-workflow-runs-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     mainBotIds: ['m1'],
@@ -465,7 +465,7 @@ test('the client channel reads runs, stops them and carries them with the live s
 })
 
 test('the channel mounts, lists and unmounts workflows, reports a missing file, and refuses writes on a read-only host', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-workflow-mounts-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-workflow-mounts-'))
   mkdirSync(join(home, 'workflows'), { recursive: true })
   writeFileSync(join(home, 'workflows', 'survey.wf.js'), formatDefinition({
     name: 'Survey', description: 'Read notes', params: { topic: { type: 'string', required: true } }, script: 'return 1',
@@ -506,7 +506,7 @@ test('the channel mounts, lists and unmounts workflows, reports a missing file, 
 
   // A host that only reads the team: the list answers, both writes are refused before
   // they reach the Bot record. A fresh lock from another host is enough to be read-only.
-  const lockedHome = mkdtempSync(join(tmpdir(), 'ds-bot-workflow-mounts-locked-'))
+  const lockedHome = mkdtempSync(join(tmpdir(), 'anbot-workflow-mounts-locked-'))
   writeFileSync(join(lockedHome, 'state.json'), JSON.stringify({
     version: 1, mainBotIds: ['m1'], revision: 3,
     bots: { m1: { id: 'm1', sessionId: 'm1c', name: 'Chief', instructions: '', createdAt: 1 } },
@@ -532,7 +532,7 @@ test('the channel mounts, lists and unmounts workflows, reports a missing file, 
 })
 
 test('saved workflow definitions round-trip as .wf.js files, guard names, and ask before overwriting', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-wf-defs-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-wf-defs-'))
   t.after(() => removeHome(dir))
   assert.equal(slugOf('Competitor issue survey'), 'competitor-issue-survey')
   assert.equal(slugOf('竞品调研 2026'), '竞品调研-2026')
@@ -579,7 +579,7 @@ test('saved workflow definitions round-trip as .wf.js files, guard names, and as
 })
 
 test('saving a run writes a .wf.js definition, and running again goes through tools.execute without asking', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-again-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-again-'))
   t.after(() => removeHome(home))
   const executed = []
   let f
@@ -648,7 +648,7 @@ test('saving a run writes a .wf.js definition, and running again goes through to
 })
 
 test('a rerun and a saved definition reuse the meta the run started with, not the phases on screen', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-meta-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-meta-'))
   t.after(() => removeHome(home))
   // A script that declares no phase: the screen shows one column named after the run.
   const script = "return await agent('look', { label: 'looker' })"
@@ -722,7 +722,7 @@ test('without a budget a run\'s views say nothing of one', async () => {
 })
 
 test('a rerun of a temporary script takes the Bot\'s current default, or the budget named for that run', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-again-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-budget-again-'))
   t.after(() => removeHome(home))
   const script = 'return 1'
   const logs = { chat: [
@@ -755,7 +755,7 @@ test('a rerun of a temporary script takes the Bot\'s current default, or the bud
 })
 
 test('a rerun of a saved definition takes the budget its header has now, and none once it is cleared', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-def-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-budget-def-'))
   t.after(() => removeHome(home))
   const executed = []
   let f
@@ -794,7 +794,7 @@ test('a rerun of a saved definition takes the budget its header has now, and non
 })
 
 test('a saved definition keeps the budget its run had, unless the save names another', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-save-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-budget-save-'))
   t.after(() => removeHome(home))
   const logs = { chat: [
     { type: 'tool/call', seq: 1, time: 1000, data: { callId: 'c1', name: 'workflow', arguments: JSON.stringify({ script: 'return 1', meta: { name: 'Look', description: 'One look' }, run_in_background: true }) } },
@@ -819,7 +819,7 @@ test('a saved definition keeps the budget its run had, unless the save names ano
 })
 
 test('a start hands the engine its budget, and the model\'s own script the Bot\'s default, which the waiting card shows', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-engine-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-budget-engine-'))
   t.after(() => removeHome(home))
   const script = 'return 1'
   const logs = { chat: [

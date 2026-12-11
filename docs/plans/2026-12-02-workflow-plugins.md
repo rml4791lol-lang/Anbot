@@ -71,7 +71,7 @@
 - 验收：台架挂上 Anbot 的引擎后，现有的 67 步冒烟全过；基础引擎和 Anbot 引擎跑同一个脚本，发出的事件名称、顺序和载荷字段相同，运行 id、会话 id、时间戳、用量这类每次不同的值不比。
 - 动手之前先核实四件事，任何一件不成立就停下来说明，不改 DSH：引擎能注入 `ds-bot` 提供的服务；`anbot-workflow/` 前缀的事件能到 `ds-bot`；启动时的覆盖层能换掉引擎行，并且两个引擎从不同时启用；预设行能从 `ds-bot` 包的第二个入口加载插件。
 - **四件核实的结论（2026-12-05，引擎这一半）**：
-  1. 成立。预设隔离范围里的插件经 `ctx.inject(['dsBotWorkflowEngine'])` 拿到 `ds-bot` 根上的服务；隔离只作用于 `workflowEngine`，不影响其它服务（`ds-bot/test/workflow-engine-seams.test.js`）。
+  1. 成立。预设隔离范围里的插件经 `ctx.inject(['anbotWorkflowEngine'])` 拿到 `ds-bot` 根上的服务；隔离只作用于 `workflowEngine`，不影响其它服务（`ds-bot/test/workflow-engine-seams.test.js`）。
   2. 成立。引擎在隔离范围里用同一个 `emitWorkflowEvent` 派发 `anbot-workflow/*`，根上的监听器收到，与 `workflow/start` 走同一条派发路径（同一测试）。
   3. 成立。拿真实 `dsh-web-app` 的 `standard` 预设与生成的覆盖层合成，`delegation` 组只剩 `ds-bot/workflow-engine` 一行，`workflow-ptc` 不同时存在（同一测试）；台架启动后登记接口返回 `ds-bot/workflow-engine`。
   4. 成立。台架的标准预设经第二入口 `ds-bot/workflow-engine` 加载插件，冒烟全过（登记接口 `workflow-engine` 有数据）。
@@ -167,7 +167,7 @@
 
 - 插件页增加「工作流」分组：引擎的名字和版本、「使用 DSH 基础引擎」的开关，以及每个能力各一个开关。不另建设置树（ADR-011）。
 - 所有开关都是全队一级的，下次启动生效，页面上写明。
-- 引擎启动时把它的名字、版本和实际开启的能力登记到 `ds-bot` 的那个服务上，页面显示的就是登记上来的。关掉一个能力之后，下次启动起页面上它的开关是关的，状态也是关的。本切片的服务是 `dsBotWorkflowEngine`（`register`/`view`），只读接口是 `workflow-engine`；七个开关全关、没有行为，页面留给 #75。
+- 引擎启动时把它的名字、版本和实际开启的能力登记到 `ds-bot` 的那个服务上，页面显示的就是登记上来的。关掉一个能力之后，下次启动起页面上它的开关是关的，状态也是关的。本切片的服务是 `anbotWorkflowEngine`（`register`/`view`），只读接口是 `workflow-engine`；七个开关全关、没有行为，页面留给 #75。
 - 不在桌面端里时（用户自己的 DSH 装了 `ds-bot`），没有人消费这些开关：页面只显示 DSH 基础引擎，不出开关。
 
 ### 9. 预算

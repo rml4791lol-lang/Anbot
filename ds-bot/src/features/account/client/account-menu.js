@@ -5,9 +5,10 @@
 import { createElement as h, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from '../../../client/i18n.js'
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloudDownloadIcon, CopyIcon, GaugeIcon, GlobeIcon, PaletteIcon, PersonIcon, SignInIcon, SignOutIcon, StackIcon, StarLineIcon, SwitchIcon } from '../../../client/icons.js'
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloudDownloadIcon, CopyIcon, GaugeIcon, PaletteIcon, PersonIcon, SignInIcon, SignOutIcon, StackIcon, StarLineIcon, SwitchIcon } from '../../../client/icons.js'
 import { stepMenuFocus, useViewport, viewBottom } from '../../../client/motion.js'
 import { needsGreeting, quotaText, useAccount } from '../../onboarding/client.greeting.js'
+import { GlobeIcon } from '../../ui-kit/client.panel-parts.js'
 
 const NO_SUBSCRIBE = () => () => {}
 const NO_SNAPSHOT = () => null

@@ -37,16 +37,17 @@ import { assembleLlmStream } from '../../models/host.js'
 import { inside, pendingPath, read as readPending, record as pendingRecord, relativePath, serialize as serializePending } from './memory-pending.js'
 import { linesFor } from '../../context/host.js'
 import { estimateTokens, splitRef, textOf, unquote } from '../../../host/text.js'
-import { EMPTY_MAIN, GONE, DENIED, MAIN, MEMORY_LIMITS, NO_MATCH, REFUSED, ROUTED, addLink, bodySize, cleanDay, cleanEntry, cleanTopic, entryId, fitWindow, formatEntry, insertEntry, isEmptyTopic, isExpired, isPinned, joinLines, looksSecret, matchEntries, newEntryId, parseAsk, parseMemory, promptEntry, TEAM_SHARED, removeLink, splitMeta, squash, topicAbout, WINDOW_SHARE, wordsOf } from './memory-entries.js'
-import { entryWords, pickRecalled, rankEntries } from './memory-search.js'
-import { GROUP_HEADING, GROUP_MEMORY_SOURCE, MEMORY_RECALL_SOURCE, MEMORY_UPDATE_SOURCE, RECALL_HEADING, RECALL_NOTE, SUMMARY_SYSTEM, UPDATE_HEADING, UPDATE_NOTE, askRequest, askSystem, groupNote, groupSummaryRequest, memoryRules, summaryRequest, teamRule } from './memory-copy.js'
+import { EMPTY_MAIN, GONE, DENIED, MAIN, MEMORY_LIMITS, NO_MATCH, REFUSED, ROUTED, addLink, bodySize, cleanDay, cleanEntry, cleanTopic, entryId, fitWindow, formatEntry, insertEntry, isEmptyTopic, isExpired, isPinned, joinLines, looksSecret, matchEntries, newEntryId, parseAsk, parseMemory, promptEntry, TEAM_SHARED, removeLink, splitMeta, squash, topicAbout, WINDOW_SHARE, wordsOf } from '../../../shared/memory-entries.js'
+import { entryWords, pickRecalled, rankEntries } from '../../../shared/memory-search.js'
+import { GROUP_HEADING, GROUP_MEMORY_SOURCE, MEMORY_RECALL_SOURCE, MEMORY_UPDATE_SOURCE, RECALL_HEADING, RECALL_NOTE, SUMMARY_SYSTEM, UPDATE_HEADING, UPDATE_NOTE, askRequest, askSystem, groupNote, groupSummaryRequest, memoryRules, summaryRequest, teamRule } from '../../../shared/memory-copy.js'
 import { installReview } from '../../memory-tidy/host.js'
 import { installTidy } from '../../memory-tidy/host.js'
 import { createMemorySource } from '../../../host/data-source-memory.js'
-import { output } from '../../../host/tools.js'
+import { installAutoMemory } from './memory-auto.js'
+import { output } from '../../../shared/tool-fields.js'
 
-export { MEMORY_LIMITS, addLink, cleanEntry, cleanTopic, formatEntry, insertEntry, looksLikeKey, looksSecret, matchEntries, parseAsk, parseMemory, parseReview, removeLink, reviewEntries, splitMeta } from './memory-entries.js'
-export { writtenIn } from './memory-copy.js'
+export { MEMORY_LIMITS, addLink, cleanEntry, cleanTopic, formatEntry, insertEntry, looksLikeKey, looksSecret, matchEntries, parseAsk, parseMemory, parseReview, removeLink, reviewEntries, splitMeta } from '../../../shared/memory-entries.js'
+export { writtenIn } from '../../../shared/memory-copy.js'
 
 // Where entries go when MEMORY.md is at its size.
 const OVERFLOW = 'earlier'
@@ -115,6 +116,22 @@ export function install(rt) {
 
   const reviewOn = config.memoryReview !== false
   const root = join(home, 'memory')
+
+  // The session-memory provider. Installed before the tools are defined because
+  // bot_remember offers the declared kind of fact only where the provider can honour it,
+  // and because `rt.memoryDeniedPrefixes` must be in place before the first Agent scope is
+  // taken. With the switch off nothing here does anything: no routing, no extra argument.
+  const autoMemory = installAutoMemory({ rt, ctx })
+  rt.memoryDeniedPrefixes = autoMemory.deniedPrefixes
+  rt.memoryAutoStatus = autoMemory.status
+  const autoFactArg = autoMemory.enabled()
+    ? {
+        fact: {
+          type: 'string',
+          description: 'What kind of fact this is, so it is kept in its one home: "identity" (who you are), "user" (who the user is and how they want work done), "team", "group"; or "work" (what is under way in this folder, its goals and decisions) and "source" (an outside thing worth returning to), which session memory keeps. Omit for a fact about you, the user or the team.',
+        },
+      }
+    : {}
   const journalPath = join(root, 'journal.jsonl')
   // The half-written row of the change log, kept beside it as the evidence it is.
   const tornPath = join(root, 'journal.torn')
@@ -145,7 +162,7 @@ export function install(rt) {
   // An unreadable memory is not an empty one: callers that change it fail instead of
   // writing over what could not be read, the way store.js treats a broken state.json.
   const unreadable = (path, error) => {
-    rt.warn('ds-bot: unreadable memory file %s: %s', path, error)
+    rt.warn('anbot: unreadable memory file %s: %s', path, error)
     throw Object.assign(new Error(`Memory file ${path} could not be read (${error?.code ?? error?.message}). Anbot leaves it as it is; fix or move the file.`), { code: 'memory/unreadable' })
   }
   const readText = (path) => {
@@ -604,7 +621,7 @@ export function install(rt) {
       await journalRow(record.row)
       await unlink(pendingPath(root)).catch(error => { if (error?.code !== 'ENOENT') throw error })
     } catch (error) {
-      rt.warn('ds-bot: memory change %s is pending: %s', id, error)
+      rt.warn('anbot: memory change %s is pending: %s', id, error)
       throw error
     }
   }
@@ -636,11 +653,11 @@ export function install(rt) {
     void rt.load().then(async () => {
       await recover()
       pruneSnapshots()
-    }).catch(error => rt.warn('ds-bot: memory recovery failed: %s', error?.message ?? error))
+    }).catch(error => rt.warn('anbot: memory recovery failed: %s', error?.message ?? error))
     const timer = setInterval(() => pruneSnapshots(), SNAPSHOT_PRUNE_MS)
     timer.unref?.()
     return () => clearInterval(timer)
-  }, 'ds-bot: memory recovery')
+  }, 'anbot: memory recovery')
 
   // Checked when the write runs: a Bot or group chat deleted after the write was
   // queued has its memory archived already, and writing would bring the folder back;
@@ -994,9 +1011,9 @@ export function install(rt) {
       // The memory is in the archive from here: a log row that cannot be written must not
       // hide where it went, which the privacy guard needs to keep a private archive closed.
       await journalRow({ id: randomUUID(), time: nextRowTime(), op: 'archive', scope: scopeKey(ownScope(botId)), actor: 'user', actorName: 'user', botName: bot?.name, to: `archive/${name}` })
-        .catch(error => rt.warn('ds-bot: archive of the memory of %s not logged: %s', bot?.name ?? botId, error))
+        .catch(error => rt.warn('anbot: archive of the memory of %s not logged: %s', bot?.name ?? botId, error))
       return join(root, 'archive', name)
-    }).catch(error => rt.warn('ds-bot: memory of %s not archived: %s', bot?.name ?? botId, error))
+    }).catch(error => rt.warn('anbot: memory of %s not archived: %s', bot?.name ?? botId, error))
   }
 
   // A deleted group chat's memory moves to the archive, whole. Called before the
@@ -1032,7 +1049,7 @@ export function install(rt) {
       tailsRead.delete(join(dir, 'journal.jsonl'))
       pruneSnapshots()
       await journalRow({ id: randomUUID(), time: nextRowTime(), op: 'archive', scope: scopeKey(groupScope(room.id)), actor: 'user', actorName: 'user', groupName: room.name, to: `archive/${name}` })
-    }).catch(error => rt.warn('ds-bot: memory of group %s not archived: %s', room.name, error))
+    }).catch(error => rt.warn('anbot: memory of group %s not archived: %s', room.name, error))
   }
 
   // ---------------------------------------------------------------------------
@@ -1141,7 +1158,7 @@ export function install(rt) {
       return { text: readFileSync(path, 'utf8') }
     } catch (error) {
       if (error?.code === 'ENOENT') return { text: '' }
-      rt.warn('ds-bot: unreadable memory file %s: %s', path, error)
+      rt.warn('anbot: unreadable memory file %s: %s', path, error)
       return { text: '', failed: `(this memory could not be read: ${error?.code ?? error?.name ?? 'error'})` }
     }
   }
@@ -1189,7 +1206,7 @@ export function install(rt) {
     try {
       return { pending: readPending(root) !== undefined }
     } catch (error) {
-      rt.warn('ds-bot: %s', error?.message ?? error)
+      rt.warn('anbot: %s', error?.message ?? error)
       return { failed: true }
     }
   }
@@ -1253,7 +1270,7 @@ export function install(rt) {
     try {
       writeFileAtomicSync(seenPath(sessionId), time)
     } catch (error) {
-      rt.warn('ds-bot: memory place for %s not saved: %s', sessionId, error)
+      rt.warn('anbot: memory place for %s not saved: %s', sessionId, error)
     }
   }
   // Captures the highest committed journal watermark BEFORE reading memory files so
@@ -1290,7 +1307,7 @@ export function install(rt) {
     const path = snapshotPath(sessionId)
     const snap = existsSync(path) ? sectionRead(path) : { text: '' }
     if (pending.pending === true || pending.failed === true) {
-      if (pending.pending === true) void recover().catch(error => rt.warn('ds-bot: memory recovery failed: %s', error?.message ?? error))
+      if (pending.pending === true) void recover().catch(error => rt.warn('anbot: memory recovery failed: %s', error?.message ?? error))
       // Only a previously committed snapshot is safe while files may be half-written.
       if (snap.text !== '' && holds(snap.text)) return snap.text
       return ['# Your memory', ...marks, '', 'Memory is unavailable until its pending change has been recovered. Use bot_recall after recovery.'].join('\n')
@@ -1311,7 +1328,7 @@ export function install(rt) {
           writeFileAtomicSync(path, text)
           markSeen(sessionId, cursor.time, cursor.ids)
         } catch (error) {
-          rt.warn('ds-bot: memory snapshot for %s not saved: %s', bot.name, error)
+          rt.warn('anbot: memory snapshot for %s not saved: %s', bot.name, error)
         }
       }
     }
@@ -1396,7 +1413,7 @@ export function install(rt) {
           snapshot = { at: stat.mtimeMs, text: read.text, ...(read.failed === undefined ? {} : { failed: read.failed }) }
         }
       } catch (error) {
-        rt.warn('ds-bot: memory snapshot of %s not read: %s', sessionId, error?.message ?? error)
+        rt.warn('anbot: memory snapshot of %s not read: %s', sessionId, error?.message ?? error)
       }
       return { sessionId, frozen: snapshot, group: groupFrozen.get(sessionId) ?? null, recall: recalls.get(sessionId) ?? null }
     })
@@ -1431,7 +1448,7 @@ export function install(rt) {
         writeFileAtomicSync(path, own.text)
         markSeen(sessionId, cursor.time, cursor.ids)
       } catch (error) {
-        rt.warn('ds-bot: memory snapshot for %s not saved: %s', bot.name, error)
+        rt.warn('anbot: memory snapshot for %s not saved: %s', bot.name, error)
       }
     }
     if (groupCursor !== undefined) groupSeen.set(sessionId, groupCursor)
@@ -1444,7 +1461,7 @@ export function install(rt) {
     order: 10320,
     interpolate: false,
     text: context => sectionFor(context?.agent?.id),
-  }), 'ds-bot: memory section')
+  }), 'anbot: memory section')
 
   // A group Session reads its group's memory from a snapshot message, put in before
   // its first step and again once a checkpoint has condensed it away, so the memory
@@ -1568,7 +1585,7 @@ export function install(rt) {
         if (groupSnap.includes(OMITTED_ENTRIES_MARK)) candidates.push(...omittedMainEntries(groupScope(roomId), bot, groupSnap))
       }
     } catch (error) {
-      rt.warn('ds-bot: memory recall for %s not read: %s', bot.name, error?.message ?? error)
+      rt.warn('anbot: memory recall for %s not read: %s', bot.name, error?.message ?? error)
       return undefined
     }
     const day = today()
@@ -1598,7 +1615,7 @@ export function install(rt) {
     if (history.some(isGroupMemory)) return undefined
     const pending = pendingChange()
     if (pending.pending === true || pending.failed === true) {
-      if (pending.pending === true) void recover().catch(error => rt.warn('ds-bot: memory recovery failed: %s', error?.message ?? error))
+      if (pending.pending === true) void recover().catch(error => rt.warn('anbot: memory recovery failed: %s', error?.message ?? error))
       return undefined
     }
     const groupCursor = cursorBeforeRead(new Set([scopeKey(groupScope(roomId))]), [journalPath])
@@ -1658,7 +1675,7 @@ export function install(rt) {
     try {
       for (const path of paths) readTail(path)
     } catch (error) {
-      rt.warn('ds-bot: memory update for %s not read: %s', bot.name, error?.message ?? error)
+      rt.warn('anbot: memory update for %s not read: %s', bot.name, error?.message ?? error)
       return undefined
     }
     const baseCursor = { time: seen, ids: seenAtIds.get(sessionId) }
@@ -1854,10 +1871,16 @@ export function install(rt) {
       pin: { type: 'boolean', description: 'True only when the user says to always keep this. A pinned entry is never moved or changed automatically' },
       always: { type: 'boolean', description: 'With scope "team": true only when the user says every Bot must always know this, so it goes in what every Bot reads in every conversation. Also required when replacing a team entry that every conversation reads. Other new entries wait where any Bot can find them with bot_recall' },
       scope: SCOPE_WRITE,
+      ...autoFactArg,
     },
     output,
     async execute(args, exec) {
       await rt.load()
+      // A fact the memory module routes to session memory is written there and nowhere
+      // else; every other write, and every write while the provider is off, goes on below
+      // exactly as it did before.
+      const routed = await autoMemory.writeFact({ fact: args.fact, exec, args })
+      if (routed !== undefined) return routed
       const context = writeContext(args, exec)
       if (context.error) throw refused(context.error)
       const text = cleanEntry(args.text)
@@ -2238,7 +2261,7 @@ export function install(rt) {
       if (rt.readOnly() === undefined) await writeText(summaryPath(panel.id), JSON.stringify(value, null, 2))
     })().catch((error) => {
       summaryFailures.set(panel.id, { hash, model, message: error?.message ?? String(error) })
-      rt.warn('ds-bot: memory summary for %s failed: %s', panel.name, error)
+      rt.warn('anbot: memory summary for %s failed: %s', panel.name, error)
     }).finally(() => summarizing.delete(panel.id))
     summarizing.set(panel.id, job)
   }
@@ -2798,8 +2821,11 @@ export function install(rt) {
     return await memoryView(panelBody(panel))
   }
 
-  const { memoryReviews, forgetBotReview, forgetGroupReview } = installReview(rt, { root, reviewOn, mainLimit, TEAM, ownScope, groupScope, keeperOf, writesTeam, labelOf, fileName, today, writeText, settled, loadScope, addEntry, replaceEntry, removeEntry, entryProblem, secretEntry, botShot, languageNow, taskOwnerOf })
+  const { memoryReviews, forgetBotReview, forgetGroupReview, reviewNow } = installReview(rt, { root, reviewOn, mainLimit, TEAM, ownScope, groupScope, keeperOf, writesTeam, labelOf, fileName, today, writeText, settled, loadScope, addEntry, replaceEntry, removeEntry, entryProblem, secretEntry, botShot, languageNow, taskOwnerOf })
 
+  // The session-memory provider: the switch, the routing of a declared kind of fact, and
+  // the prefixes whose tools a Bot must never see. Installed after the tidy module so the
+  // mask is in place before the first Agent scope is taken.
   const { tidyView, undoTidy, tidyNow, tidyTick, forgetScope: forgetTidyScope } = installTidy(rt, { TEAM, ownScope, groupScope, keeperOf, scopeKey, dirOf, today, queued, recoverPending, writable, settled, loadScope, searchEntries, publish, writeStep, removeStep, appendStep, truncateStep, writeText, botShot, languageNow, allEntries, entryProblem, USER, changedSince, noteWindow, windowUsable })
 
   async function memoryTidyUndo(body) {
@@ -2825,6 +2851,9 @@ export function install(rt) {
 
   Object.assign(rt, {
     memoryEnabled: true, renewMemory, freshMemoryView, archiveBotMemory, archiveGroupMemory, memoryEndpoint, memoryEdit, memoryAdd, memoryReviews, memoryInjection,
+    // The review of one conversation, run now and waited on: a fresh part the user asked
+    // for reads what the part holds into memory before the part moves on (parts.js).
+    reviewMemoryNow: reviewNow,
     // What one layer may take in a Bot's prompt, for the memory library's check: null until
     // one of its conversations has asked for the model's window.
     memoryWindowCap: (botId) => { const bot = rt.botOf(botId); return bot === undefined ? null : windowTokens(bot) ?? null },

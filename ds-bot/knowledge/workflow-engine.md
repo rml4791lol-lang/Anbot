@@ -1,6 +1,6 @@
 # The Workflow engine entry
 
-Anbot's Workflow engine is the second plugin entry of the `ds-bot` package:
+Anbot's Workflow engine is the second plugin entry of the `anbot` package:
 `ds-bot/workflow-engine` (source `ds-bot/src/workflow-engine/`). It replaces DSH's
 `@deepseek-ai/dsh-workflow-ptc` row in the standard Agent preset and reaches parity
 with it before adding capabilities. #67 engine half; the preset-copy rules and the
@@ -44,7 +44,7 @@ bench can call `app/src/goal-patch.mjs`; it is not the product generator.
 - The seven capability switches (`journal`, `resume`, `escalate`, `holes`, `world`,
   `report`, `budget`) are booleans in the engine row config, all `false` in this
   slice, with no behavior yet. The engine registers `{ name, version, capabilities }`
-  with `ds-bot`'s `dsBotWorkflowEngine` service; the read-only `workflow-engine`
+  with `anbot`'s `anbotWorkflowEngine` service; the read-only `workflow-engine`
   endpoint returns `{ engine, instances }`.
 - The desktop app opens the mount explicitly with `reconcileGoal(profile, true)` in
   `app/src/host.mjs`, so it does not depend on the overlay generator's default.
@@ -56,7 +56,7 @@ bench can call `app/src/goal-patch.mjs`; it is not the product generator.
   compares every event name, order and payload; it also compares synchronous
   rejection codes.
 - `test/workflow-engine-seams.test.js` proves the four preconditions: the
-  preset-scoped engine reaches ds-bot's root service, `anbot-workflow/*` events
+  preset-scoped engine reaches anbot's root service, `anbot-workflow/*` events
   reach the root listener, the real standard preset composes to exactly one engine
   row, and the row shape is a loadable plugin.
 - `test/plugin-entry.test.js` covers the package `exports`/`files` entry contract;

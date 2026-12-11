@@ -1,9 +1,5 @@
 // Feature module new-matter (t235): the 新建事项 form, moved out of matters.js. Switch: anbot:new-matter.
 import { createElement as h, useEffect, useState } from 'react'
-import { useFeature } from '../../../client/features.js'
-import { BotAvatar } from '../../../client/mark.js'
-import { t } from '../../../client/i18n.js'
-import { relativeShort } from '../../../client/text.js'
 
 // 新建事项 (t218), laid out like the reference: 名称 (required), 目标, 关联项目 (several
 // folders), 参考资料 (dropped files, copied into the 事项's 参考资料 folder), 交给.

@@ -14,7 +14,7 @@ import {
 } from '../../../client/dsh-primitives.js'
 import { SettingsDialog } from './settings.js'
 import { OverlayBoundary } from '../../../client/overlay-boundary.js'
-import { Switch } from '../../bot-settings/client.bot-settings.js'
+import { Switch } from '../../ui-kit/client.widgets.js'
 import { NotificationsRow } from '../../notify/client.notifications.js'
 import { GearIcon } from '../../../client/icons.js'
 import { useLinger } from '../../../client/motion.js'
@@ -449,7 +449,7 @@ export function installSettingsShell(ctx, { face, actions, ui, held }) {
       try {
         off = slots.register({ name: 'sidebar.settings', inject: shellFace, children: SETTINGS_CHILDREN }, SettingsShell)
       } catch (error) {
-        console.warn('[ds-bot] DSH settings shell is on; Anbot settings show its own pages only', error)
+        console.warn('[anbot] DSH settings shell is on; Anbot settings show its own pages only', error)
         return () => {}
       }
       const trigger = slots.inject('settings.trigger', () => slots.register({ name: 'settings.trigger' }, TriggerContent))
@@ -481,7 +481,7 @@ export function installSettingsShell(ctx, { face, actions, ui, held }) {
           if (modal !== null && modal !== 'settings') return { status: 'blocked', reason: 'modal' }
           return { status: 'handled', run: () => actions.openSettings('overview') }
         },
-      }), 'ds-bot: settings command')
+      }), 'anbot: settings command')
     }),
     ctx.inject(['modules'], (scope) => {
       scope.effect(() => slots.inject('shell.overlay', () => slots.register({
@@ -491,12 +491,12 @@ export function installSettingsShell(ctx, { face, actions, ui, held }) {
           reloadPage: () => globalThis.location.reload(),
           hooks: { releaseChange: scope.modules.entries.releaseChange },
         }),
-      }, HostReleasePrompt)), 'ds-bot: host release prompt')
+      }, HostReleasePrompt)), 'anbot: host release prompt')
     }),
     // Notifications are this window's own switches, so the row registers without a form.
     ctx.effect(() => slots.inject('settings.general.item', () => slots.register({
       name: 'settings.general.item', id: 'notifications', order: 5,
-    }, NotificationsRow)), 'ds-bot: notifications row'),
+    }, NotificationsRow)), 'anbot: notifications row'),
     ctx.inject(['configForms'], (scope) => {
       scope.effect(() => slots.inject('settings.general.item', () => slots.register({
         name: 'settings.general.item', id: 'developer-tools', order: 15,
@@ -512,7 +512,7 @@ export function installSettingsShell(ctx, { face, actions, ui, held }) {
             }
           },
         }),
-      }, DeveloperToolsRow)), 'ds-bot: code work view row')
+      }, DeveloperToolsRow)), 'anbot: code work view row')
     }),
     ctx.inject(['remote', 'remote.settings', 'configForms'], (scope) => {
       if (!scope.remote.$host?.isLoopback) return
@@ -523,7 +523,7 @@ export function installSettingsShell(ctx, { face, actions, ui, held }) {
           inject: () => ({ hooks: { document: doc.store }, openDocument: () => { void doc.open() }, loadDocument: () => { void doc.load() } }),
         }, OpenDocumentAction))
         return () => { off(); doc.dispose() }
-      }, 'ds-bot: settings file action')
+      }, 'anbot: settings file action')
     }),
   ]
   return {

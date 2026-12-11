@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Do not commit or push until the user explicitly authorizes it.
 
-**Goal:** Build an isolated, evidence-producing task harness that runs the same DS-Bot task manifest against an owned mock bench or an explicitly attached real DS-Bot instance, so “task complete” always means environment evidence, not a Bot's claim.
+**Goal:** Build an isolated, evidence-producing task harness that runs the same Anbot task manifest against an owned mock bench or an explicitly attached real Anbot instance, so “task complete” always means environment evidence, not a Bot's claim.
 
 **Architecture:** The harness is developer infrastructure, not product runtime. It owns manifest validation, process lifecycle for mock benches, authentication, step execution, evidence capture, redaction and result reporting. It calls the existing `/api/bot` API and existing `dev/bench.sh`; it does not add another Agent Runtime, Bot roster, task store or model router.
 
-**Tech Stack:** Node ESM `>=26`, `node:test`, existing `dev/bench.sh`, existing mock LLM, existing DS-Bot HTTP API, SQLite/JSONL artifacts read-only.
+**Tech Stack:** Node ESM `>=26`, `node:test`, existing `dev/bench.sh`, existing mock LLM, existing Anbot HTTP API, SQLite/JSONL artifacts read-only.
 
 **Spec:** [`docs/design/personal-ai-os.md`](../design/personal-ai-os.md)
 
@@ -15,7 +15,7 @@
 - DSH `0.2.2-rc.1` from `dev/harness/package.json` is the test baseline; global `dsh 0.2.2-rc.3` is not authoritative.
 - Automated CI never reads or writes `~/.dsh` or a real user DSH profile.
 - Mock mode uses `.dsh-test-aios-<run-id>` under the repository.
-- Attached mode only calls an already-running dedicated test instance or a DS-Bot instance the user explicitly authorizes; it never starts, stops or rewrites that instance's profile.
+- Attached mode only calls an already-running dedicated test instance or a Anbot instance the user explicitly authorizes; it never starts, stops or rewrites that instance's profile.
 - Cookies, API keys, bearer tokens and DSH_HOME contents never enter manifests, logs, evidence, errors or Git.
 - A manifest cannot mark a task complete without at least one execution record and one acceptance record.
 - A mock result and an attached/live result use different `dataMode` values and cannot be merged into one completion claim.
@@ -241,7 +241,7 @@ Expected: only Task 2 files are new.
 
 ---
 
-### Task 3: Owned and attached DS-Bot clients
+### Task 3: Owned and attached Anbot clients
 
 **Files:**
 - Create: `ds-bot/dev/ai-os/client.mjs`
@@ -250,7 +250,7 @@ Expected: only Task 2 files are new.
 **Interfaces:**
 - Consumes: `{ mode, baseUrl?, benchName?, webPort?, mockPort?, cookieFile?, env? }`.
 - Produces: `createClient(config) -> Client` with `start()`, `api(endpoint, payload)`, `restart()`, `state()`, `stop()`.
-- Owned mode uses `dev/bench.sh`; attached mode never starts, stops or restarts DS-Bot.
+- Owned mode uses `dev/bench.sh`; attached mode never starts, stops or restarts Anbot.
 
 - [ ] **Step 1: Write failing client tests**
 
@@ -324,10 +324,10 @@ export function createClient(config) {
     return {
       async start() {
         if (!cookie && config.cookieFile) cookie = (await readFile(config.cookieFile, 'utf8')).trim()
-        if (!cookie) throw new Error('attached mode needs DSBOT_RUN_COOKIE or cookieFile')
+        if (!cookie) throw new Error('attached mode needs ANBOT_RUN_COOKIE or cookieFile')
       },
       api,
-      async restart() { throw new Error('attached mode does not own the DS-Bot process and cannot restart it') },
+      async restart() { throw new Error('attached mode does not own the Anbot process and cannot restart it') },
       async state() { return api('state', {}) },
       async stop() {},
       toString: () => 'AttachedClient([redacted])',
@@ -577,7 +577,7 @@ Expected: all harness unit tests pass.
   "workspace": { "kind": "worktree", "path": "." },
   "steps": [
     { "id": "state", "kind": "api", "endpoint": "state", "payload": {} },
-    { "id": "tests", "kind": "command", "argv": ["npm", "test"], "cwd": "ds-bot", "timeoutMs": 300000 }
+    { "id": "tests", "kind": "command", "argv": ["npm", "test"], "cwd": "anbot", "timeoutMs": 300000 }
   ],
   "acceptance": [
     { "id": "tests-pass", "kind": "file", "path": "ds-bot/package.json" }
@@ -634,7 +634,7 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
 test('the CLI explains missing attached credentials without a stack trace', () => {
-  const result = spawnSync(process.execPath, ['dev/ai-os/cli.mjs', '--manifest', 'dev/ai-os/scenarios/attached-repository-check.json', '--mode', 'attached'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', env: { ...process.env, DSBOT_RUN_COOKIE: '' } })
+  const result = spawnSync(process.execPath, ['dev/ai-os/cli.mjs', '--manifest', 'dev/ai-os/scenarios/attached-repository-check.json', '--mode', 'attached'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', env: { ...process.env, ANBOT_RUN_COOKIE: '' } })
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /cookie/i)
   assert.doesNotMatch(result.stderr, /at file:|node:internal/)
@@ -682,12 +682,12 @@ const client = createClient({
   mode, baseUrl,
   benchName: `aios-${runId}`,
   webPort, mockPort,
-  cookie: process.env.DSBOT_RUN_COOKIE,
+  cookie: process.env.ANBOT_RUN_COOKIE,
   cookieFile: args.get('--cookie-file'),
   repoRoot,
   benchScript: join(repoRoot, 'ds-bot', 'dev', 'bench.sh'),
 })
-const bundle = await createBundle({ runDir, manifest, mode, secrets: [process.env.DSBOT_RUN_COOKIE] })
+const bundle = await createBundle({ runDir, manifest, mode, secrets: [process.env.ANBOT_RUN_COOKIE] })
 try {
   await client.start()
   const result = await runManifest({ manifest, mode, client, bundle, workspace })
@@ -758,7 +758,7 @@ npm run aios:manifest
 Document:
 
 - Mock mode never proves model quality.
-- Attached mode requires `DSBOT_RUN_COOKIE` or `--cookie-file`.
+- Attached mode requires `ANBOT_RUN_COOKIE` or `--cookie-file`.
 - The harness never reads `~/.dsh`.
 - `.aios-runs/` and `.dsh-test-aios-*` are disposable.
 - `result.json` is the only machine completion claim.

@@ -4,9 +4,9 @@
 // group_goal), then delivers once to the caller's conversation.
 import { randomUUID } from 'node:crypto'
 import { LATE_ANSWER, MESSAGE_INLINE_MAX, SOURCE_KIND } from '../../../host/constants.js'
-import { normalizeImOrigin, sameImOrigin } from '../../channels/host.js'
+import { normalizeImOrigin, sameImOrigin } from '../../../shared/im-origin.js'
 import { threadCurrentOfPart } from '../../../host/threads.js'
-import { failureLine } from '../../../host/turns.js'
+import { failureLine } from '../../../host/turn-failure.js'
 
 const STOPPED_RELAYS_KEPT = 200
 
@@ -506,7 +506,7 @@ export function createRoomReports(rt, deps) {
       .finally(() => {
         pendingStartupRechecks.delete(roomId)
         if (isDisposed()) return
-        void settleRoomReports(roomId, { startup: true }).catch(error => rt.warn('ds-bot: startup recheck in %s failed: %s', roomId, error))
+        void settleRoomReports(roomId, { startup: true }).catch(error => rt.warn('anbot: startup recheck in %s failed: %s', roomId, error))
       })
   }
 
@@ -668,7 +668,7 @@ export function createRoomReports(rt, deps) {
       reports()[source.reportId].status = 'tracking'
       saveSoon()
     }
-    void settleRoomReports(source.roomId).catch(error => rt.warn('ds-bot: settling reports after discarded relay failed: %s', error))
+    void settleRoomReports(source.roomId).catch(error => rt.warn('anbot: settling reports after discarded relay failed: %s', error))
   }
 
   async function deliverRoomReport(room, report, { deleted = false, neverStarted = false } = {}) {
@@ -770,7 +770,7 @@ export function createRoomReports(rt, deps) {
       ...(long?.length === undefined ? {} : { files: long.files, length: long.length }),
       replyTo: reportKey,
       ...(work ? { work } : {}),
-    }).catch(error => rt.warn('ds-bot: group report to %s failed: %s', report.name, error))
+    }).catch(error => rt.warn('anbot: group report to %s failed: %s', report.name, error))
   }
 
   Object.assign(rt, {

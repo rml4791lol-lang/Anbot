@@ -5,13 +5,13 @@ import { mountBrowserPlugin } from '../../ds-bot/src/features/browser/host/brows
 import { id, label, systemPrompt, toolDefs } from '../../ds-bot/src/features/browser/host/browser/script.js'
 
 export { id, label, systemPrompt, toolDefs }
-export const name = 'ds-bot-browser-script'
+export const name = 'anbot-browser-script'
 
 export function apply(ctx, config = {}) {
   mountBrowserPlugin(ctx, {
     toolDefs,
     defineTool,
-    profileRoot: config.profileRoot ?? join(tmpdir(), 'ds-bot-browser-script'),
+    profileRoot: config.profileRoot ?? join(tmpdir(), 'anbot-browser-script'),
     headless: config.headless !== false,
     playwrightUrl: config.playwrightUrl,
     async keyOf(exec) {

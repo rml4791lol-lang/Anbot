@@ -66,7 +66,7 @@ const NO_DIRECT = {
 
 let rt
 function start(team = TEAM) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-managers-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-managers-'))
   if (!existsSync(join(home, 'state.json'))) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   const ctx = fakeContext()
   const sent = []

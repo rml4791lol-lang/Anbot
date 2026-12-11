@@ -1,6 +1,6 @@
 // Settings → API: local HTTP/SSE/MCP/OpenAI gateway switch, token management, and audit log.
 import { createElement as h, useCallback, useEffect, useState } from 'react'
-import { Switch } from '../../bot-settings/client.bot-settings.js'
+import { Switch } from '../../ui-kit/client.widgets.js'
 import { dateLocale, t } from '../../../client/i18n.js'
 
 const OFF = {
@@ -188,13 +188,13 @@ export function ApiPage({ roster, actions, Section, Row }) {
   }
 
   const baseUrl = api.baseUrl ?? `http://${api.host}:${api.port}`
-  const curlSnippet = `curl -H "Authorization: Bearer $DS_BOT_API_TOKEN" ${baseUrl}/v1/bots`
+  const curlSnippet = `curl -H "Authorization: Bearer $ANBOT_API_TOKEN" ${baseUrl}/v1/bots`
   const mcpSnippet = JSON.stringify({
     mcpServers: {
-      'ds-bot': {
-        command: 'ds-bot',
+      'anbot': {
+        command: 'anbot',
         args: ['mcp'],
-        env: { DS_BOT_API_TOKEN: 'dsb_live_...' },
+        env: { ANBOT_API_TOKEN: 'dsb_live_...' },
       },
     },
   }, null, 2)

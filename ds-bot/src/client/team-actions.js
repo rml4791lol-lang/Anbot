@@ -93,6 +93,11 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     // The workbench's modules; a write answers the whole list again.
     modules: () => call('modules'),
     setModule: (id, patch) => call('module-set', { id, ...patch }),
+    // Anbot's own record of how its turns went: the day in one object, one target's turns,
+    // and where the raw files are. Each read answers whether the switch is on.
+    insightSummary: () => call('insight-summary'),
+    insightExpand: body => call('insight-expand', body),
+    insightRaw: body => call('insight-raw', body),
     sites: () => call('sites'),
     knowledgeList: body => call('knowledge-list', body),
     knowledgeSearch: body => call('knowledge-search', body),
@@ -171,6 +176,10 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     stopTask: (botId, taskId) => after(call('bot-stop-task', { botId, taskId })),
     sendTask: (botId, taskId, text) => after(call('bot-task-send', { botId, taskId, text })),
     readTask: (botId, taskId, cursor, steps = false) => call('bot-task-read', { botId, taskId, ...(cursor ? { cursor } : {}), ...(steps ? { steps: true } : {}) }),
+    // The finished work orders of one Bot: the tickets it was handed and the ones it
+    // handed on, and one of them with the whole of its ask and its result.
+    workOrders: (botId) => call('bot-work-orders', { botId }),
+    workOrder: (botId, id) => call('bot-work-order', { botId, id }),
     moveToBackground: (botId, sessionId, expectedTurn) => after(call('bot-move-to-background', {
       botId,
       ...(sessionId ? { sessionId } : {}),
@@ -292,6 +301,9 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     accountSignOut: () => after(call('account-sign-out', {})),
     // After a failed turn: the Bot answers the user's last unanswered message, which is never sent again.
     resume: botId => after(call('resume', { botId })),
+    // A fresh part of a Bot's chat, or of a group's conversations, that keeps the
+    // identity: the host reviews memory first, then moves the part on (issue #43).
+    newPart: target => after(call('new-part', target)),
     retryWithModel: payload => after(call('retry-with-model', payload)),
     folders: () => call('folders'),
     folderPick: () => call('folder-pick'),

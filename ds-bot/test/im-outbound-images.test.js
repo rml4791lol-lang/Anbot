@@ -585,7 +585,7 @@ test('WeChat sendImage encrypts AES-128-ECB, uploads to CDN, and sends type=2 im
   t.after(() => { handle.stop(); http.closeAllConnections?.(); http.close() })
   await until(() => calls.some(c => c.path === '/ilink/bot/getupdates'))
   const sent = await handle.sendImage({ key: 'u1', kind: 'direct' }, { data: PNG, mediaType: 'image/png', name: 'shot.png' })
-  assert.ok(sent.messageId.startsWith('ds-bot-'))
+  assert.ok(sent.messageId.startsWith('anbot-'))
   const upReq = JSON.parse(calls.find(c => c.path === '/ilink/bot/getuploadurl').buf.toString('utf8'))
   assert.equal(upReq.media_type, 1)
   assert.ok(uploadedCipher && uploadedCipher.byteLength >= PNG.byteLength)

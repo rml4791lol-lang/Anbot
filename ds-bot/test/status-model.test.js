@@ -80,8 +80,8 @@ test('each row says what the call really is, read from the tool name and its arg
   assert.equal(rows[2].say.params.target, TEST)
   assert.ok(SAY.run.includes(rows[2].say.key))
   assert.equal(rows[2].note, 'Run the greeting tests')
-  assert.equal(rows[2].outcome.key, 'Failed · {line}')
-  assert.match(text(rows[2].outcome), /greet names the person/)
+  // The tool's own words are not quoted: the row keeps the exit code instead.
+  assert.deepEqual([rows[2].outcome, rows[2].exit], [null, 1])
 
   // edit greet.mjs: +1 −1, counted from the result's own diffs.
   assert.equal(rows[3].say.params.target, 'greet.mjs')
@@ -356,4 +356,75 @@ test('the wording of a row is drawn from its own list, the same one each time', 
   assert.notEqual(pick(['a', 'b', 'c'], 'x'), pick(['a', 'b', 'c'], 'y'))
   assert.equal(pick(['only'], 'anything'), 'only')
   assert.equal(pick([], 'anything'), undefined)
+})
+
+// A question to the person is its own kind of row: the whole question, and a turn that waits.
+test('a question card is a row of its own that keeps the whole question, and the turn it ends waits for the answer', () => {
+  fresh()
+  const asked = (after, question) => [
+    ...call('c9', 'ask_user', { question, options: [{ label: '现在告诉我目标' }, { label: '先搁着' }] }, after),
+    ...result('c9', 'The card is on screen; the user\'s answer arrives as their next message.', after + 20),
+    ev('step/end', { turn: 9, step: 1 }, after + 25),
+  ]
+  const status = turnStatusOf([...started(), ...asked(1000, '下一步怎么走？'), ended({ kind: 'completed' }, 1200)])
+  const [row] = status.rows
+  assert.deepEqual([row.kind, row.action, row.state, row.note, row.title], ['check', 'ask', 'done', null, '下一步怎么走？'])
+  assert.deepEqual([row.say, row.outcome], [{ key: 'Waiting for your answer', params: {} }, { key: 'Waiting for your answer', params: {} }])
+  assert.deepEqual([status.state, status.waiting], ['done', true])
+  // The question is never cut: the star map clips its own label at 26 characters, the row keeps all of it.
+  const long = '这个改动会碰到桌面端的自动更新，' + '而且要等安装包重新签名，'.repeat(4) + '你要现在发版还是等下周？'
+  assert.ok(long.length > 26)
+  fresh()
+  assert.equal(turnStatusOf([...started(), ...asked(1000, long), ended({ kind: 'completed' }, 1200)]).rows[0].title, long)
+  // A turn without a question waits for nothing.
+  fresh()
+  assert.equal(turnStatusOf(whole()).waiting, false)
+})
+
+test('a refused question card waits for nothing, and a blocking question waits in its call', () => {
+  fresh()
+  const refused = turnStatusOf([
+    ...started(),
+    ...call('c9', 'ask_user', { question: '要建一个吗？' }, 1000),
+    ...result('c9', 'Give at least one option.', 1100),
+    ev('step/end', { turn: 9, step: 1 }, 1110),
+    ended({ kind: 'completed' }, 1200),
+  ])
+  assert.deepEqual([refused.rows[0].action, refused.rows[0].state, refused.rows[0].outcome, refused.waiting], ['ask', 'done', null, false])
+  // The blocking tool holds its call until the person answers: the row waits while it runs and is over when it returns.
+  const blocking = { questions: [{ id: 'start', question: '先从哪块开始？', options: [{ label: '先定目标' }] }] }
+  fresh()
+  const pending = turnStatusOf([...started(), ...call('c9', 'ask_user_question', blocking, 1000)])
+  assert.deepEqual([pending.state, pending.waiting, pending.rows[0].action, pending.rows[0].state, pending.rows[0].title, pending.rows[0].outcome],
+    ['running', false, 'ask', 'run', '先从哪块开始？', { key: 'Waiting for your answer', params: {} }])
+  fresh()
+  const answered = turnStatusOf([...started(), ...call('c9', 'ask_user_question', blocking, 1000), ...result('c9', '{"answers":[{"selected":["先定目标"]}]}', 1100), ev('step/end', { turn: 9, step: 1 }, 1110), ended({ kind: 'completed' }, 1200)])
+  assert.deepEqual([answered.rows[0].action, answered.rows[0].state, answered.rows[0].outcome, answered.waiting], ['ask', 'done', null, false])
+})
+
+// The bar never quotes a tool's own words, and keeps what the model wrote whole.
+test('the bar never quotes a tool’s own words, and keeps what the model wrote whole', () => {
+  fresh()
+  const command = 'node --test --test-timeout=120000 test/status-bar.test.js test/status-model.test.js'
+  const said = 'Run every status bar test and wait for each one to finish'
+  const path = 'ds-bot/src/client/panels/and/a/few/more/folders/status-bar-with-a-long-name-for-the-test.js'
+  const name = path.split('/').at(-1)
+  const events = [
+    ...started(),
+    ...call('c1', 'bash', { command, description: said }, 100, 9, 1), ...result('c1', 'ok', 120, 9, 1), ev('step/end', { turn: 9, step: 1 }, 125),
+    ev('step/start', { turn: 9, step: 2 }, 200),
+    ...call('c2', 'read', { file_path: path }, 210, 9, 2), ...result('c2', '<content>\n1: x\n\n(End of file - total 1 lines)\n</content>', 220, 9, 2), ev('step/end', { turn: 9, step: 2 }, 225),
+    ev('step/start', { turn: 9, step: 3 }, 300),
+    ...call('c3', 'write', { file_path: path, content: 'x' }, 310, 9, 3), ...result('c3', 'Created file', 320, 9, 3), ev('step/end', { turn: 9, step: 3 }, 325),
+    ended({ kind: 'completed' }, 400),
+  ]
+  const rows = rowsOf(events)
+  assert.equal(rows.length, 3)
+  // A one-line output is the tool's own text: the row leaves it out rather than quote it.
+  assert.deepEqual([rows[0].title, rows[0].note, rows[0].outcome], [command, said, null])
+  assert.equal(rows[0].say.params.target, command)
+  // A file is named in full, however deep it sits; the star map clips its own labels at 24 and 90 characters.
+  assert.ok(path.length > 90 && name.length > 24 && said.length > 48)
+  assert.deepEqual([rows[1].title, rows[1].say.params.target], [path, name])
+  assert.deepEqual(rows[2].outcome, { key: 'Created {file}', params: { file: name } })
 })

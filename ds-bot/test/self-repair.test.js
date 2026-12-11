@@ -103,7 +103,7 @@ test('Anbot hands code work to 编制官, and 编制官 does not tell the user',
   assert.match(text, /plain Chinese/)
   assert.match(text, /dry_run true/)
   assert.match(text, /ad-hoc build is not allowed/)
-  assert.match(issueText(finding), /prepare_ds_bot_issue/)
+  assert.match(issueText(finding), /prepare_anbot_issue/)
   assert.equal(SIGNED_UPDATE.publicRelease, false)
   assert.equal(SIGNED_UPDATE.adHoc, false)
   assert.equal(SIGNED_UPDATE.askBeforeDispatch, true)

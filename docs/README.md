@@ -34,7 +34,7 @@
 |---|---|
 | [README（中文）](../README.zh.md) · [README (English)](../README.md) | 项目简介、安装（桌面应用 / DSH 插件 / Docker）、核心功能与设置入口 |
 | [已知问题（中文）](known-issues.zh.md) · [Known issues](known-issues.md) | 常见问题与恢复步骤 |
-| [内置用户手册](../ds-bot/src/features/skills/host/skills/ds-bot-manual/SKILL.md) | 随插件分发的 `ds-bot-manual` 技能和分主题参考 |
+| [内置用户手册](../ds-bot/src/features/skills/host/skills/anbot-manual/SKILL.md) | 随插件分发的 `anbot-manual` 技能和分主题参考 |
 
 ### 模块说明
 
@@ -55,6 +55,7 @@
 | [安全模型](../SECURITY_MODEL.md) | 信任边界、资产分级、威胁模型与现行防护 |
 | [视觉资产地图](anbot-assets.md) | 品牌、模型人格、头像、动效和源文件的现状与缺口 |
 | [DSH 让步总账](plans/2026-10-13-dsh-concessions.md) | 因 DSH 自身限制所做的让步与当前边界 |
+| [改名迁移表](plans/2026-12-06-rename-to-anbot.md) | 内部名字全部换成 Anbot：名字表、数据怎么搬、旧工作区、旧手机端和旧团队怎么认 |
 | [已定设计目录](plans/README.md) | 按领域分类的核心功能设计文档 |
 | [架构速览](#架构速览) | 一张请求路径和模块边界图 |
 | [Super-agent 层对表](plans/2026-12-06-superagent-layer.md) | Super-agent 原文的九个想法各落在哪个模块上，哪些已有、哪些缺 |
@@ -135,6 +136,7 @@
 | [解读](dev/intent-reader.md) | 解读的触发、固定格式、每日上限、纠正与工单携带的实现与验证 |
 | [技能台账](dev/skill-ledger.md) | 按天追加的轮次文件、三态与熟练度、`expect_skills`、`skill-ledger-view` 只读接口与台账页面 |
 | [顾问](dev/advisor.md) | 一次宿主消费的模型调用、五个时刻与开关、摘要边界、意见与采纳记录、详情与设置里的界面（#111） |
+| [功能开关](dev/feature-flags.md) | 21 个 `anbot:*` 开关各管什么、默认开还是关、perBot 与 toolPrefixes 两层开关怎么关（接口名与插件页） |
 | [建 Bot 草案卡](dev/build-bot-proposal.md) | 一句话到六件事、草案的修改与两种终态、Agree 走既有建 Bot 逻辑、mock 与验证步骤（#98） |
 | [工作流引擎](dev/workflow-engine.md) | `ds-bot/workflow-engine` 第二入口、与基础引擎对等、七个能力开关、登记接口与台架开关 |
 | [Agent 预设副本与桌面覆盖层](dev/preset-copies.md) | 副本文件、引擎行、`engine-row.yml` 迁移、提示与更新、验证步骤 |

@@ -10,7 +10,8 @@ import { validateViewAnswer } from 'deep-view/core'
 import { HANDOFF_ACK } from '../../../../host/constants.js'
 import { viewReply } from '../../../checkpoints/host.js'
 import { textOf } from '../../../../host/text.js'
-import { turnFailure } from '../../../../host/turns.js'
+import { publicError } from '../../../../host/errors.js'
+import { turnFailure } from '../../../../host/turn-failure.js'
 import { usageChunk } from '../../../usage/host.js'
 
 const RUNS_FILE = 'api-runs.json'
@@ -769,7 +770,7 @@ export function createRunCoordinator(rt, auth) {
 
   // A chat Run whose message never reached a turn fails instead of completing empty: the
   // user stopped the Bot while it waited, or DSH dropped the message. The check waits a
-  // microtask so a queued message that DS Bot moves or steers on in the same tick (a part
+  // microtask so a queued message that Anbot moves or steers on in the same tick (a part
   // switch, a foreground handoff, a manual steer) is not mistaken for a drop.
   function handleInboxDiscarded({ agent, message } = {}) {
     const rpcId = message?.source?.rpcId
@@ -1053,15 +1054,33 @@ export function createRunCoordinator(rt, auth) {
       idempotency.set(idemRecord.key, { fingerprint: idemRecord.fingerprint, runId, createdAt: now })
     }
 
-    const launch = async () => {
-      if (disposed || isTerminal(record.status)) return
-      const memberBusy = [...rt.groupOwners].some(([sid, owner]) => owner.roomId === room.id && rt.live.get(sid)?.turn !== undefined)
-      if (rt.roomActive?.(room.id) || memberBusy || rt.live.get(roomSid)?.turn !== undefined) {
-        tracker.roomTimer = setTimeout(() => { void launch() }, 100)
-        tracker.roomTimer.unref?.()
+    // Every failure of a launch leaves through here, including one thrown while it only
+    // waits for the room: an error escaping the timer retry would surface as an unhandled
+    // rejection at process level, with no run to report it against.
+    const failLaunch = (error) => {
+      if (idemRecord.key !== undefined) idempotency.delete(idemRecord.key)
+      // The run's own error is readable through the API, so an internal fault goes to the log
+      // and the run records only that dispatching failed.
+      const described = publicError(error)
+      const internal = described.code === 'api/internal-error'
+      if (internal) rt.warn?.('anbot: a group run could not be dispatched: %s', error instanceof Error ? (error.stack ?? error.message) : error)
+      if (isTerminal(tracker.run.status)) {
+        rt.warn?.('anbot: a group run failed after it settled: %s', error)
         return
       }
+      finishRun(tracker, 'failed', {
+        error: { code: internal ? 'api/send-failed' : described.code, message: internal ? 'The run could not be started' : described.message },
+      })
+    }
+    const launch = async () => {
+      if (disposed || isTerminal(record.status)) return
       try {
+        const memberBusy = [...rt.groupOwners].some(([sid, owner]) => owner.roomId === room.id && rt.live.get(sid)?.turn !== undefined)
+        if (rt.roomActive?.(room.id) || memberBusy || rt.live.get(roomSid)?.turn !== undefined) {
+          tracker.roomTimer = setTimeout(() => { launch().catch(failLaunch) }, 100)
+          tracker.roomTimer.unref?.()
+          return
+        }
         tracker.dispatched = true
         tracker.lastRoomSeq = Number(room.seq ?? 0)
         indexRoom(room.id, runId)
@@ -1073,8 +1092,7 @@ export function createRunCoordinator(rt, auth) {
         await rt.sendUser({ sessionId: room.id, content, requestId })
         scheduleSave()
       } catch (error) {
-        if (idemRecord.key !== undefined) idempotency.delete(idemRecord.key)
-        finishRun(tracker, 'failed', { error: { code: error?.code ?? 'api/send-failed', message: error?.message ?? String(error) } })
+        failLaunch(error)
       }
     }
     await launch()

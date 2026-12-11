@@ -1,5 +1,5 @@
 import { hostText, t } from './i18n.js'
-import { markNoted, noteClientError } from '../features/feedback/client.diagnostics.js'
+import { markNoted, noteClientError } from './diagnostics.js'
 
 const ROUTE = 'api/bot'
 // Refusals carry a message meant for the user, who sees it where they acted. A chat

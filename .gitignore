@@ -55,3 +55,7 @@ __pycache__/
 
 # Site build output (node site/build.mjs)
 /site/dist/
+
+# Local media work and exports that stay on this machine (never part of the repository).
+/anbot-video/
+/.bili-exports/

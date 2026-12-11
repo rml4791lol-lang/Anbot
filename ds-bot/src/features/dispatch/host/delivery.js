@@ -1,4 +1,4 @@
-// Delivery: how one Bot, the user, or DS Bot itself puts a message into a Bot Session.
+// Delivery: how one Bot, the user, or Anbot itself puts a message into a Bot Session.
 import { randomUUID } from 'node:crypto'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { HISTORY_TIMEOUT_MS, LONG_HEAD, MESSAGE_INLINE_MAX, READ_LINE_MAX, SOURCE_KIND, TEXT_KEPT, TEXT_SHOW_MAX } from '../../../host/constants.js'
@@ -227,7 +227,7 @@ export function install(rt) {
     } catch (error) {
       if (queued !== undefined && queued.length > 0) putBackSilentNotes(sessionId, queued)
       if (rethrow) throw error
-      rt.warn('ds-bot: flushing silent notes for %s failed: %s', sessionId, error)
+      rt.warn('anbot: flushing silent notes for %s failed: %s', sessionId, error)
     } finally {
       flushingSilent.delete(sessionId)
     }
@@ -310,7 +310,7 @@ export function install(rt) {
   }
 
   const NON_WAKING_PRE_STEP_KINDS = new Set([
-    'working-directory', 'runtime-context', 'time-context', 'ds-bot-time-context',
+    'working-directory', 'runtime-context', 'time-context', 'anbot-time-context',
     'bot-memory', 'skill-catalog', 'compact-checkpoint', 'snapshot',
   ])
   const isWakingPreStepMessage = (msg) => {
@@ -529,7 +529,7 @@ export function install(rt) {
   // keeps the newest receipt of each Bot — the archive keeps every one — so receipts do
   // not push that Bot's delivery, decision and blocked lines off the three-line board.
   const publishReceipt = (bot, body) => {
-    const kept = readTeamBoardLines(undefined, message => rt.warn('ds-bot: %s', message))
+    const kept = readTeamBoardLines(undefined, message => rt.warn('anbot: %s', message))
       .filter(line => line.bot === bot.name && !String(line.what ?? '').startsWith(RECEIPT_PREFIX))
     const what = `${RECEIPT_PREFIX}${body.replace(/\s+/g, ' ').trim()}`
     writeTeamBoard(bot.name, [{ bot: bot.name, kind: 'delivery', what, at: new Date().toISOString() }, ...kept].slice(0, 3))
@@ -573,7 +573,7 @@ export function install(rt) {
       } catch (error) {
         // A board that cannot be written must not swallow the message: it goes out
         // as the message it would have been.
-        rt.warn('ds-bot: a receipt from %s was not written to the team board: %s', from.id, error?.message ?? error)
+        rt.warn('anbot: a receipt from %s was not written to the team board: %s', from.id, error?.message ?? error)
       }
       if (onBoard) {
         // delegate_work opened a work for this request before delivering it; a receipt
@@ -650,7 +650,12 @@ export function install(rt) {
         roomId,
         text,
         time: Date.now(),
-      }).catch(error => rt.warn('ds-bot: a silent message to %s was not saved to its mailbox: %s', toId, error?.message ?? error))
+      }).catch((error) => {
+        rt.warn('anbot: a silent message to %s was not saved to its mailbox: %s', toId, error?.message ?? error)
+        // A note that never reached a mailbox is lost, not delayed: it is the one delivery
+        // failure the sender is never told about.
+        rt.noteFailure?.({ source: 'delivery', code: 'NOTE_LOST', text: 'a silent note never reached its mailbox' })
+      })
     }
     try {
       if (book !== undefined && (merged || !pairRecords(bookPeer, toId).written.has(exchangeId))) {
@@ -771,7 +776,10 @@ export function install(rt) {
       agent = await resolveAgent(sessionId)
     } catch (error) {
       // Not lost: the batch stays queued and is tried again at the Bot's next turn.
-      rt.warn('ds-bot: notes held for %s not delivered: %s', sessionId, error)
+      rt.warn('anbot: notes held for %s not delivered: %s', sessionId, error)
+      // The batch stays queued and is retried, so this is a delay a reader can see rather
+      // than a failure that disappears: two of them in a day is a finding.
+      rt.noteFailure?.({ source: 'delivery', code: 'DELIVERY_HELD', text: 'queued notes were not handed to their Session and stay queued', where: 'delivery' })
       waiting.set(sessionId, [...folded.batch, ...folded.rest])
       arm(sessionId, { deadline: true })
       return
@@ -782,7 +790,10 @@ export function install(rt) {
     } catch (error) {
       // The batch left `waiting` before it was handed over; putting it back keeps a
       // rejected flush from dropping every reply it carried until the next restart.
-      rt.warn('ds-bot: notes held for %s not delivered: %s', sessionId, error)
+      rt.warn('anbot: notes held for %s not delivered: %s', sessionId, error)
+      // The batch stays queued and is retried, so this is a delay a reader can see rather
+      // than a failure that disappears: two of them in a day is a finding.
+      rt.noteFailure?.({ source: 'delivery', code: 'DELIVERY_HELD', text: 'queued notes were not handed to their Session and stay queued', where: 'delivery' })
       waiting.set(sessionId, [...folded.batch, ...(waiting.get(sessionId) ?? [])])
       arm(sessionId, { deadline: true })
       return
@@ -815,7 +826,7 @@ export function install(rt) {
   ctx.effect?.(() => () => {
     for (const sessionId of flushTimers.keys()) unarm(sessionId)
     waiting.clear()
-  }, 'ds-bot: waiting notes')
+  }, 'anbot: waiting notes')
 
   // A message between Bots, whole, from the Session it was delivered to: the message
   // there is its header line, then the text. `whole` is false when only the start could
@@ -834,7 +845,7 @@ export function install(rt) {
         return { text: headOf(text, TEXT_SHOW_MAX), whole: text.length <= TEXT_SHOW_MAX }
       }
     } catch (error) {
-      rt.warn('ds-bot: message %s not read back: %s', entry.id, error)
+      rt.warn('anbot: message %s not read back: %s', entry.id, error)
     }
     return { text: entry.text, whole: false }
   }
@@ -852,7 +863,7 @@ export function install(rt) {
       const note = `[A long message: ${text.length} characters. Its start is below; all of it is in the attached file. Read the file before you act on it.${wide ? ` Some lines are longer than the ${READ_LINE_MAX} characters the read tool shows of a line; read those with a shell command.` : ''}]`
       return { text: `${note}\n${headOf(text, LONG_HEAD)}…`, files: [file], length: text.length }
     } catch (error) {
-      rt.warn('ds-bot: long message not stored as a file: %s', error)
+      rt.warn('anbot: long message not stored as a file: %s', error)
       return undefined
     }
   }
@@ -869,7 +880,7 @@ export function install(rt) {
         if (text.length > maxLength) return { text: headOf(text, maxLength), whole: false }
       }
     } catch (error) {
-      rt.warn('ds-bot: file %s not read: %s', file?.name, error)
+      rt.warn('anbot: file %s not read: %s', file?.name, error)
       return undefined
     }
     text += decoder.decode()

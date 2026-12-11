@@ -9,7 +9,7 @@ import { after, test } from 'node:test'
 import { crumbs, list, makeFolder, nameOk, roots, saveTarget, startIn, typed } from '../src/folder-picker.mjs'
 import { PICKER_IPC, Pickers } from '../src/picker-host.mjs'
 
-const top = mkdtempSync(join(tmpdir(), 'ds-bot-picker-'))
+const top = mkdtempSync(join(tmpdir(), 'anbot-picker-'))
 after(() => { rmSync(top, { recursive: true, force: true }) })
 const folder = (...parts) => { const path = join(top, ...parts); mkdirSync(path, { recursive: true }); return path }
 const file = (path, text = '') => { writeFileSync(path, text); return path }

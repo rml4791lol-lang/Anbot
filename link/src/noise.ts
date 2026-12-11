@@ -129,7 +129,7 @@ export function createNoisePrologue(connectionId: string, hostDeviceId: string, 
     if (value.length === 0 || value.includes('\0')) throw new TypeError(`${name} is not safe for a Noise prologue`)
   }
   return new TextEncoder().encode(
-    `DS-BOT-LINK\0v=1\0connection=${connectionId}\0host=${hostDeviceId}\0client=${clientDeviceId}`,
+    `ANBOT-LINK\0v=1\0connection=${connectionId}\0host=${hostDeviceId}\0client=${clientDeviceId}`,
   )
 }
 

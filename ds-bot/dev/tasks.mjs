@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { readTaskLedger, summarizeTasks } from '../src/features/tasks/host/task-ledger.js'
 import { readTeamBoardArchive } from '../src/features/team-board/host/team-board-feed.js'
 
-const home = process.env.DS_BOT_HOME ?? join(homedir(), '.dsh', 'bot')
+const home = process.env.ANBOT_HOME ?? join(homedir(), '.dsh', 'bot')
 const args = process.argv.slice(2)
 const daysArg = args.indexOf('--days')
 const days = daysArg === -1 ? 7 : Number(args[daysArg + 1])

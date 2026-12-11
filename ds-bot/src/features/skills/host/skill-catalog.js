@@ -1,5 +1,5 @@
 // The skill names a Bot may choose from: DSH's own profile catalog plus the team's
-// DS-Bot skill capabilities, merged and labelled by where each name comes from.
+// Anbot skill capabilities, merged and labelled by where each name comes from.
 //
 // This is deliberately a view over `ctx.skills.list()` / `snapshot()` rather than a
 // directory scan: DSH merges several providers and follows symbolic links, so two
@@ -29,7 +29,7 @@ export function catalogEntries(profile = [], capabilities = [], { includeMasked 
     merged.set(skill.name, {
       name: skill.name,
       description: String(skill.description ?? ''),
-      provider: 'DS-Bot',
+      provider: 'Anbot',
       source: 'capability',
       modelInvocable: true,
     })

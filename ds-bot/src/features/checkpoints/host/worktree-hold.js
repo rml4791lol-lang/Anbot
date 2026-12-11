@@ -7,8 +7,45 @@ import { pidAlive } from '../../../host/home-lock.js'
 import { checkCheckpointWorktree, checkpointTaskRef, checkpointWorktree, discardCheckpointRef, discardCheckpointWorktree, materializeCheckpoint, normalizeTaskRef, sameTaskRef, snapshotWorktree } from './bot-checkpoint.js'
 import { createCheckpointSession } from './checkpoint-session.js'
 import { readTaskLedger } from '../../tasks/host.js'
+import { SOURCE_KIND } from '../../../host/constants.js'
 
-const refused = message => Object.assign(new Error(message), { code: 'bot/refused' })
+// `details` travels with the refusal to the panel, so it can name what blocks the workspace
+// instead of one sentence: the Bot chat prints the message, a caller can read the list.
+const refused = (message, details) => Object.assign(new Error(message), { code: 'bot/refused', ...(details === undefined ? {} : { details }) })
+
+// A quiet note a Bot receives never opens a turn: it waits in the Session's inbox for the
+// next one, and the Bot's own mailbox keeps the durable copy (inbox.js reads it with
+// read_inbox). Those pending copies must not hold a workspace hostage — a note that starts no
+// turn would wait forever while the worktree waits for the note. A takeover drops them; the
+// return only refuses on messages that are a turn someone is waiting for.
+const quietNote = message => message?.source?.kind === SOURCE_KIND && message.source.silent === true
+const inboxMessages = agent => [...(agent?.inbox?.nextStep ?? []), ...(agent?.inbox?.nextTurn ?? [])]
+const dropQuietNotes = (agent) => {
+  let dropped = 0
+  for (const message of inboxMessages(agent)) {
+    if (!quietNote(message)) continue
+    if (message?.id !== undefined && agent.inbox?.remove?.(message.id) === true) dropped += 1
+  }
+  return dropped
+}
+const waitingMessages = agent => inboxMessages(agent).filter(message => !quietNote(message))
+const senderOf = message => (typeof message?.source?.senderName === 'string' && message.source.senderName !== ''
+  ? message.source.senderName
+  : typeof message?.source?.role === 'string' ? message.source.role : '')
+const blockersOf = messages => messages.map(message => ({
+  id: typeof message?.id === 'string' ? message.id : null,
+  from: senderOf(message) || null,
+  role: typeof message?.source?.role === 'string' ? message.source.role : null,
+}))
+// The panel prints a refusal as it comes, and this product speaks Chinese to its user: the
+// sentence names how many messages wait and who sent them, so the way out is visible.
+const waitingRefusal = (messages) => {
+  const who = [...new Set(messages.map(senderOf).filter(name => name !== ''))].slice(0, 3)
+  return refused(
+    `交回失败：还有 ${messages.length} 条消息在等这个 Bot 处理${who.length === 0 ? '' : `（来自 ${who.join('、')}）`}。先处理或删掉这些消息，再交回工作区。`,
+    { blockers: blockersOf(messages) },
+  )
+}
 const STOP_TIMEOUT_MS = 15_000
 const workflowActive = status => ['preparing', 'running', 'cancelling'].includes(status)
 
@@ -140,7 +177,12 @@ export function createWorktreeHold(rt) {
         if (current.status !== 'held') throw refused('The executor has not confirmed it stopped. Finish taking control before giving the worktree back.')
         const { agent, sessionId } = worktree
         if (agent.status !== 'idle') throw refused('Wait for the Bot Session to become idle before giving the worktree back.')
-        if (agent.inbox?.hasPending) throw refused('Resolve the Session’s waiting messages before giving the worktree back.')
+        // A note that waits for the next turn is not work awaiting the workspace: it is
+        // dropped here (its mailbox copy stays), and only a message that would start a turn
+        // keeps the worktree held.
+        dropQuietNotes(agent)
+        const waiting = waitingMessages(agent)
+        if (waiting.length > 0) throw waitingRefusal(waiting)
         if (rt.hasSubagents(sessionId) || workflowActive(rt.botWorkflowView?.(botId)?.status)) {
           throw refused('Stop the Bot’s delegated work or Workflow before giving the worktree back.')
         }
@@ -154,6 +196,7 @@ export function createWorktreeHold(rt) {
       // on is complete, so this call returns the hold it left.
       if (promoted) {
         if (!same(current, worktree)) throw refused('This Session is no longer attached to the held worktree.')
+        dropQuietNotes(worktree.agent)
         return current
       }
       const route = executor(botId, worktree.agent)
@@ -181,6 +224,9 @@ export function createWorktreeHold(rt) {
       const held = { ...hold, status: 'held' }
       delete held.pid
       await persist(bot, held)
+      // Nothing this takeover stopped can wake the Bot again while it is held, so the notes
+      // that were waiting for a turn would only block giving the workspace back.
+      dropQuietNotes(worktree.agent)
       return held
     } finally { changing.delete(botId) }
   }
@@ -195,7 +241,7 @@ export function createWorktreeHold(rt) {
     return current.some(hold => within(real, hold.root))
   }
 
-  /** @returns {Promise<import('../../../host/harness-contracts.js').PairedCheckpoint>} */
+  /** @returns {Promise<import('./harness-contracts.js').PairedCheckpoint>} */
   async function checkpoint(botId) {
     const bot = rt.botOf(botId)
     if (!bot || changing.has(botId) || rt.botDeleting?.(botId)) throw refused('The Bot workspace is unavailable or already changing hands.')
@@ -233,7 +279,7 @@ export function createWorktreeHold(rt) {
       } catch (error) {
         if (previous === undefined) delete bot.checkpoints
         else bot.checkpoints = previous
-        await discard().catch(cleanup => rt.warn('ds-bot: could not remove a failed checkpoint ref: %s', cleanup.message))
+        await discard().catch(cleanup => rt.warn('anbot: could not remove a failed checkpoint ref: %s', cleanup.message))
         throw error
       }
     } finally { changing.delete(botId) }
@@ -383,7 +429,8 @@ export function createWorktreeHold(rt) {
     try {
       const source = await attached(botId)
       if (!same(hold, source) || source.root !== record.worktree) throw refused('The Bot is no longer holding the worktree that this checkpoint came from.')
-      if (source.agent.inbox?.hasPending || state.switching?.[source.sessionId] || state.questions?.[source.sessionId] || state.views?.[source.sessionId]) {
+      dropQuietNotes(source.agent)
+      if (waitingMessages(source.agent).length > 0 || state.switching?.[source.sessionId] || state.questions?.[source.sessionId] || state.views?.[source.sessionId]) {
         throw refused('Resolve the original Session’s waiting messages or cards before switching.')
       }
       if (await memoryChangedSince(botId, record) && !keepCurrentMemory) {
@@ -433,7 +480,8 @@ export function createWorktreeHold(rt) {
     const handle = previewHandles.get(sessionId)
     const session = ctx.sessions.get(sessionId)
     if (session && session !== handle?.agent.session) throw refused('Close the restored Session before discarding its checkpoint.')
-    if (handle && (handle.agent.status !== 'idle' || handle.agent.inbox?.hasPending)) throw refused('Wait for the restored Session to finish before discarding it.')
+    if (handle) dropQuietNotes(handle.agent)
+    if (handle && (handle.agent.status !== 'idle' || waitingMessages(handle.agent).length > 0)) throw refused('Wait for the restored Session to finish before discarding it.')
     const persistence = ctx.get('sessionPersistence')
     if (!persistence || !ctx.workspaceRegistry) throw refused('DSH cannot verify and archive this restored Session.')
     const stored = await persistence.stat(sessionId)

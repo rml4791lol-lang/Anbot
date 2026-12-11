@@ -13,8 +13,8 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { cleanDay, cleanEntry, cleanTopic, entryId, isEntryId, newEntryId, squash } from '../features/memory/host.js'
-import { rankEntries } from '../features/memory/host.js'
+import { cleanDay, cleanEntry, cleanTopic, entryId, isEntryId, newEntryId, squash } from '../shared/memory-entries.js'
+import { rankEntries } from '../shared/memory-search.js'
 import { writeWhole } from './data-source/files.js'
 import { conflictFile } from './data-source/merge.js'
 import { invalid, metaOf, recordUpdatedAt } from './data-source/record.js'
@@ -52,7 +52,7 @@ export function createMemorySource({ home, rt, TEAM, ownScope, groupScope, settl
         if (value !== null && typeof value === 'object' && typeof value.day === 'string') map.set(key, value)
       }
     } catch (error) {
-      if (error?.code !== 'ENOENT') rt.warn('ds-bot: %s could not be read: %s', markerPath, error?.message ?? error)
+      if (error?.code !== 'ENOENT') rt.warn('anbot: %s could not be read: %s', markerPath, error?.message ?? error)
     }
     return markers = map
   })()

@@ -243,7 +243,7 @@ function sessionFact(summary) {
 }
 
 export async function runRealityGate() {
-  const runRoot = mkdtempSync(join(tmpdir(), 'ds-bot-reality-gate-'))
+  const runRoot = mkdtempSync(join(tmpdir(), 'anbot-reality-gate-'))
   const home = join(runRoot, 'dsh-home')
   mkdirSync(home)
   const children = []
@@ -375,7 +375,7 @@ export async function runRealityGate() {
         scenarioPassed: true,
         proves: [
           'production DSH AgentLoop turns and durable Session events',
-          'real DSH tool dispatch for DS Bot goal, handoff and review tools',
+          'real DSH tool dispatch for Anbot goal, handoff and review tools',
           'same isolated DSH_HOME across two OS child processes',
           'same Prism task and attempt identity with one post-restart pickup',
         ],

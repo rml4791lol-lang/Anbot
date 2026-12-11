@@ -40,7 +40,7 @@ const makeTeam = (over = {}) => ({
 })
 
 async function startEnv({ team: seededTeam = makeTeam(), existingHome, forkImpl, jobsList = () => [], approvalOutcome = 'allowed-once', services = {}, config = {} } = {}) {
-  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'ds-bot-tasks-'))
+  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'anbot-tasks-'))
   const workDir = join(home, 'team')
   mkdirSync(workDir, { recursive: true })
   const statePath = join(home, 'state.json')
@@ -375,10 +375,11 @@ test('a host with an unusable write lock keeps reports and pending archives for 
   for (const task of team.bots.a.tasks) writeFileSync(join(dir, task.reportFile), 'Task report')
   await env.rt.reconcileTasksAfterRestart()
   const saved = JSON.parse(readFileSync(env.rt.statePath, 'utf8'))
-  assert.equal(saved.bots.a.tasks.length, 50)
-  assert.deepEqual(saved.retiredTasks, [0, 1].map(n => ({
-    botId: 'a', sessionIds: [`old-session-${n}`], reportFile: `old-task-${n}.txt`,
-  })))
+  // Without a usable lock this host writes nothing at all: the tasks stay, the reports stay,
+  // and the host that can take the lock does the work below.
+  assert.match(env.rt.readOnly(), /could not create the lock file/)
+  assert.equal(saved.bots.a.tasks.length, 52)
+  assert.equal(saved.retiredTasks, undefined)
   assert.deepEqual(env.archivedSessions, [])
   assert.equal(existsSync(join(dir, 'old-task-0.txt')), true)
   assert.equal(existsSync(join(dir, 'old-task-1.txt')), true)
@@ -825,7 +826,7 @@ test('background task approval bubbles directly as answerable with taskId/taskTi
     signal: AbortSignal.timeout(5000),
   }, () => { nextCalled = true; return 'rejected' })
 
-  assert.equal(nextCalled, false, 'background task approval must be owned by DS Bot, not raced against unseen DSH card')
+  assert.equal(nextCalled, false, 'background task approval must be owned by Anbot, not raced against unseen DSH card')
   const view = env.rt.approvalsView()
   assert.equal(view.length, 1)
   assert.equal(view[0].taskId, task.id)
@@ -959,7 +960,7 @@ test('background tasks do not pollute activityView/workView or send intermediate
 })
 
 test('task_start workdir validates existence, data folder, private clashes, and runs real approveFolder', async (t) => {
-  const extBase = mkdtempSync(join(tmpdir(), 'ds-bot-ext-'))
+  const extBase = mkdtempSync(join(tmpdir(), 'anbot-ext-'))
   const extDir = join(extBase, 'wt-feature')
   const privDir = join(extBase, 'secret-vault')
   mkdirSync(extDir, { recursive: true })

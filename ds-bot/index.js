@@ -1,9 +1,11 @@
-// DS Bot: a team of long-lived Bots on top of ordinary dsh root Sessions.
+// Anbot: a team of long-lived Bots on top of ordinary dsh root Sessions.
 // Every Bot is one root Session; the roster, rooms, and the bot-to-bot exchange log live
 // in one JSON file under DSH_HOME so they survive restarts without new Session event types.
 import { join } from 'node:path'
 import * as diagnostics from './src/features/feedback/host/diagnostics.js'
 import * as store from './src/host/store.js'
+import * as storageCore from './src/host/storage/index.js'
+import * as storagePage from './src/features/storage/host/storage-page.js'
 import * as skillLedger from './src/features/skills/host/skill-ledger.js'
 import * as trustedFolders from './src/features/files/host/trusted-folders.js'
 import * as professionalBot from './src/features/ownership/host/professional-bot.js'
@@ -17,6 +19,7 @@ import * as turns from './src/host/turns.js'
 import * as selfRepair from './src/features/self-repair/host/self-repair.js'
 import * as steer from './src/features/composer/host/steer.js'
 import * as handoffs from './src/features/dispatch/host/handoffs.js'
+import * as workOrders from './src/host/work-orders.js'
 import * as requests from './src/features/dispatch/host/requests.js'
 import * as delivery from './src/features/dispatch/host/delivery.js'
 import * as inbox from './src/features/dispatch/host/inbox.js'
@@ -69,6 +72,7 @@ import * as avatarLibrary from './src/features/avatars/host/avatar-library.js'
 import * as browser from './src/features/browser/host/browser.js'
 import * as browserPlugins from './src/features/browser/host/browser-plugins.js'
 import * as featurePlugins from './src/host/feature-plugins.js'
+import * as insights from './src/features/insights/host.js'
 import * as computer from './src/features/computer/host/computer/index.js'
 import * as secrets from './src/features/secrets/host/secrets.js'
 import * as connectors from './src/features/connectors/host/connectors/index.js'
@@ -101,6 +105,7 @@ import * as overviewSkills from './src/features/skills/host/overview-skills.js'
 import * as localAgents from './src/features/local-agents/host/local-agents/index.js'
 import * as webSearchGuard from './src/features/browser/host/web-search-guard.js'
 import * as deepseekServices from './src/features/deepseek-services/host/deepseek-services.js'
+import { createRuntimeNamespace } from './src/host/runtime.js'
 
 export { COLORS } from './src/host/constants.js'
 export { defineBotPlugin, defineBrowserProvider } from './src/host/plugins/sdk.js'
@@ -122,7 +127,7 @@ export { name, inject } from './src/host/entry.js'
 // after it.
 // advisor watches approvals and so is installed after approvals: a listener subscribed
 // before that module exists is never called.
-const MODULES = [diagnostics, store, skillLedger, trustedFolders, professionalBot, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, turns, selfRepair, steer, handoffs, requests, delivery, inbox, library, roster, folders, privacy, agents, prompt, timeContext, proposals, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, dataSource, knowledge, memoryLibrary, projectRecords, siteDirectory, modules, overviewInsights, intent, advisor, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, featurePlugins, computer, usage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowBudget, workflowJournal, workflowEscalate, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, overviewSkills, localAgents, webSearchGuard]
+const MODULES = [diagnostics, store, storageCore, skillLedger, trustedFolders, professionalBot, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, insights, turns, selfRepair, steer, handoffs, requests, delivery, inbox, library, roster, folders, privacy, agents, prompt, timeContext, proposals, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, dataSource, knowledge, memoryLibrary, projectRecords, siteDirectory, modules, overviewInsights, intent, advisor, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, featurePlugins, computer, usage, storagePage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowBudget, workflowJournal, workflowEscalate, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, workOrders, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, overviewSkills, localAgents, webSearchGuard]
 
 export function apply(ctx, config = {}) {
   createRuntime(ctx, config)
@@ -131,7 +136,7 @@ export function apply(ctx, config = {}) {
 export function createRuntime(ctx, config = {}) {
   const dshHome = folders.dshHomeOf(process.env.DSH_HOME)
   const home = config.home ?? join(dshHome, 'bot')
-  const rt = {
+  const runtime = createRuntimeNamespace({
     ctx,
     config,
     dshHome,
@@ -140,15 +145,16 @@ export function createRuntime(ctx, config = {}) {
     // The Bot-only tools each module defines; tools.js registers them in each
     // Bot Session's own scope, never globally (see shareBotTools).
     teamTools: [],
-    // False while MODULES are still installing so per-agent `tools/execute` hooks
-    // (steer.js) defer until host-level privacy/secrets wrappers have registered.
-    installed: false,
     defaults: {
       mainName: config.mainName ?? 'Chief',
       mainRole: config.mainRole ?? 'Chief of Staff',
     },
-  }
-  for (const module of [...MODULES, chatgpt]) module.install(rt)
+  })
+  const rt = runtime.namespace
+  // False while MODULES are still installing so per-agent `tools/execute` hooks
+  // (steer.js) defer until host-level privacy/secrets wrappers have registered.
+  rt.installed = false
+  runtime.installAll([...MODULES, chatgpt])
   rt.installed = true
   // A live Agent can be scoped before the last module has added its tools (the memory
   // module starts a load during install): complete the scope now that every tool is in.
@@ -157,6 +163,6 @@ export function createRuntime(ctx, config = {}) {
   // keeps the turns and child agents it had, while this runtime starts with empty
   // maps. Adopt them now, so Stop, the group view and a late child settle still see
   // the work. A fresh start has nothing to adopt.
-  void rt.adoptLiveWork?.().catch(error => rt.warn?.('ds-bot: adopting the work still running failed: %s', error))
+  void rt.adoptLiveWork?.().catch(error => rt.warn?.('anbot: adopting the work still running failed: %s', error))
   return rt
 }

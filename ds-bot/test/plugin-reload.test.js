@@ -107,7 +107,7 @@ async function loadPlugin(dsh, home, { served } = {}) {
 }
 
 const freshHome = () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-reload-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-reload-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team()))
   return home
 }

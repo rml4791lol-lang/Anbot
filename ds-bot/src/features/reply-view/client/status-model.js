@@ -50,12 +50,15 @@ export const STATUS_TEXT = {
   context: 'Context injection',
   thought: 'Thought',
   command: 'Running a command',
+  question: 'Asking you',
   reading: 'Reading',
   searching: 'Searching',
   writing: 'Writing and editing',
   checking: 'Checking',
   workingKind: 'Working',
   exitCode: 'Exit code {code}',
+  // A turn that ended with its question card still on screen.
+  waiting: 'This turn stopped for you to decide.',
 }
 export const SUMMARY = {
   counts: {
@@ -76,6 +79,25 @@ export const SUMMARY = {
 const CHECK = /\b(?:test|tests|spec|lint|typecheck|tsc|check|verify|build|eslint|prettier|jest|vitest|mocha|pytest|unittest|audit|validate)\b/i
 const BACKGROUND_JOB = /^\[still running after \d+ms; moved to background job ([^\]]+)\]/
 const EXIT_CODE = /exit code:\s*(-?\d+)/
+
+// A call that asks the person. The card tool ends the turn with its question on screen; the
+// blocking tool holds its call until they answer. The card tool's own answer when the card is
+// there (tools.js, ask_user): a refusal answers something else, and then nothing waits.
+const CARD = /(^|_)ask_user$/
+const CARD_SHOWN = 'The card is on screen'
+// The star map's outcomes that quote the tool's own text. The bar has no place for them.
+const QUOTED = /^(?:Output: \{text\}|Failed · \{line\})$/
+// The question a call puts to the person, in full and on one line: the star map clips its own
+// label, a row here must not.
+const questionOf = (args) => {
+  for (const source of [args, ...(Array.isArray(args.questions) ? args.questions : [])]) {
+    for (const key of ['question', 'message', 'query', 'text', 'prompt']) {
+      const value = source?.[key]
+      if (typeof value === 'string' && value.trim() !== '') return value.replace(/\s+/g, ' ').trim()
+    }
+  }
+  return null
+}
 
 const fill = (key, params) => (params ? String(key).replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match)) : String(key))
 // A wording with the parts its key asks for, and no others.
@@ -174,11 +196,16 @@ function callOf(call, findBot, self) {
   let args = {}
   try { args = JSON.parse(call.args || '{}') } catch { args = {} }
   if (args === null || typeof args !== 'object' || Array.isArray(args)) args = {}
+  // The row shows what the model wrote in full; the star map clips its own labels.
+  const place = placeOf(call.name, call.args, fill, true)
+  // A question to the person is neither a command nor a team call: its row says what was asked.
+  if (place.kind === 'user') {
+    return { say: said(SAY.ask[0]), kind: 'check', ran: false, verify: false, mono: false, note: null, title: questionOf(args), action: 'ask' }
+  }
   const team = teamActivityOf(call.name, field => args[field], findBot, self)
   if (team !== undefined && team !== null && team.relay !== true) {
     return { say: said(team.key, team.params), kind: team.state === 'searching' ? 'look' : 'check', ran: false, verify: false, mono: false, note: null, title: null, action: 'team', tool: call.name, target: teamTargetOf(args, findBot) }
   }
-  const place = placeOf(call.name, call.args, fill)
   const did = place.did ?? 'use'
   const command = place.title ?? ''
   return {
@@ -197,6 +224,12 @@ function callOf(call, findBot, self) {
 // How one call went, from its own result: the star map's reading, plus the two things it
 // does not say (the size of a diff, a command that went on as a background job).
 function endOf(call, meta, settled) {
+  const place = placeOf(call.name, call.args, fill, true)
+  // A question says only whether it still waits for the person, never the tool's own words.
+  if (place.kind === 'user') {
+    const waits = !call.done || (CARD.test(call.name) && String(call.result ?? '').startsWith(CARD_SHOWN))
+    return { outcome: waits ? said(SAY.ask[0]) : null, running: !call.done, failed: !waits && call.isError === true, exit: null }
+  }
   // A call still going says nothing about how it went.
   if (!call.done) return { outcome: null, running: true, failed: false, exit: null }
   // A command's own exit code, for the row that names a failure the way the owner's list does.
@@ -217,6 +250,9 @@ function endOf(call, meta, settled) {
   }
   let outcome = null
   outcomeOf(call, (key, params) => { outcome = said(key, params); return fill(key, params) })
+  // The bar never quotes a tool's own words: a result it cannot count is left out, and a file is named in full.
+  if (outcome !== null && QUOTED.test(outcome.key)) outcome = null
+  else if (outcome !== null && 'file' in outcome.params) outcome = { ...outcome, params: { ...outcome.params, file: place.label } }
   return { outcome, running: false, failed: call.isError === true, exit: exitOf(call.result) }
 }
 
@@ -229,7 +265,7 @@ export function turnStatusOf(events, { findBot = () => undefined, self, streamin
   const opened = list.findLastIndex(event => event.type === 'turn/start')
   const partial = list.length > 0 && opened === -1
   const own = opened === -1 ? list : list.slice(opened)
-  const empty = { state: 'empty', turn: null, partial: false, startAt: null, endAt: null, rows: [], count: 0, worked: false, current: null }
+  const empty = { state: 'empty', waiting: false, turn: null, partial: false, startAt: null, endAt: null, rows: [], count: 0, worked: false, current: null }
   if (own.length === 0) return empty
   const turnNumber = own.find(event => Number.isInteger(event.data?.turn))?.data.turn ?? 0
   // A step event names its turn, so a window without the start still knows which turn it is.
@@ -328,6 +364,8 @@ export function turnStatusOf(events, { findBot = () => undefined, self, streamin
 
   return {
     state,
+    // A question card ends the turn: while it is on screen, the turn waits for the person's answer.
+    waiting: state === 'done' && turn.steps.some(step => step.calls.some(call => call.done && CARD.test(call.name) && String(call.result ?? '').startsWith(CARD_SHOWN))),
     turn: turn.n,
     partial,
     startAt: turn.start ?? own[0].time ?? null,
@@ -362,14 +400,4 @@ export function summaryOf(status) {
   else if (checks.length > 0) parts.push(said(SUMMARY.passed))
   else if (rows.some(row => row.ran)) parts.push(count(SUMMARY.counts.ran, rows.filter(row => row.ran).length))
   return parts.length === 0 ? null : { key: 'summary', parts }
-}
-
-// The one line of the folded bar: what the Bot is doing now, or how the turn went.
-export function lineOf(status) {
-  // Context injections are not what the Bot is doing. Model thoughts only fill the line when no
-  // real step has started yet, and then only by their canned phrase — never by the thought text.
-  const real = status.rows.filter(row => row.kind !== 'context' && row.kind !== 'think').at(-1)
-  const last = real ?? status.rows.filter(row => row.kind === 'think').at(-1)
-  if (status.state === 'running') return last?.say ?? null
-  return summaryOf(status) ?? last?.say ?? null
 }

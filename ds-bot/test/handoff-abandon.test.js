@@ -117,7 +117,7 @@ async function startHost(home, team, options = {}) {
 // The plugin folder of a test, and the hosts over it. A second host over the same
 // folder is a restart. Everything is closed and removed when the test ends.
 function bench(t) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-handoff-results-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-handoff-results-'))
   const hosts = []
   t.after(async () => {
     for (const host of hosts.reverse()) await host.stop()

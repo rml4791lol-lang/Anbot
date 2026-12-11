@@ -306,10 +306,10 @@ export function install(rt) {
           migrated = true
         }
       } catch (error) {
-        rt.warn('ds-bot: preset for %s is unavailable: %s', bot.name, error.message)
+        rt.warn('anbot: preset for %s is unavailable: %s', bot.name, error.message)
       }
     }
-    if (migrated) await rt.save().catch(error => rt.warn('ds-bot: the migrated preset bindings were not saved: %s', error.message))
+    if (migrated) await rt.save().catch(error => rt.warn('anbot: the migrated preset bindings were not saved: %s', error.message))
   }
 
   Object.assign(rt, {
@@ -320,5 +320,5 @@ export function install(rt) {
     restoreBotPresets,
     botPresetNotice: id => notices.get(id),
   })
-  ctx.effect(() => () => Promise.allSettled([...mounts.keys()].map(id => unmount({ id }))), 'ds-bot: owned Agent presets')
+  ctx.effect(() => () => Promise.allSettled([...mounts.keys()].map(id => unmount({ id }))), 'anbot: owned Agent presets')
 }

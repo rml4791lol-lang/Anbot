@@ -156,7 +156,7 @@ const DEFAULT_ROSTER = { bots: [{ id: 'chief', name: 'Chief' }, { id: 'writer', 
 
 const SAMPLE_VIEW = {
   managerAvailable: true,
-  officialRegistryUrl: 'https://raw.githubusercontent.com/Fei-Craft/ds-bot-plugins/main/registry.json',
+  officialRegistryUrl: 'https://raw.githubusercontent.com/Fei-Craft/anbot-plugins/main/registry.json',
   catalog: { fetchedAt: 1700000000000, offline: false, errors: [] },
   sources: [{ id: 'src-1', name: 'Team Registry', url: 'https://team.example.com/registry.json' }],
   slots: {

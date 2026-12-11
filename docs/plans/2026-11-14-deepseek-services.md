@@ -5,7 +5,7 @@
 
 ## 为什么
 
-DS Bot 的基础路径不依赖官方 API：回复由系统语音朗读，听写由浏览器或本机语音插件完成。有些用户希望给任意主模型额外接上 DeepSeek 官方的语音识别与语音合成。取舍是**给能力，不给默认**：官方 API key 只是能力的凭据来源，配置 key 不代表自动切换语音；每项能力都在设置里由用户明确打开或选择，配置入口复用 DSH 已有的模型设置与插件页，不新增第二套凭据、网络客户端或偏好来源。账号登录不能当成 ASR / TTS 的开关。
+Anbot 的基础路径不依赖官方 API：回复由系统语音朗读，听写由浏览器或本机语音插件完成。有些用户希望给任意主模型额外接上 DeepSeek 官方的语音识别与语音合成。取舍是**给能力，不给默认**：官方 API key 只是能力的凭据来源，配置 key 不代表自动切换语音；每项能力都在设置里由用户明确打开或选择，配置入口复用 DSH 已有的模型设置与插件页，不新增第二套凭据、网络客户端或偏好来源。账号登录不能当成 ASR / TTS 的开关。
 
 ## 已定的行为
 
@@ -23,7 +23,7 @@ DS Bot 的基础路径不依赖官方 API：回复由系统语音朗读，听写
 ### ASR：服务选择与 readiness
 
 - host 通过 `ctx.inject` 把 `deepseek-asr` 注册进 DSH 的 `speechToText` 服务，语言只声明 `auto`；provider 的 `ready` 阶段随 key 是否配置变化。
-- 选择不另存偏好：客户端沿现有 speech Remote 的选择补丁 `configure({ providerId: 'deepseek-asr', language: 'auto' })` 选取，当前选择从 `speech.catalog().selection` 读取。DS Bot 的偏好里没有 ASR 项。
+- 选择不另存偏好：客户端沿现有 speech Remote 的选择补丁 `configure({ providerId: 'deepseek-asr', language: 'auto' })` 选取，当前选择从 `speech.catalog().selection` 读取。Anbot 的偏好里没有 ASR 项。
 - `speech` 状态：`registered` 表示 provider 已注册，`configured` 表示 key 就绪，`ready` 表示 provider 可用（注册期间、重复 id、缺 `speechToText` 服务都给 `reason`）。Voice Input 插件没挂载时沿用浏览器听写，页面给出正常安装入口；缺 key 时状态与原因可见。账号登录不解锁 ASR。
 
 ### TTS：分段与取消

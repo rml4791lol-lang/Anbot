@@ -6,7 +6,8 @@ import { t } from '../../../client/i18n.js'
 import { useDockHold } from '../../../shared/card-hold.js'
 import { blockingQuestionId } from './question-draft.js'
 import { SPRING_SHAPE, reducedEffects, reducedMotion, useMorph } from '../../../client/motion.js'
-import { createSource, heldCardKey } from '../../reply-view/client.sources.js'
+import { createSource } from '../../reply-view/client.sources.js'
+import { heldCardKey } from '../../ui-kit/client.card-key.js'
 
 // -------------------------------------------------------------------------
 // Question cards. `ask_user` cards sit in the transcript and never block the Bot;
@@ -486,7 +487,7 @@ export function QuestionDock({ sessionId, useRoster, useCards, useHeldCards, act
 // answer marked.
 export function AnsweredCell({ node }) {
   const data = node.data ?? {}
-  // The reply text is ds-bot's own payload and keeps each question's options; the
+  // The reply text is anbot's own payload and keeps each question's options; the
   // pairs DSH reads out of it may drop them.
   let sent = null
   try { sent = typeof data.text === 'string' ? JSON.parse(data.text) : null } catch { sent = null }

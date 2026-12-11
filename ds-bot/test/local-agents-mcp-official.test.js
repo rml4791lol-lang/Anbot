@@ -7,7 +7,7 @@ import { LoopbackMcp } from '../src/features/local-agents/host/local-agents/mcp.
 import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
 
 const connect = async (mcp, token = mcp.token) => {
-  const client = new Client({ name: 'ds-bot-test', version: '1' })
+  const client = new Client({ name: 'anbot-test', version: '1' })
   try {
     await client.connect(new StreamableHTTPClientTransport(new URL(mcp.url), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }))
     return client
@@ -64,7 +64,7 @@ test('the inventory resource is a stable read-only projection of DSH MCP tools',
   t.after(() => client.close())
 
   const read = async () => {
-    const resource = await client.readResource({ uri: 'dsbot://tool-inventory' })
+    const resource = await client.readResource({ uri: 'anbot://tool-inventory' })
     return JSON.parse(resource.contents[0].text)
   }
   const first = await read()
@@ -117,7 +117,7 @@ test('cancelling a bridge call aborts the handler and releases the pending call'
   assert.equal(mcp.calls.size, 0)
 })
 
-test('the pinned DSH MCP 2.2 client and DS-Bot MCP 2.4 client both negotiate the loopback', async (t) => {
+test('the pinned DSH MCP 2.2 client and Anbot MCP 2.4 client both negotiate the loopback', async (t) => {
   const requireFromHarness = createRequire(new URL('../dev/harness/package.json', import.meta.url))
   const client22 = await import(pathToFileURL(requireFromHarness.resolve('@modelcontextprotocol/client')))
   const mcp = new LoopbackMcp(
@@ -130,7 +130,7 @@ test('the pinned DSH MCP 2.2 client and DS-Bot MCP 2.4 client both negotiate the
   })
 
   for (const [label, sdk] of [['2.2', client22], ['2.4', { Client, StreamableHTTPClientTransport }]]) {
-    const client = new sdk.Client({ name: `ds-bot-${label}`, version: '1' })
+    const client = new sdk.Client({ name: `anbot-${label}`, version: '1' })
     await client.connect(new sdk.StreamableHTTPClientTransport(new URL(mcp.url), { requestInit: { headers: { Authorization: `Bearer ${mcp.token}` } } }))
     const listed = await client.listTools()
     const result = await client.callTool({ name: 'echo', arguments: { text: `from ${label}` } })
@@ -171,7 +171,7 @@ test('the adapter gives the loopback the current DSH inventory without widening 
   t.after(() => client.close())
 
   assert.deepEqual((await client.listTools()).tools.map(tool => tool.name), ['message_bot'])
-  const resource = await client.readResource({ uri: 'dsbot://tool-inventory' })
+  const resource = await client.readResource({ uri: 'anbot://tool-inventory' })
   assert.deepEqual(JSON.parse(resource.contents[0].text).tools.map(tool => tool.name), ['mcp__github__search'])
 })
 
@@ -211,7 +211,7 @@ test('DELETE closes the official MCP session', async (t) => {
   const transport = new StreamableHTTPClientTransport(new URL(mcp.url), {
     requestInit: { headers: { Authorization: `Bearer ${mcp.token}` } },
   })
-  const client = new Client({ name: 'ds-bot-delete-test', version: '1' })
+  const client = new Client({ name: 'anbot-delete-test', version: '1' })
   await client.connect(transport)
   t.after(async () => {
     await client.close().catch(() => {})

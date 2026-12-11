@@ -69,7 +69,7 @@ For the real app: after `npm run build`, refresh the copy the app loads:
 
 ```sh
 cd app
-node --input-type=module -e "import { syncDsBotPackage } from './scripts/before-pack.mjs'; console.log(await syncDsBotPackage({ appDir: process.cwd() }))"
+node --input-type=module -e "import { syncAnbotPackage } from './scripts/before-pack.mjs'; console.log(await syncAnbotPackage({ appDir: process.cwd() }))"
 ```
 
 Then run on throwaway folders with the mock model, e.g.

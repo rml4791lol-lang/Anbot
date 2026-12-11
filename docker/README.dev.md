@@ -10,7 +10,7 @@ From the repository root:
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
-docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f ds-bot
+docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f anbot
 ```
 
 The base Compose file supplies the port, model environment and persistent data
@@ -45,7 +45,7 @@ seconds, which also works with Docker Desktop bind mounts.
 The checkout's `node_modules` is masked by a named volume and populated with
 Linux dependencies from the image. This keeps a Windows or macOS checkout's
 native binaries out of the container. After changing `package-lock.json`,
-recreate the development image and the `ds-bot-dev-modules` volume to refresh
+recreate the development image and the `anbot-dev-modules` volume to refresh
 those dependencies.
 
 ## Data and release switching
@@ -66,9 +66,9 @@ Build and exercise fresh startup, profile linking, HTTP service, frontend
 rebuilds and host restarts:
 
 ```sh
-docker build -f docker/Dockerfile -t ds-bot:local .
-docker build -f docker/Dockerfile.dev -t ds-bot:dev .
-node docker/test-dev.mjs ds-bot:dev ds-bot:local
+docker build -f docker/Dockerfile -t anbot:local .
+docker build -f docker/Dockerfile.dev -t anbot:dev .
+node docker/test-dev.mjs anbot:dev anbot:local
 ```
 
 The test copies the plugin to a temporary directory and uses isolated,

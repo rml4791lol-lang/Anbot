@@ -1,6 +1,6 @@
-// Public SDK helpers for authoring DS Bot plugins and replaceable browser providers.
+// Public SDK helpers for authoring Anbot plugins and replaceable browser providers.
 // Third-party DSH plugins can import these helpers from `ds-bot/plugin-sdk` or
-// `ds-bot/browser-provider` and register via `ctx.dsBotPlugins` / `ctx.dsBotBrowser`.
+// `ds-bot/browser-provider` and register via `ctx.anbotPlugins` / `ctx.anbotBrowser`.
 
 const ID_RE = /^[a-z0-9][a-z0-9:._-]{0,79}$/i
 const SLOT_RE = /^[a-z][a-z0-9-]{0,31}$/
@@ -13,7 +13,7 @@ function cleanPrefixes(list) {
 }
 
 /**
- * Define a native DS Bot plugin descriptor.
+ * Define a native Anbot plugin descriptor.
  *
  * @param {{
  *   id: string,
@@ -55,6 +55,9 @@ export function defineBotPlugin(spec) {
     toolPrefixes: cleanPrefixes(spec.toolPrefixes),
     supportsPerBot: slot === null ? spec.supportsPerBot !== false : false,
     supportsGrants: spec.supportsGrants === true,
+    // A feature that ships off says so here; the plugin store records only what someone
+    // changed, so the default is read when nobody has decided yet.
+    defaultEnabled: spec.defaultEnabled !== false,
     packageName: spec.packageName ? String(spec.packageName).trim() : undefined,
     locales: spec.locales && typeof spec.locales === 'object' ? spec.locales : undefined,
     mount: spec.mount,
@@ -63,7 +66,7 @@ export function defineBotPlugin(spec) {
 
 /**
  * Define a hot-swappable browser provider plugin for the `browser` slot.
- * Providers may either pass `{ toolDefs, openSession? }` to reuse DS Bot's per-Bot
+ * Providers may either pass `{ toolDefs, openSession? }` to reuse Anbot's per-Bot
  * browser session lifecycle, screenshot attachments, write-action grants and handoff cards,
  * or implement a custom `mount(host)` function.
  *

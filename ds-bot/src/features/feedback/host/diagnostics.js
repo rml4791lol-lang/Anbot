@@ -16,7 +16,7 @@ const LOG_MAX_BYTES = 1 << 20
 const STACK_LINES = 8
 const TEXT_MAX = 2000
 export const REPORT_ENTRIES = 20
-// Anbot's own issues: bug reports from this build go to the Anbot repository, not upstream DS-Bot.
+// Anbot's own issues: bug reports from this build go to the Anbot repository, not upstream Anbot.
 export const ISSUES_REPOSITORY = 'rml4791lol-lang/Anbot'
 export const ISSUES_URL = `https://github.com/${ISSUES_REPOSITORY}/issues/new`
 
@@ -127,7 +127,7 @@ export function install(rt) {
   ctx.effect(() => () => {
     stopped = true
     return writing
-  }, 'ds-bot: diagnostics log')
+  }, 'anbot: diagnostics log')
 
   const clean = text => cleanText(text, { redact: rt.redactSecrets })
 
@@ -154,7 +154,7 @@ export function install(rt) {
     }).catch((error) => {
       if (fileFailed) return
       fileFailed = true
-      console.error('[ds-bot] diagnostics log not written:', error?.code ?? clean(error?.message ?? String(error)))
+      console.error('[anbot] diagnostics log not written:', error?.code ?? clean(error?.message ?? String(error)))
     })
   }
 
@@ -178,11 +178,11 @@ export function install(rt) {
     const line = clean(format(template, ...args.map(arg => (arg instanceof Error ? errorText(arg) : arg))))
     const frames = typeof error?.stack === 'string' ? error.stack.split('\n').filter(item => /^\s+at /.test(item)).slice(0, STACK_LINES).map(item => item.trim()) : []
     ctx.logger.warn('%s', line)
-    console.error(`[ds-bot] ${line}${frames.length > 0 ? `\n${clean(frames.join('\n'))}` : ''}`)
+    console.error(`[anbot] ${line}${frames.length > 0 ? `\n${clean(frames.join('\n'))}` : ''}`)
     note({
       level: 'warn',
       source: 'host',
-      text: line.replace(/^ds-bot: /, ''),
+      text: line.replace(/^anbot: /, ''),
       code: typeof error?.code === 'string' ? error.code : undefined,
       stack: error?.stack,
     })

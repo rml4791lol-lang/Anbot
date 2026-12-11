@@ -62,7 +62,7 @@
 | [记忆的四种读法](2026-11-09-memory-layers.md) | 常驻、增量、自动召回、按需四层机制、额度计算、团队常驻层与每日整理 |
 | [记忆撤销与更改记录](2026-11-01-memory-restore.md) | 基于 `journal.jsonl` 的单条记忆逆操作撤销 |
 | [AGENTS.md 维护](2026-10-27-agents-md-upkeep.md) | 从项目工作中提炼持久规则，经用户批准后原子写入 |
-| [自动缺陷报告](self-report-issue.md) | 内置 `report-ds-bot-issue` 技能脱敏起草并在确认卡授权后提交 GitHub Issue（英文） |
+| [自动缺陷报告](self-report-issue.md) | 内置 `report-anbot-issue` 技能脱敏起草并在确认卡授权后提交 GitHub Issue（英文） |
 | [统一数据源](2026-12-05-unified-data-source.md) | 草案，待负责人确认。第 1 批（#82）：一个 Markdown 本地库、记录格式与稳定 ID、作用域、可重建索引、多设备合并四条规则 |
 | [规范层](2026-12-05-norms-layer.md) | 草案，待负责人确认。第 1 批（#82）：每类交付物的完成、证据与评法；从 pstack 采纳什么、开工前调研作为项目第一阶段、评测必须真实 |
 | [技能系统](2026-12-05-skills-system.md) | 草案，待负责人确认。第 3 批（#88）：命名与名称库、图标规格、配装格式、MCP 与开源来源登记、漏触发三态台账与熟练度 |
@@ -76,7 +76,7 @@
 | [Bot 插件体系与面板](2026-11-22-bot-plugins.md) | Anbot 统一插件运行时、互斥槽位、按 Bot 开关、独立插件面板、可替换浏览器插件与插件收录仓库目录 |
 | [电脑操控](2026-11-04-computer-use.md) | 按 Bot 四档权限、应用授权与禁碰清单、应用/前台租约与顶部指示条 |
 | [连接器](2026-11-04-connectors.md) | 通用连接器引擎、OAuth 浏览器登录、自定义 MCP 服务器与邮箱集成 |
-| [官方 MCP loopback 与只读工具清单](2026-11-16-official-mcp-loopback.md) | 本地 Agent Bot 的官方 MCP 传输、取消、schema 保真、工具热更新和 `dsbot://tool-inventory` 只读漂移清单 |
+| [官方 MCP loopback 与只读工具清单](2026-11-16-official-mcp-loopback.md) | 本地 Agent Bot 的官方 MCP 传输、取消、schema 保真、工具热更新和 `anbot://tool-inventory` 只读漂移清单 |
 | [密钥的静态加密](2026-11-12-encrypted-secrets.md) | `secrets.json` 可选 scrypt + AES-256-GCM 口令加密与无人值守解锁 |
 | [搜索来源摘要](2026-11-14-search-summaries.md) | `auto` 联网搜索接入同源官方 Search API 与来源 summary 透传 |
 | [DeepSeek 文档识别](2026-11-14-read-document.md) | 独立 DeepSeek API Key 驱动的只读 `read_document` OCR 与凭据隔离 |
@@ -88,6 +88,7 @@
 | 文档 | 内容 |
 |---|---|
 | [桌面应用](2026-10-16-desktop-app.md) | Electron 壳与锁定 DSH 引擎、无边框材质、托盘、自建选择框、数据搬迁与更新检查（Windows / AppImage 自动更新，macOS / deb 手动下载） |
+| [改名迁移表](2026-12-06-rename-to-anbot.md) | 总指挥起草，负责人可改。内部名字全部换成 Anbot：名字表（旧名、新名、在哪）、数据怎么搬、旧工作区和旧手机端怎么认、旧团队怎么处理、做完的标准 |
 | [桌面端安装与上手流程](2026-10-26-windows-onboarding.md) | 下载资产、安装向导、首次启动定根与导入、模型配置与恢复卡 |
 | [启动窗口：领航鲸](2026-10-26-start-window.md) | 固定小窗、星轨与真实阶段、小人的动作与页内恢复卡；交接交给团队页面（见下一行） |
 | [开始：问候、邮箱登录与入场](2026-12-06-start-greeting-and-entrance.md) | 第一屏是问候，只登录一步（邮箱和验证码）；星轨；团队页面接住小人、依次进场；应用壳和插件之间的信号；账号服务的接口约定。代码完成，待装进安装包 |
@@ -101,7 +102,7 @@
 | [iOS 出包与 TestFlight](2026-11-13-ios-release.md) | 未来准备：Apple 账号准备、签名归档与 TestFlight 上传指引；v0.0.1 不含 iOS 可安装包 |
 | [IM](2026-11-04-im.md) | 微信、飞书、钉钉、企业微信、QQ、Telegram、Discord、Slack 双向桥接与配对边界 |
 | [MCP 访问](2026-11-20-mcp-access.md) | （已收口至 [对外统一 API](2026-11-21-external-api.md)）初版独立 MCP 访问设计记录；现统一由设置 → API 同端口 `/mcp` 与自动迁移承接 |
-| [对外统一 API](2026-11-21-external-api.md) | 持锁宿主自建本机网关（默认关闭、`127.0.0.1:17830`）：独立可撤销 Bearer Token、Scope × 目标白名单与隐私隔离、统一 `Run` 状态机、`/v1/*` REST+SSE、`/mcp` Streamable HTTP、薄层 `ds-bot` CLI 与可选 OpenAI 兼容层 |
+| [对外统一 API](2026-11-21-external-api.md) | 持锁宿主自建本机网关（默认关闭、`127.0.0.1:17830`）：独立可撤销 Bearer Token、Scope × 目标白名单与隐私隔离、统一 `Run` 状态机、`/v1/*` REST+SSE、`/mcp` Streamable HTTP、薄层 `anbot` CLI 与可选 OpenAI 兼容层 |
 
 ### 7. 界面与交互
 

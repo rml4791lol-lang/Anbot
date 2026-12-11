@@ -7,8 +7,8 @@ import { createHash, randomUUID } from 'node:crypto'
 import { closeSync, fstatSync, openSync, readFileSync, readSync, readdirSync, statSync } from 'node:fs'
 import { unlink } from 'node:fs/promises'
 import { join } from 'node:path'
-import { HEADING, MAIN, MEMORY_LIMITS, addLink, cleanEntry, cleanTopic, entryId, formatEntry, insertEntry, isExpired, isPinned, joinLines, parseMemory, removeLink } from '../../memory/host.js'
-import { tidyRequest, tidySystem } from '../../memory/host.js'
+import { HEADING, MAIN, MEMORY_LIMITS, addLink, cleanEntry, cleanTopic, entryId, formatEntry, insertEntry, isExpired, isPinned, joinLines, parseMemory, removeLink } from '../../../shared/memory-entries.js'
+import { tidyRequest, tidySystem } from '../../../shared/memory-copy.js'
 
 const EVERY_MS = 30 * 60_000
 // Below this there is nothing a tidy would be worth a model call for.
@@ -199,7 +199,7 @@ export function installTidy(rt, memory) {
       const max = Math.max(1, Math.floor((selected.length + ended.length) / SHARE_MAX))
       const reply = await botShot(job.keeper, tidySystem({ who: job.who, max }), tidyRequest({ entries: selected, pinned: selectPinnedContext(pinned), omitted, language: languageNow() }), { sessionId: job.scope.kind === 'bot' ? rt.chatOf(job.keeper.id) : job.scope.kind === 'group' ? job.scope.roomId : rt.chatOf(job.keeper.id), kind: 'memory' })
       const parsed = parseTidy(reply)
-      if (parsed === undefined) rt.warn('ds-bot: the memory tidy of %s got no list of changes from the model', key)
+      if (parsed === undefined) rt.warn('anbot: the memory tidy of %s got no list of changes from the model', key)
       else changes = parsed
     }
     await queued(async () => {
@@ -431,10 +431,10 @@ export function installTidy(rt, memory) {
       } catch (error) {
         const count = (failures.get(picked.key)?.count ?? 0) + 1
         failures.set(picked.key, { count, until: Date.now() + backoffFor(count) })
-        rt.warn('ds-bot: the memory tidy of %s failed: %s', picked.key, error?.message ?? error)
+        rt.warn('anbot: the memory tidy of %s failed: %s', picked.key, error?.message ?? error)
       }
     } catch (error) {
-      rt.warn('ds-bot: the memory tidy failed: %s', error?.message ?? error)
+      rt.warn('anbot: the memory tidy failed: %s', error?.message ?? error)
     } finally {
       running = false
     }
@@ -445,7 +445,7 @@ export function installTidy(rt, memory) {
       const timer = setInterval(() => void tick(), config.memoryTidyEveryMs ?? EVERY_MS)
       timer.unref?.()
       return () => clearInterval(timer)
-    }, 'ds-bot: memory tidy')
+    }, 'anbot: memory tidy')
   }
 
   const tidyNow = async (key) => {

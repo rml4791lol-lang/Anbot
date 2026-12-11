@@ -4,7 +4,7 @@
 // holds a long poll open (`browser-wait`) that reports which Bots have a page open and
 // carries read requests back; the client answers with `browser-result`.
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { output } from '../../../host/tools.js'
+import { output } from '../../../shared/tool-fields.js'
 
 // A waiting client counts as present; one that has not polled for this long is gone.
 const CLIENT_STALE_MS = 30_000
@@ -251,20 +251,20 @@ const OPEN_MAX = 64
 
 /**
  * Bot browsers are on where the window can show them: DSH Desktop's profile and the desktop
- * app (`DS_BOT_APP=1`); `config.browser` forces them on or off. The choice is fixed for the
+ * app (`ANBOT_APP=1`); `config.browser` forces them on or off. The choice is fixed for the
  * life of the process, so the tool list, and with it the cached prompt prefix, never changes
  * under a running Session.
  */
 export function install(rt) {
   const { ctx, config } = rt
   const enabled = typeof config.browser === 'boolean' ? config.browser
-    : ctx.get?.('profileContext')?.name === 'desktop' || process.env.DS_BOT_APP === '1'
+    : ctx.get?.('profileContext')?.name === 'desktop' || process.env.ANBOT_APP === '1'
   if (!enabled) {
     Object.assign(rt, { browserEnabled: false, browserChannel: undefined, browserOpen: () => ({}) })
     return
   }
   const channel = createBrowserChannel()
-  ctx.effect(() => () => channel.dispose(), 'ds-bot: browser channel')
+  ctx.effect(() => () => channel.dispose(), 'anbot: browser channel')
   rt.onBotDelete?.((botId) => {
     if (channel.holdOf(botId) !== null) channel.setHold(botId, null)
   })
@@ -282,7 +282,10 @@ export function install(rt) {
       if (botId === undefined || rt.botOf(botId) === undefined) return 'Only Bots on the team have a browser.'
       const result = await channel.read(botId)
       if (result.absent) return NO_BROWSER
-      if (result.error) return `Your browser page could not be read: ${result.error}`
+      if (result.error) {
+        rt.noteFailure?.({ source: 'browser', code: 'BROWSER_READ_FAILED', text: 'the browser page could not be read', bot: rt.botOf(botId)?.name })
+        return `Your browser page could not be read: ${result.error}`
+      }
       if (!/^https?:/i.test(String(result.page?.url ?? ''))) return NO_PAGE
       return pageText(result.page, { from: Number.isInteger(args.from) ? args.from : 0 })
     },

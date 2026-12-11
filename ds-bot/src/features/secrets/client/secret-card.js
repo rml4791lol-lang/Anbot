@@ -9,7 +9,7 @@ import { contentText, currentPart } from '../../../client/text.js'
 import { dateLocale, t } from '../../../client/i18n.js'
 import { SPRING_POP, SPRING_SHAPE, spring } from '../../../client/motion.js'
 import { useDockHold } from '../../../shared/card-hold.js'
-import { heldCardKey } from '../../reply-view/client.sources.js'
+import { heldCardKey } from '../../ui-kit/client.card-key.js'
 import { CellEmpty } from '../../../client/cell-empty.js'
 
 const MIN_VALUE = 4
@@ -339,10 +339,10 @@ function SecretStoreCard({ store, actions, run, Section }) {
   if (locked) {
     const reason = store?.reason
     const why = reason === 'passphrase-source'
-      ? t('The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.')
+      ? t('The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.')
       : reason === 'wrong-passphrase'
         ? t('The passphrase in the environment or the passphrase file did not unlock the secrets.')
-        : t('No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.')
+        : t('No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.')
     return h(Section, { title: t('Encryption at rest'), tour: 'secret-encrypt' },
       h('div', { className: 'bt-set-row bt-bs-stack' },
         h('span', { className: 'bt-set-copy' },

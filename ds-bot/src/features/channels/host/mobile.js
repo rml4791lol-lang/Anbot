@@ -294,7 +294,7 @@ export function install(rt) {
     offApproval?.()
     offHolds?.()
     clearAvatarRefCache()
-  }, 'ds-bot: mobile room signals')
+  }, 'anbot: mobile room signals')
 
   rt.apiVersion = API_VERSION
   rt.noticeCursor = () => ({ boot, seq })

@@ -7,6 +7,7 @@ import { runInNewContext } from 'node:vm'
 import { bundleClient, bundleOffice } from '../scripts/build-client.mjs'
 
 const committed = () => readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+const { name: packageName } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const committedOffice = () => readFileSync(new URL('../office.js', import.meta.url), 'utf8')
 
 test('client.js is the build of src/client', async () => {
@@ -24,7 +25,8 @@ test('client.js registers a factory that exports apply and inject', () => {
   runInNewContext(committed(), { window: { __ModuleLoader__: { load: registration => registrations.push(registration) } } })
   assert.equal(registrations.length, 1)
   const [{ id, factory, ...rest }] = registrations
-  assert.equal(id, 'ds-bot')
+  // DSH indexes the client entry by package name, so another id leaves the client inactive.
+  assert.equal(id, packageName)
   assert.deepEqual(Object.keys(rest), [])
 
   const requested = []

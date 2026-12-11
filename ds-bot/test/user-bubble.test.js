@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { ACCENT_INKS, INKS, luminance } from '../src/client/inks.js'
 import { allThemes, shellTokens, themeCss } from '../src/client/themes.js'
 
-// The browser bundle holds every style sheet ds-bot installs; the bundle test
+// The browser bundle holds every style sheet anbot installs; the bundle test
 // keeps it in step with src/client.
 const bundle = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 
@@ -36,21 +36,21 @@ test('every rule that writes in the user ink paints the user surface under it', 
   }
 })
 
-test('no ds-bot text color sits on a surface that a skin owns', () => {
+test('no anbot text color sits on a surface that a skin owns', () => {
   for (const { selector, body } of rulesWith(/(?<=[{;])color:var\(--bt-/g)) {
     assert.doesNotMatch(surface(body) ?? '', /--dsw-/, selector)
   }
 })
 
-// Since DSH 0.2.1-alpha.3 DSH draws the contents of DS Bot's user bubble (.bt-uhost), so
-// what DS Bot puts on the host's own user row reaches that bubble too (#1616).
-test('the host user row and DS Bot\'s user bubble wear the same surface and Bot marks', () => {
+// Since DSH 0.2.1-alpha.3 DSH draws the contents of Anbot's user bubble (.bt-uhost), so
+// what Anbot puts on the host's own user row reaches that bubble too (#1616).
+test('the host user row and Anbot\'s user bubble wear the same surface and Bot marks', () => {
   const surfaceRule = rulesWith(/(?<=[{;])color:var\(--bt-user-ink\)/g).find(item => item.selector.includes('[class*="_userRow"] [class*="_bubble"]'))
   assert.ok(surfaceRule?.selector.includes('.bt-uhost [class*="_bubble"]'), surfaceRule?.selector)
   assert.match(bundle, /:is\(\[class\*="_userRow"\],\.bt-uhost\) \[data-ref-chip="file"\]/)
 })
 
-test('ds-bot leaves the host bubble variables to the host and its skins', () => {
+test('anbot leaves the host bubble variables to the host and its skins', () => {
   assert.doesNotMatch(bundle, /--dsw-specific-bubble/)
   assert.doesNotMatch(bundle, /conversationTokens|installBubbleTokens/)
   for (const [id, theme] of Object.entries(allThemes())) {
@@ -146,7 +146,7 @@ test('every danger color reads --bt-danger, which the base sheet sets once', () 
 })
 
 // A dark skin repaints the host bubble surface (dsh-dream-skin's underwater theme
-// sets this value) and leaves ds-bot's colors alone.
+// sets this value) and leaves anbot's colors alone.
 const DARK_SKIN = { '--dsw-specific-bubble': 'rgba(31,33,38,.92)', '--dsw-alias-label-primary': '#ffffff' }
 const resolve = (value, vars) => {
   const plain = value.replace(/!important$/, '')

@@ -28,7 +28,7 @@ const TEAM = {
 }
 
 async function start() {
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-group-host-model-')))
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-group-host-model-')))
   const home = join(root, 'bot')
   mkdirSync(home)
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))

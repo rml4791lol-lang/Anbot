@@ -47,7 +47,7 @@ function scheduleService() {
 
 let rt
 function start() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-own-keys-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-own-keys-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const ctx = fakeContext({ services: { schedule: scheduleService() } })
   Object.assign(ctx, {

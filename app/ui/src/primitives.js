@@ -120,7 +120,7 @@ export function Modal({ open, onClose, title, closeLabel, description, children,
       footer === undefined ? null : h('div', { className: 'ui-modal-footer' }, footer))), document.body)
 }
 
-// Settings icons, drawn by DS Bot (ds-bot/src/client/icons.js). DSH's take a `size`.
+// Settings icons, drawn by Anbot (ds-bot/src/client/icons.js). DSH's take a `size`.
 const sized = Icon => function SizedIcon({ size, className }) {
   return h('span', { className, style: size ? { display: 'inline-flex', width: size, height: size } : undefined }, h(Icon))
 }

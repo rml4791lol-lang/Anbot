@@ -2,12 +2,12 @@
 // user (#1504). The switches live beside the window, the shell decides whether it is in
 // front, and a click brings the window forward and opens that conversation.
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { Switch } from '../../bot-settings/client.bot-settings.js'
+import { Switch } from '../../ui-kit/client.widgets.js'
 import { t } from '../../../client/i18n.js'
 import { NOTIFY_KEY, badgeOf, mayNotify, noticeText, notificationRows, notifyKind, readNotifyPrefs, writeNotifyPrefs } from './notify.js'
 
 const shellNotify = notice => Promise.resolve(bridge()?.notify?.(notice)).catch(() => {})
-const bridge = () => (typeof window === 'undefined' ? undefined : window.dsBotApp)
+const bridge = () => (typeof window === 'undefined' ? undefined : window.anbotApp)
 const prefsNow = () => readNotifyPrefs(typeof localStorage === 'undefined' ? null : localStorage.getItem(NOTIFY_KEY))
 const savePrefs = (next) => {
   try { localStorage.setItem(NOTIFY_KEY, JSON.stringify(next)) } catch { /* storage unavailable */ }

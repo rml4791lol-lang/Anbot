@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -88,9 +88,15 @@ const TEAM = {
 }
 
 let rt
-function start(team = TEAM) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-bot-card-'))
+function start(team = TEAM, { evidence = [] } = {}) {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-bot-card-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
+  if (evidence.length > 0) {
+    mkdirSync(join(home, 'ledger'), { recursive: true })
+    const byDay = new Map()
+    for (const row of evidence) byDay.set(row.at.slice(0, 10), [...(byDay.get(row.at.slice(0, 10)) ?? []), JSON.stringify(row)])
+    for (const [day, lines] of byDay) writeFileSync(join(home, 'ledger', `evidence-${day}.jsonl`), `${lines.join('\n')}\n`)
+  }
   const ctx = fakeContext()
   Object.assign(ctx, {
     llm: {
@@ -196,6 +202,42 @@ test("said is the read tail of the Bot's own chat and null without one", async (
   const none = await call('bot-card', { id: 'p1' })
   assert.equal(none.value.said, null)
   rt.chatTail = tail
+})
+
+test('the evidence log reads the growth ledger the grade counts, not only the goal tasks', async (t) => {
+  const at = Date.now() - 60_000
+  const row = (unit, ago) => ({
+    id: `handoff:${unit}`, botId: 'p1', at: new Date(at - ago).toISOString(), source: 'handoff',
+    ref: { type: 'work', id: unit }, outcome: 'done', completion: true,
+    fit: { rework: 0, corrections: 0, violations: 0, overBudget: null, overTime: null, ok: true },
+    fitItems: [{ key: 'firstPass', ok: true }], blind: false, difficulty: 1, model: 'deepseek/v4',
+  })
+  // A Bot with no Goal of its own: its work went through hand-offs, which the ledger records
+  // and the grade counts. The card lists those units, newest first, each with the role its own
+  // outcome proves — the same rows, not a second account of the work.
+  const team = {
+    ...TEAM,
+    bots: { ...TEAM.bots, p1: bot('p1', 'Scout', { createdAt: 5, createdBy: 'leadA', managers: ['leadA'] }) },
+    rooms: {},
+  }
+  const { call, stop } = start(team, {
+    evidence: [
+      row('W1', 0),
+      row('W2', 1000),
+      { ...row('W3', 2000), completion: null, outcome: 'unjudged', fitItems: [], fit: { rework: 0, corrections: 0, violations: 0, overBudget: null, overTime: null, ok: null } },
+    ],
+  })
+  t.after(stop)
+  const answer = await call('bot-card', { id: 'p1' })
+  assert.equal(answer.ok, true)
+  assert.deepEqual(answer.value.evidence.map(item => [item.summary, item.role]), [
+    ['handoff W1', 'passed'],
+    ['handoff W2', 'passed'],
+    ['handoff W3', 'said'],
+  ])
+  assert.deepEqual(answer.value.evidence.map(item => item.at), [at, at - 1000, at - 2000])
+  // Two units with a completion verdict are below E's three samples, so the grade is F.
+  assert.equal(answer.value.grade.letter, 'F')
 })
 
 test('grade comes from the dex read model and stays null without it', async (t) => {

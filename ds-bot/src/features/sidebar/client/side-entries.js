@@ -10,10 +10,11 @@ export const SIDE_ENTRIES = [
   { id: 'dex', label: 'Dex', icon: DexIcon, open: actions => actions.selectPanel('dex') },
 ]
 
-// A module page lights 工作台: its panel id starts with `module:`.
+// A module page lights 工作台: its panel id starts with `module:`. The runtime page is
+// reached from 工作台's 运行 card, so it lights the same entry.
 export function panelForEntry(panelId) {
   const id = String(panelId ?? '')
-  return id.startsWith('module:') ? 'workbench' : id
+  return id.startsWith('module:') || id === 'insights' ? 'workbench' : id
 }
 
 export function sideEntries(activePanel, actions) {

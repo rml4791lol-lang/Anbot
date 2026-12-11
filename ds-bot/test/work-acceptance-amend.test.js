@@ -2,6 +2,7 @@
 // the receiver's folder or spelling. The host must not turn that into a cancelled work and a
 // second dispatch: a relative path is anchored at dispatch, and a wrong check is corrected in place.
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { startTicketHost, team, textOf } from './ticket-host.mjs'
 
@@ -23,10 +24,12 @@ test('a relative artifact path is made absolute at dispatch, so the file the rec
   const host = await startTicketHost(t, { state: team({ workspaceId: 'w1' }) })
   const workId = await handDown(host, { checks: [{ id: 'brief', kind: 'artifact', path: BRIEF }] })
   const work = host.rt.state.works[workId]
-  const folder = host.rt.workDirOf({ botId: 'writer' }) ?? host.rt.teamFolder() ?? host.rt.defaultTeamFolder()
+  const declared = host.rt.workDirOf({ botId: 'writer' }) ?? host.rt.teamFolder() ?? host.rt.defaultTeamFolder()
+  // The host anchors at the folder as the file system resolves it, so that is where the path must be.
+  const folder = await (host.rt.realBeyond?.(declared) ?? declared)
   assert.ok(work.checks[0].path.startsWith('/') || /^[A-Za-z]:/.test(work.checks[0].path), work.checks[0].path)
-  assert.ok(work.checks[0].path.endsWith('reports/brief.md'))
-  assert.ok(work.checks[0].path.replace(/^\/private/, '').startsWith(folder.replace(/^\/private/, '')), `${work.checks[0].path} is not in ${folder}`)
+  assert.ok(work.checks[0].path.endsWith(join('reports', 'brief.md')), work.checks[0].path)
+  assert.ok(work.checks[0].path.startsWith(folder), `${work.checks[0].path} is not in ${folder}`)
   // The receiver reads the same absolute path in its request.
   const sent = textOf(host.agentOf('writer').calls.findLast(([kind]) => kind === 'followup' || kind === 'steer')[1].content)
   assert.ok(sent.includes(`brief artifact: ${work.checks[0].path}`), sent)

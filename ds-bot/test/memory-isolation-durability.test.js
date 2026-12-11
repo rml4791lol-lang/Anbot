@@ -10,7 +10,7 @@ import { test } from 'node:test'
 import { format } from 'node:util'
 import { createRuntime } from '../index.js'
 import { PENDING_FILE, record as pendingRecord } from '../src/features/memory/host/memory-pending.js'
-import { cleanEntry, isEmptyTopic, matchEntries, newEntryId, parseMemory } from '../src/features/memory/host/memory-entries.js'
+import { cleanEntry, isEmptyTopic, matchEntries, newEntryId, parseMemory } from '../src/shared/memory-entries.js'
 import { fakeContext } from './fake-ctx.js'
 
 const TEAM = {
@@ -45,7 +45,7 @@ const defaultChat = [
   { event: { seq: 11, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'Saved.' }] } } } },
 ]
 
-function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-mem-dur-')), replies = [], history = {}, config = {}, team = TEAM } = {}) {
+function start({ home = mkdtempSync(join(tmpdir(), 'anbot-mem-dur-')), replies = [], history = {}, config = {}, team = TEAM } = {}) {
   if (!existsSync(join(home, 'state.json'))) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   const ctx = fakeContext()
   const warnings = []
@@ -301,13 +301,13 @@ test('P0-4 + G-10: causal memoryUpdate delivers same-ms & externally appended ro
     JSON.stringify({ id: 'same-ms-1', time: sameMs, scope: 'team', op: 'add', file: 'MEMORY.md', actor: 'user', after: '- First same-ms team fact' }),
   ].join('\n')}\n`)
   const firstStep = await runPreStep(ctx, 'b2')
-  const upd1 = firstStep.messages.find(m => m.source?.kind === 'ds-bot-memory-update')
+  const upd1 = firstStep.messages.find(m => m.source?.kind === 'anbot-memory-update')
   assert.match(textOf(upd1), /First same-ms team fact/)
 
   // Append a second row with the IDENTICAL timestamp to journal.jsonl (simulating external writer or sub-ms burst).
   writeFileSync(journalPath, `${readFileSync(journalPath, 'utf8')}${JSON.stringify({ id: 'same-ms-2', time: sameMs, scope: 'team', op: 'add', file: 'MEMORY.md', actor: 'user', after: '- Second same-ms team fact' })}\n`)
   const secondStep = await runPreStep(ctx, 'b2')
-  const upd2 = secondStep.messages.find(m => m.source?.kind === 'ds-bot-memory-update')
+  const upd2 = secondStep.messages.find(m => m.source?.kind === 'anbot-memory-update')
   assert.match(textOf(upd2), /Second same-ms team fact/, 'same-millisecond row appended after previous update must still deliver')
 
   // G-10: groupSnapshot guards pending.json AND suppresses duplicate group: update on fresh compacted snapshot while keeping team: update!
@@ -324,7 +324,7 @@ test('P0-4 + G-10: causal memoryUpdate delivers same-ms & externally appended ro
     row: { id: 'pending-group-row', time: new Date().toISOString(), op: 'add', scope: 'group:r1', file: 'MEMORY.md', actor: 'b2', actorName: 'Writer', after: '- Group rule alpha' },
   })))
   const duringPending = await runPreStep(ctx, 'g3', { history: [] })
-  assert.equal(duringPending.messages.find(m => m.source?.kind === 'ds-bot-group-memory'), undefined, 'groupSnapshot must not freeze while pending.json exists')
+  assert.equal(duringPending.messages.find(m => m.source?.kind === 'anbot-group-memory'), undefined, 'groupSnapshot must not freeze while pending.json exists')
   rmSync(join(home, 'memory', PENDING_FILE), { force: true })
 
   // Now simulate post-compaction step (empty derived history, so groupSnapshot injects fresh group memory):
@@ -332,8 +332,8 @@ test('P0-4 + G-10: causal memoryUpdate delivers same-ms & externally appended ro
   await tool('bot_remember', { text: 'Fresh team rule gamma', scope: 'team', always: true }, 'm1')
   await tool('bot_remember', { text: 'Fresh group rule delta', scope: 'group' }, 'g2')
   const postCompact = await runPreStep(ctx, 'g3', { history: [] })
-  const groupSnap = postCompact.messages.find(m => m.source?.kind === 'ds-bot-group-memory')
-  const postUpd = postCompact.messages.find(m => m.source?.kind === 'ds-bot-memory-update')
+  const groupSnap = postCompact.messages.find(m => m.source?.kind === 'anbot-group-memory')
+  const postUpd = postCompact.messages.find(m => m.source?.kind === 'anbot-memory-update')
   assert.ok(groupSnap, 'fresh groupSnapshot must be injected after compaction')
   assert.match(textOf(groupSnap), /Fresh group rule delta/)
   assert.ok(postUpd, 'unseen team update must still be delivered alongside fresh groupSnapshot')
@@ -343,7 +343,7 @@ test('P0-4 + G-10: causal memoryUpdate delivers same-ms & externally appended ro
   // Subsequent group change AFTER the fresh groupSnapshot IS delivered cleanly.
   await tool('bot_remember', { text: 'Later group rule epsilon', scope: 'group' }, 'g2')
   const nextStep = await runPreStep(ctx, 'g3', { history: [groupSnap] })
-  const nextUpd = nextStep.messages.find(m => m.source?.kind === 'ds-bot-memory-update')
+  const nextUpd = nextStep.messages.find(m => m.source?.kind === 'anbot-memory-update')
   assert.match(textOf(nextUpd), /Later group rule epsilon/)
   assert.ok(nextUpd.source?.groupWatermark?.time, 'group update carries persisted groupWatermark')
 
@@ -354,11 +354,11 @@ test('P0-4 + G-10: causal memoryUpdate delivers same-ms & externally appended ro
   t.after(() => restarted.stop())
   await restarted.call('state', {})
   const afterRestart = await runPreStep(restarted.ctx, 'g3', { history: [groupSnap, nextUpd] })
-  assert.equal(afterRestart.messages.find(m => m.source?.kind === 'ds-bot-memory-update'), undefined, 'already-delivered group update must not replay after restart')
+  assert.equal(afterRestart.messages.find(m => m.source?.kind === 'anbot-memory-update'), undefined, 'already-delivered group update must not replay after restart')
 })
 
 test('P0-4: read-only host promotion observes external journal writes and survives RECENT_ROWS_MAX eviction', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-mem-dur-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-mem-dur-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   writeFileSync(join(home, 'state.lock'), JSON.stringify({ pid: process.ppid, host: hostname(), token: 'other' }))
   const { ctx, rt, call, stop } = start({ home, config: { memoryReview: false } })
@@ -397,13 +397,13 @@ test('P0-4: read-only host promotion observes external journal writes and surviv
 
   // memoryUpdate must detect the changed journal stat AND fall back to disk scan past RECENT_ROWS_MAX eviction!
   const step = await runPreStep(ctx, 'b2')
-  const upd = step.messages.find(m => m.source?.kind === 'ds-bot-memory-update')
+  const upd = step.messages.find(m => m.source?.kind === 'anbot-memory-update')
   assert.match(textOf(upd), /External host critical team rule/)
 })
 
 test('P0-4: readTail recovers >512KB (<2000 rows) truncation, split partial appends, and atomic inode replacement', async (t) => {
   // 1. >512 KB journal with ONLY 700 rows (< RECENT_ROWS_MAX = 2,000): unseen row before 512 KB tail must still deliver.
-  const bigHome = mkdtempSync(join(tmpdir(), 'ds-bot-mem-big-'))
+  const bigHome = mkdtempSync(join(tmpdir(), 'anbot-mem-big-'))
   writeFileSync(join(bigHome, 'state.json'), JSON.stringify(TEAM))
   const rBig = start({ home: bigHome, config: { memoryReview: false } })
   let stoppedBig = false
@@ -434,7 +434,7 @@ test('P0-4: readTail recovers >512KB (<2000 rows) truncation, split partial appe
   t.after(() => rBig2.stop())
   await rBig2.call('state', {})
   const bigStep = await runPreStep(rBig2.ctx, 'b2')
-  const bigUpd = bigStep.messages.find(m => m.source?.kind === 'ds-bot-memory-update')
+  const bigUpd = bigStep.messages.find(m => m.source?.kind === 'anbot-memory-update')
   assert.match(textOf(bigUpd), /Crucial pre-tail team fact/, 'unseen row before 512 KB tail must trigger full scan even with <2000 rows')
 
   // 2. Split / half-written append: reading mid-line must NOT advance offset past the partial line.
@@ -442,10 +442,10 @@ test('P0-4: readTail recovers >512KB (<2000 rows) truncation, split partial appe
   const cut = Math.floor(splitLine.length / 2)
   appendFileSync(bigJournal, splitLine.slice(0, cut))
   const midStep = await runPreStep(rBig2.ctx, 'b2')
-  assert.equal(midStep.messages.find(m => m.source?.kind === 'ds-bot-memory-update'), undefined, 'partial append must not emit broken update')
+  assert.equal(midStep.messages.find(m => m.source?.kind === 'anbot-memory-update'), undefined, 'partial append must not emit broken update')
   appendFileSync(bigJournal, splitLine.slice(cut))
   const doneStep = await runPreStep(rBig2.ctx, 'b2')
-  const doneUpd = doneStep.messages.find(m => m.source?.kind === 'ds-bot-memory-update')
+  const doneUpd = doneStep.messages.find(m => m.source?.kind === 'anbot-memory-update')
   assert.match(textOf(doneUpd), /Split append completed rule/, 'completed split line must deliver on the very next step')
 
   // 3. Atomic file replacement (new inode) resets offset and delivers new rows cleanly.
@@ -454,7 +454,7 @@ test('P0-4: readTail recovers >512KB (<2000 rows) truncation, split partial appe
   writeFileSync(replacedTmp, `${readFileSync(bigJournal, 'utf8')}${swapRow}\n`)
   renameSync(replacedTmp, bigJournal)
   const swapStep = await runPreStep(rBig2.ctx, 'b2')
-  const swapUpd = swapStep.messages.find(m => m.source?.kind === 'ds-bot-memory-update')
+  const swapUpd = swapStep.messages.find(m => m.source?.kind === 'anbot-memory-update')
   assert.match(textOf(swapUpd), /Atomic inode swap rule/, 'atomic journal replacement must be observed via inode check')
 })
 
@@ -708,7 +708,7 @@ test('P1-5 + G-10: group review fails closed on ledger errors, retries malformed
 
 test('P2-1: learning fails closed on corrupt state.json, guards double-approve, backs off on all-failed runs, skips group tasks, cleans deleted bots, and trims settled content', async (t) => {
   // 1. Corrupt learning/state.json -> backup created, stuck guard refuses overwrite and learning-answer.
-  const corruptHome = mkdtempSync(join(tmpdir(), 'ds-bot-mem-dur-'))
+  const corruptHome = mkdtempSync(join(tmpdir(), 'anbot-mem-dur-'))
   mkdirSync(join(corruptHome, 'learning'), { recursive: true })
   writeFileSync(join(corruptHome, 'learning', 'state.json'), '{broken json!!!')
   const rCorrupt = start({ home: corruptHome, config: { memoryReview: false, learningTimes: { minTurnMs: 0, idleMs: 0 } } })
@@ -856,7 +856,7 @@ test('P2-2: memory-history works read-only, orphan snapshots are pruned, and Pri
   assert.equal(existsSync(join(snapDir, 'b2.md')), true, 'live session snapshot must stay')
 
   // 3. memory-history succeeds in a read-only window (channel.js READS).
-  const roHome = mkdtempSync(join(tmpdir(), 'ds-bot-mem-dur-'))
+  const roHome = mkdtempSync(join(tmpdir(), 'anbot-mem-dur-'))
   writeFileSync(join(roHome, 'state.json'), JSON.stringify(TEAM))
   mkdirSync(join(roHome, 'memory'), { recursive: true })
   writeFileSync(join(roHome, 'memory', 'journal.jsonl'), `${JSON.stringify({ id: 'ro-1', time: new Date().toISOString(), scope: 'bot:b2', op: 'add', file: 'MEMORY.md', actor: 'user', after: '- Read-only visible entry' })}\n`)

@@ -2,11 +2,11 @@
 
 Machine-oriented engineering reference for extending **Anbot** across all supported layers: live Bot-authored capabilities, team-wide connectors, custom local agent CLIs, standalone DeepSeek Harness (DSH) plugins, and core `ds-bot` secondary development.
 
-- **Bundled runtime skill:** [`ds-bot/src/features/skills/host/skills/ds-bot-plugin-dev/SKILL.md`](../ds-bot/src/features/skills/host/skills/ds-bot-plugin-dev/SKILL.md) with progressive-disclosure references:
-  - [`capabilities-and-mcp.md`](../ds-bot/src/features/skills/host/skills/ds-bot-plugin-dev/references/capabilities-and-mcp.md)
-  - [`dsh-plugins-and-connectors.md`](../ds-bot/src/features/skills/host/skills/ds-bot-plugin-dev/references/dsh-plugins-and-connectors.md)
-  - [`local-agents-and-core.md`](../ds-bot/src/features/skills/host/skills/ds-bot-plugin-dev/references/local-agents-and-core.md)
-- **Operations & recovery counterpart:** [Self-Maintenance & Operations Reference](self-maintenance.md) (`ds-bot-maintenance`).
+- **Bundled runtime skill:** [`ds-bot/src/features/skills/host/skills/anbot-plugin-dev/SKILL.md`](../ds-bot/src/features/skills/host/skills/anbot-plugin-dev/SKILL.md) with progressive-disclosure references:
+  - [`capabilities-and-mcp.md`](../ds-bot/src/features/skills/host/skills/anbot-plugin-dev/references/capabilities-and-mcp.md)
+  - [`dsh-plugins-and-connectors.md`](../ds-bot/src/features/skills/host/skills/anbot-plugin-dev/references/dsh-plugins-and-connectors.md)
+  - [`local-agents-and-core.md`](../ds-bot/src/features/skills/host/skills/anbot-plugin-dev/references/local-agents-and-core.md)
+- **Operations & recovery counterpart:** [Self-Maintenance & Operations Reference](self-maintenance.md) (`anbot-maintenance`).
 - **Human-oriented plugin docs:** [`ds-bot/README.md`](../ds-bot/README.md).
 - **Official DeepSeek Harness docs:** [Documentation Root](https://deepseek-harness.github.io/deepseek-harness/), [LLM Markdown Index (`llms.txt`)](https://deepseek-harness.github.io/deepseek-harness/llms.txt), and [Source Repository](https://github.com/deepseek-ai/deepseek-harness).
 

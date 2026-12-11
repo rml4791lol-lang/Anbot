@@ -5,6 +5,7 @@ import { CommandPalette } from '../features/search/client.palette.js'
 import { GroupSearch } from '../features/search/client.group-search.js'
 import { NewChat } from '../features/composer/client.new-chat.js'
 import { ExchangeDialog } from '../features/exchange/client.exchange.js'
+import { Bubbles } from './cells.js'
 import { VoiceMode } from '../features/voice/client.voice.js'
 import { SettingsDialog } from '../features/settings/client.settings.js'
 import { ContextMenu } from '../features/local-agents/client.context-menu.js'
@@ -120,7 +121,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     ui.exchange ? h(OverlayBoundary, {
       name: 'exchange', reset: Array.isArray(ui.exchange) ? ui.exchange.join(':') : String(ui.exchange),
       onDismiss: () => (actions.closeExchange ?? actions.closeOverlay)?.(), actions,
-    }, createPortal(h(ExchangeDialog, { pair: ui.exchange, paneLeft: layout.column, roster, actions, useWork }), document.body)) : null,
+    }, createPortal(h(ExchangeDialog, { pair: ui.exchange, paneLeft: layout.column, roster, actions, useWork, Bubbles }), document.body)) : null,
     ui.voice ? h(OverlayBoundary, {
       name: 'voice', reset: ui.voice,
       onDismiss: () => actions.closeVoice?.(), actions,

@@ -31,7 +31,7 @@
 ## 测试
 
 - **整轮 `npm test` 可能卡住而不是失败。** 一个测试文件的子进程跑完用例后仍挂在一个打开的监听上（2026-12-04 是 `test/connectors-slack-flow.test.js`），CPU 0.6 秒、等了 17 分钟，按用例的超时不会触发。认出来是 `node --test` 的进程树只剩一个子进程、0% CPU；单独跑那个文件确认（3/3，3.5 秒），停掉整棵卡住的进程树，重跑整轮。
-- **单元测试的清理步骤在 Node 22 上报 `ENOTEMPTY`，重跑才过（#117，前后四个测试文件）。** 不是测试本身的问题：插件的 `dispose()` 不等宿主最后的写入（账本、团队文件、inflight、api runs 都在它之后还在写），而 Node 22 的 `rmSync` 遇到「目录非空」只重扫一次、之后只反复 `rmdir`，扫描之后才落盘的那个文件永远删不掉，重试多少次都只是白等（#121 的 20 次重试就是十秒）。Node 24 起会先把目录改名再删，所以只挂在 `ubuntu-latest · Node 22`。现在 `ds-bot/test/tmp-home.mjs` 在所有 Node 上都先改名再删，`ds-bot/test/tmp-home.test.js` 固定复现它（在 Node 22 上换回旧写法就红）。认出来：日志里 `failureType: 'hookFailed'`，错误是 `ENOTEMPTY … rmdir '/tmp/ds-bot-…'`；遇到就重跑失败的任务，并看是不是又多了别的临时目录没走 `removeHome`。
+- **单元测试的清理步骤在 Node 22 上报 `ENOTEMPTY`，重跑才过（#117，前后四个测试文件）。** 不是测试本身的问题：插件的 `dispose()` 不等宿主最后的写入（账本、团队文件、inflight、api runs 都在它之后还在写），而 Node 22 的 `rmSync` 遇到「目录非空」只重扫一次、之后只反复 `rmdir`，扫描之后才落盘的那个文件永远删不掉，重试多少次都只是白等（#121 的 20 次重试就是十秒）。Node 24 起会先把目录改名再删，所以只挂在 `ubuntu-latest · Node 22`。现在 `ds-bot/test/tmp-home.mjs` 在所有 Node 上都先改名再删，`ds-bot/test/tmp-home.test.js` 固定复现它（在 Node 22 上换回旧写法就红）。认出来：日志里 `failureType: 'hookFailed'`，错误是 `ENOTEMPTY … rmdir '/tmp/anbot-…'`；遇到就重跑失败的任务，并看是不是又多了别的临时目录没走 `removeHome`。
 
 ## 会话记录
 

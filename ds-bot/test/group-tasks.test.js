@@ -16,9 +16,9 @@ const waitFor = async (check, timeoutMs = 2000) => {
 }
 
 async function startEnv({ roomWorkDir, roomPermission, botPermission } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-gtask-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-gtask-'))
   const workDir = join(home, 'team')
-  const groupDir = roomWorkDir ? mkdtempSync(join(tmpdir(), 'ds-bot-grpdir-')) : undefined
+  const groupDir = roomWorkDir ? mkdtempSync(join(tmpdir(), 'anbot-grpdir-')) : undefined
   mkdirSync(workDir, { recursive: true })
 
   const team = {
@@ -234,7 +234,7 @@ test('group member task_start inherits group workDir/permissions/memory, isolate
   const dmA = env.agentMap.get('dm-a')
 
   // Outside room.workDir is refused.
-  const extDir = mkdtempSync(join(tmpdir(), 'ds-bot-ext-'))
+  const extDir = mkdtempSync(join(tmpdir(), 'anbot-ext-'))
   t.after(() => removeHome(extDir))
   const refused = await env.tool('task_start').execute({ title: 'Bad dir', brief: 'Try outside', workdir: extDir }, execOf(grpA))
   assert.match(refused, /must stay inside/)
@@ -456,7 +456,7 @@ test('P0-3: valid subdirectory inside room.workDir passes realpath within() chec
 
   const subDir = join(env.groupDir, 'sub-pkg')
   mkdirSync(subDir, { recursive: true })
-  const linkBase = mkdtempSync(join(tmpdir(), 'ds-bot-link-'))
+  const linkBase = mkdtempSync(join(tmpdir(), 'anbot-link-'))
   t.after(() => removeHome(linkBase))
   const linkDir = join(linkBase, 'symlink-to-sub')
   symlinkSync(subDir, linkDir, process.platform === 'win32' ? 'junction' : 'dir')
@@ -599,9 +599,9 @@ test('P1-2: working_directory inside a group task respects task.workDir and neve
   const env = await startEnv()
   t.after(env.stop)
 
-  const taskRoot = mkdtempSync(join(tmpdir(), 'ds-bot-wt-'))
+  const taskRoot = mkdtempSync(join(tmpdir(), 'anbot-wt-'))
   const taskSub = join(taskRoot, 'nested')
-  const outsideDir = mkdtempSync(join(tmpdir(), 'ds-bot-out-'))
+  const outsideDir = mkdtempSync(join(tmpdir(), 'anbot-out-'))
   mkdirSync(taskSub, { recursive: true })
   t.after(() => {
     removeHome(taskRoot)
@@ -666,8 +666,8 @@ test('P1-4: background task working_directory persists approved dir and team wor
   const env = await startEnv()
   t.after(env.stop)
 
-  const botOwnDir = mkdtempSync(join(tmpdir(), 'ds-bot-own-'))
-  const outsideDir = mkdtempSync(join(tmpdir(), 'ds-bot-out2-'))
+  const botOwnDir = mkdtempSync(join(tmpdir(), 'anbot-own-'))
+  const outsideDir = mkdtempSync(join(tmpdir(), 'anbot-out2-'))
   const outsideSub = join(outsideDir, 'nested')
   const teamSub = join(env.workDir, 'team-sub')
   mkdirSync(outsideSub, { recursive: true })
@@ -734,9 +734,9 @@ test('P1-5: private Bot background task cannot escape bot.workDir via working_di
   const env = await startEnv()
   t.after(env.stop)
 
-  const privDir = mkdtempSync(join(tmpdir(), 'ds-bot-priv-'))
+  const privDir = mkdtempSync(join(tmpdir(), 'anbot-priv-'))
   const privSub = join(privDir, 'inner')
-  const publicDir = mkdtempSync(join(tmpdir(), 'ds-bot-pub-'))
+  const publicDir = mkdtempSync(join(tmpdir(), 'anbot-pub-'))
   mkdirSync(privSub, { recursive: true })
   t.after(() => {
     removeHome(privDir)

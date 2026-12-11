@@ -40,8 +40,8 @@ const SECTION_TITLES = [
   '### 8. Failure handling',
 ]
 
-// 30 team rules and 15 Main Bot rules; a rendered prompt repeats no rule.
-const RULE_COUNTS = { main: 48, worker: 30 }
+// 30 team rules and 19 Main Bot rules; a rendered prompt repeats no rule.
+const RULE_COUNTS = { main: 49, worker: 30 }
 
 test('Bots get the eight rule sections in order, with every rule exactly once', (t) => {
   const { ctx, prompt } = start()
@@ -161,7 +161,7 @@ test('the overview rule follows the manual rule in the shared team prefix', (t) 
   t.after(() => ctx.dispose())
   for (const id of ['main', 'worker']) {
     const lines = prompt(id).split('\n')
-    const manual = lines.findIndex(line => line.startsWith('- Load the ds-bot-manual skill'))
+    const manual = lines.findIndex(line => line.startsWith('- Load the anbot-manual skill'))
     const overview = lines.findIndex(line => line.includes('load the anbot-overview skill first'))
     assert.equal(manual >= 0, true, id)
     assert.equal(overview, manual + 1, id)
@@ -178,7 +178,7 @@ test('the group relay and non-Bot sessions do not get progress instructions', (t
   assert.equal(prompt('outside'), '')
 })
 
-test('only Main Bot gets the ds-bot-maintenance and ds-bot-plugin-dev rules while worker and group-worker stay unchanged', (t) => {
+test('only Main Bot gets the anbot-maintenance and anbot-plugin-dev rules while worker and group-worker stay unchanged', (t) => {
   const lead = start()
   const anbot = start({ state: { mainBotIds: ['main'] } })
   t.after(() => { lead.ctx.dispose(); anbot.ctx.dispose() })
@@ -189,11 +189,11 @@ test('only Main Bot gets the ds-bot-maintenance and ds-bot-plugin-dev rules whil
   assert.match(leadText, /Report the result to Anbot/)
   assert.match(anbotText, /hand the repair to the 负责人 for that domain/)
   assert.match(anbotText, /Tell the user only the result they report back/)
-  assert.equal(leadText.split('ds-bot-maintenance').length - 1, 1)
-  assert.equal(anbotText.split('ds-bot-plugin-dev').length - 1, 1)
+  assert.equal(leadText.split('anbot-maintenance').length - 1, 1)
+  assert.equal(anbotText.split('anbot-plugin-dev').length - 1, 1)
   const worker = lead.prompt('worker')
-  assert.doesNotMatch(worker, /ds-bot-maintenance/)
-  assert.doesNotMatch(worker, /ds-bot-plugin-dev/)
+  assert.doesNotMatch(worker, /anbot-maintenance/)
+  assert.doesNotMatch(worker, /anbot-plugin-dev/)
   assert.equal(lead.prompt('group-worker'), worker)
 })
 

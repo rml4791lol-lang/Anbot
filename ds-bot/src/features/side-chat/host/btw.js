@@ -18,7 +18,7 @@ export const EMPTY_ERROR = 'The model wrote nothing.'
 const MESSAGE_EVENTS = new Set(['user/message', 'assistant/message', 'tool/call', 'tool/result', 'turn/start', 'turn/end'])
 // Host-only projection. `turnBoundary` clears its open seq on turn/end, so a
 // log-only tail would lose the turn it still belongs to.
-const ANCHOR_KEY = 'dsBotAnchor'
+const ANCHOR_KEY = 'anbotAnchor'
 
 const seqOf = (value) => (typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null)
 const turnOf = (value) => (typeof value === 'number' && Number.isInteger(value) ? value : null)
@@ -26,7 +26,7 @@ const turnOf = (value) => (typeof value === 'number' && Number.isInteger(value) 
 // Checkpoint check for the projection registry. The live read does not use it.
 const anchorStateSchema = {
   parse(value) {
-    if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('ds-bot anchor projection state is not an object')
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('anbot anchor projection state is not an object')
     const starts = []
     if (Array.isArray(value.starts)) {
       for (const start of value.starts) {
@@ -403,7 +403,7 @@ export function install(rt) {
             .map(card => ({ ...card, botId, partId }))
         }
       } catch (error) {
-        if (error?.code !== 'ENOENT') rt.warn('ds-bot: unreadable btw cards %s: %s', partFile(botId, partId), error?.code ?? error)
+        if (error?.code !== 'ENOENT') rt.warn('anbot: unreadable btw cards %s: %s', partFile(botId, partId), error?.code ?? error)
       }
       if (dropped.has(botId)) return list
       let byBot = cards.get(botId)
@@ -417,7 +417,7 @@ export function install(rt) {
           return { ...card, status: 'failed', error: card.error ?? RESTART_ERROR, finishedAt: card.finishedAt ?? now }
         })
         byBot.set(partId, list)
-        if (touched) await writePart(botId, partId, list).catch(error => rt.warn('ds-bot: btw cards of %s not saved: %s', botId, error))
+        if (touched) await writePart(botId, partId, list).catch(error => rt.warn('anbot: btw cards of %s not saved: %s', botId, error))
         if (dropped.has(botId)) return list
       } else {
         byBot.set(partId, list)
@@ -521,7 +521,7 @@ export function install(rt) {
     const histPrefix = `${botId}\0`
     for (const key of historicalParts) if (key.startsWith(histPrefix)) historicalParts.delete(key)
     for (const key of reading.keys()) if (key.startsWith(`${botId}/`)) reading.delete(key)
-    if (cardsDir !== undefined && writes()) await rm(join(cardsDir, botId), { recursive: true, force: true }).catch(error => rt.warn('ds-bot: btw cards of %s not removed: %s', botId, error))
+    if (cardsDir !== undefined && writes()) await rm(join(cardsDir, botId), { recursive: true, force: true }).catch(error => rt.warn('anbot: btw cards of %s not removed: %s', botId, error))
   }
 
   // Channel can be installed without the roster (the thinking route test).

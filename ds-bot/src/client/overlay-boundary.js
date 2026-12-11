@@ -1,5 +1,5 @@
 import { Component } from 'react'
-import { noteClientError } from '../features/feedback/client.diagnostics.js'
+import { noteClientError } from './diagnostics.js'
 import { t } from './i18n.js'
 
 // Keeps a render failure in one overlay (New chat, panel, menu, dialog, or watcher)
@@ -28,18 +28,18 @@ export class OverlayBoundary extends Component {
 
   componentDidCatch(error, info) {
     const name = this.props.name || 'overlay'
-    console.error(`ds-bot: overlay '${name}' failed`, error, info?.componentStack ?? '')
+    console.error(`anbot: overlay '${name}' failed`, error, info?.componentStack ?? '')
     noteClientError(`overlay:${name}`, error)
     try {
       this.props.onDismiss?.()
     } catch (failure) {
-      console.error(`ds-bot: failed to dismiss overlay '${name}'`, failure)
+      console.error(`anbot: failed to dismiss overlay '${name}'`, failure)
     }
     if (this.props.notify !== false) {
       try {
         this.props.actions?.notice?.(t('This view closed because of an error.'))
       } catch (failure) {
-        console.error(`ds-bot: failed to notify overlay '${name}'`, failure)
+        console.error(`anbot: failed to notify overlay '${name}'`, failure)
       }
     }
   }

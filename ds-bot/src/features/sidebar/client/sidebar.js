@@ -8,10 +8,10 @@ import { PlusIcon, SearchIcon, SidebarIcon, GearIcon, PinMarkIcon, PhoneIcon, Pl
 import { MAIN_LOOK } from '../../avatars/client.characters.js'
 import { ANBOT_MARKS } from '../../../client/marks/anbot-assets.js'
 import { botState, BotAvatar, RoomAvatar } from '../../../client/mark.js'
-import { AgentBadge } from '../../local-agents/client.agent-badge.js'
+import { AgentBadge } from '../../ui-kit/client.badges.js'
+import { Shimmer, workPhrase } from '../../ui-kit/client.work.js'
 import { SidebarTaskPill, taskCountsOf } from '../../tasks/client.bot-tasks.js'
 import { reducedMotion } from '../../team-board/client.activity-row.js'
-import { Shimmer, workPhrase } from '../../../client/cells.js'
 import { SPRING_GLIDE, SPRING_SHAPE, useLinger, useViewport, viewBottom } from '../../../client/motion.js'
 import { startEntrance } from '../../onboarding/client.entrance.js'
 import { hostText, t } from '../../../client/i18n.js'
@@ -804,8 +804,10 @@ export function TeamSidebar(props) {
         h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }))
   // A lead's row is its conversation, like every other row (D-197): the page is
   // reached from the row's menu and from the conversation header, never by the pick.
+  // The pick opens the lead's conversation, as every other row's does.
   const leadRows = leads.map(({ lead, pros }) => h(LeadBlock, {
     key: lead.id, lead, pros, note: leadNotes[lead.id] ?? '', rowProps, markedUnread,
+    onOpen: () => rowActions.openLead?.(lead.id),
   }))
   // Only professional Bots that no lead manages stay in a separate group.
   const directRows = direct.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))
@@ -994,7 +996,7 @@ function useReportReady(drawn, roster) {
     if (!drawn || readyReported) return
     readyReported = true
     void Promise.resolve().then(() => {
-      const app = globalThis.dsBotApp
+      const app = globalThis.anbotApp
       if (typeof app?.ready !== 'function') return undefined
       startEntrance(app, () => mainMarkOf(roster?.mainBotId))
       return app.ready()

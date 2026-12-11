@@ -15,7 +15,7 @@ const DAY = 'evidence-2026-01-01.jsonl'
 const bots = { a: { id: 'a', name: 'Chief', model: 'deepseek/chat' }, b: { id: 'b', name: 'Writer', model: 'deepseek/chat' } }
 
 const evidenceRts = (t, { readOnly, state, home: given } = {}) => {
-  const home = given ?? mkdtempSync(join(tmpdir(), 'ds-bot-growth-'))
+  const home = given ?? mkdtempSync(join(tmpdir(), 'anbot-growth-'))
   if (given === undefined) {
     t.after(async () => {
       await rt.ctx?.dispose?.()

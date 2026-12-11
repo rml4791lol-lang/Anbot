@@ -216,19 +216,19 @@ export default {
           if (bytes !== undefined) {
             const buffer = Buffer.from(bytes)
             images.push({ mediaType: imageMediaType(buffer), data: buffer.toString('base64') })
-          } else env.log?.warn?.('ds-bot im: feishu image download failed for %s', String(message.message_id ?? ''))
+          } else env.log?.warn?.('anbot im: feishu image download failed for %s', String(message.message_id ?? ''))
         }
         for (const key of post?.imageKeys ?? []) {
           const bytes = await downloadResource(message.message_id, key, 'image')
           if (bytes === undefined) {
-            env.log?.warn?.('ds-bot im: feishu post image download failed for %s', String(message.message_id ?? ''))
+            env.log?.warn?.('anbot im: feishu post image download failed for %s', String(message.message_id ?? ''))
             continue
           }
           try {
             const buffer = Buffer.from(bytes)
             images.push({ mediaType: imageMediaType(buffer), data: buffer.toString('base64') })
           } catch (error) {
-            env.log?.warn?.('ds-bot im: feishu post image skipped for %s: %s', String(message.message_id ?? ''), error?.message ?? error)
+            env.log?.warn?.('anbot im: feishu post image skipped for %s: %s', String(message.message_id ?? ''), error?.message ?? error)
           }
         }
         const files = []
@@ -236,7 +236,7 @@ export default {
         if (fileName !== undefined && content.file_key !== undefined) {
           const bytes = await downloadResource(message.message_id, content.file_key, 'file')
           if (bytes !== undefined) files.push({ name: fileName, data: bytes })
-          else env.log?.warn?.('ds-bot im: feishu %s download failed for %s', String(message.message_type), String(message.message_id ?? ''))
+          else env.log?.warn?.('anbot im: feishu %s download failed for %s', String(message.message_type), String(message.message_id ?? ''))
         }
         const sender = event.sender?.sender_id?.open_id ?? event.sender?.user_id ?? ''
         await handlers.onMessage({
@@ -293,7 +293,7 @@ export default {
       let pingEvery = 90_000
       try {
         const answer = await postAppCredentials(env, `${apiBase(env, fields)}/callback/ws/endpoint`,
-          { AppID: appId, AppSecret: appSecret }, { locale: 'zh', 'user-agent': 'DS-Bot' })
+          { AppID: appId, AppSecret: appSecret }, { locale: 'zh', 'user-agent': 'Anbot' })
         const body = await answer.json().catch(() => ({}))
         url = body.data?.URL
         if (!answer.ok || url === undefined || (body.code !== undefined && body.code !== 0)) {
@@ -394,7 +394,7 @@ export default {
           frame.payload = Buffer.concat([...held.received.keys()].sort((a, b) => a - b).map(s => held.received.get(s)))
           parts.delete(messageId)
         }
-        void dispatch(type, frame.payload).catch(error => env.log?.warn?.('ds-bot im: feishu event failed: %s', error?.message ?? error))
+        void dispatch(type, frame.payload).catch(error => env.log?.warn?.('anbot im: feishu event failed: %s', error?.message ?? error))
       })
       next.addEventListener('open', () => {
         if (!current()) return
@@ -656,7 +656,7 @@ async function resource(env, base, token, messageId, key, type, limit = FILE_LIM
   }
   const got = await readCappedBytes(response, limit)
   if (got.overLimit) {
-    env.log?.warn?.('ds-bot im: feishu %s over %d byte cap, skipped', type, limit)
+    env.log?.warn?.('anbot im: feishu %s over %d byte cap, skipped', type, limit)
     return undefined
   }
   return got.bytes === undefined ? undefined : new Uint8Array(got.bytes.buffer, got.bytes.byteOffset, got.bytes.byteLength)

@@ -17,6 +17,9 @@ export const QUOTA_HOLD_MS = 6 * HOUR_MS
 export const STUCK_QUIET_MS = 15 * 60 * 1000
 export const FINDING_WINDOW_MS = DAY_MS
 export const FINDING_REPEAT = 2
+// How long after a bad turn a user message still reads as a retry, and how long the silence
+// after one has to last before it reads as giving up.
+export const CORRECTION_WINDOW_MS = 5 * 60 * 1000
 const SCAN_MS = 60 * 1000
 const CHARS_PER_TOKEN = 4
 const DATED = /(\d{4}-\d{2}-\d{2})/
@@ -106,6 +109,16 @@ export function sideRequestOverflow(failure) {
   const message = String(failure.message ?? '')
   return failure.code === 'CONTEXT_WINDOW_EXCEEDED' || failure.status === 413
     || /context window|maximum context|too many tokens|payload too large|request entity too large|token.*limit/i.test(message)
+}
+
+// The words people use when the answer missed. It is a correction signal for the turn
+// ledger, never a repair ticket: an answer that needed a second try is not a host defect.
+const CORRECTION = /不对|错了|搞错|不是这样|不是这个|重做|重新做|再做一遍|没按|跑偏|答非所问|wrong|not what i asked|redo|try again/i
+
+export function correctionKind(text) {
+  const value = String(text ?? '')
+  if (value.trim() === '') return undefined
+  return CORRECTION.test(value) ? 'explicit' : undefined
 }
 
 export function complaintKind(text) {
@@ -205,7 +218,7 @@ export function issueText(finding) {
   return [
     '[Self-repair]',
     'This problem has repeated and there is no professional Bot to change the code.',
-    'Call prepare_ds_bot_issue so the user can confirm a public report. Do not publish it yourself and do not edit files.',
+    'Call prepare_anbot_issue so the user can confirm a public report. Do not publish it yourself and do not edit files.',
     'Tell the user one short sentence in plain Chinese.',
     `Finding (${finding?.count ?? 0}): ${finding?.text ?? ''}`,
   ].join('\n')
@@ -252,7 +265,7 @@ export function releaseStuckEntry(entry) {
 }
 
 const relay = (text, role) => createUserMessage({
-  source: { kind: SOURCE_KIND, form: 'relay', role, senderName: 'DS Bot' },
+  source: { kind: SOURCE_KIND, form: 'relay', role, senderName: 'Anbot' },
   content: [{ type: 'text', text }],
 })
 
@@ -318,7 +331,7 @@ async function switchAndContinue(rt, plan) {
   const bot = rt.botOf?.(plan.botId)
   if (bot !== undefined) {
     try { await rt.applyModel?.(bot, { force: true }) } catch (error) {
-      rt.warn?.('ds-bot: the quota fallback was not applied: %s', error?.message ?? error)
+      rt.warn?.('anbot: the quota fallback was not applied: %s', error?.message ?? error)
     }
   }
   const agent = rt.agentOf?.(plan.sessionId) ?? await rt.resolveAgent?.(plan.sessionId).catch(() => undefined)
@@ -327,7 +340,7 @@ async function switchAndContinue(rt, plan) {
   const current = agent.model?.current?.()
   if (route !== undefined && (current?.provider !== route.provider || current?.model !== route.model)) {
     try { agent.model?.select?.(route) } catch (error) {
-      rt.warn?.('ds-bot: the Session did not move off the exhausted route: %s', error?.message ?? error)
+      rt.warn?.('anbot: the Session did not move off the exhausted route: %s', error?.message ?? error)
     }
   }
   const tellUser = anbotOf(rt.state) === plan.botId
@@ -348,6 +361,11 @@ export function install(rt) {
   seenOf(state)
   const pending = new Map()
   const notedStuck = new Map()
+  // The turns the user has not answered yet: a bad turn opens the window, a message closes
+  // it, and tick() counts the silence as giving up.
+  const abandoned = new Map()
+  // The last turn each Session already reported a retry for, so one retry is noted once.
+  const retried = new Map()
 
   rt.routeHeldUntil = ref => {
     const until = holdsOf(state)[ref]
@@ -367,17 +385,48 @@ export function install(rt) {
   })
 
   ctx.on?.('session/event', (session, event) => {
-    if (event?.type === 'turn/end' && event.data?.reason?.kind === 'error') {
-      const plan = pending.get(session?.id)
-      if (plan !== undefined) {
-        pending.delete(session.id)
-        queueMicrotask(() => { void switchAndContinue(rt, plan) })
+    if (event?.type === 'turn/end') {
+      if (event.data?.reason?.kind === 'error') {
+        const plan = pending.get(session?.id)
+        if (plan !== undefined) {
+          pending.delete(session.id)
+          queueMicrotask(() => { void switchAndContinue(rt, plan) })
+        }
+      }
+      // Only a Bot Session has a user who can come back: a plain DSH Agent's turn ends here
+      // too, and counting its silence would invent corrections nobody made.
+      const ended = session?.id
+      if (typeof ended === 'string' && rt.isBotSession?.(ended) !== false) {
+        const bad = event.data?.reason?.kind === 'error' || event.data?.reason?.kind === 'aborted'
+        if (bad) abandoned.set(ended, Number.isFinite(event.time) ? event.time : Date.now())
+        else {
+          abandoned.delete(ended)
+          retried.delete(ended)
+        }
       }
     }
     if (event?.type !== 'user/message' || event.data?.source?.kind !== 'user') return
     const sessionId = session?.id
     if (typeof sessionId !== 'string' || rt.isBotSession?.(sessionId) === false) return
     const text = userText(event)
+    const at = Number.isFinite(event.time) ? event.time : Date.now()
+    const botId = rt.selfOf?.(sessionId)
+    // A correction is not a failure: it says the answer missed. It goes to the turn ledger
+    // for the digest and never to the repair queue, and no words of it are kept.
+    const correction = correctionKind(text)
+    abandoned.delete(sessionId)
+    if (correction !== undefined) {
+      rt.noteCorrection?.({ botId, sessionId, kind: correction, at })
+    } else {
+      // A message that follows a bad turn inside the window is a retry: the user did not
+      // give up. Turn times are compared, never texts.
+      const last = rt.lastTurnOf?.(sessionId)
+      const bad = last !== undefined && (last.out === 'failed' || last.out === 'cancelled')
+      if (bad && at - last.at <= CORRECTION_WINDOW_MS && retried.get(sessionId) !== last.at) {
+        retried.set(sessionId, last.at)
+        rt.noteCorrection?.({ botId, sessionId, kind: 'resend', at })
+      }
+    }
     const kind = complaintKind(text)
     if (kind === undefined) return
     const code = kind === 'route' ? 'QUOTA' : kind === 'turn' ? 'STUCK_TURN' : kind === 'side' ? 'SIDE_REQUEST' : 'COMPLAINT'
@@ -388,6 +437,12 @@ export function install(rt) {
     if (rt.readOnly?.() !== undefined) return
     if (rt.featureEnabled?.('anbot:self-repair') === false) return
     const now = Date.now()
+    // A bad turn nobody came back to is the signal that the failure cost the user the work.
+    for (const [sessionId, at] of abandoned) {
+      if (now - at < CORRECTION_WINDOW_MS) continue
+      abandoned.delete(sessionId)
+      rt.noteCorrection?.({ botId: rt.selfOf?.(sessionId), sessionId, kind: 'abandon', at })
+    }
     const live = rt.live
     if (live !== undefined) {
       for (const [sessionId, entry] of live) {
@@ -454,8 +509,8 @@ export function install(rt) {
     if (dirty) await rt.save?.()
   }
 
-  const timer = setInterval(() => { void tick().catch(error => rt.warn?.('ds-bot: self-repair failed: %s', error?.message ?? error)) }, SCAN_MS)
+  const timer = setInterval(() => { void tick().catch(error => rt.warn?.('anbot: self-repair failed: %s', error?.message ?? error)) }, SCAN_MS)
   timer.unref?.()
-  ctx.effect?.(() => () => clearInterval(timer), 'ds-bot: self-repair')
+  ctx.effect?.(() => () => clearInterval(timer), 'anbot: self-repair')
   rt.selfRepairTick = tick
 }

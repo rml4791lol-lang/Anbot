@@ -108,6 +108,8 @@ function setup(t, options = {}) {
       signal: new AbortController().signal,
       ...payload,
     }, async () => ({ kind: 'enter', messages: payload.messages ?? [] }))
+    // The reader runs beside the turn; wait for it unless the test wants it in flight.
+    if (options.settleRead !== false) await rt.intentReadyForTurn?.('anbot', 1)
     // The turn commits its user message after the pre-step; the reader's record waits
     // for it, as in DSH.
     const userEvent = user === undefined
@@ -142,6 +144,29 @@ test('the intent record lands right after the user message it read', async t => 
   await step()
   assert.deepEqual(Array.from(events, event => event.type), ['user/message', 'plugin:anbot/intent'])
   assert.equal(events[1].seq, events[0].seq + 1, 'the card waits for the message and lands after it')
+})
+
+test('a read that lands after its message still writes the record right after it', async t => {
+  let open
+  const hold = new Promise(resolve => { open = resolve })
+  const { rt, events, step } = setup(t, { recordUser: true, hold, settleRead: false })
+  // Sending returns at once: the turn's first step no longer waits for the reader.
+  assert.deepEqual(await step(), { kind: 'enter', messages: [] })
+  assert.deepEqual(Array.from(events, event => event.type), ['user/message'])
+  open()
+  await rt.intentReadyForTurn('anbot', 1)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(Array.from(events, event => event.type), ['user/message', 'plugin:anbot/intent'])
+  assert.equal(events[1].seq, events[0].seq + 1, 'the card still lands right after its message')
+})
+
+test('a chat command, or a team of one Bot, is not read', async t => {
+  const command = setup(t)
+  await command.step({ messages: [{ role: 'user', content: [{ type: 'text', text: '/clear' }], source: { kind: 'user' }, id: 'c1' }] })
+  assert.equal(command.calls.length, 0, 'a command is not a task')
+  const single = setup(t, { patch: { mainBotIds: ['anbot'], bots: { anbot: { id: 'anbot', name: 'Anbot', role: 'Chief', sessionId: 'anbot', createdAt: 1 } } } })
+  await single.step()
+  assert.equal(single.calls.length, 0, 'a team of one Bot has nobody to delegate to')
 })
 
 test("the reader's records are read back after a restart, with the card", async t => {

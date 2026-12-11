@@ -10,9 +10,9 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { format } from 'node:util'
 import { createRuntime } from '../index.js'
-import { MEMORY_LIMITS, wordsOf } from '../src/features/memory/host/memory-entries.js'
+import { MEMORY_LIMITS, wordsOf } from '../src/shared/memory-entries.js'
 import { PENDING_FILE, record as pendingRecord } from '../src/features/memory/host/memory-pending.js'
-import { pickRecalled, rankEntries } from '../src/features/memory/host/memory-search.js'
+import { pickRecalled, rankEntries } from '../src/shared/memory-search.js'
 import { estimateTokens } from '../src/host/text.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -43,7 +43,7 @@ const ownChat = [
   { event: { seq: 11, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'Saved.' }] } } } },
 ]
 
-function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-mem-opt-')), replies = [], config = {}, modelInfo = () => ({}) } = {}) {
+function start({ home = mkdtempSync(join(tmpdir(), 'anbot-mem-opt-')), replies = [], config = {}, modelInfo = () => ({}) } = {}) {
   if (!existsSync(join(home, 'state.json'))) writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const ctx = fakeContext()
   const warnings = []
@@ -104,7 +104,7 @@ async function runPreStep(ctx, sessionId, messages, history = []) {
 async function recallOf(ctx, sessionId, text, { source = { kind: 'user' }, history = [] } = {}) {
   const messages = text === '' ? [] : [{ role: 'user', source, content: [{ type: 'text', text }] }]
   const decision = await runPreStep(ctx, sessionId, messages, history)
-  return decision.messages.find(item => item.source?.kind === 'ds-bot-memory-recall')
+  return decision.messages.find(item => item.source?.kind === 'anbot-memory-recall')
 }
 
 async function summarized(call, botId = 'b2') {
@@ -120,7 +120,7 @@ async function summarized(call, botId = 'b2') {
 // expired-entry daily due(), and non-starving round-robin scheduler.
 
 test('P0-1: tidy uses O(1) retired offset/hash undo on >600 KB retired.jsonl, prunes old batch files, and recovers idempotently', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-mem-opt-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-mem-opt-'))
   const dir = join(home, 'memory', 'bots', 'b2')
   mkdirSync(join(dir, 'tidy'), { recursive: true })
   const facts = Array.from({ length: 12 }, (_, at) => `- Fact number ${at + 1} [id: a${String(at).padStart(3, '0')}; added: 2026-10-01]`)
@@ -211,7 +211,7 @@ test('P0-1: tidy uses O(1) retired offset/hash undo on >600 KB retired.jsonl, pr
 })
 
 test('P0-1: tidy bounds LLM prompt size on large multi-topic memories and enforces 16 KB / 40 topic caps on move', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-mem-opt-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-mem-opt-'))
   const dir = join(home, 'memory', 'bots', 'b2')
   mkdirSync(dir, { recursive: true })
   const mainLines = Array.from({ length: 10 }, (_, i) => `- Core item ${i + 1} [id: b${String(i).padStart(3, '0')}; added: 2026-10-01]`)
@@ -250,7 +250,7 @@ test('P0-1: tidy bounds LLM prompt size on large multi-topic memories and enforc
 })
 
 test('P0-1: failing scope backs off without starving other scopes, and expired entries trigger daily tidy without new writes', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-mem-opt-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-mem-opt-'))
   const dirM1 = join(home, 'memory', 'bots', 'm1')
   const dirB2 = join(home, 'memory', 'bots', 'b2')
   mkdirSync(dirM1, { recursive: true })
@@ -563,7 +563,7 @@ test('P1-2: bot_recall disambiguates same-named topics across scopes, ranks rare
 // P1-3: Bounded startSummary & memoryAsk + reverse-chunked readTail & memoryHistory.
 
 test('P1-3: startSummary excludes expired entries and bounds prompt; memoryAsk bounds prompt while prioritizing matching topic entries', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-mem-opt-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-mem-opt-'))
   const dir = join(home, 'memory', 'bots', 'b2')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'MEMORY.md'), '# Memory\n\n- Active resident fact [id: a001]\n- Expired summary decoy [id: a002; until: 2020-01-01]\n\n## Index\n')
@@ -612,7 +612,7 @@ test('P1-3: startSummary excludes expired entries and bounds prompt; memoryAsk b
 })
 
 test('P1-3: memoryHistory and readTail read multi-chunk UTF-8 journal backwards without full-file readFileSync', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-mem-opt-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-mem-opt-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   const journalPath = join(home, 'memory', 'journal.jsonl')
   const baseMs = Date.parse('2026-10-01T00:00:00.000Z')

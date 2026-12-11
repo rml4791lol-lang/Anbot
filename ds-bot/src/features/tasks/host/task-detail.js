@@ -1,4 +1,4 @@
-// A selected-task read projection over the goal task or open work DS Bot already keeps.
+// A selected-task read projection over the goal task or open work Anbot already keeps.
 // Session records are supplied by the channel; this module only joins and labels them.
 import { isLiveDataMode, resolveDataMode } from '../../../shared/data-mode.js'
 import { evidenceForRecord, normalizeEvidenceTrust, projectTaskVerification } from './task-verification.js'

@@ -359,7 +359,7 @@ export function DraftKeeper({ sessionId, inputActions, useInput, useRoster, useR
     } catch (error) {
       if (added.length > 0 && !attached) actions.releaseDraftFiles?.(added)
       ok = false
-      console.warn('[ds-bot] could not put the draft back', error)
+      console.warn('[anbot] could not put the draft back', error)
     }
     // A restore that failed outside a send is not tried again on every later send: the
     // draft is kept from what the box holds now, and the user hears the files are gone.
@@ -392,7 +392,7 @@ export function DraftKeeper({ sessionId, inputActions, useInput, useRoster, useR
       }
       actions.consumeRescuedDraft?.(chatId, sessionId, rescued)
     } catch (error) {
-      console.warn('[ds-bot] could not return the question draft', error)
+      console.warn('[anbot] could not return the question draft', error)
     }
   }, [current, rescueBlocked, hasChips, chatId, sessionId, inputActions, rescued])
   useEffect(() => {

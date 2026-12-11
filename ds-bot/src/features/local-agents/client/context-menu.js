@@ -55,7 +55,9 @@ export function ContextMenu({ menu, roster, actions, useWork, leaving = false })
       bot ? [t('Edit Bot'), GearIcon, () => actions.openSettings('bots', bot.id)] : null,
       room ? [t('Group settings'), GearIcon, () => actions.openSettings('groups', room.id)] : null,
       room ? [t('Rename group'), PencilIcon, () => actions.renameBot(room.id)] : null,
-      bot && isMainBot && typeof actions.openLead === 'function' ? [t('Open its page'), GaugeIcon, () => actions.openLead(bot.id)] : null,
+      // The primary Main Bot has no page: the host registers `lead:<id>` for mainBotIds[1..] only,
+      // so offering it here would close the panel and open nothing.
+      bot && isMainBot && !isTile && typeof actions.openLead === 'function' ? [t('Open its page'), GaugeIcon, () => actions.openLead(bot.id)] : null,
       bot ? [t('Duplicate'), DuplicateIcon, async () => { const copy = await actions.duplicateBot(bot.id); actions.openSession(copy.id) }] : null,
       // An archived Bot is restored first: a Main Bot is never archived.
       bot && !isMainBot && !bot.archived ? [t('Make Main Bot'), StarLineIcon, () => actions.setMain(bot.id, true)] : null,
@@ -122,7 +124,7 @@ function AgentMenu({ menu, roster, actions, leaving }) {
     index > 0 ? h('div', { className: 'bt-menu-sep', role: 'separator' }) : null,
     group.map(([label, Icon, run, danger]) => h('button', {
       key: label, type: 'button', role: 'menuitem', className: danger ? 'bt-danger' : undefined,
-      onClick: () => { actions.closeMenu(); void Promise.resolve(run()).catch(error => console.warn('[ds-bot]', error)) },
+      onClick: () => { actions.closeMenu(); void Promise.resolve(run()).catch(error => console.warn('[anbot]', error)) },
     }, h(Icon), h('span', { className: 'bt-menu-label' }, label)),
     )))
   return h('div', { ref, className: 'bt-menu', role: 'menu', 'aria-label': menu.kind === 'agent' ? 'DSH Agent' : t('Session actions'), style: place, 'data-leaving': leaving || undefined }, rows)

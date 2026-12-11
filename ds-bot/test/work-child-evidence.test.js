@@ -52,7 +52,7 @@ const sentTo = (host, id) => host.agentOf(id).calls.filter(([kind]) => kind === 
 
 test('the 负责人 hands the verified child result back up: its reply closes its own ticket as verified', async (t) => {
   const host = await startTicketHost(t, { state: team() })
-  const { parent, child } = await chain(host)
+  const { parent } = await chain(host)
   host.turns.take('writer')
   presented(host, 'writer', '/w/reports/brief.md')
   host.turns.run('writer', 'c1', 'bash', { command: 'grep -Eq "来源|出处" reports/brief.md' })

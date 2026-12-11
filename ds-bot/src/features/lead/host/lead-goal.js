@@ -4,7 +4,7 @@
 // The engine is goals.js; this tool only supplies the target and the ledger.
 import { randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { output } from '../../../host/tools.js'
+import { output } from '../../../shared/tool-fields.js'
 import { completeGoal, draftGoal, goalPlan, passGoal, pauseGoal, resumeGoal, reworkGoal, reviseGoal, startGoal, stopGoal, taskGoal } from '../../goals/host.js'
 import { headOf } from '../../../host/text.js'
 

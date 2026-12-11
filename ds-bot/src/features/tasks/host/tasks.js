@@ -4,7 +4,9 @@
 // live on the room beside its goal, memory and folder, so they go when the group goes.
 import { randomBytes } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { output } from '../../../host/tools.js'
+import { output } from '../../../shared/tool-fields.js'
+import { registerStorageProvider } from '../../../host/storage/index.js'
+import { tasksStorageProvider } from './storage-provider.js'
 
 const OPEN_STATUSES = ['active', 'review', 'blocked']
 const GOAL_MAX = 200
@@ -21,7 +23,7 @@ export const openTasksOf = room => listOf(room).filter(task => OPEN_STATUSES.inc
 export const pastTasksOf = room => listOf(room).filter(task => !OPEN_STATUSES.includes(task.status))
 const newId = () => `t_${randomBytes(4).toString('hex')}`
 
-// Why DS Bot blocked a task: the member's turn failed, or the user stopped it. The panel
+// Why Anbot blocked a task: the member's turn failed, or the user stopped it. The panel
 // words the same facts in the user's language.
 export const blockedLine = blocked => blocked.cause === 'stopped' ? 'stopped by the user'
   : blocked.cause === 'restarted' ? 'not updated after DeepSeek Harness restarted'
@@ -35,6 +37,7 @@ function pickTask(room, id, botId) {
 }
 
 export function install(rt) {
+  registerStorageProvider(rt, tasksStorageProvider(rt))
   const open = (room, botId, goal) => {
     const text = oneLine(goal, GOAL_MAX)
     if (text === '') return { error: 'A task needs a one-line goal.' }

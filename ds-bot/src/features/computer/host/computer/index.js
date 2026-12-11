@@ -1,5 +1,5 @@
 // Computer use: Bots operate the user's own apps through the DSH provider this
-// module mounts when the switch is on. DS Bot owns what the provider leaves to its
+// module mounts when the switch is on. Anbot owns what the provider leaves to its
 // caller: per-Bot levels, per-Bot app consent, one-Bot-per-app leases, the
 // indicator, and take-over/hand-back.
 import { randomUUID } from 'node:crypto'
@@ -11,7 +11,7 @@ import { classify, isComputerTool, levelAllows, LEVELS, DRIVER_GLOBAL, DRIVER_LI
 import { createLeases } from './leases.js'
 import { prepareComputerHelper } from './mac-helper.js'
 import { REPLY_KIND, SOURCE_KIND } from '../../../../host/constants.js'
-import { output } from '../../../../host/tools.js'
+import { output } from '../../../../shared/tool-fields.js'
 
 const REGISTRY_PACKAGE = '@deepseek-ai/dsh-computer-use'
 const PROVIDER_PACKAGES = {
@@ -55,7 +55,7 @@ const PROTECTED_IDS = new Set([
   'com.apple.passwords',
 ])
 const PROTECTED_NAMES = new Set(['anbot', 'ds bot', 'deepseek harness', 'dsh', 'dsh desktop', 'dsh computer use', 'dsh computer use dev', 'system settings', 'settings', 'keychain access', 'passwords', 'credential manager', 'control panel', LEGACY_NAME])
-const PROTECTED_EXES = new Set(['anbot', 'dsbot', 'dsh', 'dsh-desktop', 'dsh-cua-native', 'dsh computer use', 'systemsettings', 'keychain access', 'passwords', 'credentialmanager', 'credwiz', 'control', ...LEGACY_EXECUTABLES])
+const PROTECTED_EXES = new Set(['anbot', 'anbot', 'dsh', 'dsh-desktop', 'dsh-cua-native', 'dsh computer use', 'systemsettings', 'keychain access', 'passwords', 'credentialmanager', 'credwiz', 'control', ...LEGACY_EXECUTABLES])
 
 export function isProtectedApp(app) {
   if (app === undefined || app === null) return false
@@ -109,7 +109,7 @@ export function install(rt) {
   const setProviderStatus = (next) => {
     if (next.state === providerStatus.state && next.name === providerStatus.name && next.message === providerStatus.message) return
     providerStatus = next
-    void rt.save().catch(error => rt.warn('ds-bot: computer-use status not saved: %s', error))
+    void rt.save().catch(error => rt.warn('anbot: computer-use status not saved: %s', error))
   }
   let mountedByUs = false
   let registryFiber
@@ -194,7 +194,7 @@ export function install(rt) {
         const provider = await importPackage(name).catch(error => { throw missing(error, [name]) })
         if (stopped || !enabled()) return
         const config = process.platform === 'darwin' ? { agentPreset: false } : {}
-        const { DS_BOT_RUNTIME_DIR: runtimeDir, DS_BOT_COMPUTER_HELPER_HOME: home } = process.env
+        const { ANBOT_RUNTIME_DIR: runtimeDir, ANBOT_COMPUTER_HELPER_HOME: home } = process.env
         if (process.platform === 'darwin' && runtimeDir && home) {
           try {
             config.helperPath = await prepareComputerHelper({ runtimeDir, home })
@@ -270,8 +270,8 @@ export function install(rt) {
   function applyComputer(agent) {
     const id = agent?.session?.id ?? agent?.id
     if (stopped || disposedAgents.has(agent) || typeof id !== 'string' || agent?.ctx === undefined) return
-    // DS Bot governs Bots, and any Session on the provider it mounted itself. A plain DSH
-    // Session on DSH's own Computer Use plugin is not DS Bot's to touch (#1101).
+    // Anbot governs Bots, and any Session on the provider it mounted itself. A plain DSH
+    // Session on DSH's own Computer Use plugin is not Anbot's to touch (#1101).
     const want = maskable(agent) ? 'allow' : isBotAt(id) || mountedByUs ? 'deny' : 'leave'
     let held = applied.get(id)
     if (held !== undefined && held.agent === agent && held.mode === want) {
@@ -337,7 +337,7 @@ export function install(rt) {
           }
         }
         for (const agent of [...byId.values(), ...extra]) {
-          try { applyComputer(agent) } catch (error) { rt.warn('ds-bot: computer-use masking on %s failed: %s', agent?.session?.id, error) }
+          try { applyComputer(agent) } catch (error) { rt.warn('anbot: computer-use masking on %s failed: %s', agent?.session?.id, error) }
         }
       } while (refreshQueued && !stopped)
     } finally {
@@ -349,7 +349,7 @@ export function install(rt) {
       await rt.load()
       applyComputer(agent)
     } catch (error) {
-      rt.warn('ds-bot: computer-use masking on agent/created failed: %s', error)
+      rt.warn('anbot: computer-use masking on agent/created failed: %s', error)
     }
   })
   ctx.on('agent/disposed', ({ agent }) => {
@@ -438,7 +438,7 @@ export function install(rt) {
     }
     return undefined
   }
-  // What a result tells DS Bot about apps: getApp returns the handle plus the app's
+  // What a result tells Anbot about apps: getApp returns the handle plus the app's
   // identity; driver lists name pids.
   const recordAppResult = async (exec, call, result) => {
     const sessionId = exec.agent?.id
@@ -661,7 +661,7 @@ export function install(rt) {
   const driverSessionOf = (botId) => {
     let hash = 0
     for (const ch of String(botId)) hash = ((hash << 5) - hash + ch.charCodeAt(0)) | 0
-    return `dsbot-${(hash >>> 0).toString(16)}`
+    return `anbot-${(hash >>> 0).toString(16)}`
   }
   // The registered tool's schema decides whether a session argument is legal —
   // some driver inputs deny unknown fields, so nothing is injected without it.
@@ -789,10 +789,10 @@ export function install(rt) {
     return true
   }
   // macOS: the provider's own getApp and system-pointer consent questions reach us as
-  // user-questions requests. For Bot Sessions DS Bot answers them itself, by the Bot's
+  // user-questions requests. For Bot Sessions Anbot answers them itself, by the Bot's
   // level and card rules; anything else passes to the next answerer. Prepend like
   // approvals.js: DSH's own answerer is registered first and would hold the request on
-  // a card DS Bot never draws.
+  // a card Anbot never draws.
   ctx.on('user-questions/request', async function computerConsent(request, next) {
     const pointerQuestion = request?.questions?.find(item => item?.id === 'cua-mouse-control')
     const question = pointerQuestion ?? request?.questions?.find(item => item?.id === 'cua-app-access')
@@ -875,7 +875,7 @@ export function install(rt) {
       if (app.unknown === true) {
         return { kind: 'deny', reason: `Access to ${app.name} was revoked. Select it again with getApp.` }
       }
-      // macOS: DS Bot requires its own Always grant or a "This time" for this
+      // macOS: Anbot requires its own Always grant or a "This time" for this
       // Session, so a revoke bites at once. A saved DSH decision can let getApp
       // through without asking here; then the first real call asks by card.
       const decisions = decisionsOf(bot.id, sessionId)
@@ -977,7 +977,7 @@ export function install(rt) {
       await recordAppResult(exec, call, payload)
       // A successful getApp returns its handle whether or not the provider's own
       // consent ran (its session decisions persist for the Bot's whole Session,
-      // so a revoked app never asks again). DS Bot decides here by its own rules:
+      // so a revoked app never asks again). Anbot decides here by its own rules:
       // protected, an earlier deny, a This time or a grant, else the same card.
       if (call.provider === 'cua' && call.method === 'getApp' && payload !== null && typeof payload === 'object') {
         const consent = await consentAfterGetApp(exec, call, payload)
@@ -1118,9 +1118,9 @@ export function install(rt) {
     },
   })
 
-  // ---- DS Bot's own prompt section for Bots that may use the computer ----
+  // ---- Anbot's own prompt section for Bots that may use the computer ----
   ctx.effect(() => ctx.systemPrompt.section({
-    name: 'computer-use:ds-bot',
+    name: 'computer-use:anbot',
     order: typeof ctx.systemPrompt?.getSectionOrder === 'function' ? ctx.systemPrompt.getSectionOrder('TOOL_COMPUTER_USE') : 0,
     interpolate: false,
     text: (context) => {
@@ -1139,7 +1139,7 @@ export function install(rt) {
         '- Never operate Anbot, DeepSeek Harness, the DSH Computer Use helper, system settings, or password stores.',
       ].join('\n')
     },
-  }), 'ds-bot: computer use section')
+  }), 'anbot: computer use section')
 
   // ---- Actions exposed to the channel ----
   const setEnabled = async (value) => {
@@ -1199,7 +1199,7 @@ export function install(rt) {
     // touched when no other Bot holds an Always grant for that app id.
     // DSH's "Allow for this session" outlives the grant, so a revoke must deny
     // the provider's decision too or the Bot keeps using the app. Other Bots'
-    // grants are unaffected: their next getApp is answered by DS Bot again.
+    // grants are unaffected: their next getApp is answered by Anbot again.
     const access = service('cuaAccess')
     const recorded = [...sessionApps.values()].flatMap(map => [...map.values()])
       .find(app => app.key === appKey || app.id === appKey || normName(app.name) === normName(grant?.name ?? appKey))
@@ -1241,7 +1241,7 @@ export function install(rt) {
           const match = wantedPath !== undefined ? entry.executablePath === wantedPath : normName(entry.name) === wanted
           if (match && typeof entry.id === 'string') await access.revoke(entry.id).catch(() => {})
         }
-      } catch (error) { rt.warn('ds-bot: revoking %s in the provider failed: %s', wanted, error) }
+      } catch (error) { rt.warn('anbot: revoking %s in the provider failed: %s', wanted, error) }
     }
     return true
   }
@@ -1449,7 +1449,7 @@ export function install(rt) {
     }
     applied.clear()
     return teardownProvider()
-  }, 'ds-bot: computer use')
+  }, 'anbot: computer use')
 
   // A team that already had the switch on mounts its provider as the plugin loads.
   void rt.load().then(() => { if (enabled()) void ensureProvider() })

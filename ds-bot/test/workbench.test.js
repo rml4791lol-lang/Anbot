@@ -10,7 +10,7 @@ const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { WorkbenchView, WorkbenchPanel, ModulePanel, ModulePage, MODULE_PAGE_IDS, MODULE_TEXT } from './src/features/workbench/client/workbench.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/features/sidebar/client/side-entries.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
+    contents: "export { WorkbenchView, WorkbenchPanel, ModulePanel, ModulePage, MODULE_PAGE_IDS, MODULE_TEXT, RuntimeCard } from './src/features/workbench/client/workbench.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/features/sidebar/client/side-entries.js'\nexport { setFeatures } from './src/client/features.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -31,7 +31,7 @@ runInNewContext(outputFiles[0].text, {
   module, exports: module.exports, window, document,
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
 })
-const { WorkbenchView, ModulePage, MODULE_PAGE_IDS, MODULE_TEXT, SIDE_ENTRIES, sideEntries, panelForEntry, DICTIONARY } = module.exports
+const { WorkbenchView, ModulePage, MODULE_PAGE_IDS, MODULE_TEXT, RuntimeCard, SIDE_ENTRIES, sideEntries, panelForEntry, DICTIONARY, setFeatures } = module.exports
 
 const walk = (node, match, out = []) => {
   if (Array.isArray(node)) { node.forEach(child => walk(child, match, out)); return out }
@@ -192,11 +192,42 @@ test('an on module with no fact writes no line', () => {
   assert.equal(walk(site, node => classes(node).includes('bt-wb-line')).length, 0)
 })
 
+test('the runtime card opens the runtime page, has no crew and no switch, and leaves when the plugin is off', () => {
+  const opened = []
+  const wall = WorkbenchView({ modules, onOpen: open, onToggle: toggle, onRuntime: () => opened.push('runtime'), actions: {} })
+  const card = walk(wall, node => node.type?.name === 'RuntimeCard')[0]
+  assert.equal(card?.type, RuntimeCard)
+  const rendered = card.type(card.props)
+  assert.equal(textOf(walk(rendered, node => node.type === 'h2')[0]), 'Runtime')
+  assert.equal(textOf(walk(rendered, node => classes(node).includes('bt-wb-what'))[0]), "How Anbot's own turns went")
+  // Nothing read yet, so no line; and no crew, no turn-on button: it is not a module.
+  assert.equal(walk(rendered, node => classes(node).includes('bt-wb-line')).length, 0)
+  assert.equal(textOf(walk(rendered, node => classes(node).includes('bt-wb-none'))[0]), 'Read-only')
+  assert.equal(walk(rendered, node => classes(node).includes('bt-send')).length, 0)
+  const opener = walk(rendered, node => classes(node).includes('bt-wb-open'))[0]
+  assert.equal(opener.type, 'button')
+  assert.equal(opener.props['aria-label'], 'Open Runtime')
+  opener.props.onClick()
+  assert.deepEqual(opened, ['runtime'])
+  const go = walk(rendered, node => classes(node).includes('bt-wb-go'))[0]
+  go.props.onClick()
+  assert.deepEqual(opened, ['runtime', 'runtime'])
+  // A wall opened without the page's entry shows no card at all.
+  assert.equal(walk(WorkbenchView({ modules, onOpen: open, onToggle: toggle }), node => node.type?.name === 'RuntimeCard').length, 0)
+  // Switched off, the card renders nothing: the page it opens is gone too.
+  setFeatures({ 'anbot:insights': false })
+  const off = walk(WorkbenchView({ modules, onOpen: open, onToggle: toggle, onRuntime: () => opened.push('runtime'), actions: {} }), node => node.type?.name === 'RuntimeCard')[0]
+  assert.equal(off.type(off.props), null)
+  setFeatures({})
+})
+
 test('every module name, description and tool list is in every string table', () => {
   const keys = new Set(Object.values(MODULE_TEXT).flatMap(text => [text.name, text.what, ...(text.parts ?? [])]))
   keys.add('{n} sites online')
   keys.add('1 site online')
   keys.add('It will have:')
+  // The runtime card's own words, beside the modules'.
+  for (const key of ['Runtime', "How Anbot's own turns went", 'No turns recorded today', 'One turn', '{count} turns', '{count} failed', 'None failed']) keys.add(key)
   const missing = []
   for (const locale of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
     for (const key of keys) if (!Object.hasOwn(DICTIONARY[locale] ?? {}, key)) missing.push(`${locale}: ${key}`)
@@ -208,6 +239,7 @@ test('workbench is the first fixed entry, and a module page counts as workbench'
   assert.deepEqual(JSON.parse(JSON.stringify(SIDE_ENTRIES.map(entry => entry.id))), ['workbench', 'schedules', 'dex'])
   assert.equal(textOf(SIDE_ENTRIES[0].label), 'Workbench')
   assert.equal(panelForEntry('module:sites'), 'workbench')
+  assert.equal(panelForEntry('insights'), 'workbench')
   const here = sideEntries('workbench', {})
   assert.deepEqual(JSON.parse(JSON.stringify(here.map(entry => entry.active))), [true, false, false])
   const inModule = sideEntries('module:sites', {})
@@ -265,6 +297,7 @@ test('the workbench and module panels fetch, refresh on toggle, and unmount with
     ]
     const calls = []
     const actions = {
+      insightSummary: async () => ({ enabled: true, digest: { turns: 12, failed: 1 } }),
       modules: async () => modules,
       setModule: async (id, patch) => {
         modules = modules.map(module => (module.id === id ? { ...module, on: patch.on ?? module.on } : module))
@@ -292,6 +325,12 @@ test('the workbench and module panels fetch, refresh on toggle, and unmount with
     assert.equal(siteCard().hasAttribute('data-on'), true)
     await React.act(async () => { siteCard().querySelector('.bt-wb-go').click() })
     assert.deepEqual(calls, [['panel', 'module:sites']])
+    // The 运行 card is a fixed entry beside the modules, with today's line from the host.
+    const runtimeCard = () => [...container.querySelectorAll('.bt-wb-card')].find(card => card.querySelector('h2')?.textContent === 'Runtime')
+    assert.ok(runtimeCard())
+    assert.equal(runtimeCard().querySelector('.bt-wb-line')?.textContent, '12 turns · 1 failed')
+    await React.act(async () => { runtimeCard().querySelector('.bt-wb-go').click() })
+    assert.deepEqual(calls.at(-1), ['panel', 'insights'])
     await React.act(async () => root.unmount())
     assert.equal(container.children.length, 0)
 

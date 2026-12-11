@@ -105,9 +105,10 @@ test('beforePack runs the staging and the packaged resources list it', async () 
       async request => { asked.push(request) },
       async options => { asked.push(options) },
       ({ appDir }) => { asked.push(stageAccountConfig({ appDir })) },
+      async () => { asked.push('seed') },
     )
-    // The plugin package, the staged configuration, then the Office payload.
-    assert.deepEqual(asked.map(entry => (typeof entry === 'string' ? 'staged' : 'asked')), ['asked', 'staged', 'asked'])
+    // The plugin package, the staged configuration, the plugin seed, then the Office payload.
+    assert.deepEqual(asked.map(entry => (entry === 'seed' ? 'seed' : typeof entry === 'string' ? 'staged' : 'asked')), ['asked', 'staged', 'seed', 'asked'])
     assert.equal(existsSync(join(dir, 'build', 'account.config.json')), true)
   } finally { rmSync(dir, { recursive: true, force: true }) }
   const yml = readFileSync(new URL('../electron-builder.yml', import.meta.url), 'utf8')

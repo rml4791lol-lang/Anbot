@@ -7,12 +7,12 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 
-const dsBotDir = resolve(import.meta.dirname, '..')
-const harnessResolve = pathToFileURL(join(dsBotDir, 'test', 'harness-resolve.mjs')).href
+const anbotDir = resolve(import.meta.dirname, '..')
+const harnessResolve = pathToFileURL(join(anbotDir, 'test', 'harness-resolve.mjs')).href
 
 const spawnNode = (args, { env = process.env, onChild, stdio = ['ignore', 'pipe', 'pipe'] } = {}) => new Promise((resolveRun, rejectRun) => {
   const child = spawn(process.execPath, args, {
-    cwd: dsBotDir,
+    cwd: anbotDir,
     env,
     stdio,
   })

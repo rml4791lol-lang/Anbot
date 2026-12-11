@@ -1,11 +1,11 @@
 // Resume: Bot work that DeepSeek Harness dropped when it closed or restarted. DSH closes
 // a turn it never finished as interrupted when the Session next opens, and a clean
 // shutdown also cancels the messages still waiting in a Session's inbox; nothing would
-// ever run either again, and whoever waited for them was not told. DS Bot notes each
+// ever run either again, and whoever waited for them was not told. Anbot notes each
 // running Bot turn and each message it delivers until a turn takes it up, in
 // inflight.json; what is still noted at the next start is picked up once.
 //
-// A turn that ends while DS Bot is not watching it (the plugin reloaded, DSH went on)
+// A turn that ends while Anbot is not watching it (the plugin reloaded, DSH went on)
 // is settled from the Session's durable log: an answer that was produced goes to the Bot
 // that waits for it, and an outcome that cannot be read is said to be unknown. The
 // request itself is never sent again there.
@@ -15,8 +15,9 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { HISTORY_TIMEOUT_MS, isWorkTool, MESSAGE_INLINE_MAX, SOURCE_KIND, STEER_CUT } from '../../../host/constants.js'
 import { replaceFile } from '../../files/host.js'
-import { stripOwnName } from '../../team/host.js'
-import { answerSender, cutOffText, failureLine, turnFailure } from '../../../host/turns.js'
+import { stripOwnName } from '../../../shared/own-name.js'
+import { answerSender } from '../../../host/reply-delivery.js'
+import { cutOffText, failureLine, turnFailure } from '../../../host/turn-failure.js'
 import { textOf } from '../../../host/text.js'
 import { isActiveTask, ownChatSessions, threadCurrentOfPart, threadOfPart } from '../../../host/threads.js'
 
@@ -174,10 +175,10 @@ const keepAside = (file, reason, warn) => {
   try {
     renameSync(file, aside)
   } catch (error) {
-    warn('ds-bot: %s could not be read (%s), and it could not be kept aside: %s', file, reason, error)
+    warn('anbot: %s could not be read (%s), and it could not be kept aside: %s', file, reason, error)
     return
   }
-  warn('ds-bot: %s could not be read (%s); it was kept as %s', file, reason, aside)
+  warn('anbot: %s could not be read (%s); it was kept as %s', file, reason, aside)
 }
 
 // What the last run left: the turns it was running and the messages it was delivering.
@@ -187,7 +188,7 @@ export const readNotes = (file, warn = () => {}) => {
     text = readFileSync(file, 'utf8')
   } catch (error) {
     // A start with no notes is a start with nothing to pick up.
-    if (error?.code !== 'ENOENT') warn('ds-bot: %s could not be read: %s', file, error)
+    if (error?.code !== 'ENOENT') warn('anbot: %s could not be read: %s', file, error)
     return { turns: {}, queued: {} }
   }
   let parsed
@@ -271,7 +272,7 @@ export function install(rt) {
       due = false
       const snapshot = latest
       await writeNotes(file, snapshot)
-    }).catch(error => rt.warn('ds-bot: noting running turns failed: %s', error))
+    }).catch(error => rt.warn('anbot: noting running turns failed: %s', error))
   }
   const persistRecovery = async () => {
     if (stopped || rt.readOnly() !== undefined) throw new Error('This host cannot reserve recovery.')
@@ -282,7 +283,7 @@ export function install(rt) {
       if (stopped || rt.readOnly() !== undefined) throw new Error('This host cannot reserve recovery.')
       return writeNotes(file, latest)
     })
-    writing = reserved.catch(error => rt.warn('ds-bot: reserving recovery failed: %s', error))
+    writing = reserved.catch(error => rt.warn('anbot: reserving recovery failed: %s', error))
     await reserved
   }
   const noteSilent = (sessionId, entries) => {
@@ -420,7 +421,7 @@ export function install(rt) {
     && list.some(item => item?.args?.role === 'task-report' && item.args.taskId === taskId))
 
   // A message is done with once a turn takes it up, or once it leaves the inbox untaken
-  // while DS Bot runs: the user stopped the Bot, or DS Bot moved or withdrew it.
+  // while Anbot runs: the user stopped the Bot, or Anbot moved or withdrew it.
   ctx.on('agent/inbox/discarded', ({ agent, message } = {}) => {
     if (rt.isMovingInboxMessage?.(message?.id) === true) return
     const source = message?.source
@@ -434,7 +435,7 @@ export function install(rt) {
   let taken = Object.keys(interrupted.queued).length > 0 ? new Set() : undefined
   // The first turn event of each Session since this start, until the noted turns are
   // picked up. A turn that ends, or still runs, before one starts here outlived the
-  // last run: only DS Bot restarted (the plugin reloaded) and DSH went on.
+  // last run: only Anbot restarted (the plugin reloaded) and DSH went on.
   let firstTurn = Object.keys(interrupted.turns).length > 0 ? new Map() : undefined
   ctx.on('session/event', (session, event) => {
     const id = session?.id
@@ -637,7 +638,7 @@ export function install(rt) {
       // it is for is marked, so the answer that comes back says so.
       if (args.role === 'request' || args.role === 'stopped') rt.lateWork?.(args.exchangeId)
       const ok = await deliver({ ...args, sessionId: dest, steer: false, resent: true })
-        .then(() => true, (error) => { rt.warn('ds-bot: sending again what %s was sent failed: %s', sessionId, error); return false })
+        .then(() => true, (error) => { rt.warn('anbot: sending again what %s was sent failed: %s', sessionId, error); return false })
       if (ok && dest !== undefined) active.add(dest)
     }
     return active
@@ -696,7 +697,7 @@ export function install(rt) {
     return { answered: false }
   }
 
-  // A turn that ended while DS Bot was not watching it: its answer may exist and never
+  // A turn that ended while Anbot was not watching it: its answer may exist and never
   // have gone to the Bot that waits for it. The Session's durable log says what it did;
   // the work it was for is settled once, the way a finished turn settles it.
   async function reconcileEnded(sessionId, record, ended, prefetchedEvents) {
@@ -778,7 +779,7 @@ export function install(rt) {
         answerSender(rt, sessionId, asker, `${name} could not answer your message: its model call failed (${failureLine(failure)}). Tell the user if it matters; do not retry right away.`, undefined, { failure, dedupKey })
       } else {
         // The turn was stopped before it could answer: the sender is told, as it is told
-        // when DS Bot watches the turn end.
+        // when Anbot watches the turn end.
         answerSender(rt, sessionId, asker, `${name} was stopped before it could answer your message.`, undefined, { dedupKey, aborted: true })
       }
     }
@@ -850,7 +851,7 @@ export function install(rt) {
     await recoverTurnDeferred(sessionId, record, turn, events, name)
   }
 
-  // A turn the log shows cut off with no note: DS Bot was down when the Session took the
+  // A turn the log shows cut off with no note: Anbot was down when the Session took the
   // message up, so nothing here noted it. It is noted again, and picked up in this pass.
   const noteCutTurn = (sessionId, logTurns, exchangeId) => {
     if (turns[sessionId] !== undefined) return undefined
@@ -872,7 +873,7 @@ export function install(rt) {
     persist()
     return record
   }
-  // Reconciles a group member turn that finished or failed while DS Bot was offline,
+  // Reconciles a group member turn that finished or failed while Anbot was offline,
   // posting its unseen reply/failure once via `lateRoomReply`/`lateRoomFailure` and
   // recovering any deferred messages steered into that turn.
   async function reconcileEndedGroupTurn(sessionId, record, ended, prefetchedEvents) {
@@ -1070,7 +1071,7 @@ export function install(rt) {
           ...(files.length > 0 ? { files } : {}),
         })
       } catch (error) {
-        rt.warn('ds-bot: handing a deferred %s back to %s failed: %s', source.role, name, error)
+        rt.warn('anbot: handing a deferred %s back to %s failed: %s', source.role, name, error)
       }
     }
   }
@@ -1111,22 +1112,22 @@ export function install(rt) {
 
   async function settleEnded(sessionId, record, ended, events) {
     if (record.roomId !== undefined) {
-      await reconcileEndedGroupTurn(sessionId, record, ended, events).catch(error => rt.warn('ds-bot: settling the group turn of %s failed: %s', sessionId, error))
+      await reconcileEndedGroupTurn(sessionId, record, ended, events).catch(error => rt.warn('anbot: settling the group turn of %s failed: %s', sessionId, error))
       return
     }
     const task = rt.taskOwners?.has(sessionId)
     if (!task || isTerminalReason(ended.reason)) {
-      await reconcileEnded(sessionId, record, ended, events).catch(error => rt.warn('ds-bot: settling the work of %s failed: %s', sessionId, error))
+      await reconcileEnded(sessionId, record, ended, events).catch(error => rt.warn('anbot: settling the work of %s failed: %s', sessionId, error))
     }
     if (task) {
-      await rt.reconcileEndedTask?.(sessionId, ended).catch(error => rt.warn('ds-bot: settling task %s failed: %s', sessionId, error))
+      await rt.reconcileEndedTask?.(sessionId, ended).catch(error => rt.warn('anbot: settling task %s failed: %s', sessionId, error))
     }
   }
 
   let activeKeptWorks
 
   const NON_WAKING_INBOX_KINDS = new Set([
-    'working-directory', 'runtime-context', 'time-context', 'ds-bot-time-context',
+    'working-directory', 'runtime-context', 'time-context', 'anbot-time-context',
     'bot-memory', 'skill-catalog', 'compact-checkpoint',
   ])
   const isWakingNextStepMsg = (msg) => {
@@ -1361,7 +1362,7 @@ export function install(rt) {
                 }).catch((error) => {
                   rt.takenWork?.(parentId, workId)
                   rt.answerMissed?.(workId)
-                  rt.warn('ds-bot: waking parent work %s with recovered reply failed: %s', parentId, error)
+                  rt.warn('anbot: waking parent work %s with recovered reply failed: %s', parentId, error)
                 })
               }
             }
@@ -1394,7 +1395,7 @@ export function install(rt) {
                   ...(current.ref ? { workRef: current.ref } : {}),
                   recordExchange: false,
                   exchangeId: randomUUID(),
-                }).catch(error => rt.warn('ds-bot: waking background task %s with recovered reply failed: %s', task.id, error))
+                }).catch(error => rt.warn('anbot: waking background task %s with recovered reply failed: %s', task.id, error))
               }
             }
           }
@@ -1451,7 +1452,7 @@ export function install(rt) {
       }
       for (const [sessionId, record] of Object.entries(noted)) {
         const events = await logOf(sessionId).catch((error) => {
-          rt.warn('ds-bot: evidence for %s could not be read after restart: %s', sessionId, error)
+          rt.warn('anbot: evidence for %s could not be read after restart: %s', sessionId, error)
           return undefined
         })
         if (events === undefined) continue
@@ -1462,7 +1463,7 @@ export function install(rt) {
       // Restore persisted silent notices before waking Sessions via resendQueued/resumeTurn,
       // preserving causal order without waking idle recipients (or wiping notes buffered
       // during the startup window before resumeAll ran).
-      await rt.restoreSilentNotes?.(droppedSilent).catch(error => rt.warn('ds-bot: restoring silent notes failed: %s', error))
+      await rt.restoreSilentNotes?.(droppedSilent).catch(error => rt.warn('anbot: restoring silent notes failed: %s', error))
       persist()
       // Agents and inboxes are read before anything wakes their Sessions.
       const cut = []
@@ -1476,7 +1477,7 @@ export function install(rt) {
             cut.push([sessionId, record])
             continue
           }
-          // The turn ended while DS Bot was not watching it: what it did is settled from
+          // The turn ended while Anbot was not watching it: what it did is settled from
           // the Session's durable log.
           await settleEnded(sessionId, record, first)
           // Whatever the log could tell, the note is done with: the turn is not resumed.
@@ -1514,7 +1515,7 @@ export function install(rt) {
         cut.push([sessionId, record, inspectedEvents, inspectedTurn])
       }
       firstTurn = undefined
-      // A Session may have taken up a noted exchange while DS Bot was not running: that
+      // A Session may have taken up a noted exchange while Anbot was not running: that
       // message is not in its inbox any more and no event here saw it. Its durable log
       // says which ones were read to the end, so they are not sent again, and their
       // notes are done with.
@@ -1539,7 +1540,7 @@ export function install(rt) {
       for (const [sessionId, list] of Object.entries(dropped)) {
         if (!Array.isArray(list)) continue
         const active = await resendQueued(sessionId, list).catch((error) => {
-          rt.warn('ds-bot: sending again what %s was sent failed: %s', sessionId, error)
+          rt.warn('anbot: sending again what %s was sent failed: %s', sessionId, error)
           return new Set()
         })
         for (const dest of active ?? []) keepTaskSessions.add(dest)
@@ -1548,7 +1549,7 @@ export function install(rt) {
       for (const [sessionId, record, events, turn] of cut) {
         // A turn picked up here that fails keeps its note: the next start has it again.
         const resumed = await resumeTurn(sessionId, record).catch((error) => {
-          rt.warn('ds-bot: picking up the turn of %s failed: %s', sessionId, error)
+          rt.warn('anbot: picking up the turn of %s failed: %s', sessionId, error)
           return false
         })
         if (resumed === true) {
@@ -1566,11 +1567,11 @@ export function install(rt) {
       // Reconcile orphaned background tasks before settling room batches so a zombie
       // group task does not keep `hasRoomTasks` true and mask a stuck batch.
       recoveringTurns = {}
-      await rt.reconcileTasksAfterRestart?.(keepTaskSessions).catch(error => rt.warn('ds-bot: reconciling background tasks failed: %s', error))
+      await rt.reconcileTasksAfterRestart?.(keepTaskSessions).catch(error => rt.warn('anbot: reconciling background tasks failed: %s', error))
       // What a group's members were asked for and will not pick up is settled now.
       await rt.settleRoomBatches?.()
       await rt.settleRoomReports?.(undefined, { startup: true })
-      await reconcileOrphanWorks(keptWorks).catch(error => rt.warn('ds-bot: reconciling orphan works failed: %s', error))
+      await reconcileOrphanWorks(keptWorks).catch(error => rt.warn('anbot: reconciling orphan works failed: %s', error))
     } finally {
       activeKeptWorks = undefined
     }
@@ -1583,13 +1584,13 @@ export function install(rt) {
     // With nothing to pick up, orphaned tasks and group batches a restart left are settled at once.
     let fastStartup = Promise.resolve()
     const timer = pending
-      ? setTimeout(() => void resumeAll().catch(error => rt.warn('ds-bot: picking up interrupted work failed: %s', error)), RESUME_DELAY_MS)
+      ? setTimeout(() => void resumeAll().catch(error => rt.warn('anbot: picking up interrupted work failed: %s', error)), RESUME_DELAY_MS)
       : setTimeout(() => {
         fastStartup = rt.load()
           .then(() => rt.reconcileTasksAfterRestart?.(new Set()))
           .then(() => rt.settleRoomBatches?.())
           .then(() => rt.settleRoomReports?.(undefined, { startup: true }))
-          .catch(error => rt.warn('ds-bot: settling group batches failed: %s', error))
+          .catch(error => rt.warn('anbot: settling group batches failed: %s', error))
       }, 0)
     timer?.unref?.()
     // Even with empty inflight.json, open leaf works can be stranded after a crash or
@@ -1599,7 +1600,7 @@ export function install(rt) {
       : setTimeout(() => void rt.load()
         .then(() => fastStartup)
         .then(() => reconcileOrphanWorks())
-        .catch(error => rt.warn('ds-bot: reconciling orphan works failed: %s', error)), RESUME_DELAY_MS)
+        .catch(error => rt.warn('anbot: reconciling orphan works failed: %s', error)), RESUME_DELAY_MS)
     orphanTimer?.unref?.()
     // What the turns stopped by this shutdown left stays as last noted.
     return () => {
@@ -1608,5 +1609,5 @@ export function install(rt) {
       clearTimeout(orphanTimer)
       return writing
     }
-  }, 'ds-bot: resume interrupted turns')
+  }, 'anbot: resume interrupted turns')
 }

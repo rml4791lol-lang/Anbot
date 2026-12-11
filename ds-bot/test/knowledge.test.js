@@ -71,9 +71,9 @@ test('the bundle is every skill with its references and every technical note, ea
     assert.equal(item.sources[0].kind, item.sources[0].ref.startsWith('skills/') ? 'manual' : 'tech-doc')
   }
   // A skill is titled by its heading, or by its name when it has none; its summary is its description.
-  const skill = notes.find(item => item.sources[0].ref === 'skills/ds-bot-manual/SKILL.md')
+  const skill = notes.find(item => item.sources[0].ref === 'skills/anbot-manual/SKILL.md')
   assert.equal(skill.title, 'Anbot manual')
-  assert.match(skill.summary, /^Read the DS Bot user manual/)
+  assert.match(skill.summary, /^Read the Anbot user manual/)
   assert.equal(skill.body.startsWith('---'), false, 'the frontmatter is not part of what a reader reads')
   assert.equal(skill.body.startsWith('# Anbot manual\n'), true)
   const bare = notes.find(item => item.sources[0].ref === 'skills/anbot-assets/SKILL.md')
@@ -179,7 +179,7 @@ test('read_knowledge lists the knowledge base for a Bot, searches it, and reads 
   assert.equal(long.body.length > 16000, true)
   await rt.knowledgeSeed()
   await syncKnowledge(rt.dataSource, [...bundledNotes(), long, note('zebra', 'The zebra lives in the savanna.')])
-  const manual = bundledNotes().find(item => item.sources[0].ref === 'skills/ds-bot-manual/SKILL.md')
+  const manual = bundledNotes().find(item => item.sources[0].ref === 'skills/anbot-manual/SKILL.md')
   const dex = bundledNotes().find(item => item.sources[0].ref === 'knowledge/dex.md')
 
   assert.equal(await read(rt, {}, 'root-1'), 'Only Bots on the team read the knowledge base.')
@@ -200,7 +200,7 @@ test('read_knowledge lists the knowledge base for a Bot, searches it, and reads 
   assert.equal(await read(rt, { query: 'qqqqzzzz' }), 'No note matches "qqqqzzzz". Call read_knowledge with no arguments to list the notes.')
 
   const whole = await read(rt, { id: manual.id })
-  assert.equal(whole, `${manual.title} (manual, skills/ds-bot-manual/SKILL.md)\n\n${manual.body}`)
+  assert.equal(whole, `${manual.title} (manual, skills/anbot-manual/SKILL.md)\n\n${manual.body}`)
   assert.equal(await read(rt, { id: manual.id.slice(0, 8) }), whole, 'a short id reads the same note')
   assert.equal(await read(rt, { id: manual.id, query: 'workbench' }), whole, 'an id reads that note, whatever the query says')
   const cut = await read(rt, { id: long.id })

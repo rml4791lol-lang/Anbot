@@ -421,7 +421,7 @@ test('mcp-stdio delivers response for piped one-shot stdin request after immedia
 
   const bridgePath = fileURLToPath(new URL('../src/features/local-agents/host/local-agents/mcp-stdio.js', import.meta.url))
   const child = spawn(process.execPath, [bridgePath], {
-    env: { ...process.env, DSBOT_MCP_URL: mcp.url, DSBOT_MCP_TOKEN: mcp.token },
+    env: { ...process.env, ANBOT_MCP_URL: mcp.url, ANBOT_MCP_TOKEN: mcp.token },
     stdio: ['pipe', 'pipe', 'pipe'],
   })
   let stdout = ''
@@ -568,15 +568,15 @@ test('local-agents install deduplicates concurrent probeVersions and aborts supe
 // ============================================================================
 
 test('connectors/mail Google OAuth callback delivers complete 200 HTML without TCP RST and dispose aborts in-flight beginGoogle', async (t) => {
-  const prevId = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-  const prevSecret = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = 'google-client-id'
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-client-secret'
+  const prevId = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+  const prevSecret = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = 'google-client-id'
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-client-secret'
   t.after(() => {
-    if (prevId === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = prevId
-    if (prevSecret === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = prevSecret
+    if (prevId === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = prevId
+    if (prevSecret === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = prevSecret
   })
 
   const writtenSecrets = new Map()

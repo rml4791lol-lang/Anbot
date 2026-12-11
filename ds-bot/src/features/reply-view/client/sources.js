@@ -1,21 +1,10 @@
 // -------------------------------------------------------------------------
 // Small observable sources for the inject `hooks` compartment.
 
-export function createSource(initial) {
-  let value = initial
-  const listeners = new Set()
-  return {
-    getSnapshot: () => value,
-    subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } },
-    set(next) {
-      const resolved = typeof next === 'function' ? next(value) : next
-      if (resolved === value) return
-      value = resolved
-      for (const listener of [...listeners]) listener()
-    },
-  }
-}
-
+// The factory is the shell's too (client/themes.js keeps its registry in one).
+export { createSource } from '../../../client/store.js'
+// The request key is shared with the cards the shell draws (client/widget-cell.js).
+export { heldCardKey } from '../../ui-kit/client.card-key.js'
 export const EMPTY_ROSTER = { revision: -1, mainBotId: null, mainBotIds: [], bots: [], rooms: [], agents: [], sections: [], exchangeTurns: {}, questions: {}, views: {}, btwCards: {}, sideChats: {}, learning: {}, secrets: [], capabilities: [], capabilityStatuses: {}, phone: null, secretRequests: {}, connectorRequests: {}, mailRequests: {}, models: [], defaultModel: null, modelsKey: null, prefs: {}, proposals: {}, byId: {}, roomsById: {}, agentsById: {}, agentOf: {}, ready: false }
 // Any Main Bot holds the Main Bot powers; `mainBotId`, the first one, is the sidebar tile.
 export const isMainOf = (roster, id) => id !== undefined && (roster.mainBotIds ?? []).includes(id)
@@ -73,7 +62,7 @@ export function isAgentSession(roster, cache, sessionId) {
 }
 
 // A request can reuse a call id; question and secret ids belong to separate kinds.
-export const heldCardKey = (kind, requestId) => JSON.stringify([kind, requestId])
+
 
 // Per Session, how many mounted cells draw or hold each card; 0 drops the entry.
 export function countCards(state, sessionId, callIds, delta) {

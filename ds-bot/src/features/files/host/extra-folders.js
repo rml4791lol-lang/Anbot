@@ -1,7 +1,7 @@
 // Extra folders: a Bot, or every member of a group, works in more folders than the one
 // its Session was made in. DSH fences workspace-write to that one folder and names extra
 // writable folders only for the whole deployment, so when a file tool asks to escalate a
-// change that lands in the Session's folder or one of its extra folders, DS Bot answers
+// change that lands in the Session's folder or one of its extra folders, Anbot answers
 // the approval itself. The paths of a shell command cannot be read reliably, so a shell
 // command still asks the user.
 import { within } from './folders.js'
@@ -138,7 +138,7 @@ export function install(rt) {
     order: 642,
     interpolate: false,
     text: context => sectionFor(context?.agent?.id),
-  }), 'ds-bot: extra folders section')
+  }), 'anbot: extra folders section')
 
   Object.assign(rt, { extraDirsOf, extraDirsOfSession, cleanExtraDirs, approveExtraDirs, onLocalAgent })
 }

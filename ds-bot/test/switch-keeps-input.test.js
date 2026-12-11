@@ -38,7 +38,7 @@ const INACTIVE = 'cannot get required service "sessions" in inactive context'
 // error; an Error value fails with it, so an ordinary error is testable too.
 async function start({ fail = {}, services = {}, home: reuse, state: seed = TEAM } = {}) {
   const root = reuse === undefined
-    ? realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-switch-')))
+    ? realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-switch-')))
     : join(reuse, '..', '..')
   const home = reuse ?? join(root, 'dsh', 'bot')
   const team = join(home, 'workspace')

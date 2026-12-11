@@ -12,20 +12,20 @@ export function appChatGPTRequest(method, body, ipc = process) {
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => { ipc.off('message', receive); reject(unavailable()) }, method === 'chatgpt:sign-in' ? 310_000 : 120_000)
     const receive = message => {
-      if (message?.type !== 'ds-bot:chatgpt-response' || message.id !== id) return
+      if (message?.type !== 'anbot:chatgpt-response' || message.id !== id) return
       clearTimeout(timeout)
       ipc.off('message', receive)
       if (message.error) reject(Object.assign(new Error('ChatGPT request could not complete. Check the connection status.'), { code: 'bot/refused', state: message.error.state }))
       else resolve(message.result)
     }
     ipc.on('message', receive)
-    try { ipc.send({ type: 'ds-bot:chatgpt', id, method, body }, error => { if (error) receive({ type: 'ds-bot:chatgpt-response', id, error: true }) }) }
-    catch { receive({ type: 'ds-bot:chatgpt-response', id, error: true }) }
+    try { ipc.send({ type: 'anbot:chatgpt', id, method, body }, error => { if (error) receive({ type: 'anbot:chatgpt-response', id, error: true }) }) }
+    catch { receive({ type: 'anbot:chatgpt-response', id, error: true }) }
   })
 }
 
 export function install(rt, { env = process.env, request = appChatGPTRequest, ipc = process } = {}) {
-  const enabled = env.DS_BOT_APP === '1'
+  const enabled = env.ANBOT_APP === '1'
   const call = (method, body) => enabled ? request(method, body) : Promise.resolve(unsupported())
   let pending = Promise.resolve()
   const section = settings => settings.describe({ redactSecrets: true }).find(item => item.ns === 'llm-pi-ai')
@@ -88,7 +88,7 @@ export function install(rt, { env = process.env, request = appChatGPTRequest, ip
       if (message?.type === 'chatgpt:changed') rt.chatgptStatus = message.status
     }
     ipc.on('message', changed)
-    void chatgpt().then(status => synchronize(status)).catch(() => rt.warn?.('ds-bot: ChatGPT route could not be refreshed.'))
+    void chatgpt().then(status => synchronize(status)).catch(() => rt.warn?.('anbot: ChatGPT route could not be refreshed.'))
     return () => ipc.off('message', changed)
-  }, 'ds-bot: ChatGPT connection')
+  }, 'anbot: ChatGPT connection')
 }

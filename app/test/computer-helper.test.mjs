@@ -12,7 +12,7 @@ const EXECUTABLE = join('DSH Computer Use.app', 'Contents', 'MacOS', 'dsh-cua-na
 const binDir = (runtimeDir, arch = 'arm64') => join(runtimeDir, 'app.asar.unpacked', 'node_modules', '@deepseek-ai', 'dsh-experimental-cua-macos', 'native', 'bin', `darwin-${arch}`)
 
 function fixture(t, bundle = BUNDLE, content = 'helper v1') {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-computer-helper-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-computer-helper-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const runtimeDir = join(root, 'Anbot.app', 'Contents', 'Resources')
   const dir = binDir(runtimeDir)
@@ -92,7 +92,7 @@ test('a receipt cannot point out of the helper folder', async (t) => {
 // The real signed helper, with the real ditto and codesign.
 const packaged = fileURLToPath(new URL('../node_modules/@deepseek-ai/dsh-experimental-cua-macos/native/bin', import.meta.url))
 test('a real copy keeps DeepSeek\'s signature and drops quarantine', { skip: process.platform !== 'darwin' || !existsSync(join(packaged, `darwin-${process.arch}`, 'current.json')) }, async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-computer-helper-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-computer-helper-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const runtimeDir = join(root, 'Anbot.app', 'Contents', 'Resources')
   const dir = binDir(runtimeDir, process.arch)

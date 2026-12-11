@@ -2,23 +2,28 @@ import { Component, createElement as h, useCallback, useEffect, useMemo, useRef,
 import { ACCENT_INKS, INKS } from '../../../client/inks.js'
 import { isMainOf } from '../../reply-view/client.sources.js'
 import { MESSAGE_WIDTH, allThemes, effectsOf, flatWidthOf, layoutOf, thinkingShown, widthOf } from '../../../client/themes.js'
+import { SetRow, SetSection } from '../../ui-kit/client.widgets.js'
+import { GlobeIcon } from '../../ui-kit/client.panel-parts.js'
+import { Switch } from '../../ui-kit/client.widgets.js'
+export { SetRow, SetSection }
 import { loadingStateOf, subagentStateOf, workMetricsOf, workOrbOf, workSpeedOf, workStatusOf } from '../../dispatch/client.work-status.js'
-import { ArrowUpIcon, BlocksIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, CloseIcon, CompassIcon, ConnectorIcon, GlobeIcon, InfoIcon, LayersIcon, MonitorIcon, OverviewIcon, PaletteIcon, PhoneIcon, ApiIcon, PlusIcon, PuzzleIcon, SearchIcon, SendIcon, SlidersIcon, TerminalIcon, WaveIcon, SETTINGS_ICONS } from '../../../client/icons.js'
+import { ArrowUpIcon, BlocksIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, CloseIcon, CompassIcon, ConnectorIcon, InfoIcon, LayersIcon, MonitorIcon, OverviewIcon, PaletteIcon, PhoneIcon, ApiIcon, PlusIcon, PuzzleIcon, SearchIcon, SendIcon, SlidersIcon, TerminalIcon, WaveIcon, SETTINGS_ICONS } from '../../../client/icons.js'
 import { IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconSettingsOutlineMedium, IconUserOutlineMedium } from '../../../client/dsh-primitives.js'
 import { AdminStar, BotAvatar, RoomAvatar } from '../../../client/mark.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
-import { BotSettingsForm, Switch } from '../../bot-settings/client.bot-settings.js'
+import { BotSettingsForm } from '../../bot-settings/client.bot-settings.js'
 import { Segmented, useGlide } from '../../../client/motion.js'
 import { GroupSettingsForm, NewGroupForm } from '../../team/client.group-settings.js'
 import { CreateBot } from '../../team/client.create-bot.js'
 import { KeptPrivateSection } from '../../bot-spec/client.kept-private.js'
 import { KeyIcon, SecretsPage } from '../../secrets/client.secret-card.js'
 import { UsagePage } from '../../usage/client.usage-page.js'
+import { StoragePage } from '../../storage/client.storage-page.js'
 import { ConnectorsPage } from '../../connectors/client.connectors-page.js'
 import { PhonePage } from '../../channels/client.phone-page.js'
 import { ApiPage } from '../../api/client.api-page.js'
 import { ImPage } from '../../channels/client.im-page.js'
-import { CapabilitiesPage } from './capability-settings.js'
+import { CapabilitiesPage } from '../../bot-settings/client.capability-settings.js'
 import { DeepSeekServicesPage } from '../../deepseek-services/client.services-settings.js'
 import { BrowserPage } from '../../browser/client.browser-settings.js'
 import { PluginsPage } from '../../plugins-page/client.plugins-page.js'
@@ -78,6 +83,7 @@ const NAV_GROUPS = [
   },
   { id: 'plugins', label: 'Plugins', icon: 'plugins', pages: [['plugins', 'Plugins']], section: 'main' },
   { id: 'usage', label: 'Usage', icon: 'usage', pages: [['usage', 'Usage']], section: 'main' },
+  { id: 'storage', label: 'Storage', icon: 'storage', pages: [['storage', 'Storage']], section: 'main' },
   {
     id: 'about',
     label: 'About Anbot',
@@ -100,7 +106,7 @@ export const dshPages = dsh => (dsh?.sections ?? []).filter(row => row.id !== ''
 const hasSection = (dsh, id) => (dsh?.sections ?? []).some(row => row.id === id)
 const dshItem = (dsh, id) => h('div', { key: id, className: 'bt-dsh-item', 'data-item': id },
   dsh.preferences && PREFERENCE_ITEMS.has(id) ? h(SettingsPreferences, { id, preferences: dsh.preferences }) : dsh.renderSlot('settings.general.item', {}, { only: id }))
-const PAGE_ICONS = { ...SETTINGS_ICONS, overview: OverviewIcon, appearance: PaletteIcon, models: SlidersIcon, 'bot-models': LayersIcon, 'local-agents': TerminalIcon, connectors: ConnectorIcon, im: SendIcon, phone: PhoneIcon, api: ApiIcon, capabilities: BlocksIcon, 'deepseek-services': WaveIcon, browser: GlobeIcon, plugins: PuzzleIcon, computer: MonitorIcon, schedules: ClockIcon, secrets: KeyIcon, feedback: FeedbackIcon, about: InfoIcon }
+const PAGE_ICONS = { ...SETTINGS_ICONS, storage: IconArchiveOutlineMedium, overview: OverviewIcon, appearance: PaletteIcon, models: SlidersIcon, 'bot-models': LayersIcon, 'local-agents': TerminalIcon, connectors: ConnectorIcon, im: SendIcon, phone: PhoneIcon, api: ApiIcon, capabilities: BlocksIcon, 'deepseek-services': WaveIcon, browser: GlobeIcon, plugins: PuzzleIcon, computer: MonitorIcon, schedules: ClockIcon, secrets: KeyIcon, feedback: FeedbackIcon, about: InfoIcon }
 
 // What each MEMORY.md holds by default, in characters of entry text.
 const MEMORY_SIZES = [
@@ -131,17 +137,6 @@ function SecondsField({ label, value, save }) {
     else setText(String(value))
   }
   return h('input', { className: 'bt-input bt-set-number', type: 'number', min: 0, max: 600, step: 1, 'aria-label': label, value: text, onChange: event => setText(event.target.value), onBlur: commit, onKeyDown: event => { if (event.key === 'Enter') event.target.blur() } })
-}
-
-export function SetSection({ title, action = null, className = '', tour = null, children }) {
-  return h('section', { className: `bt-set-section ${className}`.trim(), 'data-tour': tour || undefined },
-    action ? h('div', { className: 'bt-la-sec-head' }, h('h3', null, title), action) : title ? h('h3', null, title) : null,
-    h('div', { className: 'bt-set-card' }, children))
-}
-export function SetRow({ label, hint, children, className = '', tour = null }) {
-  return h('div', { className: `bt-set-row ${className}`.trim(), 'data-tour': tour || undefined },
-    h('div', { className: 'bt-set-copy' }, h('span', null, label), hint ? h('span', { className: 'bt-set-hint' }, hint) : null),
-    children ? h('div', { className: 'bt-set-control' }, children) : null)
 }
 
 const LAYOUTS = [['bubble', 'Bubble'], ['flat', 'Flat']]
@@ -398,10 +393,10 @@ function GeneralPage({ roster, actions, run, dsh, openAdvanced = 0 }) {
   ]
 }
 
-// The desktop app's preload hands its window `dsBotApp`; only there does the data location
+// The desktop app's preload hands its window `anbotApp`; only there does the data location
 // show, since DSH keeps the plugin's data where it runs.
 function LocationsSection({ actions, run }) {
-  const app = globalThis.dsBotApp
+  const app = globalThis.anbotApp
   const [team, setTeam] = useState(null)
   const [data, setData] = useState(null)
   // One change at a time: the data move checks the new folder against the team workspace, and
@@ -505,7 +500,7 @@ class PageBoundary extends Component {
   static getDerivedStateFromProps(props, state) {
     return props.reset === state.reset ? null : { failed: false, reset: props.reset }
   }
-  componentDidCatch(error) { console.error('ds-bot: a settings page failed', error); noteClientError('settings-page', error) }
+  componentDidCatch(error) { console.error('anbot: a settings page failed', error); noteClientError('settings-page', error) }
   render() { return this.state.failed ? h('div', { className: 'bt-error', role: 'alert' }, t('This page could not be shown.')) : this.props.children }
 }
 
@@ -805,6 +800,12 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
     { key: 'last', items: lastGroups.map(group => ({ key: group.id, label: t(group.label), iconKey: group.icon, page: group.pages[0][0] })) },
   ].filter(Boolean)
 
+  // A storage row that cannot be cleaned leads to the page that does own it.
+  const openStorageTarget = (row) => {
+    if (row.id.startsWith('usage:')) actions.openSettings('usage')
+    else if (row.id.startsWith('plugins:')) actions.openSettings('plugins')
+  }
+
   const partPage = (key) => {
     switch (key) {
       case 'models': return h(ProvidersPage, { actions, run, roster, Section: SetSection, advanced: hasSection(dsh, 'models') ? () => actions.openSettings('models', 'advanced') : null })
@@ -813,6 +814,7 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
       case 'bot-models': return h(BotModelsPage, { key: request('bot-models')?.key ?? 'bot-models', roster, actions, run, Section: SetSection, preset: request('bot-models')?.id ?? null })
       // It reads the DeepSeek key once; a key saved under Providers changes the catalog's key.
       case 'deepseek-services': return h(DeepSeekServicesPage, { key: roster.modelsKey ?? '', actions, run, Section: SetSection, Row: SetRow, Switch, Segmented, openEnginePlugins: hasSection(dsh, 'plugins') ? () => actions.openSettings('plugins', 'dsh') : null })
+      case 'storage': return h(StoragePage, { onManage: openStorageTarget })
       case 'bots': return h(BotsPage, { roster, actions, run, startCreating: shown === 'bots' && id === 'new' })
       case 'groups': return h(GroupsPage, { roster, actions, run })
       case 'schedules': return h(SchedulesPage, { key: request('schedules')?.key ?? 'schedules', roster, actions, start: request('schedules')?.id })

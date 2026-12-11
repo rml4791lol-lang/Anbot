@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DAY_MS, evaluateGrade, isGrade, replayGrade, wilson } from '../src/features/growth/host/growth-grade.js'
+import { DAY_MS, evaluateGrade, isGrade, needsFor, replayGrade, wilson } from '../src/features/growth/host/growth-grade.js'
 
 // The scenarios of ds-bot/dev/grade-sim.py, with the results of the design note's
 // table (docs/plans/2026-12-03-evolution-and-grades.md §3). Each row of that table is
@@ -29,34 +29,35 @@ const run = (start, outcomes, { startDay = 0 } = {}) => {
 // is also not fit-clean (grade-sim.py's `spread`).
 const spread = (numerator, denominator, count) => Array.from({ length: count }, (_, k) => ((k * numerator) % denominator < numerator ? OK : BAD))
 
-test('F start, every unit clean: 3 E, 5 D, 8 C, 12 B, 30 A (table row 1)', () => {
-  const result = run('F', Array.from({ length: 80 }, () => OK))
+test('F start, every unit clean: 6 E, 12 D, 24 C, 50 B, 120 A (table row 1)', () => {
+  const result = run('F', Array.from({ length: 400 }, () => OK))
   assert.equal(result.letter, 'A')
-  assert.equal(result.changes, '3:F>E 5:E>D 8:D>C 12:C>B 30:B>A')
+  assert.equal(result.changes, '6:F>E 12:E>D 24:D>C 50:C>B 120:B>A')
 })
 
-test('B start, every unit clean: 30 A, and no earlier change (table row 2)', () => {
-  const result = run('B', Array.from({ length: 80 }, () => OK))
+test('B start, every unit clean: 120 A, and no earlier change (table row 2)', () => {
+  const result = run('B', Array.from({ length: 400 }, () => OK))
   assert.equal(result.letter, 'A')
-  assert.equal(result.changes, '30:B>A')
+  assert.equal(result.changes, '120:B>A')
 })
 
-test('B start, every unit fails: 11 C, 15 D, 22 E (table row 3)', () => {
-  const result = run('B', Array.from({ length: 60 }, () => FAIL))
+test('B start, every unit fails: 32 C, 47 D, 68 E (table row 3)', () => {
+  const result = run('B', Array.from({ length: 90 }, () => FAIL))
   assert.equal(result.letter, 'E')
-  assert.equal(result.changes, '11:B>C 15:C>D 22:D>E')
+  assert.equal(result.changes, '32:B>C 47:C>D 68:D>E')
 })
 
-test('B start, fit never clean: 11 C, 15 D, 22 E (table row 3)', () => {
-  const result = run('B', Array.from({ length: 60 }, () => DIRTY))
+test('B start, fit never clean: 32 C, 47 D, 68 E (table row 3)', () => {
+  const result = run('B', Array.from({ length: 90 }, () => DIRTY))
   assert.equal(result.letter, 'E')
-  assert.equal(result.changes, '11:B>C 15:C>D 22:D>E')
+  assert.equal(result.changes, '32:B>C 47:C>D 68:D>E')
 })
 
-test('A start, everything fails: 12 B, 13 C, 21 D, 31 E (table row 4)', () => {
-  const result = run('A', Array.from({ length: 40 }, () => BAD))
-  assert.equal(result.letter, 'E')
-  assert.equal(result.changes, '12:A>B 13:B>C 21:C>D 31:D>E')
+test('A start, everything fails: 50 B, 51 C, and 120 pseudo-counts hold it there (table row 4)', () => {
+  // A start is 120 successful pseudo-counts now: 60 failures move it two grades and no further.
+  const result = run('A', Array.from({ length: 60 }, () => BAD))
+  assert.equal(result.letter, 'C')
+  assert.equal(result.changes, '50:A>B 51:B>C')
 })
 
 test('F start, success rate 50%: stays F (table row 5)', () => {
@@ -78,71 +79,74 @@ for (const rate of [85, 90, 93]) {
     const result = run('F', spread(numerator, denominator, 400))
     assert.equal(result.letter, 'B')
     assert.equal(result.changes, rate === 85 ? '7:F>E 12:E>D 27:D>C 174:C>B'
-      : rate === 90 ? '7:F>E 9:E>D 18:D>C 48:C>B'
-        : '7:F>E 9:E>D 13:D>C 28:C>B')
+      : '7:F>E 12:E>D 24:D>C 50:C>B')
   })
 }
 
-test('F start, success rate 95%: the 100th task reaches A (table row 8)', () => {
+test('F start, success rate 95%: the 120th task reaches A (table row 8)', () => {
   const result = run('F', spread(19, 20, 400))
   assert.equal(result.letter, 'A')
-  assert.equal(result.changes, '7:F>E 9:E>D 13:D>C 20:C>B 100:B>A')
+  assert.equal(result.changes, '7:F>E 12:E>D 24:D>C 50:C>B 120:B>A')
 })
 
 test('F start, success rate 90% with fit always clean: the 129th task reaches A (table row 9)', () => {
   const result = run('F', Array.from({ length: 400 }, (_, k) => ((k * 9) % 10 < 9 ? OK : FAIL)))
   assert.equal(result.letter, 'A')
-  assert.equal(result.changes, '5:F>E 7:E>D 10:D>C 21:C>B 129:B>A')
+  assert.equal(result.changes, '6:F>E 12:E>D 24:D>C 50:C>B 129:B>A')
 })
 
-test('after A, 14 failures in a row drop one grade to B (table row 10)', () => {
-  const result = run('F', [...Array.from({ length: 40 }, () => OK), ...Array.from({ length: 25 }, () => FAIL)])
-  assert.equal(result.letter, 'B')
-  assert.equal(result.changes, '3:F>E 5:E>D 8:D>C 12:C>B 30:B>A 54:A>B')
+test('after A, five failures keep it and forty drop one grade to B (table row 10)', () => {
+  // A short bad stretch is not enough to overrule the evidence that earned the grade.
+  const few = run('F', [...Array.from({ length: 130 }, () => OK), ...Array.from({ length: 5 }, () => FAIL)])
+  assert.equal(few.letter, 'A')
+  assert.equal(few.changes, '6:F>E 12:E>D 24:D>C 50:C>B 120:B>A')
+  const many = run('F', [...Array.from({ length: 130 }, () => OK), ...Array.from({ length: 40 }, () => FAIL)])
+  assert.equal(many.letter, 'B')
+  assert.equal(many.changes, '6:F>E 12:E>D 24:D>C 50:C>B 120:B>A 166:A>B')
 })
 
 test('B start, alternating clean and failed: one drop to C, then steady (table row 11)', () => {
-  const outcomes = Array.from({ length: 120 }, (_, index) => (index % 2 === 0 ? OK : FAIL))
+  const outcomes = Array.from({ length: 240 }, (_, index) => (index % 2 === 0 ? OK : FAIL))
   const result = run('B', outcomes)
   assert.equal(result.letter, 'C')
-  assert.equal(result.changes, '48:B>C')
+  assert.equal(result.changes, '126:B>C')
 })
 
-test('B start, 20 clean then idle 200 days: grade stays; 15 failures then drop to D (table row 12)', () => {
-  const clean = pointsOf(Array.from({ length: 20 }, () => OK))
-  const idle = replayGrade({ start: 'B', points: clean, now: 220 * DAY_MS })
+test('B start, 60 clean then idle 200 days: grade stays; 80 failures then drop to E (table row 12)', () => {
+  const clean = pointsOf(Array.from({ length: 60 }, () => OK))
+  const idle = replayGrade({ start: 'B', points: clean, now: 260 * DAY_MS })
   assert.equal(idle.letter, 'B')
   const thenFail = replayGrade({
     start: 'B',
-    points: [...clean, ...pointsOf(Array.from({ length: 15 }, () => FAIL), 220)],
-    now: 235 * DAY_MS,
+    points: [...clean, ...pointsOf(Array.from({ length: 80 }, () => FAIL), 260)],
+    now: 340 * DAY_MS,
   })
-  assert.equal(thenFail.letter, 'D')
+  assert.equal(thenFail.letter, 'E')
 })
 
-test('B start, 20 clean then everything fails: 34 C (grade-sim extra)', () => {
-  const result = run('B', [...Array.from({ length: 20 }, () => OK), ...Array.from({ length: 20 }, () => BAD)])
+test('B start, 60 clean then everything fails: 98 C (grade-sim extra)', () => {
+  const result = run('B', [...Array.from({ length: 60 }, () => OK), ...Array.from({ length: 60 }, () => BAD)])
   assert.equal(result.letter, 'C')
-  assert.equal(result.changes, '34:B>C')
+  assert.equal(result.changes, '98:B>C')
 })
 
 test('F start, one failure in six: reaches B (grade-sim extra)', () => {
-  const outcomes = Array.from({ length: 240 }, (_, index) => (index % 6 === 5 ? FAIL : OK))
+  const outcomes = Array.from({ length: 480 }, (_, index) => (index % 6 === 5 ? FAIL : OK))
   const result = run('F', outcomes)
   assert.equal(result.letter, 'B')
-  assert.equal(result.changes, '3:F>E 5:E>D 10:D>C 29:C>B')
+  assert.equal(result.changes, '6:F>E 12:E>D 24:D>C 50:C>B')
 })
 
-test('F start, 60 clean then fit dirty: A, then B, then C (grade-sim extra)', () => {
-  const result = run('F', [...Array.from({ length: 60 }, () => OK), ...Array.from({ length: 40 }, () => DIRTY)])
+test('F start, 120 clean then fit dirty: A, then B, then C (grade-sim extra)', () => {
+  const result = run('F', [...Array.from({ length: 120 }, () => OK), ...Array.from({ length: 80 }, () => DIRTY)])
   assert.equal(result.letter, 'C')
-  assert.equal(result.changes, '3:F>E 5:E>D 8:D>C 12:C>B 30:B>A 83:A>B 97:B>C')
+  assert.equal(result.changes, '6:F>E 12:E>D 24:D>C 50:C>B 120:B>A 161:A>B 185:B>C')
 })
 
-test('B start, fit dirty 30 then clean 60: D (grade-sim extra)', () => {
-  const result = run('B', [...Array.from({ length: 30 }, () => DIRTY), ...Array.from({ length: 60 }, () => OK)])
-  assert.equal(result.letter, 'D')
-  assert.equal(result.changes, '11:B>C 15:C>D 22:D>E 75:E>D')
+test('B start, fit dirty 60 then clean 120: C (grade-sim extra)', () => {
+  const result = run('B', [...Array.from({ length: 60 }, () => DIRTY), ...Array.from({ length: 120 }, () => OK)])
+  assert.equal(result.letter, 'C')
+  assert.equal(result.changes, '32:B>C 47:C>D 177:D>C')
 })
 
 test('zero samples is F, with the first road to E spelled out', () => {
@@ -154,7 +158,14 @@ test('zero samples is F, with the first road to E spelled out', () => {
     { key: 'completion', lower: 0, upper: 1, samples: 0, passed: 0 },
     { key: 'fit', lower: 0, upper: 1, samples: 0, passed: 0 },
   ])
-  assert.deepEqual(grade.next, { letter: 'E', need: [{ kind: 'samples', dim: 'completion', left: 3 }, { kind: 'samples', dim: 'fit', left: 3 }] })
+  assert.deepEqual(grade.next, {
+    letter: 'E',
+    need: [
+      { kind: 'samples', dim: 'completion', left: 6 },
+      { kind: 'samples', dim: 'fit', left: 6 },
+      { kind: 'days', left: 2 },
+    ],
+  })
 })
 
 test('at A the next grade is closed', () => {
@@ -164,45 +175,47 @@ test('at A the next grade is closed', () => {
 })
 
 test('the next need names a bound below the line once the samples are there', () => {
-  // 6 of 7 on both dimensions is E: D's minimum samples (5) are there, but both
+  // 9 of 12 on both dimensions is E: D's minimum samples (12) are there, but both
   // lower bounds are still under its 0.60 line.
-  const points = pointsOf([BAD, ...Array.from({ length: 6 }, () => OK)])
-  const grade = evaluateGrade({ start: 'F', points, now: 7 * DAY_MS })
+  const points = pointsOf([...Array.from({ length: 3 }, () => BAD), ...Array.from({ length: 9 }, () => OK)])
+  const grade = evaluateGrade({ start: 'F', points, now: 12 * DAY_MS })
   assert.equal(grade.letter, 'E')
   assert.deepEqual(grade.next, { letter: 'D', need: [
-    { kind: 'bound', dim: 'completion', lower: wilson(6, 7).lower, line: 0.6 },
-    { kind: 'bound', dim: 'fit', lower: wilson(6, 7).lower, line: 0.6 },
+    { kind: 'bound', dim: 'completion', lower: wilson(9, 12).lower, line: 0.6 },
+    { kind: 'bound', dim: 'fit', lower: wilson(9, 12).lower, line: 0.6 },
   ] })
 })
 
 test('the window leaving can only take a grade down, never promote without new evidence', () => {
-  // Three failures on days 0-2 and three passes on days 179-181: at day 185 the old
-  // failures are out of the window, but the final expiry evaluation must not turn the
-  // F they held into an E on its own.
-  const points = [
-    ...pointsOf(Array.from({ length: 3 }, () => BAD)),
-    ...pointsOf(Array.from({ length: 3 }, () => OK), 179),
-  ]
-  const result = replayGrade({ start: 'F', points, now: 185 * DAY_MS })
-  assert.equal(result.letter, 'F')
-  assert.deepEqual(result.changes, [])
-  assert.deepEqual(result.dims.map(dim => dim.samples), [3, 3])
-  assert.deepEqual(result.next, { letter: 'E', need: [] })
+  // Six clean units reach E on day 6. Two hundred days later every one of them has left the
+  // window: the grade falls back to F rather than staying on evidence nobody can point at.
+  const clean = pointsOf(Array.from({ length: 6 }, () => OK))
+  const fresh = replayGrade({ start: 'F', points: clean, now: 6 * DAY_MS })
+  assert.equal(fresh.letter, 'E')
+  const idle = replayGrade({ start: 'F', points: clean, now: 200 * DAY_MS })
+  assert.equal(idle.letter, 'F')
+  assert.deepEqual(idle.changes.map(change => `${change.from}>${change.to}@${Math.round(change.at / DAY_MS)}`), ['F>E@6', 'E>F@200'])
+  assert.deepEqual(idle.dims.map(dim => dim.samples), [0, 0])
+  // Half clean, half failed holds F; as the window turns over it is never promoted.
+  const mixed = pointsOf(Array.from({ length: 12 }, (_, index) => (index % 2 === 0 ? OK : BAD)))
+  const held = replayGrade({ start: 'F', points: mixed, now: 400 * DAY_MS })
+  assert.equal(held.letter, 'F')
+  assert.deepEqual(held.changes, [])
 })
 
 test('a dimension with no applicable samples does not cap the other dimension', () => {
-  // A workflow run has completion but no fit item; three clean runs are E, not F.
-  const runs = Array.from({ length: 3 }, (_, index) => ({ at: (index + 1) * DAY_MS, completion: true, fit: null }))
-  const three = replayGrade({ start: 'F', points: runs, now: 4 * DAY_MS })
-  assert.equal(three.letter, 'E')
-  assert.equal(three.cappedBy, null)
-  assert.deepEqual(three.dims.map(dim => [dim.key, dim.samples, dim.passed]), [['completion', 3, 3], ['fit', 0, 0]])
-  assert.deepEqual(three.next, { letter: 'D', need: [{ kind: 'samples', dim: 'completion', left: 2 }] })
-  // Thirty clean runs reach A on the dimension that has samples.
-  const many = Array.from({ length: 30 }, (_, index) => ({ at: (index + 1) * DAY_MS, completion: true, fit: null }))
-  const thirty = replayGrade({ start: 'F', points: many, now: 31 * DAY_MS })
-  assert.equal(thirty.letter, 'A')
-  assert.equal(thirty.cappedBy, null)
+  // A workflow run has completion but no fit item; six clean runs are E, not F.
+  const runs = Array.from({ length: 6 }, (_, index) => ({ at: (index + 1) * DAY_MS, completion: true, fit: null }))
+  const six = replayGrade({ start: 'F', points: runs, now: 7 * DAY_MS })
+  assert.equal(six.letter, 'E')
+  assert.equal(six.cappedBy, null)
+  assert.deepEqual(six.dims.map(dim => [dim.key, dim.samples, dim.passed]), [['completion', 6, 6], ['fit', 0, 0]])
+  assert.deepEqual(six.next, { letter: 'D', need: [{ kind: 'samples', dim: 'completion', left: 6 }] })
+  // 120 clean runs reach A on the dimension that has samples.
+  const many = Array.from({ length: 120 }, (_, index) => ({ at: (index + 1) * DAY_MS, completion: true, fit: null }))
+  const hundred = replayGrade({ start: 'F', points: many, now: 121 * DAY_MS })
+  assert.equal(hundred.letter, 'A')
+  assert.equal(hundred.cappedBy, null)
 })
 
 test('wilson is the one-sided 95% interval of the design note', () => {
@@ -214,9 +227,9 @@ test('wilson is the one-sided 95% interval of the design note', () => {
 })
 
 test('the transition list names both grades of each change', () => {
-  const result = replayGrade({ start: 'F', points: pointsOf([OK, OK, OK]), now: 3 * DAY_MS })
+  const result = replayGrade({ start: 'F', points: pointsOf(Array.from({ length: 6 }, () => OK)), now: 6 * DAY_MS })
   assert.equal(result.letter, 'E')
-  assert.deepEqual(result.changes, [{ at: 3 * DAY_MS, from: 'F', to: 'E' }])
+  assert.deepEqual(result.changes, [{ at: 6 * DAY_MS, from: 'F', to: 'E' }])
 })
 
 test('a short board caps the grade and names which dimension set it', () => {
@@ -224,23 +237,68 @@ test('a short board caps the grade and names which dimension set it', () => {
   // held one above the weak dimension, so the cap names fit.
   const result = replayGrade({
     start: 'F',
-    points: pointsOf([...Array.from({ length: 30 }, () => OK), ...Array.from({ length: 15 }, () => DIRTY)]),
-    now: 45 * DAY_MS,
+    points: pointsOf(Array.from({ length: 80 }, (_, index) => (index % 2 === 0 ? OK : DIRTY))),
+    now: 80 * DAY_MS,
   })
-  assert.equal(result.letter, 'B')
+  assert.equal(result.letter, 'E')
   assert.equal(result.cappedBy, 'fit')
-  assert.deepEqual(result.next, { letter: 'A', need: [
-    { kind: 'bound', dim: 'fit', lower: wilson(30, 45).lower, line: 0.9 },
+  assert.deepEqual(result.next, { letter: 'D', need: [
+    { kind: 'bound', dim: 'fit', lower: wilson(40, 80).lower, line: 0.6 },
   ] })
 })
 
 test('a grade the weak dimension holds down names it, even when it last changed long before', () => {
-  // Three clean units take it to E. From then on every other unit's fit is dirty: the
-  // weighted bound alone would allow D, and fit holds the grade at E. The grade never
-  // changes again, so a reason recorded only at a change would stay empty.
-  const outcomes = [...Array(3).fill(OK), ...Array.from({ length: 27 }, (_, index) => (index % 2 === 0 ? OK : DIRTY))]
-  const result = replayGrade({ start: 'F', points: pointsOf(outcomes), now: 30 * DAY_MS })
+  // Every other unit's fit is dirty from the first day. The weighted bound alone would allow
+  // B at fifty units, and fit holds the grade at E from the sixth on. The grade never changes
+  // again, so a reason recorded only at a change would stay empty.
+  const outcomes = Array.from({ length: 80 }, (_, index) => (index % 2 === 0 ? OK : DIRTY))
+  const result = replayGrade({ start: 'F', points: pointsOf(outcomes), now: 80 * DAY_MS })
   assert.equal(result.letter, 'E')
-  assert.deepEqual(result.changes, [{ at: 3 * DAY_MS, from: 'F', to: 'E' }])
+  assert.deepEqual(result.changes, [{ at: 6 * DAY_MS, from: 'F', to: 'E' }])
   assert.equal(result.cappedBy, 'fit')
 })
+
+test('a grade needs its evidence on several days: sixty clean units on one day stay F', () => {
+  // One afternoon of clean work proves the Bot can do the work, not that it keeps doing it.
+  const points = Array.from({ length: 60 }, () => ({ at: DAY_MS, completion: true, fit: true }))
+  const result = replayGrade({ start: 'F', points, now: DAY_MS })
+  assert.equal(result.letter, 'F')
+  assert.equal(result.days, 1)
+  assert.deepEqual(result.next.need, [{ kind: 'days', left: 1 }])
+  // The same sixty units at twenty a day reach E on the second day and D on the third.
+  const paced = Array.from({ length: 60 }, (_, index) => ({ at: (Math.floor(index / 20) + 1) * DAY_MS, completion: true, fit: true }))
+  const spread = replayGrade({ start: 'F', points: paced, now: 3 * DAY_MS })
+  assert.equal(spread.letter, 'D')
+  assert.equal(spread.days, 3)
+  assert.deepEqual(spread.changes, [
+    { at: 2 * DAY_MS, from: 'F', to: 'E' },
+    { at: 3 * DAY_MS, from: 'E', to: 'D' },
+  ])
+})
+
+test('the day bar only gates upgrades: a bunch of evidence never takes a grade down', () => {
+  // Twelve clean units on one day: no E, and the grade that a start brings is untouched.
+  const points = Array.from({ length: 12 }, () => ({ at: DAY_MS, completion: true, fit: true }))
+  const started = replayGrade({ start: 'B', points, now: DAY_MS })
+  assert.equal(started.letter, 'B')
+  assert.deepEqual(started.changes, [])
+})
+
+test('needsFor without a span reports the samples alone', () => {
+  // A caller that holds only the dimensions still gets the old shape; the host always passes
+  // the span, so the page can say how many days are missing.
+  const dims = [
+    { key: 'completion', lower: 0.9, upper: 1, samples: 4, passed: 4 },
+    { key: 'fit', lower: 0.9, upper: 1, samples: 4, passed: 4 },
+  ]
+  assert.deepEqual(needsFor('F', dims).need, [
+    { kind: 'samples', dim: 'completion', left: 2 },
+    { kind: 'samples', dim: 'fit', left: 2 },
+  ])
+  assert.deepEqual(needsFor('F', dims, 1).need, [
+    { kind: 'samples', dim: 'completion', left: 2 },
+    { kind: 'samples', dim: 'fit', left: 2 },
+    { kind: 'days', left: 1 },
+  ])
+})
+

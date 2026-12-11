@@ -6,12 +6,13 @@
 // network service, which keeps Linux servers without a keyring usable.
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { envValue } from '../../../shared/env.js'
 
 export const SECRETS_ENCRYPTED_VERSION = 2
 export const MIN_PASSPHRASE = 8
 export const MAX_PASSPHRASE = 1024
-export const PASSPHRASE_ENV = 'DS_BOT_SECRETS_PASSPHRASE'
-export const PASSPHRASE_FILE_ENV = 'DS_BOT_SECRETS_PASSPHRASE_FILE'
+export const PASSPHRASE_ENV = 'ANBOT_SECRETS_PASSPHRASE'
+export const PASSPHRASE_FILE_ENV = 'ANBOT_SECRETS_PASSPHRASE_FILE'
 
 // scrypt at N=2^15 is ~32 MB and roughly 50-100 ms per derivation; the file's KDF
 // settings are validated before use, so a tampered file cannot ask for a huge cost.
@@ -19,7 +20,7 @@ const KDF = { name: 'scrypt', N: 1 << 15, r: 8, p: 1 }
 const KEY_BYTES = 32
 const SALT_BYTES = 16
 const IV_BYTES = 12
-const AAD = Buffer.from('ds-bot secrets v2', 'utf8')
+const AAD = Buffer.from('anbot secrets v2', 'utf8')
 
 export class SecretsPassphraseError extends Error {
   constructor(message = 'The passphrase did not unlock the secrets file.') {
@@ -128,9 +129,9 @@ export function decryptSecrets(envelope, passphrase) {
 // live in a service manager's secret file instead of the process environment. The value
 // returned here is never logged or written anywhere.
 export function passphraseFromEnv(env = process.env) {
-  const direct = env[PASSPHRASE_ENV]
+  const direct = envValue(PASSPHRASE_ENV, env)
   if (typeof direct === 'string' && direct.trim() !== '') return { passphrase: direct, source: 'env' }
-  const path = env[PASSPHRASE_FILE_ENV]
+  const path = envValue(PASSPHRASE_FILE_ENV, env)
   if (typeof path === 'string' && path.trim() !== '') {
     try {
       // A trailing newline from an editor is not part of the passphrase; other

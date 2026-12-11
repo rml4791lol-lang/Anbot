@@ -202,7 +202,7 @@ test('finding a CLI never waits on npm, and npm\'s global folder joins in the ba
 
   const started = Date.now()
   assert.equal(findExecutable('dsb-fake-agent'), undefined)
-  const refresh = refreshSearchDirs()
+  const refresh = refreshSearchDirs({ force: true })
   assert.ok(Date.now() - started < 1000, 'the lookup waited on npm')
   writeFileSync(release, '')
   await refresh

@@ -2,19 +2,23 @@
 // triggered, the waiters and inboxes of group rounds, and routing a finished turn's reply.
 //
 // Turn tracking: which turns were triggered by another Bot, and what they said.
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { carrierKeyOf } from '@deepseek-ai/dsh-scope'
-import { HANDOFF_ACK, isSilentTurnText, isWorkTool, LATE_ANSWER, MESSAGE_INLINE_MAX, REFERENCE_KIND, REPLY_KIND, SOURCE_KIND, STEER_CUT, USER_UI_TOOLS } from './constants.js'
+import { HANDOFF_ACK, isSilentTurnText, isWorkTool, MESSAGE_INLINE_MAX, REFERENCE_KIND, REPLY_KIND, SOURCE_KIND, STEER_CUT, USER_UI_TOOLS } from './constants.js'
 import { cleanText } from '../features/feedback/host.js'
 import { absoluteLinks } from '../features/files/host.js'
 import { splitRef, stripControlMarkers, textOf } from './text.js'
-import { sameConversation, corruptSession, lostChatError, threadCurrentOfPart } from './threads.js'
+import { corruptSession, lostChatError, threadCurrentOfPart } from './threads.js'
 import { viaOf } from '../shared/im-platforms.js'
 import { isAcknowledgementOnlyText } from '../shared/idle-text.js'
 import { reminderText } from '../features/schedules/host.js'
 import { classifyInternalNoOpTurns } from '../features/context/host.js'
 import { usageChunk } from '../features/usage/host.js'
+import { answerSender } from './reply-delivery.js'
+import { CUT_OFF_NOTE, cutOffText, failureLine, turnFailure } from './turn-failure.js'
+
+export { answerSender, cutOffText, failureLine, turnFailure }
 
 // A turn that has produced no Session event for this long is shown as possibly
 // stalled. It stays a heuristic: a model call can legitimately take this long, so
@@ -37,260 +41,6 @@ export const BLOCKING_CODES = new Set(['MISSING_CREDENTIAL', 'INVALID_CREDENTIAL
 // A balance only a turn that completes shows fixed, as Retry runs one.
 const KEY_CODES = new Set(['MISSING_CREDENTIAL', 'INVALID_CREDENTIAL', 'AUTH'])
 const SIGN_IN_CODES = new Set(['ACCOUNT_SIGN_IN_REQUIRED', 'ACCOUNT_SIGNED_OUT', 'ACCOUNT_TOKEN_INVALID'])
-
-// A failed turn's `LlmFailure`, kept to what can be shown and logged. Like DSH's own
-// error row, an AUTH failure loses its message: providers may echo part of the key.
-// DSH maps every HTTP 403 to AUTH, but an upstream also uses 403 for a content audit,
-// and the body says which one it is. A rekey cannot fix an audit, so it keeps its own
-// code; the audit body and request id stay for the card and the diagnostics.
-const CONTENT_POLICY = /content[\s_-]?polic|content[\s_-]?violation|content[\s_-]?filter|内容审计|内容安全|风险规则/i
-const REQUEST_ID = /(?:request[-_ ]?id|x-request-id)["'\s:=]+([A-Za-z0-9._:-]{6,})/i
-
-const requestIdOf = (message) => {
-  const found = REQUEST_ID.exec(message)
-  return found === null ? undefined : found[1].replace(/[.,;:)+]+$/, '')
-}
-
-export function turnFailure(error) {
-  const rawCode = typeof error?.code === 'string' && error.code !== '' ? error.code : 'UNKNOWN'
-  const raw = typeof error?.message === 'string' ? error.message.trim() : ''
-  const contentPolicy = rawCode === 'AUTH' && error?.status === 403 && CONTENT_POLICY.test(raw)
-  const code = contentPolicy ? 'CONTENT_POLICY' : rawCode
-  const message = code === 'AUTH' || raw === '' ? '' : cleanText(raw).slice(0, 500)
-  const requestId = typeof error?.requestId === 'string' && error.requestId !== '' ? error.requestId : requestIdOf(raw)
-  return {
-    code,
-    message,
-    ...(typeof error?.status === 'number' ? { status: error.status } : {}),
-    ...(requestId === undefined ? {} : { requestId }),
-  }
-}
-
-export const failureLine = failure => `${failure.code}${failure.status ? ` ${failure.status}` : ''}${failure.message ? `: ${failure.message.slice(0, 200)}` : ''}`
-
-const MAX_REPLY_GUARDS = 1000
-const replyGuards = new WeakMap()
-
-const guardsOf = (rt) => {
-  let guards = replyGuards.get(rt)
-  if (guards === undefined) {
-    guards = { exchanges: new Set(), failureRequests: [], turnFailures: [] }
-    replyGuards.set(rt, guards)
-  }
-  return guards
-}
-
-const pushLimited = (list, item) => {
-  list.push(item)
-  if (list.length > MAX_REPLY_GUARDS) list.shift()
-}
-
-const removeItem = (list, item) => {
-  const at = list.indexOf(item)
-  if (at !== -1) list.splice(at, 1)
-}
-
-// The live parent work a child work hangs under, matching closeWork's lookup.
-const liveParentOf = (rt, exchangeId) => {
-  if (typeof exchangeId !== 'string' || exchangeId === '') return undefined
-  const works = rt.state?.works
-  const parent = works?.[exchangeId]?.parent
-  return parent !== undefined && parent !== exchangeId && works?.[parent] !== undefined ? parent : undefined
-}
-
-// Coalescing a second child's failure into an earlier delivery for the same parent work
-// is safe only while that earlier delivery is still pending in parent.open; once the
-// caller has already consumed it and parked the parent, suppressing this child would
-// leave the parent idle with no continuation.
-const parentCoveredBy = (rt, parentWork, primaryExchangeId) => {
-  if (parentWork === undefined) return true
-  if (typeof primaryExchangeId !== 'string' || primaryExchangeId === '') return false
-  return rt.state?.works?.[parentWork]?.open?.includes(primaryExchangeId) === true
-}
-
-function dropSuppressedWork(rt, exchangeId, name, text) {
-  if (typeof exchangeId !== 'string' || exchangeId === '') return
-  if (typeof rt.dropWork === 'function') {
-    rt.dropWork(exchangeId)
-    return
-  }
-  const parent = rt.closeWork?.(exchangeId, name, text)
-  if (parent !== undefined) rt.takenWork?.(parent, exchangeId)
-}
-
-// The reply a sender waits for, sent the way a finished turn sends it: the work it was
-// for closes, and the answer goes up to the Bot that asked. `id` is the Session the
-// answer comes from; `source` is the trigger the turn answered. `options.silent` marks
-// an answer the sender reads at its next turn: it is kept, and no turn is opened for it.
-// `options.rejectAcceptance` says the turn did not finish, so the checks it declared
-// cannot count as proven. The failure/dedup keys keep one failure from being sent twice.
-export function answerSender(rt, id, source, text, long, options = {}) {
-  const back = rt.roomOf(source.senderRoomId)?.sessions?.[source.senderSessionId]
-  // The asking Bot may have written from a background part of its own chat: its reply
-  // goes back to that part's thread, not to the part the user is reading. When the part
-  // is gone, or no part was recorded, the reply goes to the Bot's current chat, as before.
-  const asker = source.senderPart === undefined ? undefined : rt.botOf(source.senderSessionId)
-  const part = back === undefined && asker !== undefined ? threadCurrentOfPart(asker, source.senderPart) : undefined
-  const target = back ?? part
-  const fromId = rt.selfOf(id)
-  const toId = source.senderSessionId
-  const targetSessionId = target ?? rt.chatOf?.(toId) ?? toId
-  const name = rt.botOf(fromId)?.name ?? 'The other Bot'
-  const silent = options.silent === true
-  const guards = guardsOf(rt)
-  const exchangeKey = typeof source.exchangeId === 'string' && source.exchangeId !== ''
-    ? `${fromId ?? ''}\0${toId ?? ''}\0${source.exchangeId}`
-    : undefined
-  const deliveredReply = rt.deliveredReplyOf?.(fromId, toId, source.exchangeId)
-  const alreadySent = deliveredReply !== undefined
-    || (rt.deliveredReplyOf === undefined && rt.wasReplyDelivered?.(fromId, toId, source.exchangeId) === true)
-  if ((exchangeKey !== undefined && guards.exchanges.has(exchangeKey)) || alreadySent) {
-    if (typeof source.exchangeId === 'string' && source.exchangeId !== '') {
-      rt.closeWork?.(source.exchangeId, name, deliveredReply?.text || text)
-    }
-    return false
-  }
-  const failureRequestId = typeof options?.failure?.requestId === 'string' && options.failure.requestId !== ''
-    ? options.failure.requestId
-    : undefined
-  const dedupKey = typeof options?.dedupKey === 'string' && options.dedupKey !== '' ? options.dedupKey : undefined
-  const ownParent = liveParentOf(rt, source.exchangeId)
-  const matchSameScope = entry => entry.fromId === fromId && entry.toId === toId
-    && entry.work === ownParent
-    && sameConversation(rt.state, toId, entry.targetSessionId, targetSessionId)
-    && parentCoveredBy(rt, ownParent, entry.exchangeId)
-  const matchedReq = failureRequestId === undefined ? undefined
-    : guards.failureRequests.findLast(entry => entry.requestId === failureRequestId && matchSameScope(entry))
-  const matchedTurn = dedupKey === undefined ? undefined
-    : guards.turnFailures.findLast(entry => entry.dedupKey === dedupKey && matchSameScope(entry))
-  const matchedInMemory = matchedReq !== undefined || matchedTurn !== undefined
-  const matchedLedger = matchedInMemory || failureRequestId === undefined ? undefined
-    : (rt.deliveredFailuresOf?.(fromId, toId, failureRequestId, targetSessionId, ownParent) ?? [])
-        .findLast(entry => parentCoveredBy(rt, ownParent, entry.replyTo))
-  if (matchedInMemory || matchedLedger !== undefined) {
-    dropSuppressedWork(rt, source.exchangeId, name, text)
-    return false
-  }
-  if (typeof source.exchangeId === 'string' && source.exchangeId !== '' && rt.closedWorkOf?.(source.exchangeId)?.status === 'cancelled') {
-    return false
-  }
-  const workBeforeClose = typeof source.exchangeId === 'string' && Object.hasOwn(rt.state?.works ?? {}, source.exchangeId) ? rt.state.works[source.exchangeId] : undefined
-  const workRef = source.workRef ?? workBeforeClose?.ref ?? rt.workRefOf?.(source.exchangeId)
-  const workWorked = workBeforeClose?.worked === true || options.worked === true
-  const replyImOrigin = rt.workImOrigin?.(source.exchangeId)
-  if (replyImOrigin !== undefined) rt.rememberImReplyOrigin?.(source.exchangeId, replyImOrigin)
-  // The typed checks the work declared are judged before the work closes: a failed one
-  // sends the work back as rework instead of accepting a prose claim.
-  const acceptance = options.rejectAcceptance === true
-    ? rt.rejectWorkAcceptance?.(source.exchangeId, options.rejectReason ?? 'The worker did not finish, so its declared acceptance checks were not verified.') ?? { kind: 'legacy' }
-    : rt.reviewWorkAcceptance?.(source.exchangeId) ?? { kind: 'legacy' }
-  if (acceptance.kind === 'rework') {
-    void acceptance.persist().catch(error => rt.warn('ds-bot: acceptance rework for work %s did not start: %s', source.exchangeId, error))
-    return false
-  }
-  let finalText = text
-  let finalLong = long
-  let verification
-  if (acceptance.kind === 'verified') {
-    verification = acceptance.verification
-    const checks = Array.isArray(verification.checks) ? verification.checks : []
-    const passed = checks.filter(check => check?.status === 'verified').length
-    const reworks = acceptance.reworks > 0 ? `; ${acceptance.reworks} rework${acceptance.reworks === 1 ? '' : 's'}` : ''
-    const note = `[Acceptance verified: ${passed}/${checks.length} checks${reworks}]`
-    finalText = finalText === '' ? note : `${finalText}\n\n${note}`
-    if (finalLong !== undefined) finalLong = { ...finalLong, text: `${finalLong.text}\n\n${note}`, length: (finalLong.length ?? finalLong.text.length) + note.length + 2 }
-  } else if (acceptance.kind === 'needs-review') {
-    verification = acceptance.verification
-    const note = `[Acceptance not verified]\n${acceptance.text}`
-    finalText = finalText === '' ? note : `${finalText}\n\n${note}`
-    if (finalLong !== undefined) finalLong = { ...finalLong, text: `${finalLong.text}\n\n${note}`, length: (finalLong.length ?? finalLong.text.length) + note.length + 2 }
-  }
-  // How the worker's turn ended goes up with the close: a turn that failed or was
-  // stopped closed its ticket as `failed` or `dropped`, never as a ready.
-  const ended = options.failure !== undefined
-    ? { failed: true, reason: options.rejectReason }
-    : options.aborted === true ? { stopped: true, reason: options.rejectReason, by: 'user' } : {}
-  const work = rt.closeWork?.(source.exchangeId, name, finalText, {
-    ...ended,
-    ...(verification === undefined ? {} : { verification }),
-    ...(workWorked ? { worked: true } : {}),
-  })
-  if (workBeforeClose !== undefined && options.failure === undefined && options.aborted !== true) {
-    rt.noteWorkCompleted?.(workBeforeClose.from, workBeforeClose.to, { worked: workWorked, id: source.exchangeId, text: finalText })
-  }
-  if (exchangeKey !== undefined) {
-    guards.exchanges.add(exchangeKey)
-    if (guards.exchanges.size > MAX_REPLY_GUARDS) guards.exchanges.delete(guards.exchanges.values().next().value)
-  }
-  const failureEntry = failureRequestId === undefined ? undefined
-    : { fromId, toId, targetSessionId, requestId: failureRequestId, work, exchangeId: source.exchangeId }
-  if (failureEntry !== undefined) pushLimited(guards.failureRequests, failureEntry)
-  const turnEntry = dedupKey === undefined ? undefined
-    : { fromId, toId, targetSessionId, dedupKey, work, exchangeId: source.exchangeId }
-  if (turnEntry !== undefined) pushLimited(guards.turnFailures, turnEntry)
-  // A reply that arrives after the user gave up the wait is a late answer: it closes
-  // nothing, opens nothing, and says on it that the wait was already over.
-  // A Bot that handed work on (a 负责人) often cannot run the typed checks on its own
-  // ticket. When what came back from below meets them, say so on the reply, so it hands
-  // the result up instead of asking the caller to change the checks.
-  if (work !== undefined && acceptance.kind === 'verified' && rt.handedDownMeetsChecks?.(work) === true) {
-    const aboveRef = rt.state?.works?.[work]?.ref
-    const note = `[Acceptance of your own work${aboveRef ? ` #${aboveRef}` : ''} is met: the typed checks on it match the executed evidence of the work handed back above. You do not need to run them yourself or ask for them to be changed; hand the result back to the Bot that asked you.]`
-    finalText = finalText === '' ? note : `${finalText}\n\n${note}`
-    if (finalLong !== undefined) finalLong = { ...finalLong, text: `${finalLong.text}\n\n${note}`, length: (finalLong.length ?? finalLong.text.length) + note.length + 2 }
-  }
-  const late = work === undefined ? rt.abandonedWork?.(source.exchangeId) : undefined
-  const marker = late === undefined ? '' : LATE_ANSWER
-  const body = marker === '' ? (finalLong?.text ?? finalText) : `${marker}${finalLong?.text ?? finalText}`
-  const length = finalLong === undefined ? undefined : late === undefined ? finalLong.length : (finalLong.length ?? finalText.length) + marker.length
-  // An answer with nothing in it wakes the asker for nothing: the work above is already
-  // closed with what came back, and the asker reads it at its next turn. Only punctuation
-  // or space is nothing; one letter, digit or CJK character is an answer. A late answer
-  // and one that went as a file still go out.
-  if (late === undefined && finalLong === undefined && !/[\p{L}\p{N}]/u.test(body)) return
-  const exchangeId = randomUUID()
-  void rt.deliver({
-    fromId,
-    toId,
-    ...(target ? { sessionId: target } : {}),
-    text: body,
-    ...(length === undefined ? {} : { files: finalLong.files, length }),
-    role: 'reply',
-    replyTo: source.exchangeId,
-    exchangeId,
-    ...(work ? { work } : {}),
-    ...(workRef ? { workRef } : {}),
-    ...(failureRequestId === undefined ? {} : { failureRequestId }),
-    ...(silent ? { silent: true } : {}),
-  }).catch((error) => {
-    rt.warn('ds-bot: reply delivery failed: %s', error)
-    // The reply never reached the asker: its note goes — the notice below carries
-    // what it answered — the result kept with the work is marked, and the failure
-    // reaches the asker the way the reply would have, so the work goes on and its
-    // answer names it.
-    rt.forgetDelivery?.(exchangeId)
-    rt.answerMissed?.(source.exchangeId)
-    const said = `${name} could not send its reply to you (${failureLine(turnFailure(error))}); what it had answered:\n`
-    void rt.deliver({
-      fromId,
-      toId,
-      ...(target ? { sessionId: target } : {}),
-      text: `${said}${long?.text ?? text}`,
-      ...(long?.length === undefined ? {} : { files: long.files, length: said.length + long.length }),
-      role: 'reply',
-      replyTo: source.exchangeId,
-      ...(work ? { work } : {}),
-      ...(silent ? { silent: true } : {}),
-      ...(failureRequestId === undefined ? {} : { failureRequestId }),
-    }).catch((again) => {
-      rt.warn('ds-bot: reply failure notice not delivered: %s', again)
-      if (exchangeKey !== undefined) guards.exchanges.delete(exchangeKey)
-      if (failureEntry !== undefined) removeItem(guards.failureRequests, failureEntry)
-      if (turnEntry !== undefined) removeItem(guards.turnFailures, turnEntry)
-    })
-  })
-  return true
-}
 
 // A group's own Session never reaches a model, so the snapshot DSH prepared there
 // rides with the user's queued message to the members who answer it.
@@ -356,14 +106,6 @@ const RETRY_PROMISE_TEXT = 'Your last reply said you would start working, but yo
 // The turn number a running turn gets when it started before this plugin was loaded and
 // dsh does not say which number it has. dsh numbers turns from 1, so this one is unused.
 const RECOVERED_TURN = -1
-// A turn cut off at the model's output limit is not a finish. Whoever reads its answer
-// is told, so half an answer is not taken as the whole one and silence is not taken as
-// a deliberate one.
-const CUT_OFF_NOTE = '[cut off at the model\'s output limit; the answer is not complete]'
-const CUT_OFF_EMPTY_NOTE = '[cut off at the model\'s output limit before it wrote anything]'
-// The answer a cut-off turn leaves: what it said, marked as unfinished, or the line
-// that stands in for a turn that wrote nothing at all.
-export const cutOffText = said => (said === '' ? CUT_OFF_EMPTY_NOTE : `${said}\n\n${CUT_OFF_NOTE}`)
 // A finish far below the prepared request's own output budget can be a route's
 // smaller context window. Unknown budgets provide no evidence for that inference.
 export function prematureCutOff(usage, route) {
@@ -500,7 +242,7 @@ export function install(rt) {
     if (typeof childId !== 'string' || childId === '' || notedSubagentFailures.has(childId)) return
     rememberStopped(notedSubagentFailures, childId)
     void rt.subagentFailureNotice(parentId, { stopReason, helper, closing })
-      .catch(error => rt.warn('ds-bot: background helper failure not posted: %s', error))
+      .catch(error => rt.warn('anbot: background helper failure not posted: %s', error))
   }
 
   const hasSubagents = id => (subagentsByParent.get(id)?.size ?? 0) > 0
@@ -680,9 +422,9 @@ export function install(rt) {
     activity = next
   }
   // An activity line starts with the tool's name, so only that name may mark a team
-  // call. Reading the whole line would treat a `dsbot/` path in a shell argument as the
+  // call. Reading the whole line would treat a `anbot/` path in a shell argument as the
   // team server and hide real work from the group.
-  const LOCAL_TEAM_TOOL = /^(?:mcp(?:__|_)dsbot(?=[_:]|$)|dsbot(?=[_:]|$))/i
+  const LOCAL_TEAM_TOOL = /^(?:mcp(?:__|_)anbot(?=[_:]|$)|anbot(?=[_:]|$))/i
   const localTeamCall = text => LOCAL_TEAM_TOOL.test(String(text ?? '').trim().split(/\s+/)[0] ?? '')
   const LOCAL_READ_TOOL = /^(?:read|view|cat|search|grep|glob|ls|find|list|fetch|browse|web_?search|web_?fetch|notebookread)\b/i
   // A local CLI's activity line is `▸ <tool> <detail>`; keep it short and route read
@@ -726,7 +468,7 @@ export function install(rt) {
     if (rt.groupOwners.has(id)) rt.touchRoomTurn?.(id)
     if (event.type !== 'activity' && event.type !== 'status') return
     const text = String(event.text ?? '').replace(/^\s*▸\s*/, '').trim()
-    // A call to DS Bot's own MCP server is dispatched by DSH and counted there. An
+    // A call to Anbot's own MCP server is dispatched by DSH and counted there. An
     // adapter that knows the call is a team call marks it; the name fallback covers a
     // CLI that reports the tool name without that marker, and stays out of the way when
     // the adapter says the call is the CLI's own.
@@ -806,7 +548,7 @@ export function install(rt) {
       stopped = true
       clearTimeout(timer)
     }
-  }, 'ds-bot: no-op turn backfill')
+  }, 'anbot: no-op turn backfill')
 
   // A request whose audience is the user is answered in the recipient's own chat: that
   // turn stays visible there and its reply is not routed back to the sender.
@@ -832,7 +574,7 @@ export function install(rt) {
     if (entry.suppressedSubagent || !speaksInGroup(id, info) || (info?.role === 'room' && stoppedRoomTurns.has(info.exchangeId))) return
     for (; entry.shown < upTo; entry.shown += 1) {
       const text = stripWrittenCalls(entry.texts[entry.shown])
-      if (text !== '') void rt.roomStepText?.(id, info, text, entry.shown === 0)?.catch(error => rt.warn('ds-bot: step text from %s not posted: %s', id, error))
+      if (text !== '') void rt.roomStepText?.(id, info, text, entry.shown === 0)?.catch(error => rt.warn('anbot: step text from %s not posted: %s', id, error))
     }
   }
 
@@ -1079,7 +821,7 @@ export function install(rt) {
     })
   }
 
-  // The repair card reads DSH's own failure row, which can carry a code DS Bot has
+  // The repair card reads DSH's own failure row, which can carry a code Anbot has
   // corrected (a 403 content audit arrives as AUTH). Keep the corrected failure with
   // the part and turn it belongs to; the view sends it to the card, and the next
   // completed turn in that part drops it.
@@ -1173,7 +915,7 @@ export function install(rt) {
     if (lifted.length === 0) return
     for (const bot of lifted) delete bot.blocked
     void rt.save().catch(() => {})
-    for (const bot of lifted) void rt.releaseKickoff(bot).catch(error => rt.warn('ds-bot: greeting of %s not sent again: %s', bot.name, error))
+    for (const bot of lifted) void rt.releaseKickoff(bot).catch(error => rt.warn('anbot: greeting of %s not sent again: %s', bot.name, error))
   }
 
   // The repair card's Retry. A greeting that failed goes out again; otherwise the Bot
@@ -1212,8 +954,8 @@ export function install(rt) {
       && !stoppedSubagentParents.has(parentId) && !stoppedSubagents.has(info.id)) {
       noteSubagentFailure(parentId, info.id, { stopReason: info.stopReason, helper, closing: textOf(info?.lastAssistantMessage) })
     }
-    void rt.goalSettled?.(rt.roomOf(owner.roomId)).catch(error => rt.warn('ds-bot: goal settle failed: %s', error))
-    void rt.settleRoomReports?.(owner.roomId).catch(error => rt.warn('ds-bot: group report settle failed: %s', error))
+    void rt.goalSettled?.(rt.roomOf(owner.roomId)).catch(error => rt.warn('anbot: goal settle failed: %s', error))
+    void rt.settleRoomReports?.(owner.roomId).catch(error => rt.warn('anbot: group report settle failed: %s', error))
   })
 
   const laterTarget = (id) => {
@@ -1453,8 +1195,8 @@ export function install(rt) {
             noteSubagentEnd(childId)
             if (rt.groupOwners.has(id)) {
               const roomId = rt.groupOwners.get(id).roomId
-              void rt.goalSettled?.(rt.roomOf(roomId)).catch(error => rt.warn('ds-bot: goal settle failed: %s', error))
-              void rt.settleRoomReports?.(roomId).catch(error => rt.warn('ds-bot: group report settle failed: %s', error))
+              void rt.goalSettled?.(rt.roomOf(roomId)).catch(error => rt.warn('anbot: goal settle failed: %s', error))
+              void rt.settleRoomReports?.(roomId).catch(error => rt.warn('anbot: group report settle failed: %s', error))
             }
           }
           if (stoppedSubagentParents.has(id) || (childId !== undefined && stoppedSubagents.has(childId))) {
@@ -1755,7 +1497,7 @@ export function install(rt) {
         if (steerCut || suppressedSubagent) {
           rt.dropRoomStepEcho?.(id)
           if (suppressedSubagent && !steerCut && rt.groupOwners.has(id)) {
-            void rt.settleRoomReports?.(rt.groupOwners.get(id).roomId).catch(error => rt.warn('ds-bot: group report settle in %s failed: %s', id, error))
+            void rt.settleRoomReports?.(rt.groupOwners.get(id).roomId).catch(error => rt.warn('anbot: group report settle in %s failed: %s', id, error))
           }
           break
         }
@@ -1788,7 +1530,7 @@ export function install(rt) {
             ...(result.info.taskId ? { taskId: result.info.taskId } : {}),
             ...(result.info.imOrigin ? { imOrigin: result.info.imOrigin } : {}),
             deferred: true,
-          }).catch(error => rt.warn('ds-bot: handing back a result failed: %s', error))
+          }).catch(error => rt.warn('anbot: handing back a result failed: %s', error))
         }
         const reason = event.data?.reason
         const failure = reason?.kind === 'error' && !switched ? turnFailure(reason.error) : undefined
@@ -1798,7 +1540,7 @@ export function install(rt) {
         if (failure?.code === 'HOSTED_ENGINE_ROUTE') {
           const config = session.requestHeader?.()?.config
           const ref = config?.provider && config?.model ? `${config.provider}/${config.model}` : undefined
-          if (ref !== undefined) void rt.routeRefused(ref, rt.botOf(rt.selfOf(id))).catch(error => rt.warn('ds-bot: %s still failing: %s', ref, error))
+          if (ref !== undefined) void rt.routeRefused(ref, rt.botOf(rt.selfOf(id))).catch(error => rt.warn('anbot: %s still failing: %s', ref, error))
         }
         const held = rt.groupOwners.has(id) ? rt.takeRoomSteps?.(id) ?? '' : ''
         if (switched) {
@@ -1813,6 +1555,24 @@ export function install(rt) {
         // context check then moves the part on instead of sending the same size again.
         const cutOff = watched && failure === undefined && reason?.kind === 'max-tokens'
         const route = session.requestHeader?.()?.config
+        // One line in the turn ledger, from the turn this host already watched: how long it
+        // took, whether it failed, the route, what it cost and the context it ended with.
+        // Categories and counts only — no text, no prompt, no path (insights/recorder.js).
+        if (watched) {
+          rt.noteTurnRecord?.({
+            at: Number.isFinite(event.time) ? event.time : Date.now(),
+            since,
+            sessionId: id,
+            botId: rt.selfOf(id),
+            outcome: failure === undefined ? (reason?.kind === 'aborted' ? 'cancelled' : 'ok') : 'failed',
+            code: failure?.code ?? (reason?.reason?.reason === 'anbot/stuck-turn' ? 'STUCK_TURN' : undefined),
+            model: route?.provider && route?.model ? `${route.provider}/${route.model}` : undefined,
+            tokensIn: Number(usage?.inputTokens ?? 0) + Number(usage?.cacheReadTokens ?? 0) + Number(usage?.cacheWriteTokens ?? 0),
+            tokensOut: Number(usage?.outputTokens),
+            contextTokens: rt.sessionTokens?.(session),
+            tools: toolCount,
+          })
+        }
         const outputTokens = Number(usage?.outputTokens)
         const usedBudget = Number.isFinite(outputTokens) && Number(route?.maxTokens) > 0 && outputTokens >= Number(route.maxTokens)
         const wroteNothing = cutOff && !wroteText && !usedBudget
@@ -1851,7 +1611,7 @@ export function install(rt) {
             entry.retrying = false
             rt.warn(label, id, error)
             if (rt.groupOwners.has(id)) {
-              void rt.settleRoomReports?.(rt.groupOwners.get(id).roomId).catch(err => rt.warn('ds-bot: group report settle in %s failed: %s', id, err))
+              void rt.settleRoomReports?.(rt.groupOwners.get(id).roomId).catch(err => rt.warn('anbot: group report settle in %s failed: %s', id, err))
             }
           }
           if (promisedOnly) {
@@ -1861,9 +1621,9 @@ export function install(rt) {
               void rt.roomStepText?.(id, info, opening, !shown)?.catch(() => {})
             }
             roomWaiters.get(info.exchangeId)?.touch()
-            void retryPromisedWork(id, info).catch(error => onRetryFailed('ds-bot: asking %s to run its promised work failed: %s', error))
+            void retryPromisedWork(id, info).catch(error => onRetryFailed('anbot: asking %s to run its promised work failed: %s', error))
           } else {
-            void retryWrittenCall(id, info).catch(error => onRetryFailed('ds-bot: asking %s to run its written tool call failed: %s', error))
+            void retryWrittenCall(id, info).catch(error => onRetryFailed('anbot: asking %s to run its written tool call failed: %s', error))
           }
         }
         const replyText = () => {
@@ -1953,7 +1713,7 @@ export function install(rt) {
           if (text.length <= MESSAGE_INLINE_MAX) return tellSender(id, asker, text, undefined, opts)
           void rt.attachLong(text, `Answer from ${name}.txt`)
             .then(long => tellSender(id, asker, text, long, opts))
-            .catch(error => rt.warn('ds-bot: answer from %s not sent: %s', name, error))
+            .catch(error => rt.warn('anbot: answer from %s not sent: %s', name, error))
         }
         // A Bot-triggered own-chat turn (e.g. a closed work completion, group report,
         // or ask_back turn) that has nothing to tell the user (empty, [PASS], or pure
@@ -2121,14 +1881,14 @@ export function install(rt) {
             ...(request.info.senderRoomId ? { fromRoomId: request.info.senderRoomId } : {}),
             ...(request.info.senderPart ? { fromPart: request.info.senderPart } : {}),
             deferred: true,
-          }).catch(error => rt.warn('ds-bot: deferred request delivery failed: %s', error))
+          }).catch(error => rt.warn('anbot: deferred request delivery failed: %s', error))
         }
         // A retry keeps the line it just showed, so its own final can still fold into it.
         if (!echoed && !retry) rt.dropRoomStepEcho?.(id)
         if (rt.groupOwners.has(id)) {
           const roomId = rt.groupOwners.get(id).roomId
-          void rt.goalSettled?.(rt.roomOf(roomId)).catch(error => rt.warn('ds-bot: goal settle in %s failed: %s', id, error))
-          void rt.settleRoomReports?.(roomId).catch(error => rt.warn('ds-bot: group report settle in %s failed: %s', id, error))
+          void rt.goalSettled?.(rt.roomOf(roomId)).catch(error => rt.warn('anbot: goal settle in %s failed: %s', id, error))
+          void rt.settleRoomReports?.(roomId).catch(error => rt.warn('anbot: group report settle in %s failed: %s', id, error))
         }
         break
       }
@@ -2149,7 +1909,7 @@ export function install(rt) {
     const self = id === undefined ? undefined : rt.selfOf(id)
     if (work === undefined || self === undefined || !rt.chatOwners.has(id) || typeof info?.id !== 'string' || typeof info?.runId !== 'string' || !rt.ownsWork?.(self, work)) return
     void rt.openWork?.(info.runId, { from: self, parent: work, name: 'subagent', child: info.id })
-      ?.catch?.(error => rt.warn('ds-bot: subagent work was not saved: %s', error))
+      ?.catch?.(error => rt.warn('anbot: subagent work was not saved: %s', error))
   })
   // A settled run closes its sub-work: its closing text joins the results of
   // the work it hung under.
@@ -2236,7 +1996,7 @@ export function install(rt) {
     ctx.effect(() => {
       controller.prompt = admitted
       return () => { if (controller.prompt === admitted) controller.prompt = prompt }
-    }, 'ds-bot: prompt rejection reasons')
+    }, 'anbot: prompt rejection reasons')
   }
 
   const forgetSessionTurn = (sessionId) => {

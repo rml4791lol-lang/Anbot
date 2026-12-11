@@ -2,7 +2,7 @@ import { createElement as h, Fragment, useCallback, useEffect, useMemo, useRef, 
 import { PanelMarkdown } from '../../reply-view/client.layered-reply.js'
 import { BotMark, colorOf } from '../../../client/mark.js'
 import { inkText } from '../../../client/inks.js'
-import { Elapsed } from '../../../client/cells.js'
+import { Elapsed } from '../../ui-kit/client.work.js'
 import { ArrowUpIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '../../../client/icons.js'
 import { SPRING_TAP, spring, useMorph } from '../../../client/motion.js'
 import { sendsOnEnter } from '../../../shared/enter-key.js'

@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { own } from '../../../host/store.js'
+import { own } from '../../../shared/own.js'
 
 // The text answer every team tool gives (tools.js exports the same shape).
 const output = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] }
@@ -154,7 +154,7 @@ export function install(rt) {
   // body read; the caller's signal and the module unload both cancel it. Redirects
   // are refused outright — the key must never leave api.deepseek.com.
   const lifetime = new AbortController()
-  ctx.effect(() => () => { lifetime.abort(new Error('ds-bot stopped')) }, 'ds-bot: deepseek services')
+  ctx.effect(() => () => { lifetime.abort(new Error('anbot stopped')) }, 'anbot: deepseek services')
   async function requestService(path, init = {}, { timeoutMs, signal } = {}) {
     lifetime.signal.throwIfAborted()
     signal?.throwIfAborted?.()
@@ -365,7 +365,7 @@ export function install(rt) {
         for (const off of offs) off?.()
         if (unregister !== undefined) await unregister()
       }
-    }, 'ds-bot: deepseek speech provider')
+    }, 'anbot: deepseek speech provider')
   }
   if (typeof ctx.inject === 'function') {
     try {
@@ -539,7 +539,7 @@ export function install(rt) {
         retrievalHint: 'Use read with offset/limit, or grep this path to search within it.',
       }
     } catch (error) {
-      rt.warn('ds-bot: OCR result spill failed: %s', error)
+      rt.warn('anbot: OCR result spill failed: %s', error)
       return { privateTruncated: true }
     }
   }
@@ -560,7 +560,7 @@ export function install(rt) {
         content: text,
       })
     } catch (error) {
-      rt.warn('ds-bot: OCR result spill failed: %s', error)
+      rt.warn('anbot: OCR result spill failed: %s', error)
       return undefined
     }
   }

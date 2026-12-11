@@ -33,7 +33,7 @@ export function install(rt) {
   const auth = createApiAuth(rt)
   const runs = createRunCoordinator(rt, auth)
   const routes = createApiRoutes(rt, { auth, runs, sseClients })
-  const mcp = createMcpHandler({ service: routes.service })
+  const mcp = createMcpHandler({ service: routes.service, log: rt.warn })
   const openai = createOpenAiHandler({ auth, service: routes.service, runs, sseClients })
 
   let server = null
@@ -118,7 +118,7 @@ export function install(rt) {
       sendError(res, httpError(404, 'api/not-found', `Unknown API route: ${req.method} ${url.pathname}`))
     } catch (error) {
       if (!res.headersSent) {
-        sendError(res, error)
+        sendError(res, error, {}, rt.warn)
       } else if (!res.writableEnded) {
         res.end()
       }
@@ -192,7 +192,7 @@ export function install(rt) {
         lastError = error?.code === 'EADDRINUSE'
           ? `Port ${cfg.port} on ${cfg.host} is already in use`
           : (error?.message ?? String(error))
-        rt.warn?.('ds-bot: external API server could not bind %s:%s: %s', cfg.host, cfg.port, lastError)
+        rt.warn?.('anbot: external API server could not bind %s:%s: %s', cfg.host, cfg.port, lastError)
       }
     }).catch(() => {})
     return lifecycle
@@ -275,5 +275,5 @@ export function install(rt) {
       routes.dispose()
       return stopServer()
     }
-  }, 'ds-bot: external API gateway')
+  }, 'anbot: external API gateway')
 }

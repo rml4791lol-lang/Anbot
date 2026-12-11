@@ -52,7 +52,7 @@
 | `answer_work` | 回答队友 `ask_back` 的提问，让那件 work 继续 | 不要替它做那件工作 | 只对你派出、正在等回答的 work 有效；同一时刻有多件在等时带 `work_id` |
 | `cancel_work` | 你派出的活不再需要 | 不要用它催进度 | 按 work 编号（#W…）、work id 或 Bot 名取消；中止正在跑的执行，静默记账，不叫醒对方、不会有回复 |
 | `note_bot` | 只让对方下次知道的事实：收尾、状态、FYI | 不要用它要对方做事 | 静默投递，不叫醒、不会有回复；群里不发，直接说一句不带 @ 的话即可 |
-| `prepare_ds_bot_issue` | 用户要报 Anbot 的 bug，且已读过 `report-ds-bot-issue` 技能 | 不要自己发布、不要写没复现步骤的报告 | 只在私聊可用；准备一份可审阅的待提交正文，供用户确认，本身不发布任何东西 |
+| `prepare_anbot_issue` | 用户要报 Anbot 的 bug，且已读过 `report-anbot-issue` 技能 | 不要自己发布、不要写没复现步骤的报告 | 只在私聊可用；准备一份可审阅的待提交正文，供用户确认，本身不发布任何东西 |
 | `read_inbox` | 每轮开头看静默通知（profile 更新、停止回执）；有需要自己做的才动手 | 不要用它等 reply/request，那些仍会叫醒你 | 默认只读未读、从旧到新、`limit` ≤ 20；已读位置写在 cursor 文件，不再算未读；`gaps` 列出写盘失败造成的缺口区间，全部写成功时为空数组 |
 | `read_star_map` | 要弄清楚这个会话里做了什么、每一步是为了什么，或把这段上下文交给别的 Bot | 不要用它读别的 Bot 的私聊；它只读不写，也不调模型 | `brief`（默认）是星图页面上人复制的那段中文精简文本，可用 `turns` 只取最后 N 轮；`json` 是同一张图的固定结构（version 1：session / stats / places / turns，每步带 why / what / outcome / places）；只读自己的会话、所在群、以及团队接入的 DSH Agent 会话 |
 | `update_team_board` | 交付完、等用户决策、卡住时，把一行写进团队看板自己的那条 | 不要替别的 Bot 写，也不要当日志堆 | 每次整份覆盖自己那一份文件；看板只显示每人最新 3 条；`kind` 只认 delivery / decision / blocked，缺字段存 null |

@@ -25,7 +25,9 @@ export const when = (at) => {
 export const nextLine = next => (next.need.every(need => need.kind === 'closed') ? t('{grade} is not open yet', { grade: next.letter })
   : t('To {grade}: {need}', { grade: next.letter, need: next.need.map(need => (need.kind === 'samples'
     ? t('{dim}: {count} more samples', { dim: word(DIM, need.dim), count: need.left })
-    : t('{dim}: bound {lower} below {line}', { dim: word(DIM, need.dim), lower: need.lower.toFixed(2), line: need.line.toFixed(2) }))).join(', ') }))
+    : need.kind === 'days'
+      ? t('{count} more days', { count: need.left })
+      : t('{dim}: bound {lower} below {line}', { dim: word(DIM, need.dim), lower: need.lower.toFixed(2), line: need.line.toFixed(2) }))).join(', ') }))
 
 // The face: the Bot's own mark, which is the roster's shape or an uploaded photo.
 export function Face({ entry, size, state = 'idle' }) {

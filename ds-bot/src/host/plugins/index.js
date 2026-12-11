@@ -1,5 +1,5 @@
 // Unified Bot plugin runtime: manages built-in plugins, DSH bundles (via ctx.pluginManager),
-// native DS Bot plugins (via ctx.dsBotPlugins / ctx.dsBotBrowser), and MCP plugins.
+// native Anbot plugins (via ctx.anbotPlugins / ctx.anbotBrowser), and MCP plugins.
 // Supports exclusive slots (e.g. `browser` hot-swappable team backend), per-Bot toggles for
 // general plugins, remote plugin registry catalogs, and clean rollback on failed mounts.
 import { join } from 'node:path'
@@ -16,6 +16,8 @@ import {
   validateRegistryUrl,
 } from './catalog.js'
 import { defaultRegistryUrl } from './registry-url.js'
+import { registerStorageProvider } from '../storage/index.js'
+import { pluginsStorageProvider } from './storage-provider.js'
 import { defineBotPlugin, defineBrowserProvider, PLUGIN_CATEGORIES } from './sdk.js'
 
 const MCP_CLIENT = '@deepseek-ai/dsh-mcp-client'
@@ -25,8 +27,8 @@ const SLOT_RE = /^[a-z][a-z0-9-]{0,31}$/
 // DSH core/management bundles that belong to the host shell itself and are never
 // shown or toggled as user-installable Bot plugins.
 const SYSTEM_BUNDLES = new Set([
-  'ds-bot',
-  '@deepseek-ai/ds-bot',
+  'anbot',
+  '@deepseek-ai/anbot',
   '@deepseek-ai/dsh-base',
   '@deepseek-ai/dsh-web-app',
   '@deepseek-ai/dsh-experimental-voice-input-bundle',
@@ -38,7 +40,7 @@ const DEFAULT_TOOL_OUTPUT = {
 }
 
 const BROWSER_PROMPT_ORDER = 648
-const BROWSER_PROMPT_PREFIX = 'ds-bot-plugin-slot-'
+const BROWSER_PROMPT_PREFIX = 'anbot-plugin-slot-'
 
 function cleanPrefixes(list) {
   if (!Array.isArray(list)) return []
@@ -117,6 +119,8 @@ function fingerprint(value) {
 
 export function install(rt) {
   const { ctx, state } = rt
+  // Plugin data and runtimes are the runtime's own place on the storage page.
+  registerStorageProvider(rt, pluginsStorageProvider(rt))
   const pluginStore = () => {
     if (!state.plugins || typeof state.plugins !== 'object' || Array.isArray(state.plugins)) {
       state.plugins = { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }
@@ -199,7 +203,7 @@ export function install(rt) {
       }
       if (pruned && !isReadOnly()) void rt.save().catch(() => {})
     } catch (error) {
-      rt.warn?.('ds-bot: failed to list DSH bundles: %s', error?.message ?? error)
+      rt.warn?.('anbot: failed to list DSH bundles: %s', error?.message ?? error)
     }
     return cachedBundles
   }
@@ -296,7 +300,7 @@ export function install(rt) {
       defineTool: spec => defineTool(spec?.output ? spec : { ...spec, output: DEFAULT_TOOL_OUTPUT }),
       registerTool(def) {
         if (!def?.name) throw new TypeError('Tool definition requires a name.')
-        // Prevent a third-party plugin from shadowing or later removing a DS Bot core tool.
+        // Prevent a third-party plugin from shadowing or later removing a Anbot core tool.
         if (!ownedTools.has(def.name) && rt.teamTools.some(tool => tool.name === def.name)) {
           throw new Error(`Tool "${def.name}" is already registered and cannot be overridden by plugin "${descriptor.id}".`)
         }
@@ -418,7 +422,7 @@ export function install(rt) {
     try {
       await current.dispose()
     } catch (error) {
-      rt.warn?.('ds-bot: failed to unmount plugin %s: %s', current.id, error?.message ?? error)
+      rt.warn?.('anbot: failed to unmount plugin %s: %s', current.id, error?.message ?? error)
     }
   }
 
@@ -607,7 +611,7 @@ export function install(rt) {
           const fbMount = await mountNativeDescriptor(builtinPlugins.get(fallbackId), { slotTargetId: fallbackId })
           if (fbMount) activeMounts.set(mountKey, fbMount)
         } catch (fbError) {
-          rt.warn?.('ds-bot: fallback plugin %s failed: %s', fallbackId, fbError?.message ?? fbError)
+          rt.warn?.('anbot: fallback plugin %s failed: %s', fallbackId, fbError?.message ?? fbError)
         }
       }
       rt.reapplyToolMasks?.()
@@ -805,7 +809,7 @@ export function install(rt) {
 
   function enqueueReconcile(fn) {
     reconcileQueue = reconcileQueue.then(fn, fn).catch(error => {
-      rt.warn?.('ds-bot: plugin reconcile failed: %s', error?.message ?? error)
+      rt.warn?.('anbot: plugin reconcile failed: %s', error?.message ?? error)
     })
     return reconcileQueue
   }
@@ -842,7 +846,7 @@ export function install(rt) {
   // Compute tool denial rules for a Bot:
   // - `prefixes` / `exact`: global inherited tools masked via `agent.ctx.tools.restrict()`
   // - `scopedDenied`: Agent-scoped team tools (`read_browser` and per-Bot disabled native plugin tools)
-  // - `protectedTools`: DS Bot core team tools that plugin prefixes can never mask
+  // - `protectedTools`: Anbot core team tools that plugin prefixes can never mask
   function pluginDeniedRules(botId) {
     const store = pluginStore()
     const prefixes = new Set()
@@ -932,6 +936,24 @@ export function install(rt) {
       if (off && desc.toolPrefixes.some(prefix => toolName === prefix || toolName.startsWith(prefix))) return true
     }
     return false
+  }
+
+  // What each Anbot feature switch is doing for one Bot, and the tools that follow from it.
+  // This is the Bot's own view: it may know that a feature is off for it and which tools it
+  // therefore lacks, but not who switched it off or when (that stays on the plugins page).
+  function featureStatesFor(botId) {
+    const store = pluginStore()
+    return [...nativePlugins.entries()]
+      .filter(([id]) => id.startsWith('anbot:'))
+      .map(([id, desc]) => {
+        const set = Object.hasOwn(store.enabled ?? {}, id) ? store.enabled[id] : undefined
+        const globally = (set ?? desc.defaultEnabled) === true
+        const offForBot = botId !== undefined && Array.isArray(store.offFor?.[id])
+          ? store.offFor[id].includes(botId)
+          : false
+        return { id, on: globally && !offForBot, offForBot, global: globally, tools: [...desc.toolPrefixes] }
+      })
+      .sort((a, b) => a.id.localeCompare(b.id))
   }
 
   function isPluginToolBlockedForBot(botId, toolName) {
@@ -1264,7 +1286,7 @@ export function install(rt) {
       managerAvailable: pluginManager() !== null,
       installedCount,
       pendingRestart: pendingRestartPackages.size > 0,
-      features: Object.fromEntries([...nativePlugins.keys()].filter(id => id.startsWith('anbot:')).map(id => [id, own(store.enabled, id) !== false])),
+      features: Object.fromEntries([...nativePlugins.keys()].filter(id => id.startsWith('anbot:')).map(id => [id, (own(store.enabled, id) ?? nativePlugins.get(id)?.defaultEnabled) !== false])),
       slots: {
         browser: {
           active: activeBrowser,
@@ -1340,7 +1362,7 @@ export function install(rt) {
             await refreshBundles()
           }
         } catch (error) {
-          rt.warn?.('ds-bot: failed to disable replaced browser bundle %s: %s', prevPkg, error?.message ?? error)
+          rt.warn?.('anbot: failed to disable replaced browser bundle %s: %s', prevPkg, error?.message ?? error)
         }
       }
     }
@@ -1844,15 +1866,15 @@ export function install(rt) {
     }
   }
 
-  // Provide real Cordis services so third-party DSH plugins can inject `dsBotPlugins` / `dsBotBrowser`.
-  const dsBotPluginsService = {
+  // Provide real Cordis services so third-party DSH plugins can inject `anbotPlugins` / `anbotBrowser`.
+  const anbotPluginsService = {
     registerPlugin: registerNativePlugin,
     unregisterPlugin: unregisterNativePlugin,
     listPlugins: () => [...builtinPlugins.values(), ...nativePlugins.values()].map(({ mount, ...meta }) => meta),
     getSlotActive: slot => activeMounts.get(`slot:${slot}`)?.slotTargetId ?? null,
     defineBotPlugin,
   }
-  const dsBotBrowserService = {
+  const anbotBrowserService = {
     registerProvider: spec => registerNativePlugin(defineBrowserProvider(spec)),
     unregisterProvider: unregisterNativePlugin,
     listProviders: () => [...builtinPlugins.values(), ...nativePlugins.values()]
@@ -1862,15 +1884,15 @@ export function install(rt) {
     defineBrowserProvider,
   }
   if (typeof ctx.provide === 'function') {
-    ctx.provide('dsBotPlugins', dsBotPluginsService)
-    ctx.provide('dsBotBrowser', dsBotBrowserService)
+    ctx.provide('anbotPlugins', anbotPluginsService)
+    ctx.provide('anbotBrowser', anbotBrowserService)
   }
 
   ctx.effect(() => async () => {
     stopped = true
     await reconcileQueue.catch(() => {})
     await unmountAll()
-  }, 'ds-bot: plugins')
+  }, 'anbot: plugins')
 
   rt.plugins = {
     registerBuiltin: registerBuiltinPlugin,
@@ -1884,7 +1906,9 @@ export function install(rt) {
     getSlotActiveId: slot => activeMounts.get(`slot:${slot}`)?.slotTargetId ?? null,
     desiredSlotTarget,
     summaryView,
-    featureEnabled: id => own(pluginStore().enabled, id) !== false,
+    // A registered feature follows its declared default; an id nobody registered is off, so a
+    // module that asks about a feature which is not there cannot switch itself on.
+    featureEnabled: id => (own(pluginStore().enabled, id) ?? nativePlugins.get(id)?.defaultEnabled) === true,
     buildPluginsView,
     setSlot,
   }
@@ -1892,6 +1916,7 @@ export function install(rt) {
   rt.pluginsSummary = summaryView
   rt.pluginDeniedRules = pluginDeniedRules
   rt.isPluginToolBlockedForBot = isPluginToolBlockedForBot
+  rt.featureStatesFor = featureStatesFor
   rt.reconcilePlugins = reconcileAll
   rt.onPluginsStoreSync = onPluginsStoreSync
 }

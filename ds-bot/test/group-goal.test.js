@@ -30,7 +30,7 @@ const seed = (room = {}, extraRooms = {}) => ({
 })
 
 async function start(t, room, services, extraRooms) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-goal-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-goal-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed(room, extraRooms)))
   const ctx = fakeContext({ services })
   const agents = new Map()
@@ -561,7 +561,7 @@ test('restart reconciliation fails closed and marks a goal task recovery-needed 
       seq: 2, type: 'user/message',
       data: {
         turn: 2, content: [{ type: 'text', text: 'Recovered task request' }],
-        source: { kind: 'ds-bot', role: 'request', taskId, attemptId: before.attempt.id, exchangeId: 'expected-exchange' },
+        source: { kind: 'anbot', role: 'request', taskId, attemptId: before.attempt.id, exchangeId: 'expected-exchange' },
       },
     },
     { seq: 3, type: 'tool/call', data: { turn: 2, callId: 'matched', name: 'pwsh', arguments: JSON.stringify({ command: 'matched command' }) } },
@@ -888,7 +888,7 @@ test('an explicit goal task identity binds evidence from the Bot own chat', asyn
   host.emit('b', 'turn/start', { turn: 1 })
   host.emit('b', 'user/message', {
     content: [{ type: 'text', text: 'Run the checks.' }],
-    source: { kind: 'ds-bot', taskId, attemptId: task.attempt.id, exchangeId: 'explicit-task' },
+    source: { kind: 'anbot', taskId, attemptId: task.attempt.id, exchangeId: 'explicit-task' },
   })
   host.emit('b', 'tool/call', { callId: 'c1', name: 'pwsh', arguments: JSON.stringify({ command: 'npm test' }) })
   host.emit('b', 'tool/result', { callId: 'c1', exitCode: 0, message: { ok: true, exitCode: 0, content: [{ type: 'text', text: 'green' }] } })

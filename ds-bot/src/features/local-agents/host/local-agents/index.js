@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { serviceOf } from '../../../../host/services.js'
 import { splitRef } from '../../../../host/text.js'
-import { output } from '../../../../host/tools.js'
+import { output } from '../../../../shared/tool-fields.js'
 import { LocalAgentAdapter } from './adapter.js'
 import { AcpEngine } from './acp.js'
 import { CodexEngine } from './codex.js'
@@ -28,7 +28,7 @@ const VERSION_FAIL_TTL_MS = 30_000
 export function presetOf(rt, sessionId) {
   const bot = rt.botOf(rt.selfOf(sessionId))
   const room = rt.roomOf(rt.groupOwners.get(sessionId)?.roomId ?? rt.taskOwners?.get(sessionId)?.roomId)
-  // Approval review is DS Bot's own policy, not a sandbox preset: the Session
+  // Approval review is Anbot's own policy, not a sandbox preset: the Session
   // runs on workspace-write while the review policy does the asking.
   const permission = room?.permission ?? bot?.permission ?? rt.permissionCatalog?.()?.defaultPreset ?? 'workspace-write'
   return permission === 'review' ? 'workspace-write' : permission
@@ -92,6 +92,11 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
   // The spec a route runs with, overrides included. A route the user pointed at a
   // command of their own counts as found even when the built-in scan misses it.
   const specOf = route => engineOfRoute(route, customAgents(), overrides())
+  // The version each route last worked at, by route. Kept in the state: a CLI that was
+  // upgraded while Anbot was closed still has to read as a change, not as the new normal.
+  const versions = () => store().versions ?? {}
+  const writableVersions = () => (store().versions ??= {})
+  const saveState = () => { void Promise.resolve(rt.save?.()).catch(() => {}) }
 
   // Every Session a Bot speaks through, including its earlier parts and tasks.
   const sessionIdsOf = (botId) => {
@@ -154,6 +159,57 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
       }
     }))
   }
+  // The version a route changed from, when `--version` answers with a different one than
+  // the version this route last worked at. Its sign-in prompt and output may have moved
+  // with the CLI, so the route needs a recheck rather than a quiet `ok` (#44).
+  function driftOf(entry) {
+    const known = versions()[entry.route]
+    if (known === undefined || entry.version === undefined || known.version === entry.version) return null
+    return { from: known.version, to: entry.version }
+  }
+
+  // One route's health: the four states the page has always shown, plus the version change
+  // this adds. A changed CLI is `version-drift` and never `ok` until a recheck accepts the
+  // version it now reports (noteVersion).
+  function healthOf(entry) {
+    if (entry.installed === false) return 'missing'
+    if (driftOf(entry) !== null) return 'version-drift'
+    if (entry.signedIn === false) return 'signed-out'
+    return entry.signedIn === true ? 'ok' : 'unknown'
+  }
+  const versionView = entry => ({ version: entry.version ?? null, versionDrift: driftOf(entry), health: healthOf(entry) })
+
+  // Records the version a route works at. The first one met is taken as the version it works
+  // at; a different one is reported as a change; and only a recheck (the page's refresh) that
+  // finds the route still usable accepts the new one and clears the change. So a version that
+  // drifted back needs no recheck at all. A refused probe records nothing: without a version
+  // there is no dimension to compare, and the four states decide on their own.
+  function noteVersion(entry, { recheck = false } = {}) {
+    if (entry.version === undefined || entry.installed === false) return
+    const known = versions()[entry.route]
+    if (known === undefined) {
+      writableVersions()[entry.route] = { version: entry.version, at: now() }
+      saveState()
+      return
+    }
+    if (known.version === entry.version) {
+      if (known.changed === undefined) return
+      delete known.changed
+      saveState()
+      return
+    }
+    if (known.changed?.to !== entry.version) {
+      known.changed = { to: entry.version, at: now() }
+      saveState()
+      return
+    }
+    if (!recheck || entry.signedIn === false) return
+    known.version = entry.version
+    known.at = now()
+    delete known.changed
+    saveState()
+  }
+
   // Asked only when the list of CLIs is about to show, never at start or for a menu.
   async function probeSignIns({ force = false } = {}) {
     await Promise.all([...found.values()].map(async (entry) => {
@@ -196,6 +252,9 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
   // A signed-out CLI or a slow one never holds back the list for long: each check is bounded.
   async function freshList({ forceSignIn = false, forceVersion = forceSignIn } = {}) {
     await Promise.all([probeVersions({ force: forceVersion }), probeSignIns({ force: forceSignIn })])
+    // Both probes have answered, so a recheck knows whether the route is usable at the
+    // version it now reports before it accepts that version.
+    for (const entry of found.values()) noteVersion(entry, { recheck: forceVersion })
     return { available: supported(), detected: [...detected(), ...configuredElsewhere()], custom: customView() }
   }
 
@@ -230,7 +289,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     },
     probeCwd: () => mkdtempSync(join(tmpdir(), 'dsb-probe-')),
     toolsFor: (options) => {
-      // Only DS Bot's own team tools cross the bridge; the CLI keeps its own.
+      // Only Anbot's own team tools cross the bridge; the CLI keeps its own.
       const names = new Set([...rt.teamTools.map(def => def.name), 'approve_agent_action'])
       return (options.tools ?? []).filter(tool => names.has(tool.name))
     },
@@ -254,7 +313,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     const taken = new Set(llm().listProviders().map(provider => provider.id).filter(route => !registeredRoutes.has(route)))
     const routes = candidates.filter(route => {
       if (!taken.has(route)) return true
-      rt.warn?.('ds-bot: skipping local agent route "%s": another adapter is registered', route)
+      rt.warn?.('anbot: skipping local agent route "%s": another adapter is registered', route)
       return false
     })
     // The initial registration needs at least one provider; an empty replace
@@ -267,8 +326,8 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
   }
   // Custom agents hold a route whether or not their command resolves yet; a
   // missing one fails at prompt time with a typed error.
-  try { applyRoutes() } catch (error) { rt.warn?.('ds-bot: initial local agent registration failed: %s', error) }
-  const initialScan = scan().catch(error => rt.warn?.('ds-bot: initial local agent scan failed: %s', error))
+  try { applyRoutes() } catch (error) { rt.warn?.('anbot: initial local agent registration failed: %s', error) }
+  const initialScan = scan().catch(error => rt.warn?.('anbot: initial local agent scan failed: %s', error))
   // Custom agents arrive with the state load; their routes register then too.
   void rt.load?.().then(() => { if (!disposed) applyRoutes() }).catch(() => {})
   // The callback returns the disposer: running adapter.dispose() inside the
@@ -281,7 +340,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     }
     registration?.()
     await Promise.all([initialScan, adapter.dispose()])
-  }, 'ds-bot: local agents')
+  }, 'anbot: local agents')
   // A deleted Bot leaves nothing of itself in the adapter: its per-Session drivers
   // held its secrets resolved, and the Sessions are gone with it.
   rt.onBotDelete?.((botId) => {
@@ -292,7 +351,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
   // Helpers the rest of the host asks.
 
   const isLocalAgentRef = ref => isLocalAgentRoute(splitRef(ref)?.provider ?? '')
-  // What a ref runs on: the local agent's route, or 'model' for DS Bot's own models.
+  // What a ref runs on: the local agent's route, or 'model' for Anbot's own models.
   // Two refs with the same answer share a conversation; two with different ones never do.
   const engineOf = (ref) => {
     if (!ref) return undefined
@@ -367,7 +426,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     route: entry.route,
     name: entry.name,
     path: entry.path,
-    version: entry.version ?? null,
+    ...versionView(entry),
     signIn: entry.signIn,
     signedIn: entry.signedIn ?? null,
     capabilities: (specOf(entry.route) ?? ENGINES[entry.route]).capabilities,
@@ -393,7 +452,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
         route,
         name: spec.name,
         path: path ?? spec.command,
-        version: null,
+        ...versionView({ route, installed: path !== undefined, signedIn: null, version: undefined }),
         signIn: signInFor(spec, path),
         signedIn: null,
         capabilities: ENGINES[route].capabilities,
@@ -412,13 +471,16 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     if (!spec) return null
     const path = findExecutable(spec.command)
     const cached = found.get(route)
-    if (path === undefined) return { name: spec.name, installed: false, signedIn: null }
-    if (cached?.path === path && cached.signedInAt !== undefined && Date.now() - cached.signedInAt < SIGNED_IN_TTL_MS) {
-      return { name: spec.name, installed: true, signedIn: cached.signedIn }
-    }
-    const signedIn = await probeSignIn(path, signedInFor(spec, path))
-    if (cached?.path === path) Object.assign(cached, { signedIn, signedInAt: Date.now() })
-    return { name: spec.name, installed: true, signedIn }
+    if (path === undefined) return { name: spec.name, installed: false, signedIn: null, ...versionView({ route, installed: false }) }
+    // The version is read once per process, the way the page reads it, never per turn.
+    if (cached?.path === path) await probeVersions()
+    const known = cached?.path === path ? cached : undefined
+    const fresh = known?.signedInAt !== undefined && Date.now() - known.signedInAt < SIGNED_IN_TTL_MS
+    const signedIn = fresh ? known.signedIn : await probeSignIn(path, signedInFor(spec, path))
+    if (!fresh && known !== undefined) Object.assign(known, { signedIn, signedInAt: Date.now() })
+    const seen = { route, installed: true, signedIn, version: known?.version }
+    noteVersion(seen)
+    return { name: spec.name, installed: true, signedIn, ...versionView(seen) }
   }
 
   async function localAgentsEndpoint(endpoint, body) {
@@ -466,6 +528,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
         if (at === -1) throw new Error('Unknown agent')
         const [gone] = store().custom.splice(at, 1)
         if (overrides()[customRoute(gone.id)] !== undefined) delete writableOverrides()[customRoute(gone.id)]
+        if (versions()[customRoute(gone.id)] !== undefined) delete writableVersions()[customRoute(gone.id)]
         void adapter.dropEngine(customRoute(gone.id)).catch(() => {})
         applyRoutes()
         await rt.save()

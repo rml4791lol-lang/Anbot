@@ -1,4 +1,4 @@
-// A read-only projection over the task-like records DS Bot already keeps: goal tasks,
+// A read-only projection over the task-like records Anbot already keeps: goal tasks,
 // open handoffs, the team-board archive, and the task ledger. It never writes state or
 // promotes prose into completion; sourceStatus stays the owner's own value.
 import { taskDay } from '../../tasks/host.js'

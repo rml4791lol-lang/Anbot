@@ -81,7 +81,7 @@ function modelProfiles(from) {
 }
 
 /**
- * Whether a running DSH holds the team, by the rule of ds-bot's own lock (src/host/home-lock.js):
+ * Whether a running DSH holds the team, by the rule of anbot's own lock (src/host/home-lock.js):
  * the holder bumps the lock's mtime, so a stale lock is a holder that is gone, even when its pid
  * now belongs to another process.
  */
