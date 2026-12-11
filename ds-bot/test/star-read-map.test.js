@@ -42,6 +42,26 @@ const TEAM_TWO = {
   questions: {},
 }
 
+// The same team with what a long conversation leaves behind: a Bot's earlier part, a room's
+// earlier part, and a DSH Agent Session the team adopted. No Main Bot is in this group.
+const TEAM_PARTS = {
+  version: 1,
+  mainBotIds: ['m1'],
+  revision: 1,
+  bots: {
+    m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief of Staff', instructions: '', createdAt: 1 },
+    m2: { id: 'm2', sessionId: 'm2', name: 'Writer', role: 'Writer', instructions: '', createdAt: 2, segments: [{ sessionId: 'm2-part1', endedAt: 5 }] },
+    m3: { id: 'm3', sessionId: 'm3', name: 'Outside', role: 'Outside', instructions: '', createdAt: 3 },
+  },
+  rooms: {
+    r1: { id: 'r1', sessionId: 'r1', name: 'Launch', named: true, members: ['m2', 'm3'], admin: 'm2', mode: 'admin', createdAt: 4, sessions: { m2: 'g2', m3: 'g3' }, parts: [{ sessionId: 'r1-part1', endedAt: 6 }] },
+  },
+  agents: { a1: { id: 'a1', name: 'DSH Agent', sessions: ['agent-1'], createdAt: 7 } },
+  exchanges: [],
+  exchangeTurns: {},
+  questions: {},
+}
+
 function setup(t, { read = async () => ({ session: { id: 'm1', title: '修复文本工具测试并补文档' }, events }), team = TEAM } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'dsb-star-read-map-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
@@ -130,6 +150,18 @@ test('a Bot reads only its own sessions, the groups it is in, and what the team 
   // A group it is not in is closed to it.
   assert.match(await call({ session_id: 'r1' }, 'm3'), /not one you can read/)
   assert.match(await call({ session_id: 'g1' }, 'm3'), /not one you can read/)
+})
+
+test('a Main Bot reads any group, a member reads a room and its own earlier parts, and an adopted DSH Agent Session is open', async t => {
+  const { call } = setup(t, { team: TEAM_PARTS })
+  // A Main Bot reads a group it is not in.
+  assert.match(await call({ session_id: 'r1' }, 'm1'), /第 1 轮/)
+  // A Bot's own earlier part is its own conversation.
+  assert.match(await call({ session_id: 'm2-part1' }, 'm2'), /第 1 轮/)
+  // A room's earlier part belongs to the group, for a member of it.
+  assert.match(await call({ session_id: 'r1-part1' }, 'm2'), /第 1 轮/)
+  // A DSH Agent Session the team adopted is open to the team.
+  assert.match(await call({ session_id: 'agent-1' }, 'm3'), /第 1 轮/)
 })
 
 test('the structured form says how much of the log it read', async t => {
