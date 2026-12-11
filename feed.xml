@@ -192,9 +192,9 @@
     <category term="MCP"/>
   </entry>
   <entry>
-    <title>DS Bot</title>
-    <id>https://rml4791lol-lang.github.io/Anbot/?q=DS%20Bot</id>
-    <link href="https://rml4791lol-lang.github.io/Anbot/?q=DS%20Bot"/>
+    <title>Anbot</title>
+    <id>https://rml4791lol-lang.github.io/Anbot/?q=Anbot</id>
+    <link href="https://rml4791lol-lang.github.io/Anbot/?q=Anbot"/>
     <updated>2026-11-27T00:00:00+08:00</updated>
     <summary>一队长期在线的 Bot：主 Bot、群聊、互相消息。</summary>
     <category term="插件"/>

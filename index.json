@@ -702,11 +702,11 @@
       "homepage": "https://playwright.dev"
     },
     {
-      "id": "ds-bot",
+      "id": "anbot-plugin",
       "kind": "plugin",
-      "name": "DS Bot",
+      "name": "Anbot",
       "summary": "一队长期在线的 Bot：主 Bot、群聊、互相消息。",
-      "version": "0.0.7",
+      "version": "0.0.8",
       "requires": "DSH 0.2.x",
       "trust": "verified",
       "tags": [
