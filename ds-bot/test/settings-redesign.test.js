@@ -585,6 +585,12 @@ test('SettingsTour auto-runs once on first open, catches Escape before Settings,
     // Smart card placement keeps popover inside dialog bounds on desktop and mobile.
     const railPos = placeCard({ left: 10, top: 16, width: 192, height: 32, dialogW: 1100, dialogH: 780 }, 304, 140)
     assert.ok(railPos.left > 202, 'left-rail target places card to the right')
+    // A rail target in the Settings rail keeps its card inside that rail: a card
+    // beside the rail lands on the page's first row, the Overview's Bot cards.
+    const railCard = placeCard({ left: 4, top: 10, width: 204, height: 44, dialogW: 1100, dialogH: 780 }, 304, 140, 212)
+    assert.ok(railCard.left >= 4, 'the rail card sits on the target')
+    assert.ok(railCard.left + railCard.width <= 212, 'the rail card stays inside the rail')
+    assert.ok(railCard.top > 54, 'the rail card sits below the highlighted control')
     const belowPos = placeCard({ left: 240, top: 80, width: 500, height: 100, dialogW: 1100, dialogH: 780 }, 304, 140)
     assert.ok(belowPos.top >= 190, 'upper content target places card below')
     const abovePos = placeCard({ left: 240, top: 600, width: 500, height: 120, dialogW: 1100, dialogH: 780 }, 304, 140)

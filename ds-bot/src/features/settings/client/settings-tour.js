@@ -211,7 +211,7 @@ export function measureSpotlight(dialogEl, targetKey) {
   }
 }
 
-export function placeCard(spot, cardW, cardH) {
+export function placeCard(spot, cardW, cardH, railW = 0) {
   if (!spot) return null
   const { left, top, width, height, dialogW, dialogH } = spot
   const right = left + width
@@ -227,6 +227,16 @@ export function placeCard(spot, cardW, cardH) {
 
   const maxLeft = Math.max(EDGE, dialogW - cardW - EDGE)
   const maxTop = Math.max(EDGE, dialogH - cardH - EDGE)
+
+  // A target in the Settings rail keeps its card inside that rail. The rail is a
+  // narrow column, and a card beside it reaches the page next to it: on Overview
+  // that is the Bot cards, the first thing the user came to see.
+  if (left < 220 && railW > 0) {
+    const cardLeft = Math.round(Math.max(EDGE, left + PAD))
+    const cardWidth = Math.min(cardW, Math.max(140, railW - cardLeft - EDGE))
+    if (bottom + GAP + cardH <= dialogH - EDGE) return { left: cardLeft, top: Math.round(bottom + GAP), width: cardWidth }
+    return { left: cardLeft, top: Math.round(clamp(top, EDGE, maxTop)), width: cardWidth }
+  }
 
   // Left rail target: place to the right of the spotlight.
   if (left < 220 && right + GAP + cardW <= dialogW - EDGE) {
@@ -260,6 +270,8 @@ export function SettingsTour({ tour, currentPage, dialogRef, hasProviders, hasAd
   const [spot, setSpot] = useState(null)
   const [resolvedStep, setResolvedStep] = useState(null)
   const [cardSize, setCardSize] = useState({ width: 304, height: 140 })
+  // The Settings rail's own width: a card for a rail target stays inside it.
+  const [railWidth, setRailWidth] = useState(0)
   const layerRef = useRef(null)
   const cardRef = useRef(null)
   const scrolledRef = useRef('')
@@ -379,6 +391,9 @@ export function SettingsTour({ tour, currentPage, dialogRef, hasProviders, hasAd
     if (step.page && step.page !== currentPage) { setSpot(null); setResolvedStep(null); return undefined }
     const dialogEl = dialogRef?.current ?? layerRef.current?.closest?.('.bt-settings')
     if (!dialogEl) { setSpot(null); return undefined }
+    const rail = typeof dialogEl.querySelector === 'function' ? dialogEl.querySelector('.bt-settings-rail') : null
+    const railPx = rail && typeof rail.getBoundingClientRect === 'function' ? Math.round(rail.getBoundingClientRect().width) : 0
+    setRailWidth(prev => (prev === railPx ? prev : railPx))
 
     let raf = 0
     const stepKey = `${tourKey}:${index}`
@@ -438,7 +453,7 @@ export function SettingsTour({ tour, currentPage, dialogRef, hasProviders, hasAd
   const activeSpot = step.page && step.page !== currentPage ? null : spot
   const narrowViewport = typeof window !== 'undefined' && typeof window.innerWidth === 'number' && window.innerWidth <= 640
   const fallbackStyle = narrowViewport ? { left: 12, right: 12, bottom: 12 } : { right: 20, bottom: 20 }
-  const cardStyle = placeCard(activeSpot, cardSize.width, cardSize.height) ?? fallbackStyle
+  const cardStyle = placeCard(activeSpot, cardSize.width, cardSize.height, railWidth) ?? fallbackStyle
   const backdropStyle = activeSpot ? {
     clipPath: `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${activeSpot.left}px ${activeSpot.top}px, ${activeSpot.left}px ${activeSpot.top + activeSpot.height}px, ${activeSpot.left + activeSpot.width}px ${activeSpot.top + activeSpot.height}px, ${activeSpot.left + activeSpot.width}px ${activeSpot.top}px, ${activeSpot.left}px ${activeSpot.top}px, 0 0)`,
   } : undefined

@@ -66778,7 +66778,7 @@ function measureSpotlight(dialogEl, targetKey) {
     dialogH: Math.round(dialogRect.height)
   };
 }
-function placeCard(spot, cardW, cardH) {
+function placeCard(spot, cardW, cardH, railW = 0) {
   if (!spot) return null;
   const { left, top, width, height, dialogW, dialogH } = spot;
   const right = left + width;
@@ -66789,6 +66789,12 @@ function placeCard(spot, cardW, cardH) {
   }
   const maxLeft = Math.max(EDGE, dialogW - cardW - EDGE);
   const maxTop = Math.max(EDGE, dialogH - cardH - EDGE);
+  if (left < 220 && railW > 0) {
+    const cardLeft = Math.round(Math.max(EDGE, left + PAD));
+    const cardWidth2 = Math.min(cardW, Math.max(140, railW - cardLeft - EDGE));
+    if (bottom + GAP + cardH <= dialogH - EDGE) return { left: cardLeft, top: Math.round(bottom + GAP), width: cardWidth2 };
+    return { left: cardLeft, top: Math.round(clamp2(top, EDGE, maxTop)), width: cardWidth2 };
+  }
   if (left < 220 && right + GAP + cardW <= dialogW - EDGE) {
     return { left: Math.round(right + GAP), top: Math.round(clamp2(top, EDGE, maxTop)) };
   }
@@ -66815,6 +66821,7 @@ function SettingsTour({ tour, currentPage, dialogRef, hasProviders, hasAdvancedM
   const [spot, setSpot] = (0, import_react90.useState)(null);
   const [resolvedStep, setResolvedStep] = (0, import_react90.useState)(null);
   const [cardSize, setCardSize] = (0, import_react90.useState)({ width: 304, height: 140 });
+  const [railWidth, setRailWidth] = (0, import_react90.useState)(0);
   const layerRef = (0, import_react90.useRef)(null);
   const cardRef = (0, import_react90.useRef)(null);
   const scrolledRef = (0, import_react90.useRef)("");
@@ -66939,6 +66946,9 @@ function SettingsTour({ tour, currentPage, dialogRef, hasProviders, hasAdvancedM
       setSpot(null);
       return void 0;
     }
+    const rail = typeof dialogEl.querySelector === "function" ? dialogEl.querySelector(".bt-settings-rail") : null;
+    const railPx = rail && typeof rail.getBoundingClientRect === "function" ? Math.round(rail.getBoundingClientRect().width) : 0;
+    setRailWidth((prev2) => prev2 === railPx ? prev2 : railPx);
     let raf2 = 0;
     const stepKey2 = `${tourKey}:${index}`;
     const sync = () => {
@@ -66992,7 +67002,7 @@ function SettingsTour({ tour, currentPage, dialogRef, hasProviders, hasAdvancedM
   const activeSpot = step.page && step.page !== currentPage ? null : spot;
   const narrowViewport = typeof window !== "undefined" && typeof window.innerWidth === "number" && window.innerWidth <= 640;
   const fallbackStyle = narrowViewport ? { left: 12, right: 12, bottom: 12 } : { right: 20, bottom: 20 };
-  const cardStyle = placeCard(activeSpot, cardSize.width, cardSize.height) ?? fallbackStyle;
+  const cardStyle = placeCard(activeSpot, cardSize.width, cardSize.height, railWidth) ?? fallbackStyle;
   const backdropStyle = activeSpot ? {
     clipPath: `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${activeSpot.left}px ${activeSpot.top}px, ${activeSpot.left}px ${activeSpot.top + activeSpot.height}px, ${activeSpot.left + activeSpot.width}px ${activeSpot.top + activeSpot.height}px, ${activeSpot.left + activeSpot.width}px ${activeSpot.top}px, ${activeSpot.left}px ${activeSpot.top}px, 0 0)`
   } : void 0;
