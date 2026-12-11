@@ -20,23 +20,37 @@ const TEAM_SLOTS = 6
 const POLL_MS = 30_000
 
 // The Automation page counts the Host's own task catalog, so the tile reads the
-// same list: the two numbers cannot disagree. Without that list (DSH's
-// Automation tasks are off) the team's own tasks are the answer.
+// same list when that page is there: the two numbers cannot disagree. Without
+// that page (DSH's Automation tasks are off) the team's own tasks are the answer,
+// and the tile opens that page.
 function useScheduleCatalog(actions) {
   const [catalog, setCatalog] = useState(null)
   useEffect(() => {
     let stopped = false
     let timer
-    const load = () => {
-      Promise.resolve(actions.scheduleCatalog?.())
-        .then((next) => {
-          if (stopped) return
-          setCatalog(Array.isArray(next) ? next : null)
-          timer = setTimeout(load, POLL_MS)
-        }, () => { if (!stopped) timer = setTimeout(load, POLL_MS) })
+    const schedule = () => {
+      clearTimeout(timer)
+      if (stopped || (typeof document !== 'undefined' && document.hidden)) return
+      timer = setTimeout(load, POLL_MS)
     }
-    void load()
-    return () => { stopped = true; clearTimeout(timer) }
+    const load = () => {
+      if (stopped || (typeof document !== 'undefined' && document.hidden)) return
+      Promise.resolve(actions.scheduleCatalog?.())
+        .then((next) => { if (!stopped) setCatalog(Array.isArray(next) ? next : null) })
+        .catch(() => {})
+        .finally(schedule)
+    }
+    const onVisibility = () => {
+      if (document.hidden) clearTimeout(timer)
+      else if (!stopped) load()
+    }
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility)
+    load()
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility)
+    }
   }, [])
   return catalog
 }
@@ -176,7 +190,10 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
   const capabilities = roster.capabilities ?? []
   const secrets = roster.secrets ?? []
 
-  const tasks = (catalog ?? schedules?.tasks ?? []).filter(task => task.status === 'active')
+  // The tile counts the list it opens: DSH's Automation page when it is there and
+  // its catalog answered, the team's own tasks otherwise.
+  const automation = actions.hasAutomation?.() === true && catalog !== null
+  const tasks = ((automation ? catalog : schedules?.tasks) ?? []).filter(task => task.status === 'active')
   const soonest = [...tasks].sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))[0]
 
   const themes = allThemes()
@@ -207,7 +224,7 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
         key: at, className: 'bt-ov-bar', 'data-today': at === week.days.length - 1 || undefined, style: { height: `${Math.max(8, Math.round((day / peak) * 100))}%` },
       }))) : null,
     }, week ? t('Today {count}', { count: compact(week.days.at(-1) ?? 0) }) : null),
-    h(Tile, { icon: icons.schedules, title: t('Scheduled tasks'), onOpen: () => actions.openSettings('schedules'), value: tasks.length, unit: t('enabled') },
+    h(Tile, { icon: icons.schedules, title: t('Scheduled tasks'), onOpen: () => { if (automation) actions.openAutomation?.(); else actions.openSettings('schedules') }, value: tasks.length, unit: t('enabled') },
       soonest ? h('span', { className: 'bt-ov-meta' }, nextText(soonest)) : null),
     h(Tile, {
       icon: icons.appearance, title: t('Appearance'), onOpen: () => actions.openSettings('appearance'),

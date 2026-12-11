@@ -591,6 +591,9 @@ test('SettingsTour auto-runs once on first open, catches Escape before Settings,
     assert.ok(railCard.left >= 4, 'the rail card sits on the target')
     assert.ok(railCard.left + railCard.width <= 212, 'the rail card stays inside the rail')
     assert.ok(railCard.top > 54, 'the rail card sits below the highlighted control')
+    // A page target just right of the rail is not a rail target: its card is not squeezed into the rail.
+    const besideRail = placeCard({ left: 214, top: 10, width: 300, height: 44, dialogW: 1100, dialogH: 780 }, 304, 140, 212)
+    assert.equal(besideRail.width, undefined, 'a page target beside the rail keeps its full card')
     const belowPos = placeCard({ left: 240, top: 80, width: 500, height: 100, dialogW: 1100, dialogH: 780 }, 304, 140)
     assert.ok(belowPos.top >= 190, 'upper content target places card below')
     const abovePos = placeCard({ left: 240, top: 600, width: 500, height: 120, dialogW: 1100, dialogH: 780 }, 304, 140)
@@ -1233,7 +1236,7 @@ test('the classic Agent mode entry says what it is, where the Bots are, and how 
   })
 })
 
-test('the Overview counts the enabled tasks the Automation page counts', async () => {
+test('the Overview counts the enabled tasks the Automation page counts, and opens that page', async () => {
   const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
@@ -1242,8 +1245,9 @@ test('the Overview counts the enabled tasks the Automation page counts', async (
       id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
     ))
     const { SettingsDialog } = mod.exports
+    const opened = []
     const actions = {
-      openSettings() {},
+      openSettings: page => opened.push(page),
       closeSettings() {},
       setPrefs: () => Promise.resolve(),
       providers: () => Promise.resolve({ available: true, providers: [], revision: 1 }),
@@ -1256,6 +1260,9 @@ test('the Overview counts the enabled tasks the Automation page counts', async (
         { id: 't2', status: 'paused', kind: 'daily', time: '09:00', scheduledAt: '2099-01-01T09:00:00Z' },
         { id: 't3', status: 'ended', kind: 'daily', time: '09:00', scheduledAt: '2099-01-01T09:00:00Z' },
       ]),
+      // DSH's Automation page is there, so the tile counts its tasks and opens it.
+      hasAutomation: () => true,
+      openAutomation: () => opened.push('automation'),
     }
     const draw = () => harness.render(harness.React.createElement(SettingsDialog, { page: 'overview', id: null, roster: baseRoster, actions, useUpdate: sel => sel({}) }))
     draw()
@@ -1268,6 +1275,47 @@ test('the Overview counts the enabled tasks the Automation page counts', async (
     assert.ok(scheduled, 'Overview has a scheduled tasks tile')
     assert.equal(textOf(findAll(scheduled, n => n.props?.className === 'bt-ov-value')[0]), '1enabled', 'the tile counts the enabled tasks the Automation page counts')
     assert.match(textOf(scheduled), /enabled/, 'the tile says the tasks are enabled, not running')
+    // The number and the list it opens are the same one.
+    scheduled.props.onClick()
+    assert.deepEqual(opened, ['automation'], 'the tile opens the Automation page it counted')
+    harness.unmount()
+  })
+})
+
+test('without the Automation page the Overview counts the team\'s own tasks and opens them', async () => {
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { SettingsDialog } = mod.exports
+    const opened = []
+    const actions = {
+      openSettings: page => opened.push(page),
+      closeSettings() {},
+      setPrefs: () => Promise.resolve(),
+      providers: () => Promise.resolve({ available: true, providers: [], revision: 1 }),
+      usage: () => Promise.resolve({ now: '2026-11-21 10', scanning: false, rows: [] }),
+      schedules: () => Promise.resolve({ available: true, tasks: [
+        { id: 't1', status: 'active', kind: 'daily', time: '09:00', scheduledAt: '2099-01-01T09:00:00Z' },
+      ] }),
+      // DSH's Automation tasks are off: there is no page to count or open.
+      hasAutomation: () => false,
+      openAutomation: () => opened.push('automation'),
+    }
+    const draw = () => harness.render(harness.React.createElement(SettingsDialog, { page: 'overview', id: null, roster: baseRoster, actions, useUpdate: sel => sel({}) }))
+    draw()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    draw()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const tree = draw()
+    const tiles = findAll(tree, n => n.type === 'button' && n.props?.className === 'bt-ov-tile')
+    const scheduled = tiles.find(tile => textOf(tile).includes('Scheduled tasks'))
+    assert.equal(textOf(findAll(scheduled, n => n.props?.className === 'bt-ov-value')[0]), '1enabled', 'the tile counts the team\'s own tasks')
+    scheduled.props.onClick()
+    assert.deepEqual(opened, ['schedules'], 'the tile opens the team\'s own task page')
     harness.unmount()
   })
 })

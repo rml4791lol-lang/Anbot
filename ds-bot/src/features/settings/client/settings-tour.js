@@ -228,18 +228,22 @@ export function placeCard(spot, cardW, cardH, railW = 0) {
   const maxLeft = Math.max(EDGE, dialogW - cardW - EDGE)
   const maxTop = Math.max(EDGE, dialogH - cardH - EDGE)
 
+  // How far from the dialog's left edge a target still counts as a rail target: the
+  // rail's own measured width, or the old guess while it has not been measured.
+  const railEdge = railW > 0 ? railW : 220
+
   // A target in the Settings rail keeps its card inside that rail. The rail is a
   // narrow column, and a card beside it reaches the page next to it: on Overview
   // that is the Bot cards, the first thing the user came to see.
-  if (left < 220 && railW > 0) {
+  if (left < railEdge && railW > 0) {
     const cardLeft = Math.round(Math.max(EDGE, left + PAD))
     const cardWidth = Math.min(cardW, Math.max(140, railW - cardLeft - EDGE))
     if (bottom + GAP + cardH <= dialogH - EDGE) return { left: cardLeft, top: Math.round(bottom + GAP), width: cardWidth }
     return { left: cardLeft, top: Math.round(clamp(top, EDGE, maxTop)), width: cardWidth }
   }
 
-  // Left rail target: place to the right of the spotlight.
-  if (left < 220 && right + GAP + cardW <= dialogW - EDGE) {
+  // Left rail target with no measured rail: place to the right of the spotlight.
+  if (left < railEdge && right + GAP + cardW <= dialogW - EDGE) {
     return { left: Math.round(right + GAP), top: Math.round(clamp(top, EDGE, maxTop)) }
   }
   // Below spotlight.

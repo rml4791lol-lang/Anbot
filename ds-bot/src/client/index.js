@@ -911,6 +911,17 @@ export function apply(ctx) {
       show(target)
     },
     selectPanel: (id) => { ctx.layout.selectPanel(id) },
+    // The Automation page is DSH's own task manager. It is there only while DSH's
+    // Automation tasks are on, so a caller asks before it counts or opens it.
+    hasAutomation: () => panelRegistered(ctx, 'schedules'),
+    // Open the Automation page. The Settings dialog closes before it opens, so the
+    // page is not left under the dialog; without the page the team's own task list
+    // takes its place.
+    openAutomation: () => {
+      if (!panelRegistered(ctx, 'schedules')) { actions.openSettings('schedules'); return }
+      actions.closeSettings?.()
+      ctx.layout.selectPanel('schedules')
+    },
     // The session star map is a page of the main area, opened from the session header.
     openStarMap: (sessionId) => {
       const entry = ctx.sessions.list.getSnapshot()?.byId?.[sessionId]

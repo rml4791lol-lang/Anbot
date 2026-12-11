@@ -29849,7 +29849,7 @@ var SIDEBAR_MIN = 264;
 var SIDEBAR_MAX = 420;
 var FALLBACK_SIDEBAR_WIDTH = 280;
 var RAIL_SNAP = (RAIL_WIDTH + SIDEBAR_MIN) / 2;
-var chatTrackRoom = ({ viewport, collapsedWidth }) => viewport < MIN_WINDOW ? 0 : Math.max(0, collapsedWidth ?? 0);
+var chatTrackRoom = ({ collapsedWidth }) => Math.max(0, collapsedWidth ?? 0);
 var nextCollapsedWidth = ({ measured, collapsed, animating = false, last }) => {
   if (animating) return last;
   if (collapsed === null) return 0;
@@ -41546,7 +41546,7 @@ function TeamSidebar(props) {
   (0, import_react26.useLayoutEffect)(() => {
     if (typeof document === "undefined") return;
     chatRoom.setLeft(Math.max(0, pushed - chatTrackRoom(frameSnap)));
-  }, [pushed, frameSnap.collapsedWidth, frameSnap.viewport]);
+  }, [pushed, frameSnap.collapsedWidth]);
   (0, import_react26.useEffect)(() => () => {
     if (typeof document !== "undefined") chatRoom.setLeft(null);
   }, []);
@@ -66805,13 +66805,14 @@ function placeCard(spot, cardW, cardH, railW = 0) {
   }
   const maxLeft = Math.max(EDGE, dialogW - cardW - EDGE);
   const maxTop = Math.max(EDGE, dialogH - cardH - EDGE);
-  if (left < 220 && railW > 0) {
+  const railEdge = railW > 0 ? railW : 220;
+  if (left < railEdge && railW > 0) {
     const cardLeft = Math.round(Math.max(EDGE, left + PAD));
     const cardWidth2 = Math.min(cardW, Math.max(140, railW - cardLeft - EDGE));
     if (bottom + GAP + cardH <= dialogH - EDGE) return { left: cardLeft, top: Math.round(bottom + GAP), width: cardWidth2 };
     return { left: cardLeft, top: Math.round(clamp2(top, EDGE, maxTop)), width: cardWidth2 };
   }
-  if (left < 220 && right + GAP + cardW <= dialogW - EDGE) {
+  if (left < railEdge && right + GAP + cardW <= dialogW - EDGE) {
     return { left: Math.round(right + GAP), top: Math.round(clamp2(top, EDGE, maxTop)) };
   }
   if (bottom + GAP + cardH <= dialogH - EDGE) {
@@ -67589,19 +67590,28 @@ function useScheduleCatalog(actions) {
   (0, import_react93.useEffect)(() => {
     let stopped = false;
     let timer;
-    const load = () => {
-      Promise.resolve(actions.scheduleCatalog?.()).then((next) => {
-        if (stopped) return;
-        setCatalog(Array.isArray(next) ? next : null);
-        timer = setTimeout(load, POLL_MS3);
-      }, () => {
-        if (!stopped) timer = setTimeout(load, POLL_MS3);
-      });
+    const schedule = () => {
+      clearTimeout(timer);
+      if (stopped || typeof document !== "undefined" && document.hidden) return;
+      timer = setTimeout(load, POLL_MS3);
     };
-    void load();
+    const load = () => {
+      if (stopped || typeof document !== "undefined" && document.hidden) return;
+      Promise.resolve(actions.scheduleCatalog?.()).then((next) => {
+        if (!stopped) setCatalog(Array.isArray(next) ? next : null);
+      }).catch(() => {
+      }).finally(schedule);
+    };
+    const onVisibility2 = () => {
+      if (document.hidden) clearTimeout(timer);
+      else if (!stopped) load();
+    };
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility2);
+    load();
     return () => {
       stopped = true;
       clearTimeout(timer);
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility2);
     };
   }, []);
   return catalog;
@@ -67769,7 +67779,8 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
   const connected = mail.length + apps.length + im.length + (phoneOnline ? 1 : 0);
   const capabilities = roster.capabilities ?? [];
   const secrets = roster.secrets ?? [];
-  const tasks = (catalog ?? schedules?.tasks ?? []).filter((task) => task.status === "active");
+  const automation = actions.hasAutomation?.() === true && catalog !== null;
+  const tasks = ((automation ? catalog : schedules?.tasks) ?? []).filter((task) => task.status === "active");
   const soonest = [...tasks].sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))[0];
   const themes = allThemes();
   const theme = themes[prefs.theme] ?? themes.deepseek;
@@ -67815,7 +67826,10 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow }) {
     }, week ? t("Today {count}", { count: compact(week.days.at(-1) ?? 0) }) : null),
     (0, import_react93.createElement)(
       Tile,
-      { icon: icons.schedules, title: t("Scheduled tasks"), onOpen: () => actions.openSettings("schedules"), value: tasks.length, unit: t("enabled") },
+      { icon: icons.schedules, title: t("Scheduled tasks"), onOpen: () => {
+        if (automation) actions.openAutomation?.();
+        else actions.openSettings("schedules");
+      }, value: tasks.length, unit: t("enabled") },
       soonest ? (0, import_react93.createElement)("span", { className: "bt-ov-meta" }, nextText(soonest)) : null
     ),
     (0, import_react93.createElement)(Tile, {
@@ -93307,6 +93321,20 @@ function apply(ctx) {
     },
     selectPanel: (id) => {
       ctx.layout.selectPanel(id);
+    },
+    // The Automation page is DSH's own task manager. It is there only while DSH's
+    // Automation tasks are on, so a caller asks before it counts or opens it.
+    hasAutomation: () => panelRegistered(ctx, "schedules"),
+    // Open the Automation page. The Settings dialog closes before it opens, so the
+    // page is not left under the dialog; without the page the team's own task list
+    // takes its place.
+    openAutomation: () => {
+      if (!panelRegistered(ctx, "schedules")) {
+        actions.openSettings("schedules");
+        return;
+      }
+      actions.closeSettings?.();
+      ctx.layout.selectPanel("schedules");
     },
     // The session star map is a page of the main area, opened from the session header.
     openStarMap: (sessionId) => {

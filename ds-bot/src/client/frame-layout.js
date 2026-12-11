@@ -24,15 +24,14 @@ export const FALLBACK_SIDEBAR_WIDTH = 280
 export const RAIL_SNAP = (RAIL_WIDTH + SIDEBAR_MIN) / 2
 
 /**
- * The shell track room the conversation may keep beside our rail. Below the app's
- * own minimum width the shell's collapsed track is gone, so none of it is left
- * beside the rail: the conversation clears the whole rail, or the rail's icons sit
- * on its first line.
- * @param {{viewport: number, collapsedWidth: number|null}} input
+ * The shell track room the conversation may keep beside our rail: what the collapsed
+ * shell sidebar still takes, as the frame measured it. The rail sits at the window's
+ * left edge over that track, so subtracting the track puts the conversation at the
+ * rail's right edge at every width; a track that is not there measures 0.
+ * @param {{collapsedWidth: number|null}} input
  * @returns {number}
  */
-export const chatTrackRoom = ({ viewport, collapsedWidth }) =>
-  (viewport < MIN_WINDOW ? 0 : Math.max(0, collapsedWidth ?? 0))
+export const chatTrackRoom = ({ collapsedWidth }) => Math.max(0, collapsedWidth ?? 0)
 
 /**
  * The width the collapsed shell sidebar still takes, from what the frame shows.

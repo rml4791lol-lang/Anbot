@@ -298,17 +298,15 @@ test('toggleDetails closes the details panel when toggled with another part of t
   assert.equal(ui.getSnapshot().details, 'chief-p2')
 })
 
-// Below the app's own minimum width the rail and the chat cannot share the window:
-// the chat is narrower than it may be, so the conversation clears the whole rail and
-// the rail's icons never sit on its first line.
-test('the conversation clears the whole rail below the app\'s minimum width', () => {
-  assert.equal(MIN_WINDOW, RAIL_WIDTH + MIN_CHAT)
-  assert.equal(chatTrackRoom({ viewport: 420, collapsedWidth: 56 }), 0, 'the rail keeps its room')
-  assert.equal(chatTrackRoom({ viewport: 420, collapsedWidth: 0 }), 0)
-  // From the app's minimum width on, the shell's collapsed track still counts.
-  assert.equal(chatTrackRoom({ viewport: MIN_WINDOW, collapsedWidth: 56 }), 56, 'the layout at the minimum width is unchanged')
-  assert.equal(chatTrackRoom({ viewport: 1280, collapsedWidth: null }), 0)
-  assert.equal(chatTrackRoom({ viewport: 1280, collapsedWidth: 56 }), 56)
+// The rail sits at the window's left edge over the shell's collapsed track, so the
+// conversation's margin subtracts the track at every width: that puts the chat at the
+// rail's right edge. Dropping the track below the app's minimum width would leave a
+// track-wide gutter where the track is not zero (56px on Linux) and change nothing
+// where it is zero (macOS, Windows title bar).
+test('the conversation keeps the shell track beside the rail at every width', () => {
+  assert.equal(chatTrackRoom({ collapsedWidth: 56 }), 56, 'a track that is there is subtracted')
+  assert.equal(chatTrackRoom({ collapsedWidth: 0 }), 0)
+  assert.equal(chatTrackRoom({ collapsedWidth: null }), 0, 'no track measured: nothing to subtract')
 })
 
 // The floating header pill sits on the conversation's first line; below the app's

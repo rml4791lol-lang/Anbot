@@ -542,7 +542,7 @@ export function TeamSidebar(props) {
   useLayoutEffect(() => {
     if (typeof document === 'undefined') return
     chatRoom.setLeft(Math.max(0, pushed - chatTrackRoom(frameSnap)))
-  }, [pushed, frameSnap.collapsedWidth, frameSnap.viewport])
+  }, [pushed, frameSnap.collapsedWidth])
   useEffect(() => () => { if (typeof document !== 'undefined') chatRoom.setLeft(null) }, [])
 
   // The edge drag: live while the pointer moves, the column's new state on release.
