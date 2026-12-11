@@ -1773,17 +1773,21 @@ test('a part still running a workflow condenses in place at the check line inste
 test('#246 a part whose end-of-turn check lost to the next turn still condenses, at that turn next step', async (t) => {
   const toolOutput = 'TOOL_OUTPUT_LINE '.repeat(1400) // ~5k tokens per result
   const TURN1_STEPS = 5 // four tool steps and a closing answer
-  // The line the product works out for this case, not a copy of it: a change to the way the
-  // lines are computed has to move the assertions with it instead of leaving them vacuous.
-  const CHECK_LINE = linesFor({ window: 100_000, reserve: 4_000, checkRatio: 0.3 }).check
+  // The case's own window, reply room and check ratio, and the line the product works out
+  // from them. Nothing here is written twice: a change to the way the lines are computed, or
+  // to this case's ratio, has to move the assertions with it instead of leaving them vacuous.
+  const WINDOW = 100_000
+  const RESERVE = 4_000
+  const CHECK_RATIO = 0.3
+  const CHECK_LINE = linesFor({ window: WINDOW, reserve: RESERVE, checkRatio: CHECK_RATIO }).check
   let stepReached
   const secondTurnStep = new Promise(resolve => { stepReached = resolve })
   let releaseStep
   const stepGate = new Promise(resolve => { releaseStep = resolve })
   const { rt, agent, calls, runTurn } = await bootRealDshBot(t, {
-    contextWindow: 100_000,
-    defaultMaxTokens: 4_000,
-    checkRatio: 0.3, // usable=96k, check=28.8k, hard=91.2k
+    contextWindow: WINDOW,
+    defaultMaxTokens: RESERVE,
+    checkRatio: CHECK_RATIO, // usable=96k, check=28.8k, hard=91.2k
     withPruner: false,
     resolveDelayMs: 25, // the next turn starts inside the check's first await
     onSteward: () => ({ text: JSON.stringify({ action: 'compact', reason: 'work under way' }) }),
