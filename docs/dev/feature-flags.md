@@ -13,7 +13,7 @@ page's table follows it.
 
 ## The switches
 
-Twenty-one today. `Default` is what a team that never touched the switch gets; `Per Bot` marks
+Twenty-two today. `Default` is what a team that never touched the switch gets; `Per Bot` marks
 the features whose row also has a switch on each Bot; `Tool prefixes` are the tools the runtime
 hides from a Bot when that Bot has the feature off.
 
@@ -24,6 +24,7 @@ hides from a Bot when that Bot has the feature off.
 | `anbot:reply-view` | The one-line thinking bar under a reply | on | no | — |
 | `anbot:star-map` | The star map of a conversation | on | no | — |
 | `anbot:usage` | The usage page | on | no | — |
+| `anbot:insights` | Runtime insights: a line per turn and a digest per day of failures, stuck turns, the slowest turn and the fullest context | on | yes | — |
 | `anbot:schedules` | Bots create and edit scheduled tasks | on | yes | `schedule_` |
 | `anbot:workbench` | The workbench and its modules | on | no | — |
 | `anbot:memory` | Bots remember, recall and forget; the memory library | on | yes | `bot_remember`, `bot_recall`, `bot_forget` |
@@ -44,9 +45,10 @@ hides from a Bot when that Bot has the feature off.
 ## Turning one off
 
 **Where the user does it.** 设置 › 插件 lists every feature as its own row with a switch; a
-feature with a per-Bot switch has that switch on the Bot's own settings page. A switched-off
-feature's surface says 「…」插件已关闭，可以在 设置 › 插件 里打开, with a button straight to the
-page, so a switch is never a dead end.
+feature with a per-Bot switch has that switch on the plugin's own detail page, under
+**Bot access**, where every Bot of the team gets its own row. A switched-off feature's
+surface says 「…」插件已关闭，可以在 设置 › 插件 里打开, with a button straight to the page, so a
+switch is never a dead end.
 
 **What the two switches mean.** The team switch is `state.plugins.enabled[id]` and wins for
 every Bot; the per-Bot switch is `state.plugins.offFor[id]` (a list of Bot ids) and only
@@ -66,6 +68,43 @@ await call('plugins-bot-toggle', { id: 'anbot:notify', botId: 'chief', enabled: 
 `plugins-list` returns the page's view, and every roster read carries
 `plugins.features` (`{ 'anbot:xxx': true | false }`) for the client.
 
+## The tool switches on a Bot
+
+The per-Bot feature switch is coarse: it takes a whole feature's tools away. The per-Bot
+**tool switch** is the fine one. The owner opens a Bot's own settings page and the
+**Tools** card lists the tools that Bot may use, one switch each, grouped by the feature
+that owns them.
+
+| | |
+|---|---|
+| Scope | Anbot's own team tools (the ones the runtime really registers) and DSH's own tools, one tool at a time |
+| Default | Every tool is on |
+| Saved | `bot.toolsOff`, the tool names this Bot must not use — a blacklist, like the other per-Bot switches |
+| Who may change it | The user only. The endpoints hang on the `POST /api/bot` channel, no Bot has a tool for them and the external API has its own routes, so a Main Bot cannot change another Bot's tool switches |
+| When it takes effect | The next step of the next turn. A tool call that is already running is not interrupted |
+| A name that no longer exists | Dropped when the list is read, and logged once. The read does not fail and no other tool is opened by the drop |
+
+Turning a tool off takes it away in three places at once: the model is not offered it in
+the request, the system prompt no longer teaches it, and a call to it is refused with the
+reason that this Bot's tool switch closed it. A team tool lives in the Agent's own scope
+and is unmounted from it; an inherited DSH tool is masked with `restrict()`. Turning the
+switch back on gives the tool back.
+
+```js
+// one tool of one Bot
+await call('bot-tool-toggle', { botId: 'chief', name: 'bash', enabled: false })
+// every tool of that Bot back on
+await call('bot-tools-reset', { botId: 'chief' })
+// what that Bot may use
+await call('bot-tools', { botId: 'chief' })
+```
+
+Two things the card does not cover, because they have their own switches: **connector**
+tools (Bot details → Connectors) and **capability** tools (the Capabilities card on the
+same page). A Bot that runs on a local agent route uses the CLI's own tools under the CLI's
+own permission system, so the card says that instead of showing switches that would do
+nothing.
+
 ## The one that starts off
 
 `anbot:memory-auto` is the only feature registered with `defaultEnabled: false`. On, the seven
@@ -80,12 +119,17 @@ into a memory nobody reads or leave the upstream tools reachable beside ours.
 cd ds-bot
 npm run build && node scripts/build-client.mjs --check
 node --import ./test/harness-resolve.mjs --import ./test/drain.mjs --test --test-timeout=120000 \
-  test/plugins-page.test.js test/bot-plugins.test.js test/memory-auto.test.js
+  test/plugins-page.test.js test/bot-plugins.test.js test/memory-auto.test.js \
+  test/bot-tool-switches.test.js test/bot-tool-switches-client.test.js
 npm run lint
 ```
 
 `test/plugins-page.test.js` reads the registry: every feature has an id, a name in both languages
 and a description, a per-Bot feature names at least one tool prefix, and a switch that is off
 hides exactly those tools. `test/memory-auto.test.js` holds the off default and the mask that
-goes with the routing. At the bench (`dev/bench.sh`), 设置 › 插件 is where a switch is flipped and
-the surface it belongs to is reopened to see the 「已关闭」 line.
+goes with the routing. `test/bot-tool-switches.test.js` holds the tool switch: a tool that is
+off is hidden from the model and refused, turning it back on gives it back, another Bot keeps
+it, and a name that no longer exists is dropped. `test/bot-tool-switches-client.test.js` holds
+the card. At the bench (`dev/bench.sh`), 设置 › 插件 is where a switch is flipped and
+the surface it belongs to is reopened to see the 「已关闭」 line; the Bot's own settings page is
+where one of its tools is switched off and on again.
