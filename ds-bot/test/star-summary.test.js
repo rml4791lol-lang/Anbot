@@ -79,7 +79,7 @@ test('the brief is the text a person copies, and answers what the session did', 
 test('the brief can be kept to the last turns, and says what it left out', () => {
   const last = starBriefOf(trace, { turns: 2 })
   assert.equal(last.match(/^第 \d+ 轮/gm)?.length, 2)
-  assert.match(last, /^（只列最后 2 轮，前面 2 轮省略）\n第 3 轮/)
+  assert.match(last, /^\(only the last 2 turns are shown; 2 earlier turns are omitted\)\n第 3 轮/)
   assert.doesNotMatch(last, /^第 1 轮/m)
   assert.equal(starBriefOf(trace, { turns: 1 }).match(/^第 \d+ 轮/gm)?.length, 1)
   // More turns than the session has is the whole session, not an error.
@@ -106,6 +106,6 @@ test('a long session keeps the brief under the read bound', () => {
   assert.ok(starBriefOf(longTrace).length < 400 * 200, 'the whole session alone would be far longer')
   const brief = starBriefOf(longTrace)
   assert.ok(brief.length <= STAR_BRIEF_LIMIT + 200, 'kept under the bound')
-  assert.match(brief, /^（只列最后 \d+ 轮，前面 \d+ 轮省略）/)
+  assert.match(brief, /^\(only the last \d+ turns are shown; \d+ earlier turns are omitted\)/)
   assert.match(brief, /第 400 轮/)
 })

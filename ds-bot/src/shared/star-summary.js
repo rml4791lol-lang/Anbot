@@ -78,15 +78,16 @@ export function starBriefOf(trace, { turns = 0 } = {}) {
   const all = Array.isArray(trace?.turns) ? trace.turns : []
   if (!all.length) return ''
   // One block a turn, made the way digestOf makes it, so a turn dropped for length leaves the
-  // others word for word as the page copies them.
-  const blocks = all.map(turn => digestOf({ ...trace, turns: [turn] }).replace(/\n$/, ''))
+  // others word for word as the page copies them. The turns that are left out are never folded.
   const wanted = Number.isFinite(turns) && turns > 0 ? Math.min(all.length, Math.trunc(turns)) : all.length
-  let start = all.length - wanted
-  let text = `${blocks.slice(start).join('\n\n')}\n`
-  while (text.length > STAR_BRIEF_LIMIT && start < all.length - 1) {
+  const first = all.length - wanted
+  const blocks = all.slice(first).map(turn => digestOf({ ...trace, turns: [turn] }).replace(/\n$/, ''))
+  let start = 0
+  let text = `${blocks.join('\n\n')}\n`
+  while (text.length > STAR_BRIEF_LIMIT && start < blocks.length - 1) {
     start += 1
     text = `${blocks.slice(start).join('\n\n')}\n`
   }
-  const note = start > 0 ? `（只列最后 ${all.length - start} 轮，前面 ${start} 轮省略）\n` : ''
+  const note = first + start > 0 ? `(only the last ${all.length - first - start} turns are shown; ${first + start} earlier turns are omitted)\n` : ''
   return `${note}${text}`
 }

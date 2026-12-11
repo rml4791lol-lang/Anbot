@@ -67,7 +67,7 @@ test('a Bot reads its own conversation as the brief a person copies', async t =>
   // Asking for the last turn only is the same text, shorter.
   const last = await call({ turns: 1 })
   assert.equal(last.match(/^第 \d+ 轮/gm)?.length, 1)
-  assert.match(last, /^（只列最后 1 轮，前面 3 轮省略）\n第 4 轮/)
+  assert.match(last, /^\(only the last 1 turns are shown; 3 earlier turns are omitted\)\n第 4 轮/)
   assert.ok(last.length < brief.length)
 })
 
@@ -148,6 +148,8 @@ test('the structured form says how much of the log it read', async t => {
   const cut = JSON.parse(await readLong({ format: 'json' }))
   assert.equal(cut.read.complete, false)
   assert.equal(cut.read.events, 10 * 2000)
+  // The brief says the same in words.
+  assert.match(await readLong({}), /\(This session is longer than the read bound: only the first 20000 records were read\.\)/)
 })
 
 test('a session this Bot cannot read says so, and nothing is invented', async t => {

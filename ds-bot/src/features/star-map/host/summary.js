@@ -27,5 +27,5 @@ export async function readStarSummary(rt, sessionId, { botId, format = 'brief', 
   if (!trace.title && typeof header?.title === 'string') trace.title = header.title
   if (format === 'json') return starSummaryOf(trace, { complete, events: events.length })
   const brief = starBriefOf(trace, { turns })
-  return complete ? brief : `${brief}\n（这个会话太长，只读了前 ${STAR_READ_PAGES * STAR_EVENTS_PAGE} 条记录）`
+  return complete ? brief : `${brief}\n(This session is longer than the read bound: only the first ${STAR_READ_PAGES * STAR_EVENTS_PAGE} records were read.)`
 }
