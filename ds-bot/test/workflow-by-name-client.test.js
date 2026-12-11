@@ -296,7 +296,8 @@ test('Escape puts the saved budget back instead of saving the draft', async (t) 
 test('the client wires the mounting card, the confirmation card and the styles', () => {
   const read = name => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8')
   const settings = read('features/bot-settings/client/bot-settings.js')
-  assert.match(settings, /h\(BotCapabilitiesCard, \{ bot, roster, actions, run, Card \}\),\s+h\(BotWorkflowsCard, \{ bot, run, actions, Card \}\)/)
+  // The Tools card sits between them, so this reads the order, not the adjacency.
+  assert.match(settings, /h\(BotCapabilitiesCard, \{ bot, roster, actions, run, Card \}\),[\s\S]{0,200}h\(BotWorkflowsCard, \{ bot, run, actions, Card \}\)/)
   const cells = read('client/cells.js')
   assert.match(cells, /case 'workflow_run':\s+return h\(WorkflowRunReviewCell/)
   const index = read('client/index.js')

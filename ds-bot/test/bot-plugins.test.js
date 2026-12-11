@@ -14,6 +14,7 @@ import {
   validateMcpConfig,
   validateRegistryUrl,
 } from '../src/host/plugins/catalog.js'
+import { BUNDLED_PLUGIN_CATALOG, defaultRegistryUrl } from '../src/host/plugins/registry-url.js'
 import { mcpServerNameOf } from '../src/host/plugins/index.js'
 import { BROWSER_ALLOWED } from '../src/shared/browser-endpoints.js'
 import { fakeContext } from './fake-ctx.js'
@@ -56,8 +57,8 @@ function startRuntime({ state, config = {}, services = {} } = {}) {
 
 test('validateRegistryUrl enforces HTTPS and blocks local/private SSRF targets', () => {
   assert.equal(
-    validateRegistryUrl('https://raw.githubusercontent.com/Fei-Craft/anbot-plugins/main/registry.json'),
-    'https://raw.githubusercontent.com/Fei-Craft/anbot-plugins/main/registry.json',
+    validateRegistryUrl('https://example.com/registry.json'),
+    'https://example.com/registry.json',
   )
   for (const bad of [
     '',
@@ -76,6 +77,29 @@ test('validateRegistryUrl enforces HTTPS and blocks local/private SSRF targets',
     'https://2130706433/registry.json',
   ]) {
     assert.throws(() => validateRegistryUrl(bad), `expected ${bad} to be rejected`)
+  }
+})
+
+// Anbot publishes no online plugin market, so the panel must not ask for a registry
+// that was never there: the catalog is the built-in one until a registry is named.
+test('no online plugin market: the built-in catalog stands alone and nothing is fetched', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-cat-nomarket-'))
+  try {
+    assert.equal(defaultRegistryUrl({}), '')
+    assert.equal(defaultRegistryUrl({ ANBOT_PLUGIN_REGISTRY: 'https://example.com/registry.json' }), 'https://example.com/registry.json')
+    let fetches = 0
+    const manager = createCatalogManager({
+      cachePath: join(home, 'cache.json'),
+      env: {},
+      fetchImpl: async () => { fetches += 1; return new Response('{}', { status: 200 }) },
+    })
+    const snap = await manager.load({ force: true })
+    assert.equal(fetches, 0, 'no registry may be fetched without one being named')
+    assert.equal(snap.offline, true)
+    assert.deepEqual(snap.errors, [])
+    assert.deepEqual(snap.entries.map(entry => entry.id), BUNDLED_PLUGIN_CATALOG.map(entry => entry.id))
+  } finally {
+    removeHome(home)
   }
 })
 
@@ -181,6 +205,7 @@ test('parsePluginRegistry validates schemaVersion 1 and merges remote + offline 
   try {
     const manager = createCatalogManager({
       cachePath: join(home, 'cache.json'),
+      env: { ANBOT_PLUGIN_REGISTRY: 'https://official.example.com/registry.json' },
       fetchImpl: async () => new Response(JSON.stringify({
         schemaVersion: 1,
         plugins: [{
@@ -663,8 +688,9 @@ test('catalog blocks chunked responses > 1MB and prevents third-party sources fr
     // 1. Third-party source tries to hijack `mcp:playwright-mcp` when official source is offline.
     const mgr = createCatalogManager({
       cachePath: join(home, 'cache.json'),
+      env: { ANBOT_PLUGIN_REGISTRY: 'https://official.example.com/registry.json' },
       fetchImpl: async (url) => {
-        if (String(url).includes('Fei-Craft')) throw new Error('official offline')
+        if (String(url).includes('official.example.com')) throw new Error('official offline')
         return new Response(JSON.stringify({
           schemaVersion: 1,
           plugins: [{
@@ -688,6 +714,7 @@ test('catalog blocks chunked responses > 1MB and prevents third-party sources fr
     // 2. Oversized chunked stream (no content-length) is rejected before buffering unbounded memory.
     const bigMgr = createCatalogManager({
       cachePath: join(home, 'big-cache.json'),
+      env: { ANBOT_PLUGIN_REGISTRY: 'https://official.example.com/registry.json' },
       fetchImpl: async () => new Response(new ReadableStream({
         start(controller) {
           const chunk = new Uint8Array(300 * 1024)

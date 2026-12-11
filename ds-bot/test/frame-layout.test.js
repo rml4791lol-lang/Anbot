@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  RAIL_WIDTH, RAIL_SNAP, SIDEBAR_MIN, SIDEBAR_MAX, MIN_CHAT, FALLBACK_SIDEBAR_WIDTH,
-  frameLayout, dragColumn, toggledPref, trackRoom, nextCollapsedWidth, userSidebarToggle, readSidebar, writeSidebar,
+  RAIL_WIDTH, RAIL_SNAP, SIDEBAR_MIN, SIDEBAR_MAX, MIN_CHAT, MIN_WINDOW, FALLBACK_SIDEBAR_WIDTH,
+  frameLayout, dragColumn, toggledPref, trackRoom, nextCollapsedWidth, userSidebarToggle, readSidebar, writeSidebar, chatTrackRoom,
 } from '../src/client/frame-layout.js'
+import { CONVERSATION_CSS } from '../src/client/styles.js'
 import { createSource } from '../src/features/reply-view/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 
@@ -295,4 +296,25 @@ test('toggleDetails closes the details panel when toggled with another part of t
   actions.showDetails('chief')
   actions.toggleDetails('chief-p2', true)
   assert.equal(ui.getSnapshot().details, 'chief-p2')
+})
+
+// The rail sits at the window's left edge over the shell's collapsed track, so the
+// conversation's margin subtracts the track at every width: that puts the chat at the
+// rail's right edge. Dropping the track below the app's minimum width would leave a
+// track-wide gutter where the track is not zero (56px on Linux) and change nothing
+// where it is zero (macOS, Windows title bar).
+test('the conversation keeps the shell track beside the rail at every width', () => {
+  assert.equal(chatTrackRoom({ collapsedWidth: 56 }), 56, 'a track that is there is subtracted')
+  assert.equal(chatTrackRoom({ collapsedWidth: 0 }), 0)
+  assert.equal(chatTrackRoom({ collapsedWidth: null }), 0, 'no track measured: nothing to subtract')
+})
+
+// The floating header pill sits on the conversation's first line; below the app's
+// own minimum width the header takes its own space instead, so nothing hides under it.
+test('below the app\'s minimum width the header stops floating over the transcript', () => {
+  const at = CONVERSATION_CSS.indexOf('@media (max-width:' + (MIN_WINDOW - 1) + 'px)')
+  assert.ok(at > 0, 'the narrow header rule exists')
+  const narrow = CONVERSATION_CSS.slice(at, CONVERSATION_CSS.indexOf('}', CONVERSATION_CSS.indexOf('position:static', at)) + 1)
+  assert.match(narrow, /header\[class\*="_header"\]:has\(\.bt-head\)\{position:static!important/)
+  assert.match(CONVERSATION_CSS.slice(at), /header\[class\*="_header"\]:has\(\.bt-head\)::before\{content:none\}/)
 })

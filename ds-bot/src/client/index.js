@@ -911,6 +911,17 @@ export function apply(ctx) {
       show(target)
     },
     selectPanel: (id) => { ctx.layout.selectPanel(id) },
+    // The Automation page is DSH's own task manager. It is there only while DSH's
+    // Automation tasks are on, so a caller asks before it counts or opens it.
+    hasAutomation: () => panelRegistered(ctx, 'schedules'),
+    // Open the Automation page. The Settings dialog closes before it opens, so the
+    // page is not left under the dialog; without the page the team's own task list
+    // takes its place.
+    openAutomation: () => {
+      if (!panelRegistered(ctx, 'schedules')) { actions.openSettings('schedules'); return }
+      actions.closeSettings?.()
+      ctx.layout.selectPanel('schedules')
+    },
     // The session star map is a page of the main area, opened from the session header.
     openStarMap: (sessionId) => {
       const entry = ctx.sessions.list.getSnapshot()?.byId?.[sessionId]
@@ -1126,6 +1137,20 @@ export function apply(ctx) {
   actions.openPlugins = (focus = null) => actions.openSettings('plugins', focus)
   // The Voice Input plugin's speech Remote; absent while that plugin is off.
   actions.speech = () => ctx.get('remote.speech') ?? undefined
+  // The Automation page's own list: the Host's task catalog, the source its
+  // "Enabled" tab counts. The team's own view knows only the team's tasks, so
+  // the two can disagree; this is the page's answer. Absent while DSH's
+  // Automation tasks are off.
+  actions.scheduleCatalog = async () => {
+    const remote = ctx.get('remote.schedule')
+    if (!remote || typeof remote.catalog !== 'function') return undefined
+    try {
+      const result = await remote.catalog()
+      return result?.ok === true ? result.value : undefined
+    } catch {
+      return undefined
+    }
+  }
   // One of DSH's onboarding editors, such as the DeepSeek API key form, opened by id
   // through the settings shell's coordinator.
   actions.openHarnessOnboarding = id => settingsShell?.openOnboarding(id)

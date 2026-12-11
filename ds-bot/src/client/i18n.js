@@ -11,6 +11,18 @@ import { DSH_DE, HOST_ERRORS_DE, DE } from './locales/de.js'
 export const NAMESPACE = 'anbot'
 
 const ZH = {
+  // Per-Bot tool switches (features/bot-settings/client/tool-switches.js)
+  'Turn all on': '全部打开',
+  'Every tool is on.': '所有工具都是开的。',
+  'Tools off: {count}': '已关闭 {count} 个',
+  'Anbot tools': 'Anbot 工具',
+  'DSH tools': 'DSH 工具',
+  'A tool that is off is not offered to the model and a call to it is refused. It takes effect at the next call, even in a turn that is already running, and the model is not offered it from the next request on. A call that is already running is not interrupted.': '关掉的工具不会出现在模型可用的工具里，调用也会被拒绝。开关在下一次调用时生效，正在跑的回合里也一样；模型从下一次请求起就不会再拿到这个工具。已经在跑的工具调用不会被打断。',
+  'This Bot runs on a local agent, so its tools are the CLI\'s own. The switches here do not reach them.': '这个 Bot 跑在本地 agent 上，工具由 CLI 自己管。这里的开关管不到它们。',
+  'This Bot has no live Session, so this list is the default tool set.': '这个 Bot 现在没有会话在跑，这份清单是默认工具集。',
+  'Some saved tools no longer exist and are ignored. They leave the saved list the next time you change a switch here.': '有些保存过的工具已经不存在，会被忽略。你在这里改动开关时，它们会从保存的清单里消失。',
+  'Off with the {name} feature. Turn the feature back on in Settings → Plugins → Bot access.': '随「{name}」功能一起关闭。在 设置 → 插件 → Bot 权限 里把功能打开。',
+  'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': '连接器工具在 Bot 详情里的「连接器」，能力工具在下面的「能力」里。',
   Interrupted: '已中断',
   // Workflow runs (workflow-run.js)
   'Workflow': '工作流',
@@ -675,6 +687,7 @@ const ZH = {
   'This DSH cannot load connectors': '这个 DSH 不能加载连接器',
   'No such connector': '没有这个连接器',
   'Classic Agent mode': '经典 Agent 模式',
+  'Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.': '原生 DSH，没有 Bot 团队：切回 Anbot 模式就能看到 Bot 和团队。',
   'Switch to classic Agent mode': '切换到经典 Agent 模式',
   'Bot mode': 'Bot 模式',
   'Switch': '切换',
@@ -994,6 +1007,9 @@ const ZH = {
   'You control this worktree': '你正在控制此 worktree',
   'Waiting for the Bot to stop': '正在等待 Bot 停止',
   'Takeover is unavailable for this local Agent.': '此本地 Agent 暂不支持接管。',
+  'Open the Bot Session before taking control of its workspace.': '先打开这个 Bot 的会话，才能接管它的工作区。',
+  'Workspace takeover is not ready for this local Agent.': '这个本地 Agent 的工作区接管还没就绪。',
+  'This Session runs in {session}, not in the Bot\'s saved folder {saved}.': '这个会话运行在 {session}，不是 Bot 保存的目录 {saved}。',
   'Return worktree': '交回 worktree',
   'Take over worktree': '接管工作区',
   'Worktree found': '已找到 worktree',
@@ -2690,6 +2706,7 @@ const ZH = {
   "Today {count}": "今天 {count}",
   "Used by {names}": "{names} 在用",
   "active": "个在跑",
+  "enabled": "个已开启",
   "capabilities": "项能力",
   // Bot plugins panel
   "Read-only Browser": "只读浏览器",
@@ -2754,6 +2771,7 @@ const ZH = {
   "Official registry": "官方收录仓库",
   "Registry name": "仓库名称",
   "Add source": "添加来源",
+  "No online plugin market is published yet. The list is the built-in catalog; add a registry source to see more plugins.": "在线插件市场尚未上线。这里显示的是内置清单；添加收录源即可看到更多插件。",
   "Copied command": "已复制命令",
   "Search plugins": "搜索插件",
   "Categories": "分类",

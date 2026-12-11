@@ -18,7 +18,7 @@ import { buildTaskDetail, redactCredentialText, taskSessionIds } from '../featur
 import { redactDeep } from '../features/secrets/host.js'
 import { createBotSpecAccess } from '../features/bot-spec/host.js'
 import { ACCOUNT_UNSET } from '../features/account/host.js'
-import { observeGitWorktreeStatus, probeBotWorktree } from '../features/details/host.js'
+import { botWorktreeView } from '../features/details/host.js'
 import { observeBotRuntime } from '../features/details/host.js'
 import { createWorktreeHold } from '../features/checkpoints/host.js'
 import { BACKGROUND_AFTER_MAX_SEC, COLORS, EXTRA_COLORS, ROUTE } from './constants.js'
@@ -282,7 +282,7 @@ export function install(rt) {
   }
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
-  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'account-status', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'skill-ledger', 'skill-ledger-view', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'memory-library', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'bot-library', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'workflow-mounts', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'session-events', 'bot-routes', 'bot-card', 'bot-work-orders', 'bot-work-order', 'dex-list', 'dex-detail', 'dex-evidence', 'lead-acceptance', 'plan', 'intent-config', 'intent-usage', 'workflow-engine', 'advisor-config', 'advisor-usage', 'insight-summary', 'insight-expand', 'insight-raw'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'account-status', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'skill-ledger', 'skill-ledger-view', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'memory-library', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'bot-library', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'workflow-mounts', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'bot-tools', 'session-events', 'bot-routes', 'bot-card', 'bot-work-orders', 'bot-work-order', 'dex-list', 'dex-detail', 'dex-evidence', 'lead-acceptance', 'plan', 'intent-config', 'intent-usage', 'workflow-engine', 'advisor-config', 'advisor-usage', 'insight-summary', 'insight-expand', 'insight-raw'])
   READS.add('chatgpt')
   // The knowledge base page only reads (knowledge.js).
   for (const read of ['knowledge-list', 'knowledge-read', 'knowledge-search']) READS.add(read)
@@ -648,13 +648,10 @@ export function install(rt) {
         case 'bot-spec-save':
           return ok(await botSpec.save(body.botId, body.sessionId, body))
         case 'bot-worktree': {
-          const worktree = await probeBotWorktree(rt, body.botId)
-          const bot = rt.botOf(body.botId)
-          const git = worktree.status === 'observed' ? await observeGitWorktreeStatus(worktree.value.root) : null
+          // The panel's canTakeOver is the gate the takeover itself runs, so the view
+          // cannot offer a takeover the host refuses (#009).
           const hold = workspaceHold.view(body.botId)
-          const allocation = worktree.value?.root === bot.projectWorkspace?.root ? bot.projectWorkspace : undefined
-          return ok({ ...worktree, hold, git, owner: bot.name, baseCommit: allocation?.baseCommit,
-            canTakeOver: workspaceHold.executorOf(body.botId).canTakeOver, checkpoints: bot.checkpoints ?? [], previews: bot.checkpointPreviews ?? [] })
+          return ok(await botWorktreeView(rt, body.botId, { hold, executorCanTakeOver: workspaceHold.executorOf(body.botId).canTakeOver }))
         }
         case 'bot-runtime':
           return ok(readModelPayload(await observeBotRuntime(rt, body.botId, body.sessionId)))
@@ -1245,6 +1242,19 @@ export function install(rt) {
         case 'bot-capability':
           await rt.load()
           return ok(await rt.capabilityEndpoint(endpoint, body))
+        // The Bot's own tool switches. Only the user reaches this channel: a Bot
+        // has no tool for it, and the external API has its own routes.
+        case 'bot-tools':
+          await rt.load()
+          return ok(await rt.botToolsView(String(body.botId ?? '')))
+        case 'bot-tool-toggle':
+          await rt.load()
+          if (rt.readOnly() !== undefined) return fail(rt.readOnly(), 'bot/read-only')
+          return ok(await rt.setBotToolOff(String(body.botId ?? ''), String(body.name ?? ''), body.enabled !== false))
+        case 'bot-tools-reset':
+          await rt.load()
+          if (rt.readOnly() !== undefined) return fail(rt.readOnly(), 'bot/read-only')
+          return ok(await rt.clearBotToolsOff(String(body.botId ?? '')))
         case 'schedules':
         case 'schedule-create':
         case 'schedule-delete':

@@ -8,6 +8,8 @@ import { STORAGE } from './storage.js'
 
 export const MIN_CHAT = 420
 export const RAIL_WIDTH = 88
+// The narrowest window that still holds the rail beside a chat of its own minimum.
+export const MIN_WINDOW = RAIL_WIDTH + MIN_CHAT
 export const PANEL_MIN = { details: 320, browser: 360, side: 320, run: 360 }
 // The shell collapses its own sidebar below this width.
 export const DSH_NARROW = 1024
@@ -20,6 +22,16 @@ export const SIDEBAR_MIN = 264
 export const SIDEBAR_MAX = 420
 export const FALLBACK_SIDEBAR_WIDTH = 280
 export const RAIL_SNAP = (RAIL_WIDTH + SIDEBAR_MIN) / 2
+
+/**
+ * The shell track room the conversation may keep beside our rail: what the collapsed
+ * shell sidebar still takes, as the frame measured it. The rail sits at the window's
+ * left edge over that track, so subtracting the track puts the conversation at the
+ * rail's right edge at every width; a track that is not there measures 0.
+ * @param {{collapsedWidth: number|null}} input
+ * @returns {number}
+ */
+export const chatTrackRoom = ({ collapsedWidth }) => Math.max(0, collapsedWidth ?? 0)
 
 /**
  * The width the collapsed shell sidebar still takes, from what the frame shows.

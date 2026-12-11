@@ -72,7 +72,7 @@ const missedRows = [
   row(6000, { sessionId: 's-5', turn: 22, outcome: 'fail', needed: 'yes', basis: 'rule', expectSkills: ['g4a-writer'], missed: ['g4a-writer'] }),
 ]
 const page = {
-  botId: 'coder', turns: 214, missed: missedRows.length, since: '2026-11-18T09:12:04Z', min: 5,
+  botId: 'coder', turns: 214, missed: missedRows.length, needed: 6, since: '2026-11-18T09:12:04Z', min: 5,
   skills: [
     skill('g4a-writer', { offered: 97, used: 41, expected: 18, missed: 5, notOffered: 0, samples: 9, successes: 8, lower: 0.6842 }),
     skill('g4a-editor', { offered: 97, used: 22, expected: 14, missed: 2, notOffered: 0, samples: 3, successes: 3 }),
@@ -316,6 +316,24 @@ test('nothing to show says why: a Bot with no turn, no missed turn, or a filter 
   await narrow.click(narrow.$('.bt-sl-skill[data-skill="hyperframes"]'))
   assert.equal(textOf(narrow.$('.bt-sl-state')), 'No turn here matches.Clear the filter, or pick another skill.')
   await narrow.unmount()
+})
+
+// #009: a ledger whose turns were never judged for a skill must not show a missed
+// count of zero as if nothing had been missed.
+test('a ledger with no judged turn says so, instead of a missed count of zero', async () => {
+  const unjudged = {
+    ...page,
+    turns: 57,
+    missed: 0,
+    needed: 0,
+    rows: rows.map(item => ({ ...item, needed: 'unknown', expectSkills: [], missed: [] })),
+    missedRows: [],
+  }
+  const view = await mount(ledger(actionsFor({ skillLedgerView: () => Promise.resolve(unjudged) }).actions))
+  assert.equal(textOf(view.$('.bt-sl-seg')), 'All 57Not judged yet')
+  await view.click(view.$('.bt-sl-seg button[data-view=missed]'))
+  assert.equal(textOf(view.$('.bt-sl-state')), 'Not judged yetNo skill was named for this turn.')
+  await view.unmount()
 })
 
 test('a miss whose catalog was not read is listed as not known, apart from the two kinds that are known', async () => {
