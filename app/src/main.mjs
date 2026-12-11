@@ -97,7 +97,7 @@ let BotBrowserGuests, partitionOf, BotViews, isBotId, probeSource, importFromBro
 let downloadSaver, chooseLocations, defaultPlaces, lang, pickerLabels, pickRoot, programFolder, saveLocations, teamIn, teamsAt, tx, HostProcess
 let copySessions, findTeam, importTeam, restoreSessions, teamInUse, teamSizes, userDshHome, copyData, copyReason, moveProblem, BUNDLES, CHECK_PROFILE, PROFILE, ImportFlow
 let watchReleases, watchUpdates, RELEASE_PAGE, updateFeedFromEnv, readAutoUpdate, writeAutoUpdate, getDshRuntimeVersion, electronUpdater
-let readPublicKeySync, selfUpdateDir, clearFinishedSelfUpdate, watchSelfUpdate
+let readPublicKeySync, selfUpdateDir, clearFinishedSelfUpdate, clearUpdateStage, watchSelfUpdate
 let updateJournalDir, updateVerdict, clearUpdateJournal, releasePageFor
 
 let mainWindow
@@ -401,7 +401,7 @@ async function loadModules() {
   ;({ copyData, copyReason, moveProblem } = moves)
   ;({ BUNDLES, CHECK_PROFILE, PROFILE } = profile)
   ;({ watchReleases, watchUpdates, RELEASE_PAGE, releasePageFor, updateFeedFromEnv } = updatesModule)
-  ;({ readPublicKeySync, selfUpdateDir, clearFinishedSelfUpdate, watchSelfUpdate } = selfUpdateModule)
+  ;({ readPublicKeySync, selfUpdateDir, clearFinishedSelfUpdate, clearUpdateStage, watchSelfUpdate } = selfUpdateModule)
   ;({ updateJournalDir, updateVerdict, clearUpdateJournal } = journalModule)
   ;({ readAutoUpdate, writeAutoUpdate } = updatePrefsModule)
   ;({ getDshRuntimeVersion } = boot)
@@ -515,10 +515,6 @@ async function boot(mine) {
   const engine = await startEngine(mine)
   if (engine === undefined || mine !== attempt) return
   startWindow.done('engine')
-  // The start went through, and this build is the version the update installed: the zip and the
-  // stage it was swapped in from can go. A build of another version clears nothing.
-  void clearFinishedSelfUpdate({ dir: selfUpdateDir(app.getPath('userData')), version: app.getVersion(), target: selfUpdateTarget() })
-    .catch((error) => { console.error(error) })
   // The update that installed this build, or one that did not: the intent is written before the
   // app quits into an installer, and a failure while the window was closed is told here (#36).
   // A throwaway run reads nothing: its data is not the user's. A start that failed left a notice
@@ -526,8 +522,18 @@ async function boot(mine) {
   showingUpdateFailure = false
   const journalDir = updateJournalDir(app.getPath('userData'))
   const verdict = homeFromEnv() ? undefined : updateVerdict({ dir: journalDir, version: app.getVersion() })
-  if (verdict?.outcome === 'installed') forgetUpdateJournal(journalDir)
-  else if (verdict?.outcome === 'failed') void tellUpdateFailure({ version: verdict.version, reason: verdict.reason, fresh: false })
+  // The start went through, and this build is the version the update installed: the zip and the
+  // stage it was swapped in from can go. A build of another version clears nothing. A stage the
+  // journal names is left to clearUpdateStage, which deletes it with its own guards.
+  const stageName = verdict?.where
+  void clearFinishedSelfUpdate({ dir: selfUpdateDir(app.getPath('userData')), version: app.getVersion(), target: selfUpdateTarget(), stage: stageName === undefined })
+    .catch((error) => { console.error(error) })
+  if (verdict?.outcome === 'installed') {
+    // The record goes only once the stage it names is gone: a start that could not delete it
+    // tries again at the next one, and the stage that holds the old app is not lost.
+    void Promise.resolve(stageName === undefined ? true : clearUpdateStage({ target: selfUpdateTarget(), where: stageName }))
+      .then((gone) => { if (gone) forgetUpdateJournal(journalDir) }, (error) => { console.error(error) })
+  } else if (verdict?.outcome === 'failed') void tellUpdateFailure({ version: verdict.version, reason: verdict.reason, where: stageName, fresh: false })
   await mainCreated
   if (mine !== attempt || mainWindow === undefined) return
   startWindow.teamLoading()
@@ -1991,33 +1997,39 @@ function forgetUpdateJournal(dir) {
 
 // An update that did not install, on the team window: what happened, that the version already
 // there still runs, and the two ways on—check again, or take the package from the release page of
-// the version this app is. One card at a time: the same failure reported twice must not stack,
+// the version this app is. When the swap kept a stage that holds the old app, the folder it is
+// in is named too. One card at a time: the same failure reported twice must not stack,
 // and a later attempt is told again. The record is forgotten only once the user has clicked;
 // without that, the card is put up again, and after the last try the next start tells it
 // (issue #36).
 const UPDATE_NOTICE_TRIES = 3
 const UPDATE_NOTICE_PAUSE_MS = 2000
 let showingUpdateFailure = false
-async function tellUpdateFailure({ version, reason, fresh }) {
+async function tellUpdateFailure({ version, reason, where, fresh }) {
   if (showingUpdateFailure || failed || !await afterHandoff()) return false
   showingUpdateFailure = true
   try {
-    return await showUpdateFailure({ version, reason, fresh })
+    return await showUpdateFailure({ version, reason, where, fresh })
   } finally {
     showingUpdateFailure = false
   }
 }
 
-async function showUpdateFailure({ version, reason, fresh }) {
+async function showUpdateFailure({ version, reason, where, fresh }) {
   const current = app.getVersion()
   const buttons = []
   if (updates !== undefined) buttons.push({ label: tx('btn.retry'), primary: true })
   const manual = buttons.length
   buttons.push({ label: tx('btn.manualDownload') })
   buttons.push({ label: tx('btn.ok') })
+  // Whole sentences, one after the other, with a space between: two that run together read as
+  // one.
+  const detail = [reasonText(reason)]
+  if (where !== undefined) detail.push(tx('card.updateIncomplete.kept', { folder: where }))
+  detail.push(tx('card.updateIncomplete.stay', { current }))
   const card = {
     message: tx(fresh ? 'card.updateIncomplete.lead' : 'card.updateIncomplete.before', { version }),
-    detail: `${reasonText(reason)}${tx('card.updateIncomplete.stay', { current })}`,
+    detail: detail.join(' '),
     buttons, cancel: buttons.length - 1,
   }
   let answer

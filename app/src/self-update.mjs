@@ -6,12 +6,12 @@
 // bundle the way app/scripts/install-local.sh does, and puts the old one back on any failure.
 import { createHash, createPublicKey, verify as verifySignature } from 'node:crypto'
 import { spawn } from 'node:child_process'
-import { createWriteStream, readFileSync } from 'node:fs'
+import { createWriteStream, existsSync, readFileSync } from 'node:fs'
 import { chmod, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 
-import { beginUpdate, recordUpdateResult } from './update-journal.mjs'
+import { beginUpdate, recordUpdateResult, STAGE_NAME } from './update-journal.mjs'
 import { isNewer, releaseFromPage, RELEASES_URL } from './updates.mjs'
 
 /**
@@ -182,18 +182,20 @@ note() {
   /bin/mkdir -p "$journal" 2>/dev/null || true
   printf '%s\n' "$1" > "$journal/result" 2>/dev/null || true
   printf '%s\n' "\${2:-unknown}" > "$journal/reason" 2>/dev/null || true
-  printf '%s\n' "\${3:-}" > "$journal/detail" 2>/dev/null || true
+  # The stage's folder name and nothing else of it; an empty one says that no stage stays.
+  printf '%s\n' "\${3:-}" > "$journal/where" 2>/dev/null || true
   return 0
 }
 
 # A failure that leaves the old app in the stage keeps that stage: it is then the only copy the
-# user has, and the notice says where it is. Any other end of this script takes the stage away,
-# before the old app is touched (nothing to restore) or after the new one is in place.
+# user has, and the journal names its folder for the next start to show. Any other end of this
+# script takes the stage away, before the old app is touched (nothing to restore) or after the
+# new one is in place.
 previous=""
 settled=""
 fail() {
   printf '%s\n' "$3" >&2
-  note failed "$2" "$3"
+  if [ -n "\${previous:-}" ] && [ -e "$previous" ]; then note failed "$2" "\${stage##*/}"; else note failed "$2" ""; fi
   settled=1
   if [ -z "\${previous:-}" ] || [ ! -e "$previous" ]; then /bin/rm -rf "$stage" 2>/dev/null || true; fi
   exit "$1"
@@ -243,9 +245,17 @@ if ! /bin/mv "$new" "$target"; then
   fi
   fail 8 move 'the new app could not be moved in'
 fi
+# What the outcome is goes in before the new build opens: the new app reads it as soon as it
+# starts, and nothing is written after that, for the new app clears the journal at its first
+# start. The stage that holds the old app stays until then: open only says that LaunchServices
+# took the request, and a build that starts and then dies must still have the old one to go to.
+note installed ok "\${stage##*/}"
+settled=1
 # A new build that does not open is no better than no update: it goes, the old one comes back and
 # opens, and the next start says why.
 if ! /usr/bin/open "$target"; then
+  # Written before the old app opens, so that a fast old app reads why and not nothing.
+  note failed open ""
   /bin/mv "$target" "$stage/newer.app" 2>/dev/null || true
   if [ -n "$previous" ]; then
     /bin/mv "$old" "$target" 2>/dev/null || fail 10 restore "the old app is left at $old; the new one did not open"
@@ -254,9 +264,6 @@ if ! /usr/bin/open "$target"; then
   /usr/bin/open "$target" >/dev/null 2>&1 || true
   fail 9 open 'the new app did not open'
 fi
-note installed ok ''
-previous=""
-/bin/rm -rf "$stage"
 `
 
 const shellQuote = value => `'${String(value).replaceAll("'", `'\\''`)}'`
@@ -310,10 +317,12 @@ export async function markInstalled({ dir, version, stage }) {
  * The marker's paths are not trusted blindly: the stage is deleted only when it sits beside
  * `target` and its name begins `.anbot-update-`, which is what prepareSwap makes. Anything else
  * is left alone, so a corrupted or edited marker cannot direct a recursive delete elsewhere.
- * @param {{ dir: string, version: string, target?: string }} options
+ * `stage: false` leaves the stage to clearUpdateStage, which the app calls when the journal
+ * names the stage the swap kept.
+ * @param {{ dir: string, version: string, target?: string, stage?: boolean }} options
  * @returns {Promise<boolean>} whether the leftovers were cleared
  */
-export async function clearFinishedSelfUpdate({ dir, version, target }) {
+export async function clearFinishedSelfUpdate({ dir, version, target, stage: clearStage = true }) {
   const text = await readFile(join(dir, INSTALLED), 'utf8').catch(() => undefined)
   if (text === undefined) return false
   let marker
@@ -328,9 +337,38 @@ export async function clearFinishedSelfUpdate({ dir, version, target }) {
     && dirname(stage) === dirname(target)
     && stage.slice(dirname(target).length + 1).startsWith('.anbot-update-'))
   await rm(dir, { recursive: true, force: true })
-  if (safe && stage !== '') await rm(stage, { recursive: true, force: true })
-  if (!safe) console.error(`Anbot: the update marker names a stage outside the app's own beside ${String(target)}; left ${stage} alone`)
+  if (stage === '' || !clearStage) return true
+  if (!safe) {
+    console.error(`Anbot: the update marker names a stage outside the app's own beside ${String(target)}; left ${stage} alone`)
+    return true
+  }
+  await rm(stage, { recursive: true, force: true })
   return true
+}
+
+/**
+ * Delete the stage a swap that installed this build left beside the app: it holds the old
+ * bundle, and the journal names it. Only what a swap of this app makes, so that a name in a file
+ * cannot send a recursive delete anywhere: macOS only, a folder beside the bundle the app runs
+ * from, named as prepareSwap names one, holding the bundle the swap moved aside, and not holding
+ * the app that runs now. A stage that is not there is gone already. Never throws.
+ * @param {{ target?: string, where: string, execPath?: string, platform?: string }} options
+ * @returns {Promise<boolean>} whether the stage is gone
+ */
+export async function clearUpdateStage({ target, where, execPath = process.execPath, platform = process.platform }) {
+  if (platform !== 'darwin' || typeof target !== 'string' || typeof where !== 'string' || !STAGE_NAME.test(where)) return false
+  const stage = join(dirname(target), where)
+  try {
+    if (!existsSync(stage)) return true
+    if (!existsSync(join(stage, 'previous.app'))) return false
+    if (typeof execPath === 'string' && execPath.startsWith(`${stage}/`)) return false
+    await rm(stage, { recursive: true, force: true })
+    return !existsSync(stage)
+  } catch (error) {
+    // The message of a failed delete carries the path; its code does not.
+    console.error(`Anbot: the update stage could not be deleted (${typeof error?.code === 'string' ? error.code : 'unknown error'})`)
+    return false
+  }
 }
 
 const CHECK_EVERY_MS = 4 * 60 * 60_000
@@ -449,7 +487,7 @@ export function watchSelfUpdate(options) {
       // The app is already leaving: nothing can be shown now, so the next start is told.
       if (journalDir !== undefined && found !== undefined) {
         beginUpdate({ dir: journalDir, version: found.version, via: 'swap' })
-        recordUpdateResult({ dir: journalDir, outcome: 'failed', reason: 'stage', detail: message })
+        recordUpdateResult({ dir: journalDir, outcome: 'failed', reason: 'stage' })
       }
       return false
     }

@@ -2,7 +2,7 @@
 // before the quit, the outcome an installer or the swap script leaves, and what the next start
 // makes of the two.
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -25,7 +25,7 @@ test('an intent and a failed outcome are what the next start reads', (t) => {
   const dir = updateJournalDir(tmp(t))
   assert.equal(beginUpdate({ dir, version: '0.0.5', via: 'swap' }), true)
   assert.deepEqual(readUpdateJournal({ dir }).pending?.version, '0.0.5')
-  recordUpdateResult({ dir, outcome: 'failed', reason: 'signature', detail: 'codesign said no' })
+  recordUpdateResult({ dir, outcome: 'failed', reason: 'signature' })
   const journal = readUpdateJournal({ dir })
   assert.equal(journal.result?.outcome, 'failed')
   assert.equal(journal.result?.reason, 'signature')
@@ -79,6 +79,51 @@ test('a reason the app does not know is read as one that was not recorded', (t) 
   assert.equal(updateVerdict({ dir, version: '0.0.4' }).reason, 'unknown')
   writeFileSync(join(dir, 'reason'), 'reason.update.unknown\n')
   assert.equal(updateVerdict({ dir, version: '0.0.4' }).reason, 'unknown')
+})
+
+test('the journal holds the name of the stage folder and nothing else of it', (t) => {
+  const dir = updateJournalDir(tmp(t))
+  beginUpdate({ dir, version: '0.0.5', via: 'swap' })
+  recordUpdateResult({ dir, outcome: 'failed', reason: 'restore', where: '.anbot-update-Ab3_x9' })
+  assert.deepEqual(readUpdateJournal({ dir }).result, { outcome: 'failed', reason: 'restore', where: '.anbot-update-Ab3_x9' })
+  assert.deepEqual(updateVerdict({ dir, version: '0.0.4' }), { outcome: 'failed', version: '0.0.5', reason: 'restore', where: '.anbot-update-Ab3_x9' })
+  // The version that installed is the one that drops the stage.
+  assert.deepEqual(updateVerdict({ dir, version: '0.0.5' }), { outcome: 'installed', version: '0.0.5', where: '.anbot-update-Ab3_x9' })
+  // A path, a name with a folder in it or a name of another shape is not a stage folder's name:
+  // nothing of it is written.
+  for (const where of ['/a/b/.anbot-update-Ab3_x9', '../.anbot-update-Ab3_x9', '.anbot-update-', '.anbot-update-'.repeat(10), 'x'.repeat(80)]) {
+    beginUpdate({ dir, version: '0.0.5' })
+    recordUpdateResult({ dir, outcome: 'failed', reason: 'restore', where })
+    assert.equal(existsSync(join(dir, 'where')), false, where)
+    assert.deepEqual(updateVerdict({ dir, version: '0.0.4' }), { outcome: 'failed', version: '0.0.5', reason: 'restore' })
+  }
+})
+
+test('nothing but the outcome, the reason and the stage name is written', (t) => {
+  const dir = updateJournalDir(tmp(t))
+  // A detail an older build left behind goes when the next attempt begins.
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'detail'), 'the old app is left at /a/b/.anbot-update-Ab3_x9/previous.app')
+  beginUpdate({ dir, version: '0.0.5' })
+  // A caller that still passes a detail writes none of it.
+  recordUpdateResult({ dir, outcome: 'failed', reason: 'signature', detail: 'codesign: code object is not signed at all' })
+  assert.deepEqual(readdirSync(dir).sort(), ['pending.json', 'reason', 'result'])
+})
+
+test('a torn result, reason or stage name ends in a verdict that is defined', (t) => {
+  const dir = updateJournalDir(tmp(t))
+  beginUpdate({ dir, version: '0.0.5' })
+  writeFileSync(join(dir, 'result'), 'inst')
+  assert.deepEqual(updateVerdict({ dir, version: '0.0.4' }), { outcome: 'failed', version: '0.0.5', reason: 'unknown' })
+  writeFileSync(join(dir, 'result'), 'installed\n')
+  writeFileSync(join(dir, 'reason'), '')
+  assert.deepEqual(updateVerdict({ dir, version: '0.0.4' }), { outcome: 'failed', version: '0.0.5', reason: 'unknown' })
+  // A reason cut short is still a token, and one no card knows: it reads as none recorded.
+  writeFileSync(join(dir, 'result'), 'failed')
+  writeFileSync(join(dir, 'reason'), 'rest')
+  writeFileSync(join(dir, 'where'), '.anbot-upd')
+  assert.deepEqual(updateVerdict({ dir, version: '0.0.4' }), { outcome: 'failed', version: '0.0.5', reason: 'rest' })
+  assert.equal(updateVerdict({ dir, version: '0.0.5' })?.where, undefined)
 })
 
 test('a cleared journal leaves nothing to tell', (t) => {
