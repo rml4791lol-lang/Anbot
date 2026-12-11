@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Check that Anbot's feature switches really stop their feature, by driving a real
-// browser against a running bench: five switches are turned off and on again, and
-// what the host and the client do in each state is recorded.
+// browser against a running bench: six switches are turned off and on again, an ended
+// matter opens its detail, and what the host and the client do in each state is recorded.
 //
 //   node dev/switch-check.mjs [--bench switch-check] [--web-port 3170] [--out ../artifacts/switch-check]
 //
@@ -49,19 +49,25 @@ const earlier = (() => { try { return JSON.parse(readFileSync(EVIDENCE, 'utf8'))
 const run = {
   startedAt: new Date().toISOString(),
   command: `node dev/switch-check.mjs ${process.argv.slice(2).join(' ')}`,
+  bench: { name: options.bench, webPort: options.webPort, mockPort: options.mockPort, home: HOME_DIR },
   phases: [],
   notes: [],
   errors: [],
 }
 const evidence = {
   startedAt: earlier?.startedAt ?? run.startedAt,
-  bench: { name: options.bench, webPort: options.webPort, mockPort: options.mockPort, home: HOME_DIR },
+  // The bench of the latest pass; what an earlier pass ran on is kept with that pass.
+  bench: run.bench,
   switches: earlier?.switches ?? {},
   matters: earlier?.matters ?? null,
   runs: [...(earlier?.runs ?? []), run],
-  errors: run.errors,
+  errors: [],
 }
-const save = () => writeFileSync(EVIDENCE, JSON.stringify(evidence, null, 2))
+const save = () => {
+  // Every pass's failures stay in the file, so a later clean pass cannot hide one.
+  evidence.errors = evidence.runs.flatMap(pass => pass.errors)
+  writeFileSync(EVIDENCE, JSON.stringify(evidence, null, 2))
+}
 const note = message => { run.notes.push(message); console.log(`note  ${message}`) }
 const fail = (where, error) => {
   const message = `${where}: ${error?.message ?? error}`
@@ -790,7 +796,8 @@ const main = async () => {
     const fold = page.locator('.bt-my-fold').filter({ hasText: '已结束' }).first()
     await fold.waitFor({ timeout: 20_000 })
     if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click()
-    const endedCard = page.locator('.bt-my-card[data-done]').first()
+    // The card of the matter found through the host, not just any ended card.
+    const endedCard = page.locator('.bt-my-card[data-done]').filter({ hasText: card.title }).first()
     await endedCard.waitFor({ timeout: 20_000 })
     const mark = requests.length
     await endedCard.click()
@@ -807,6 +814,8 @@ const main = async () => {
     }
     const screenshot = await shot('anbot-matters-ended-detail')
     const same = (a, b) => String(a).replace(/\s+/g, ' ').trim() === String(b).replace(/\s+/g, ' ').trim()
+    if (!same(ui.title, card.title)) fail('matters', `the card that opened is not the matter the check found: ${JSON.stringify(ui.title)}`)
+    if (workOrderRequests !== 1) fail('matters', `the card asked the host for the work order ${workOrderRequests} time(s), not once`)
     if (ui.texts.length < 2) fail('matters', `the detail shows ${ui.texts.length} text(s), not a request and a result`)
     else if (!same(ui.texts[0], hostOrder.ask) || !same(ui.texts[1], hostOrder.result)) fail('matters', `the detail shows other words than the host kept: ${JSON.stringify(ui.texts)}`)
     if (hostOrder.role !== 'given') fail('matters', `the work order reads as ${hostOrder.role}, not as given by the viewer`)
