@@ -105,7 +105,7 @@ function copyTree(from, to) {
 function buildMarket() {
   const page = readFileSync(join(site, 'market', 'page.html'), 'utf8')
   // The anbot plugin ships with the app, so its entry follows app/package.json too.
-  const items = index.items.map(item => item.id === 'anbot' ? { ...item, version: plugin.version } : item)
+  const items = index.items.map(item => item.id === 'anbot-plugin' ? { ...item, version: plugin.version } : item)
   const published = { ...index, items, indexUrl, install: token.__INSTALL_CMD__ }
   const json = JSON.stringify(published, null, 2) + '\n'
   const kindLabel = Object.fromEntries(index.kinds.map(kind => [kind.id, kind.label]))
