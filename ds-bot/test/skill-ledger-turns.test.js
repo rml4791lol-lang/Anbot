@@ -467,6 +467,9 @@ test('the page read lists the newest turns, the missed ones apart, and one line 
   assert.equal(page.botId, 'b')
   assert.equal(page.turns, 3)
   assert.equal(page.missed, 2)
+  // The turns that were marked as needing a skill: the missed count is drawn from
+  // them, and a zero of them would say nothing was ever judged (#009).
+  assert.equal(page.needed, 2)
   assert.equal(page.since, lines(home)[0].at)
   assert.deepEqual(page.rows.map(row => row.turn), [3, 2, 1])
   assert.deepEqual(page.missedRows.map(row => row.turn), [2, 1])

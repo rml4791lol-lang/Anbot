@@ -90825,6 +90825,7 @@ function Ledger({ botId, actions, useRoster, useSidebarPref, useFrame, useUi }) 
   if (bot === void 0) return null;
   const turns = page?.turns ?? 0;
   const missed = page?.missed ?? 0;
+  const needed = page?.needed ?? 0;
   const since = page?.since ?? null;
   const min = page?.min ?? 5;
   const skills = Array.isArray(page?.skills) ? page.skills : [];
@@ -90854,7 +90855,7 @@ function Ledger({ botId, actions, useRoster, useSidebarPref, useFrame, useUi }) 
   if (turns === 0) {
     body = state(t("No turn recorded yet."), t("A line is written each time this Bot finishes a turn."));
   } else if (shown.length === 0) {
-    body = view === "missed" && kind === null && skill === null ? state(t("No missed skill in these turns."), t("Every skill a work named was loaded.")) : state(t("No turn here matches."), t("Clear the filter, or pick another skill."));
+    body = view === "missed" && kind === null && skill === null ? needed === 0 ? state(t("Not judged yet"), t("No skill was named for this turn.")) : state(t("No missed skill in these turns."), t("Every skill a work named was loaded.")) : state(t("No turn here matches."), t("Clear the filter, or pick another skill."));
   } else {
     const foot = skill === null && kind === null ? view === "all" && turns > shown.length ? t("Showing the latest {count} of {total} turns.", { count: shown.length, total: turns }) : view === "missed" && missed > shown.length ? t("Showing the latest {count} of {total} missed turns.", { count: shown.length, total: missed }) : null : null;
     body = [
@@ -90962,7 +90963,7 @@ function Ledger({ botId, actions, useRoster, useSidebarPref, useFrame, useUi }) 
             Segmented,
             { label: t("What is shown"), value: view, className: "bt-sl-seg" },
             (0, import_react147.createElement)("button", { type: "button", "aria-pressed": view === "all", "data-view": "all", onClick: () => chooseView("all") }, t("All {count}", { count: turns })),
-            (0, import_react147.createElement)("button", { type: "button", "aria-pressed": view === "missed", "data-view": "missed", onClick: () => chooseView("missed") }, t("Missed {count}", { count: missed }))
+            (0, import_react147.createElement)("button", { type: "button", "aria-pressed": view === "missed", "data-view": "missed", onClick: () => chooseView("missed") }, needed === 0 ? t("Not judged yet") : t("Missed {count}", { count: missed }))
           ),
           view === "missed" ? KINDS3.map(([name, tone]) => {
             const count3 = name === "never" ? never.length : name === "offered" ? offered.length : unknown.length;
