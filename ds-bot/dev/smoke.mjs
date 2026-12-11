@@ -1429,6 +1429,97 @@ await step('lead acceptance: six facts, accepted, and no new Main Bot', async ()
     ?? expect(current.mainBotIds.length === 2 && current.mainBotIds.includes(leadId) && !current.mainBotIds.includes(scoutId), `Main Bots ${current.mainBotIds.join(', ')}`)
 })
 
+// The advisor (#111): off by default, one look at the end of a turn, the opinion it
+// leaves in the session, and the daily limit that stops the next look. The look runs
+// outside the agent loop, so the opinion lands after the turn is over.
+const ADVISOR_RECORD = 'plugin:anbot/advisor-opinion'
+// The opinions the host indexed, read from the saved team: one entry per look, saved
+// before the session record, so a look that reached the host is on disk.
+const advisorOpinions = () => Object.values(state().advisorOpinions ?? {}).filter(opinion => opinion.botId === chief().id)
+// Wait for that index to hold an opinion: the look is asked after the turn ends.
+async function waitForOpinions(count, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    const opinions = advisorOpinions()
+    if (opinions.length >= count || Date.now() > deadline) return opinions
+    await sleep(300)
+  }
+}
+// One session's events, page by page: the opinion record sits at the end of a long chat.
+async function sessionEvents(sessionId) {
+  const events = []
+  let cursor
+  for (let page = 0; page < 20; page += 1) {
+    const read = await api('session-events', { sessionId, ...(cursor === undefined ? {} : { cursor }) })
+    events.push(...(read.events ?? []))
+    if (read.hasMore !== true) break
+    cursor = read.cursor
+  }
+  return events
+}
+// The record each opinion left in the session it names: the opinion id is the same on both sides.
+async function opinionRecords(opinions) {
+  const found = []
+  for (const opinion of opinions) {
+    let events = []
+    try { events = await sessionEvents(opinion.sessionId) } catch { events = [] }
+    found.push(events.find(event => event.type === ADVISOR_RECORD && event.data?.id === opinion.id))
+  }
+  return found
+}
+// The advisor's own model call: one mock request whose prompt names the trigger.
+const advisorAsks = from => mockLog().slice(from).filter(call => String(call.last ?? '').includes('Trigger: turnEnd')).length
+
+await step('the advisor is off by default', () => api('advisor-config', { botId: chief().id }), (config) => {
+  return expect(config.config.on === false && config.target === null && config.effective === false, `advisor was ${JSON.stringify(config)}`)
+    ?? expect(state().bots[chief().id]?.advisor?.on !== true, 'the Bot record carries an advisor layer that is on')
+})
+
+await step('the user turns on the advisor and picks a model', () => api('advisor-set', {
+  botId: chief().id, on: true, target: { kind: 'model', id: models.at(-1).ref },
+  triggers: { plan: false, stage: false, turnEnd: true, failure: false, manual: true },
+  scope: 'digest', delivery: 'show', limits: { perTurn: 1, tokensPerDay: 100_000 },
+}), (config) => {
+  return expect(config.config.on === true && config.target?.id === models.at(-1).ref && config.effective === true, `advisor was ${JSON.stringify(config)}`)
+    ?? expect(state().bots[chief().id]?.advisor?.on === true, 'the advisor record was not saved on the Bot')
+})
+
+await step('a turn end asks the advisor and records the opinion in the session it looked at', async () => {
+  const before = mockLog().length
+  await send(chief().id, '顾问看一眼')
+  await settle()
+  const opinions = await waitForOpinions(1)
+  const usage = await api('advisor-usage', { botId: chief().id })
+  const records = await opinionRecords(opinions)
+  return { usage, opinions, records, asks: advisorAsks(before) }
+}, ({ usage, opinions, records, asks }) => {
+  return expect(asks >= 1, `the advisor was asked ${asks} times`)
+    ?? expect(usage.reviews === asks && usage.tokens > 0, `usage was ${JSON.stringify(usage)} for ${asks} asks`)
+    ?? expect(opinions.length === asks, `${opinions.length} opinions for ${asks} asks`)
+    ?? expect(opinions.every(opinion => opinion.trigger === 'turnEnd' && opinion.advisor?.kind === 'model' && opinion.advisor?.id === models.at(-1).ref), `opinion ${JSON.stringify(opinions[0])}`)
+    ?? expect(opinions.every(opinion => opinion.items?.length === 2 && opinion.items.every(item => ['must', 'suggest', 'optional'].includes(item.level) && item.reason !== '')), `the opinion items are ${JSON.stringify(opinions[0]?.items)}`)
+    ?? expect(records.length === opinions.length && records.every(record => record !== undefined), `the sessions hold ${records.filter(Boolean).length} of ${opinions.length} opinion records`)
+    ?? expect(new Set(opinions.map(opinion => `${opinion.sessionId}:${opinion.turn}`)).size === opinions.length, 'a turn was looked at twice')
+})
+
+await step('the daily limit stops the next look', async () => {
+  const before = await api('advisor-usage', { botId: chief().id })
+  const beforeOpinions = advisorOpinions().length
+  await api('advisor-set', { botId: chief().id, limits: { tokensPerDay: before.tokens } })
+  const from = mockLog().length
+  await send(chief().id, '再问一次顾问')
+  await settle()
+  const after = await api('advisor-usage', { botId: chief().id })
+  const opinions = advisorOpinions()
+  const manual = await api('advisor-review', { botId: chief().id })
+  return { before, after, beforeOpinions, opinions, asks: advisorAsks(from), manual }
+}, ({ before, after, beforeOpinions, opinions, asks, manual }) => {
+  return expect(after.exhausted === true && after.tokens === before.tokens && after.reviews === before.reviews, `usage moved to ${JSON.stringify(after)}`)
+    ?? expect(asks === 0, `the advisor was asked ${asks} more times`)
+    ?? expect(opinions.length === beforeOpinions, `there are ${opinions.length} opinions, were ${beforeOpinions}`)
+    ?? expect(manual.reviewed === false && manual.reason === 'quota', `the manual review answered ${JSON.stringify(manual)}`)
+})
+
 if (outFile) writeFileSync(outFile, `${JSON.stringify(transcript, null, 2)}\n`)
 console.log(failures.length === 0 ? `\nsmoke: all ${transcript.length} steps passed` : `\nsmoke: ${failures.length} failed\n${failures.join('\n')}`)
 process.exit(failures.length === 0 ? 0 : 1)
