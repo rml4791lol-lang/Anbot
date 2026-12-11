@@ -188,9 +188,9 @@ async function mount(world) {
   return view
 }
 
-async function openBar(events) {
+async function openBar(events, roster) {
   transcript()
-  const it = world()
+  const it = world(roster === undefined ? undefined : { roster })
   it.source.emit(events)
   const view = await mount(it)
   // The bar is drawn before the first event is read, so wait for the turn itself.
@@ -345,6 +345,100 @@ test('a turn that ends on a question says it waits for the person, in the interf
   }
 })
 
+// The turn the owner saw: a question card, a bookkeeping call, and a step that only spoke.
+function askedTurn() {
+  return [
+    ...started(),
+    ...call('c9', 'ask_user', { question: '三份坏日志要现在修吗？原件已备份' }, 1000),
+    ...result('c9', 'The card is on screen; the user\'s answer arrives as their next message.', 1020),
+    ev('step/end', { turn: 9, step: 1 }, 1025),
+    ev('step/start', { turn: 9, step: 2 }, 1090),
+    ...call('c2', 'advisor_adopt', { items: [0, 1, 2, 3, 4] }, 1100, 9, 2),
+    ...result('c2', 'Recorded: item 0, 1, 2, 3, 4 of adv:1 adopted.', 1120, 9, 2),
+    ev('step/end', { turn: 9, step: 2 }, 1125),
+    ...reply(1200, 3, '[PASS]'),
+    ev('turn/end', { turn: 9, reason: { kind: 'completed' } }, 1400),
+  ]
+}
+
+// The header's number is the number of rows under it: a step that only spoke leaves no row,
+// so it is not counted (the owner saw "3 steps" over two rows).
+test('the header counts the rows the card lists, and a step that only spoke leaves no row', async () => {
+  const events = askedTurn()
+  const { view, source, state } = await openBar(events.slice(0, -1))
+  source.emit(events.slice(-1))
+  state.running = false
+  await view.draw()
+  assert.ok(await view.waitFor(() => bar()?.dataset.state === 'done'), 'the turn is over')
+  await openCard(view)
+  // Three steps, two of them leave a row, and the header says two.
+  assert.equal(rows().length, 2)
+  assert.equal(textOf(bar().querySelector('.bt-status-count')).split(' · ')[0], '2 steps')
+  await view.unmount()
+})
+
+test('a finished bookkeeping call does not read as working and does not name the tool', async () => {
+  const off = installLocale(localeOf('zh'))
+  try {
+    const events = askedTurn()
+    const { view, source, state } = await openBar(events.slice(0, -1))
+    source.emit(events.slice(-1))
+    state.running = false
+    await view.draw()
+    assert.ok(await view.waitFor(() => bar()?.dataset.state === 'done'), 'the turn is over')
+    await openCard(view)
+    const row = rows().at(-1)
+    assert.equal(row.dataset.action, 'team')
+    assert.doesNotMatch(textOf(row), /进行中|Working/, 'a step that is over is not working')
+    assert.doesNotMatch(textOf(row), /advisor_adopt/, 'the tool\'s own name stays inside')
+    assert.match(textOf(row), /顾问/, textOf(row))
+    await view.unmount()
+  } finally {
+    off()
+  }
+})
+
+test('a question card that is closed stops the bar from waiting, and is not repeated', async () => {
+  const off = installLocale(localeOf('zh'))
+  try {
+    const events = askedTurn()
+    const roster = { byId: { s1: bot }, roomsById: {}, exchangeTurns: {}, prefs: {}, closedCards: { s1: { c9: 'dismissed' } } }
+    const { view, source, state } = await openBar(events.slice(0, -1), roster)
+    source.emit(events.slice(-1))
+    state.running = false
+    await view.draw()
+    assert.ok(await view.waitFor(() => bar()?.dataset.state === 'done'), 'the turn is over')
+    // The title does not say the turn waits for a decision, and the line does not wait.
+    assert.equal(textOf(bar().querySelector('.bt-status-title')), '这一轮')
+    assert.notEqual(nowText(), '等你回答')
+    await openCard(view)
+    const row = rows().find(row => row.dataset.action === 'ask')
+    assert.equal(row.dataset.say, '提问 · 已关闭')
+    assert.doesNotMatch(row.dataset.say, /三份坏日志/, 'the question is not repeated')
+    assert.doesNotMatch(bar().textContent, /等你回答|停下来等你决定/)
+    await view.unmount()
+  } finally {
+    off()
+  }
+})
+
+test('the turn\'s own numbers read on a line of their own', async () => {
+  const off = installLocale(localeOf('zh'))
+  try {
+    const { view, source, state } = await openBar(underway())
+    source.emit(rest())
+    state.running = false
+    await view.draw()
+    assert.ok(await view.waitFor(() => bar()?.dataset.state === 'done'), 'the turn is over')
+    await openCard(view)
+    // Four calls, one step that thought, two calls that touched a file.
+    assert.equal(textOf(bar().querySelector('.bt-status-activity')), '4 次操作 · 1 次思考 · 2 个文件')
+    await view.unmount()
+  } finally {
+    off()
+  }
+})
+
 test('a member line says what it is doing when a teammate delegates before saying anything', async () => {
   transcript()
   const crew = [
@@ -418,7 +512,7 @@ test('when the turn ends the bar is one line with a summary, and stays above the
   // Opened again, the finished turn says how long it took.
   await view.click(bar().querySelector('.bt-status-bar'))
   assert.ok(await view.waitFor(() => fold() === '0'))
-  assert.equal(textOf(bar().querySelector('.bt-status-count')), '5 steps · 0:03')
+  assert.equal(textOf(bar().querySelector('.bt-status-count')), '4 steps · 0:03')
   await view.unmount()
 })
 
@@ -456,7 +550,8 @@ test('a stopped turn says at which step it stopped, and that step says so', asyn
 test('a turn that only talks steps aside for its reply and leaves no line', async () => {
   const { view, source, state } = await openBar(started())
   assert.equal(textOf(bar().querySelector('.bt-status-title')), 'Kai is working')
-  assert.equal(textOf(bar().querySelector('.bt-status-count')), '1 step')
+  // A turn with no row of its own says no count: there is nothing under the number.
+  assert.equal(bar().querySelector('.bt-status-count'), null)
   // The first words of the reply are on their way: the card steps aside, as the row did.
   source.chunk('text-delta')
   assert.ok(await view.waitFor(() => bar() === null), 'the card leaves while the reply streams')
@@ -776,6 +871,9 @@ test('the bar is as wide as its words, nothing in it is cut off, and a question�
   assert.match(STATUS_BAR_CSS, /\.bt-status-now\{[^}]*overflow-wrap:anywhere/)
   // A question waits on the person: its list has no height limit.
   assert.match(STATUS_BAR_CSS, /\.bt-status\[data-ask\] \.bt-status-list\{max-height:none\}/)
+  // The turn's own numbers wrap inside the card; they are never cut and never widen it.
+  assert.match(STATUS_BAR_CSS, /\.bt-status-activity\{[^}]*overflow-wrap:break-word/)
+  assert.doesNotMatch(STATUS_BAR_CSS, /text-overflow/)
 })
 
 test('a line that cannot say a long target in one line names the kind of step; the card says it in full', async () => {

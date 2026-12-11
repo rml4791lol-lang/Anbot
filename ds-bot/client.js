@@ -3957,6 +3957,24 @@ var JA = {
   "One worktree": "1 件のワークツリー",
   "{count} worktrees": "{count} 件のワークツリー",
   "One file": "1 個のファイル",
+  "Tool": "ツール",
+  "1 file": "1 個のファイル",
+  "1 operation": "1 回の操作",
+  "{count} operations": "{count} 回の操作",
+  "1 thought": "1 回の思考",
+  "{count} thoughts": "{count} 回の思考",
+  "Deleting a Bot": "Bot を削除します",
+  "Making a Bot the Main Bot": "Bot をメインブットにします",
+  "Checking which models a Bot can use": "Bot が使えるモデルを確認します",
+  "Checking which professional Bots exist": "専門 Bot を確認します",
+  "Posting in the group chat": "グループチャットに投稿します",
+  "Passing the message along": "メッセージを転送します",
+  "Checking the background tasks": "バックグラウンドタスクを確認します",
+  "Reading a background task report": "バックグラウンドタスクの報告を読みます",
+  "Checking which capabilities exist": "ある機能を確認します",
+  "Checking which connectors exist": "あるコネクターを確認します",
+  "Reading the knowledge base": "ナレッジベースを読みます",
+  "Following the advisor notes and recording which were adopted": "顧問の指摘どおりに直し、采纳したものを記録します",
   "One folder": "1 個のフォルダ",
   "One plugin": "1 個のプラグイン",
   "{count} plugins": "{count} 個のプラグイン",
@@ -8600,6 +8618,24 @@ var KO = {
   "One worktree": "워크트리 1개",
   "{count} worktrees": "워크트리 {count}개",
   "One file": "파일 1개",
+  "Tool": "도구",
+  "1 file": "파일 1개",
+  "1 operation": "작업 1회",
+  "{count} operations": "작업 {count}회",
+  "1 thought": "생각 1회",
+  "{count} thoughts": "생각 {count}회",
+  "Deleting a Bot": "Bot 삭제",
+  "Making a Bot the Main Bot": "Bot을 메인 Bot으로 지정",
+  "Checking which models a Bot can use": "Bot이 쓸 수 있는 모델을 확인",
+  "Checking which professional Bots exist": "전문 Bot을 확인",
+  "Posting in the group chat": "그룹 채팅에 글 올리기",
+  "Passing the message along": "메시지를 전달",
+  "Checking the background tasks": "백그라운드 작업을 확인",
+  "Reading a background task report": "백그라운드 작업 보고서를 읽음",
+  "Checking which capabilities exist": "있는 기능을 확인",
+  "Checking which connectors exist": "있는 커넥터를 확인",
+  "Reading the knowledge base": "지식 베이스를 읽음",
+  "Following the advisor notes and recording which were adopted": "자문 의견을 따르고采纳한 것을 기록",
   "One folder": "폴더 1개",
   "One plugin": "플러그인 1개",
   "{count} plugins": "플러그인 {count}개",
@@ -13244,6 +13280,24 @@ var ES = {
   "One worktree": "Un árbol de trabajo",
   "{count} worktrees": "{count} árboles de trabajo",
   "One file": "Un archivo",
+  "Tool": "Herramienta",
+  "1 file": "1 archivo",
+  "1 operation": "1 operación",
+  "{count} operations": "{count} operaciones",
+  "1 thought": "1 razonamiento",
+  "{count} thoughts": "{count} razonamientos",
+  "Deleting a Bot": "Eliminando un Bot",
+  "Making a Bot the Main Bot": "Nombrando un Bot como Bot principal",
+  "Checking which models a Bot can use": "Comprobando qué modelos puede usar un Bot",
+  "Checking which professional Bots exist": "Comprobando qué Bots profesionales hay",
+  "Posting in the group chat": "Publicando en el chat del grupo",
+  "Passing the message along": "Pasando el mensaje",
+  "Checking the background tasks": "Comprobando las tareas en segundo plano",
+  "Reading a background task report": "Leyendo el informe de una tarea en segundo plano",
+  "Checking which capabilities exist": "Comprobando qué capacidades hay",
+  "Checking which connectors exist": "Comprobando qué conectores hay",
+  "Reading the knowledge base": "Leyendo la base de conocimiento",
+  "Following the advisor notes and recording which were adopted": "Siguiendo las notas del asesor y anotando cuáles se adoptaron",
   "One folder": "Una carpeta",
   "One plugin": "Un complemento",
   "{count} plugins": "{count} complementos",
@@ -17844,6 +17898,24 @@ var FR = {
   "One worktree": "Une copie de travail",
   "{count} worktrees": "{count} copies de travail",
   "One file": "Un fichier",
+  "Tool": "Outil",
+  "1 file": "1 fichier",
+  "1 operation": "1 opération",
+  "{count} operations": "{count} opérations",
+  "1 thought": "1 réflexion",
+  "{count} thoughts": "{count} réflexions",
+  "Deleting a Bot": "Retirer un Bot",
+  "Making a Bot the Main Bot": "Désigner un Bot comme Bot principal",
+  "Checking which models a Bot can use": "Vérifier les modèles utilisables par un Bot",
+  "Checking which professional Bots exist": "Vérifier les Bots professionnels",
+  "Posting in the group chat": "Publication dans le chat de groupe",
+  "Passing the message along": "Transfert du message",
+  "Checking the background tasks": "Vérifier les tâches en arrière-plan",
+  "Reading a background task report": "Lire le rapport de la tâche en arrière-plan",
+  "Checking which capabilities exist": "Vérifier les capacités disponibles",
+  "Checking which connectors exist": "Vérifier les connecteurs disponibles",
+  "Reading the knowledge base": "Lire la base de connaissances",
+  "Following the advisor notes and recording which were adopted": "En suivant les notes du conseiller et en notant celles retenues",
   "One folder": "Un dossier",
   "One plugin": "Un plugin",
   "{count} plugins": "{count} plugins",
@@ -22487,6 +22559,24 @@ var DE = {
   "One worktree": "Ein Worktree",
   "{count} worktrees": "{count} Worktrees",
   "One file": "Eine Datei",
+  "Tool": "Werkzeug",
+  "1 file": "1 Datei",
+  "1 operation": "1 Vorgang",
+  "{count} operations": "{count} Vorgänge",
+  "1 thought": "1 Gedanke",
+  "{count} thoughts": "{count} Gedanken",
+  "Deleting a Bot": "Ein Bot wird gelöscht",
+  "Making a Bot the Main Bot": "Ein Bot wird zum Haupt-Bot",
+  "Checking which models a Bot can use": "Prüfen, welche Modelle ein Bot nutzen kann",
+  "Checking which professional Bots exist": "Prüfen, welche Fach-Bots es gibt",
+  "Posting in the group chat": "Eine Nachricht im Gruppenchat posten",
+  "Passing the message along": "Die Nachricht weitergeben",
+  "Checking the background tasks": "Hintergrundaufgaben prüfen",
+  "Reading a background task report": "Einen Bericht einer Hintergrundaufgabe lesen",
+  "Checking which capabilities exist": "Prüfen, welche Fähigkeiten es gibt",
+  "Checking which connectors exist": "Prüfen, welche Konnektoren es gibt",
+  "Reading the knowledge base": "Die Wissensbasis lesen",
+  "Following the advisor notes and recording which were adopted": "Den Hinweisen des Beraters folgen und festhalten, welche übernommen wurden",
   "One folder": "Ein Ordner",
   "One plugin": "Ein Plugin",
   "{count} plugins": "{count} Plugins",
@@ -27245,6 +27335,25 @@ var HOST_ZH = {
   "One worktree": "1 个工作树",
   "{count} worktrees": "{count} 个工作树",
   "One file": "1 个文件",
+  // Status bar: the kind of a step, the turn's own numbers, and the team calls it names.
+  "Tool": "工具",
+  "1 file": "1 个文件",
+  "1 operation": "1 次操作",
+  "{count} operations": "{count} 次操作",
+  "1 thought": "1 次思考",
+  "{count} thoughts": "{count} 次思考",
+  "Deleting a Bot": "删掉一个 Bot",
+  "Making a Bot the Main Bot": "把一个 Bot 设为主 Bot",
+  "Checking which models a Bot can use": "看这个 Bot 能用哪些模型",
+  "Checking which professional Bots exist": "看有哪些专业 Bot",
+  "Posting in the group chat": "往群里发一条消息",
+  "Passing the message along": "把消息转过去",
+  "Checking the background tasks": "看有哪些后台任务",
+  "Reading a background task report": "看一个后台任务的报告",
+  "Checking which capabilities exist": "看有哪些能力",
+  "Checking which connectors exist": "看有哪些连接器",
+  "Reading the knowledge base": "翻知识库",
+  "Following the advisor notes and recording which were adopted": "照着顾问的意见改完，记下自己采纳了哪几条",
   "{count} files": "{count} 个文件",
   "One folder": "1 个文件夹",
   "{count} folders": "{count} 个文件夹",
@@ -32952,7 +33061,7 @@ function teamActivityOf(name, arg, findBot, self) {
     case "ask_user_question":
       return { key: "Waiting for your answer", params: {}, state: "alert" };
     case "group_relay":
-      return { relay: true, state: "orbit" };
+      return { relay: true, key: "Passing the message along", params: {}, state: "orbit" };
     case "message_bot":
     case "delegate_work": {
       const to = target("to");
@@ -32974,6 +33083,14 @@ function teamActivityOf(name, arg, findBot, self) {
       const who = target("bot");
       return who ? { key: "Stopping {name}", params: { name: who.name }, state: "sending" } : { key: "Stopping another Bot", params: {}, state: "sending" };
     }
+    case "delete_bot":
+      return { key: "Deleting a Bot", params: {}, state: "sending" };
+    case "set_main_bot":
+      return { key: "Making a Bot the Main Bot", params: {}, state: "sending" };
+    case "list_bot_models":
+      return { key: "Checking which models a Bot can use", params: {}, state: "searching" };
+    case "list_professional_bots":
+      return { key: "Checking which professional Bots exist", params: {}, state: "searching" };
     case "create_bot":
       return arg("name") ? { key: "Creating {name}", params: { name: arg("name") }, state: "sending" } : { key: "Creating a Bot", params: {}, state: "sending" };
     case "propose_bot":
@@ -32988,6 +33105,20 @@ function teamActivityOf(name, arg, findBot, self) {
       return { key: "Checking the team", params: {}, state: "searching" };
     case "read_group_chat":
       return arg("group") ? { key: "Reading {name}", params: { name: arg("group") }, state: "searching" } : { key: "Reading a group chat", params: {}, state: "searching" };
+    case "post_to_group":
+      return { key: "Posting in the group chat", params: {}, state: "sending" };
+    case "task_list":
+      return { key: "Checking the background tasks", params: {}, state: "searching" };
+    case "task_read":
+      return { key: "Reading a background task report", params: {}, state: "searching" };
+    case "list_capabilities":
+      return { key: "Checking which capabilities exist", params: {}, state: "searching" };
+    case "list_connectors":
+      return { key: "Checking which connectors exist", params: {}, state: "searching" };
+    case "read_knowledge":
+      return { key: "Reading the knowledge base", params: {}, state: "searching" };
+    case "advisor_adopt":
+      return { key: "Following the advisor notes and recording which were adopted", params: {}, state: "working" };
     case "read_own_chat":
     case "read_star_map":
       return { key: "Looking back through the chat", params: {}, state: "searching" };
@@ -38232,6 +38363,7 @@ ${stopped[0].trim()}` : cut(full2);
 
 // src/features/reply-view/client/status-model.js
 var KIND = { read: "look", search: "look", find: "look", open: "look", edit: "change", write: "change" };
+var listedRows = (rows2) => (Array.isArray(rows2) ? rows2 : []).filter((row3) => row3.kind !== "context" && row3.kind !== "think");
 var SAY = {
   think: ["Thinking it through", "Thinking it over", "Turning it over"],
   reply: ["Writing the reply", "Putting the reply into words", "Writing back"],
@@ -38272,9 +38404,17 @@ var STATUS_TEXT = {
   writing: "Writing and editing",
   checking: "Checking",
   workingKind: "Working",
+  // The kind a call with nothing to name gets. It is a kind, never a state: a step that is
+  // over does not read as "working" any more.
+  tool: "Tool",
   exitCode: "Exit code {code}",
   // A turn that ended with its question card still on screen.
   waiting: "This turn stopped for you to decide."
+};
+var ACTIVITY = {
+  operations: ["1 operation", "{count} operations"],
+  thoughts: ["1 thought", "{count} thoughts"],
+  files: ["1 file", "{count} files"]
 };
 var SUMMARY = {
   counts: {
@@ -38367,6 +38507,7 @@ function doingPhraseOf(doing, seed = "") {
   if (team !== void 0 && team !== null && team.relay !== true) return said(team.key, team.params);
   const place2 = placeOf(name, placeArgs(doing), fill3);
   const did = place2.did ?? "use";
+  if (place2.kind === "tool") return said(STATUS_TEXT.tool);
   const target = doing?.target ?? place2.label ?? place2.title ?? did;
   return said(pick(SAY[did] ?? SAY.use, `${seed}:${did}`), { target });
 }
@@ -38389,24 +38530,26 @@ function callOf(call2, findBot, self) {
   if (args === null || typeof args !== "object" || Array.isArray(args)) args = {};
   const place2 = placeOf(call2.name, call2.args, fill3, true);
   if (place2.kind === "user") {
-    return { say: said(SAY.ask[0]), kind: "check", ran: false, verify: false, mono: false, note: null, title: questionOf(args), action: "ask" };
+    return { say: said(SAY.ask[0]), kind: "check", ran: false, verify: false, mono: false, note: null, title: questionOf(args), action: "ask", call: call2.callId, card: CARD.test(call2.name) };
   }
   const team = teamActivityOf(call2.name, (field) => args[field], findBot, self);
-  if (team !== void 0 && team !== null && team.relay !== true) {
+  if (team !== void 0 && team !== null) {
     return { say: said(team.key, team.params), kind: team.state === "searching" ? "look" : "check", ran: false, verify: false, mono: false, note: null, title: null, action: "team", tool: call2.name, target: teamTargetOf(args, findBot) };
   }
   const did = place2.did ?? "use";
   const command = place2.title ?? "";
+  const nameless = place2.kind === "tool";
   return {
     // A command is named in full; a file or a search by its short name.
-    say: said(pick(SAY[did] ?? SAY.use, `${call2.callId}:${did}`), { target: did === "run" ? command : place2.label ?? place2.title ?? did }),
+    say: nameless ? said(STATUS_TEXT.tool) : said(pick(SAY[did] ?? SAY.use, `${call2.callId}:${did}`), { target: did === "run" ? command : place2.label ?? place2.title ?? did }),
     kind: KIND[did] ?? "check",
     ran: did === "run",
     verify: did === "run" && CHECK.test(command),
     mono: CODE.has(did),
-    note: place2.note ?? null,
-    title: place2.title ?? null,
-    action: did
+    note: nameless ? null : place2.note ?? null,
+    title: nameless ? null : place2.title ?? null,
+    action: did,
+    blank: nameless
   };
 }
 function endOf(call2, meta, settled) {
@@ -38440,12 +38583,41 @@ function endOf(call2, meta, settled) {
   else if (outcome !== null && "file" in outcome.params) outcome = { ...outcome, params: { ...outcome.params, file: place2.label } };
   return { outcome, running: false, failed: call2.isError === true, exit: exitOf(call2.result) };
 }
+function activityOf(turn) {
+  let operations = 0;
+  let thoughts = 0;
+  let files = 0;
+  for (const step of turn.steps) {
+    operations += step.calls.length;
+    if (step.thinking !== "") thoughts += 1;
+    for (const call2 of step.calls) {
+      if (placeOf(call2.name, call2.args, fill3, true).kind === "file") files += 1;
+    }
+  }
+  return { operations, thoughts, files };
+}
+function activityLine(activity) {
+  const parts = [];
+  if ((activity?.operations ?? 0) > 0) parts.push(count(ACTIVITY.operations, activity.operations));
+  if ((activity?.thoughts ?? 0) > 0) parts.push(count(ACTIVITY.thoughts, activity.thoughts));
+  if ((activity?.files ?? 0) > 0) parts.push(count(ACTIVITY.files, activity.files));
+  return parts.length === 0 ? null : parts;
+}
+function cardStateOf(status, roster, sessionId) {
+  const asks = status?.asks ?? [];
+  const closed = {};
+  for (const ask of asks) {
+    const outcome = roster?.closedCards?.[sessionId]?.[ask.callId];
+    if (outcome !== void 0) closed[ask.callId] = outcome;
+  }
+  return { waiting: status?.waiting === true && Object.keys(closed).length === 0, closed };
+}
 function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) {
   const list3 = (Array.isArray(events) ? events : []).filter(Boolean);
   const opened = list3.findLastIndex((event) => event.type === "turn/start");
   const partial = list3.length > 0 && opened === -1;
   const own = opened === -1 ? list3 : list3.slice(opened);
-  const empty = { state: "empty", waiting: false, turn: null, partial: false, startAt: null, endAt: null, rows: [], count: 0, worked: false, current: null };
+  const empty = { state: "empty", waiting: false, turn: null, partial: false, startAt: null, endAt: null, rows: [], count: 0, worked: false, current: null, asks: [], activity: { operations: 0, thoughts: 0, files: 0 } };
   if (own.length === 0) return empty;
   const turnNumber = own.find((event) => Number.isInteger(event.data?.turn))?.data.turn ?? 0;
   const trace = traceOf(partial ? [{ type: "turn/start", seq: -1, time: own[0].time, data: { turn: turnNumber } }, ...own] : own);
@@ -38523,6 +38695,11 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
       tool: one2?.tool ?? null,
       target: one2?.target ?? null,
       order,
+      // The call this row is about, so a question card can be matched with the roster, and
+      // a call with nothing to name stays nameless.
+      call: one2?.call ?? null,
+      card: one2?.card === true,
+      blank: one2?.blank === true,
       exit: ends.find((end) => end.exit !== null && end.exit !== void 0)?.exit ?? null,
       state: going ? stateOf2(true) : failed ? "fail" : "done",
       at: starts.length > 0 ? Math.min(...starts) : step.start ?? null,
@@ -38582,10 +38759,16 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
     startAt: turn.start ?? own[0].time ?? null,
     endAt: turn.done ? turn.end ?? null : null,
     rows: rows2,
-    count: turn.steps.length,
+    // The header counts the rows the card lists, so the number it says is the number of
+    // rows under it: a step that only spoke leaves no row and is not counted.
+    count: listedRows(rows2).length,
     // Work that can be summed up: at least one step acted. A turn that only talked leaves no line.
     worked: turn.steps.some((step) => step.calls.length > 0),
-    current: rows2.findLast((row3) => row3.state === "run") ?? null
+    current: rows2.findLast((row3) => row3.state === "run") ?? null,
+    // The question cards this turn put on screen, with the call each one came from.
+    asks: rows2.filter((row3) => row3.card === true && row3.call !== void 0).map((row3) => ({ callId: row3.call, question: row3.title })),
+    // The turn's own numbers: the calls it made, the steps that thought, the files it touched.
+    activity: activityOf(turn)
   };
 }
 function summaryOf(status) {
@@ -38686,15 +38869,17 @@ function StepIcon({ row: row3 }) {
 function categoryOf(row3) {
   if (row3.kind === "context") return { key: STATUS_TEXT.context };
   if (row3.kind === "think") return { key: STATUS_TEXT.thought };
-  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, ask: STATUS_TEXT.question, team: STATUS_TEXT.workingKind, use: STATUS_TEXT.workingKind };
+  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, ask: STATUS_TEXT.question, team: STATUS_TEXT.tool, use: STATUS_TEXT.tool };
   if (own[row3.action] !== void 0) return { key: own[row3.action] };
   if (row3.kind === "look") return { key: STATUS_TEXT.reading };
   if (row3.kind === "change") return { key: STATUS_TEXT.writing };
   if (row3.kind === "check") return { key: STATUS_TEXT.command };
-  return { key: STATUS_TEXT.workingKind };
+  return { key: STATUS_TEXT.tool };
 }
 function detailOf(row3) {
   if (row3.kind === "context") return row3.context ?? "";
+  if (row3.closed !== void 0) return closedWord(row3.closed);
+  if (row3.blank === true) return "";
   if (row3.kind === "think") {
     const line = String(row3.thought ?? "").split("\n").map((text3) => text3.replace(/^[\s*_`#>-]+/, "").trim()).find(Boolean);
     if (line) return line;
@@ -38743,6 +38928,8 @@ var STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min
 .bt-status[data-fold="1"] .bt-status-body{grid-template-rows:0fr;opacity:0;pointer-events:none}
 .bt-status-clip{position:relative;min-height:0;overflow:hidden;border-radius:16px}
 .bt-status-more{width:fit-content;margin:0 6px 2px auto;padding:1px 8px;border-radius:999px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink-3);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums}
+/* The turn's own numbers, on a line of their own: they wrap inside the card, never cut. */
+.bt-status-activity{padding:2px 8px 4px;font-size:12px;line-height:18px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;overflow-wrap:break-word}
 .bt-status-list{position:relative;max-height:192px;overflow-x:hidden;overflow-y:auto;scroll-behavior:smooth;scrollbar-width:none}
 .bt-status-list::-webkit-scrollbar{display:none}
 .bt-status-list[data-scrolled]{mask-image:linear-gradient(to bottom,transparent 0,#000 18px)}
@@ -38785,6 +38972,7 @@ function plainOf(part) {
   return t(part.key, params);
 }
 function resultOf(row3) {
+  if (row3.closed !== void 0) return null;
   if (row3.action === "ask" && row3.outcome) return { text: plainOf(row3.outcome), warn: true };
   if (row3.kind === "context" || row3.kind === "think" || row3.state === "run") return null;
   if (row3.state === "stop") return { text: t(STATUS_TEXT.kept) };
@@ -38799,9 +38987,10 @@ var TEAM_ROW = {
   message_bot: { done: "Sent a message to {name}", going: "Sending a message to {name}", other: "another Bot" },
   note_bot: { done: "Left a note for {name}", going: "Leaving a note for {name}", other: "another Bot" }
 };
+var closedWord = (outcome) => outcome === "answered" || outcome === "replied" ? t("Answered") : t("Closed");
 function teamRowText(row3) {
   const rule = TEAM_ROW[row3.tool];
-  if (rule === void 0) return null;
+  if (rule === void 0) return row3.action === "team" ? plainOf(row3.say) : null;
   let name = row3.target ?? row3.say?.params?.name;
   if (typeof name !== "string" || name === "") {
     const said2 = plainOf(row3.outcome);
@@ -39002,6 +39191,7 @@ var starsOf = (rows2) => {
   return [...steps.values()].map((row3) => ({ id: row3.id, kind: row3.kind, state: row3.state }));
 };
 var stepsText = (status) => t(status.count === 1 ? STATUS_TEXT.oneStep : STATUS_TEXT.steps, { count: status.count });
+var activityText = (activity) => activity === null ? null : activity.map(plainOf).join(" · ");
 var summaryText = (summary) => summary === null ? null : summary.parts ? summary.parts.map(plainOf).join(t(", ")) : plainOf(summary);
 function StatusBarInner({ sessionId, useRoster, useSessionStatus, useLive, useWork, actions }) {
   const roster = useRoster((value) => value);
@@ -39052,15 +39242,19 @@ function StatusBarInner({ sessionId, useRoster, useSessionStatus, useLive, useWo
   const working = memberLines.length > 0 || running && !relaying && (bot !== void 0 || room2 !== void 0) && !replying && (trail ? acted : liveEntries.every(([, entry2]) => !entry2.text) || tools.length > 0);
   const visible2 = pinnedLine !== null || memberLines.length > 0 || moveAt !== 0 || working || keeps;
   const live = status.state === "running" || running && status.state !== "done" && status.state !== "stopped" && status.state !== "failed";
-  const rows2 = status.state === "running" && status.rows.length > 0 ? status.rows : status.state === "running" || status.state === "empty" ? [{ id: `${read.turn}.0`, step: 0, kind: "think", state: "run", at: null, end: null, say: { key: pick(SAY.think, `${sessionId}:${read.turn}`), params: {} }, mono: false }] : status.rows;
+  const card2 = cardStateOf(status, roster, sessionId);
+  const waiting = card2.waiting;
+  const base = status.state === "running" && status.rows.length > 0 ? status.rows : status.state === "running" || status.state === "empty" ? [{ id: `${read.turn}.0`, step: 0, kind: "think", state: "run", at: null, end: null, say: { key: pick(SAY.think, `${sessionId}:${read.turn}`), params: {} }, mono: false }] : status.rows;
+  const rows2 = Object.keys(card2.closed).length === 0 ? base : base.map((row3) => row3.call !== void 0 && card2.closed[row3.call] !== void 0 ? { ...row3, closed: card2.closed[row3.call] } : row3);
   const current2 = rows2.findLast((row3) => row3.state === "run") ?? null;
   const summary = trail && !live ? summaryOf(status) : null;
-  const steps = !status.partial && status.state !== "empty" ? stepsText(status) : null;
-  const count3 = live ? status.rows.length > 0 ? steps : null : status.state === "done" && steps !== null ? `${steps} · ${mmss((status.endAt ?? 0) - (status.startAt ?? 0))}` : summaryText(summary);
-  const title = live ? t(STATUS_TEXT.working, { name: bot?.name ?? "" }) : status.waiting ? t(STATUS_TEXT.waiting) : status.state === "stopped" ? t(STATUS_TEXT.stopped) : status.state === "failed" ? t(STATUS_TEXT.failed) : t(STATUS_TEXT.turn);
+  const activity = activityText(activityLine(status.activity));
+  const steps = !status.partial && status.state !== "empty" && status.count > 0 ? stepsText(status) : null;
+  const count3 = live ? steps : status.state === "done" && steps !== null ? `${steps} · ${mmss((status.endAt ?? 0) - (status.startAt ?? 0))}` : summaryText(summary);
+  const title = live ? t(STATUS_TEXT.working, { name: bot?.name ?? "" }) : waiting ? t(STATUS_TEXT.waiting) : status.state === "stopped" ? t(STATUS_TEXT.stopped) : status.state === "failed" ? t(STATUS_TEXT.failed) : t(STATUS_TEXT.turn);
   const opening = own && !hiddenTurn && (status.state === "empty" || status.state === "running" && status.rows.length === 0);
   const lastRow = rows2.filter((row3) => row3.kind !== "context").at(-1);
-  const line = pinnedLine !== null ? pinnedLine.text : opening || trail && summary === null && lastRow === void 0 ? t(STATUS_TEXT.working, { name: bot?.name ?? "" }) : status.waiting ? t(SAY.ask[0]) : trail ? summary === null ? briefOf(lastRow) : summaryText(summary) : moveAt !== 0 ? t("Switching working folder") : brief(tool?.label ?? t(pick(SAY.think, sessionId)), () => t(STATUS_TEXT.workingKind));
+  const line = pinnedLine !== null ? pinnedLine.text : opening || trail && summary === null && lastRow === void 0 ? t(STATUS_TEXT.working, { name: bot?.name ?? "" }) : waiting ? t(SAY.ask[0]) : trail ? summary === null ? briefOf(lastRow) : summaryText(summary) : moveAt !== 0 ? t("Switching working folder") : brief(tool?.label ?? t(pick(SAY.think, sessionId)), () => t(STATUS_TEXT.workingKind));
   const runAt = (0, import_react17.useRef)(0);
   if (!running) runAt.current = 0;
   else if (runAt.current === 0) runAt.current = Date.now();
@@ -39157,7 +39351,7 @@ function StatusBarInner({ sessionId, useRoster, useSessionStatus, useLive, useWo
     return () => observer.disconnect();
   }, [host, seat, seatTurn, mounted]);
   (0, import_react17.useEffect)(() => () => seat.remove(), [seat]);
-  const listed = rows2.filter((row3) => row3.kind !== "context" && row3.kind !== "think");
+  const listed = listedRows(rows2);
   const shownRows = listed.slice(-OPEN_ROWS);
   const listRef = (0, import_react17.useRef)(null);
   const trackRef = (0, import_react17.useRef)(null);
@@ -39242,6 +39436,7 @@ function StatusBarInner({ sessionId, useRoster, useSessionStatus, useLive, useWo
       (0, import_react17.createElement)(
         "div",
         { className: "bt-status-clip" },
+        activity === null ? null : (0, import_react17.createElement)("div", { className: "bt-status-activity" }, activity),
         away > 0 ? (0, import_react17.createElement)("div", { className: "bt-status-more" }, t(STATUS_TEXT.more, { count: away })) : null,
         (0, import_react17.createElement)(
           "div",
@@ -72091,11 +72286,11 @@ var visibleReasoning = (text3) => {
   const end = text3.indexOf("</signature>");
   return end === -1 ? "" : text3.slice(end + "</signature>".length).replace(/^(\r?\n)+/, "");
 };
-var ACTIVITY = "▸ ";
-var isActivity = (line) => line.startsWith(ACTIVITY);
+var ACTIVITY2 = "▸ ";
+var isActivity = (line) => line.startsWith(ACTIVITY2);
 var reasoningText = (step) => step.blocks.filter((block) => block.kind === "reasoning").map((block) => visibleReasoning(block.text)).join("\n");
 var stepReasoning = (step) => reasoningText(step).split("\n").filter((line) => !isActivity(line)).join("\n").trim();
-var stepActivity = (step) => reasoningText(step).split("\n").filter(isActivity).map((line) => line.slice(ACTIVITY.length).trim()).filter(Boolean);
+var stepActivity = (step) => reasoningText(step).split("\n").filter(isActivity).map((line) => line.slice(ACTIVITY2.length).trim()).filter(Boolean);
 
 // src/shared/group-replies.js
 function relayRange(text3) {

@@ -12,7 +12,7 @@ import { ChatsIcon, DownloadIcon, PencilIcon, PersonIcon, PlugIcon, SearchIcon, 
 import { t } from '../../../client/i18n.js'
 import { SPRING_SHAPE, reducedMotion } from '../../../client/motion.js'
 import { isHiddenTurn } from '../../../client/text.js'
-import { SAY, STATUS_TEXT, doingPhraseOf, mmss, pick, summaryOf, toolKindOf, turnStatusOf } from './status-model.js'
+import { SAY, STATUS_TEXT, activityLine, cardStateOf, doingPhraseOf, listedRows, mmss, pick, summaryOf, toolKindOf, turnStatusOf } from './status-model.js'
 import { durableEventOf } from '../../../shared/star-trace.js'
 import { STAR_CLUSTER_CSS, SparkIcon, StarCluster } from '../../star-map/client.star-cluster.js'
 import { useRunningHost } from './chat-flow.js'
@@ -55,18 +55,24 @@ function StepIcon({ row }) {
 function categoryOf(row) {
   if (row.kind === 'context') return { key: STATUS_TEXT.context }
   if (row.kind === 'think') return { key: STATUS_TEXT.thought }
-  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, ask: STATUS_TEXT.question, team: STATUS_TEXT.workingKind, use: STATUS_TEXT.workingKind }
+  // The kind of the step, never its state: a step that is over does not read as "working".
+  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, ask: STATUS_TEXT.question, team: STATUS_TEXT.tool, use: STATUS_TEXT.tool }
   if (own[row.action] !== undefined) return { key: own[row.action] }
   if (row.kind === 'look') return { key: STATUS_TEXT.reading }
   if (row.kind === 'change') return { key: STATUS_TEXT.writing }
   if (row.kind === 'check') return { key: STATUS_TEXT.command }
-  return { key: STATUS_TEXT.workingKind }
+  return { key: STATUS_TEXT.tool }
 }
 
 // The short label a row shows after its kind. A command is named by what the model said it
 // was for; a file, search or page by what it touched; a thought by its own first line.
 function detailOf(row) {
   if (row.kind === 'context') return row.context ?? ''
+  // A closed question card says only that it is closed: the card in the chat below already
+  // carries the question and how it ended.
+  if (row.closed !== undefined) return closedWord(row.closed)
+  // A call with nothing to name has no detail; the kind of step is all it says.
+  if (row.blank === true) return ''
   if (row.kind === 'think') {
     const line = String(row.thought ?? '').split('\n').map(text => text.replace(/^[\s*_`#>-]+/, '').trim()).find(Boolean)
     if (line) return line
@@ -121,6 +127,8 @@ export const STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;ga
 .bt-status[data-fold="1"] .bt-status-body{grid-template-rows:0fr;opacity:0;pointer-events:none}
 .bt-status-clip{position:relative;min-height:0;overflow:hidden;border-radius:16px}
 .bt-status-more{width:fit-content;margin:0 6px 2px auto;padding:1px 8px;border-radius:999px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink-3);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums}
+/* The turn's own numbers, on a line of their own: they wrap inside the card, never cut. */
+.bt-status-activity{padding:2px 8px 4px;font-size:12px;line-height:18px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;overflow-wrap:break-word}
 .bt-status-list{position:relative;max-height:192px;overflow-x:hidden;overflow-y:auto;scroll-behavior:smooth;scrollbar-width:none}
 .bt-status-list::-webkit-scrollbar{display:none}
 .bt-status-list[data-scrolled]{mask-image:linear-gradient(to bottom,transparent 0,#000 18px)}
@@ -168,6 +176,8 @@ export function plainOf(part) {
 // a changed file's lines. A thought or an injection says nothing here, and a running step is
 // still named by its label alone.
 function resultOf(row) {
+  // A closed question card has nothing left to report.
+  if (row.closed !== undefined) return null
   // A question says only whether it waits for the person; the tool's own words are never shown.
   if (row.action === 'ask' && row.outcome) return { text: plainOf(row.outcome), warn: true }
   if (row.kind === 'context' || row.kind === 'think' || row.state === 'run') return null
@@ -186,9 +196,14 @@ const TEAM_ROW = {
   message_bot: { done: 'Sent a message to {name}', going: 'Sending a message to {name}', other: 'another Bot' },
   note_bot: { done: 'Left a note for {name}', going: 'Leaving a note for {name}', other: 'another Bot' },
 }
+// How a question card that is over reads: answered on the card, answered by a message,
+// or dismissed. The card in the chat below says the same thing in more words.
+const closedWord = outcome => (outcome === 'answered' || outcome === 'replied' ? t('Answered') : t('Closed'))
+
 function teamRowText(row) {
   const rule = TEAM_ROW[row.tool]
-  if (rule === undefined) return null
+  // A team call the table does not name still says what it is, in the plugin's own words.
+  if (rule === undefined) return row.action === 'team' ? plainOf(row.say) : null
   let name = row.target ?? row.say?.params?.name
   if (typeof name !== 'string' || name === '') {
     // The call named the Bot by a session the roster did not resolve; the tool's own
@@ -382,6 +397,8 @@ const starsOf = (rows) => {
   return [...steps.values()].map(row => ({ id: row.id, kind: row.kind, state: row.state }))
 }
 const stepsText = status => t(status.count === 1 ? STATUS_TEXT.oneStep : STATUS_TEXT.steps, { count: status.count })
+// The turn's numbers, one line, joined the way the bar joins its own parts.
+const activityText = activity => (activity === null ? null : activity.map(plainOf).join(' · '))
 const summaryText = summary => (summary === null ? null : summary.parts ? summary.parts.map(plainOf).join(t(', ')) : plainOf(summary))
 
 function StatusBarInner({ sessionId, useRoster, useSessionStatus, useLive, useWork, actions }) {
@@ -465,19 +482,30 @@ function StatusBarInner({ sessionId, useRoster, useSessionStatus, useLive, useWo
   // The turn is on from its first event; while its start is still on the way it counts all the same.
   const live = status.state === 'running' || (running && status.state !== 'done' && status.state !== 'stopped' && status.state !== 'failed')
 
+  // The question card's own state, from the roster: a card that has been answered or
+  // dismissed is over, and the bar stops waiting for an answer that has already come.
+  const card = cardStateOf(status, roster, sessionId)
+  const waiting = card.waiting
   // From the start of a turn there is one thought, before any step is known.
-  const rows = status.state === 'running' && status.rows.length > 0 ? status.rows
+  const base = status.state === 'running' && status.rows.length > 0 ? status.rows
     : status.state === 'running' || status.state === 'empty'
       ? [{ id: `${read.turn}.0`, step: 0, kind: 'think', state: 'run', at: null, end: null, say: { key: pick(SAY.think, `${sessionId}:${read.turn}`), params: {} }, mono: false }]
       : status.rows
+  // A card the roster says is closed has its row marked, so the row says it is over.
+  const rows = Object.keys(card.closed).length === 0 ? base : base.map(row => (row.call !== undefined && card.closed[row.call] !== undefined ? { ...row, closed: card.closed[row.call] } : row))
   const current = rows.findLast(row => row.state === 'run') ?? null
   const summary = trail && !live ? summaryOf(status) : null
-  const steps = !status.partial && status.state !== 'empty' ? stepsText(status) : null
-  const count = live ? (status.rows.length > 0 ? steps : null)
+  // The turn's own numbers, in words: the calls it made, the steps that thought, the files
+  // it touched. They read on a line of their own, so the header keeps its room.
+  const activity = activityText(activityLine(status.activity))
+  // The step count is the number of rows the card lists. A turn with no rows of its own
+  // says no count at all, rather than a count of nothing.
+  const steps = !status.partial && status.state !== 'empty' && status.count > 0 ? stepsText(status) : null
+  const count = live ? steps
     : status.state === 'done' && steps !== null ? `${steps} · ${mmss((status.endAt ?? 0) - (status.startAt ?? 0))}`
       : summaryText(summary)
   const title = live ? t(STATUS_TEXT.working, { name: bot?.name ?? '' })
-    : status.waiting ? t(STATUS_TEXT.waiting)
+    : waiting ? t(STATUS_TEXT.waiting)
       : status.state === 'stopped' ? t(STATUS_TEXT.stopped) : status.state === 'failed' ? t(STATUS_TEXT.failed) : t(STATUS_TEXT.turn)
   const opening = own && !hiddenTurn && (status.state === 'empty' || (status.state === 'running' && status.rows.length === 0))
   // The folded line names the step the turn is on, or how the turn went once it is over. A
@@ -485,7 +513,7 @@ function StatusBarInner({ sessionId, useRoster, useSessionStatus, useLive, useWo
   const lastRow = rows.filter(row => row.kind !== 'context').at(-1)
   const line = pinnedLine !== null ? pinnedLine.text
     : opening || (trail && summary === null && lastRow === undefined) ? t(STATUS_TEXT.working, { name: bot?.name ?? '' })
-      : status.waiting ? t(SAY.ask[0])
+      : waiting ? t(SAY.ask[0])
         : trail ? (summary === null ? briefOf(lastRow) : summaryText(summary))
         : moveAt !== 0 ? t('Switching working folder') : brief(tool?.label ?? t(pick(SAY.think, sessionId)), () => t(STATUS_TEXT.workingKind))
 
@@ -574,7 +602,7 @@ function StatusBarInner({ sessionId, useRoster, useSessionStatus, useLive, useWo
 
   // The open list shows the latest rows; the rest wait behind the chip above it.
   // Context injections and model thoughts are internal and never shown, even when expanded.
-  const listed = rows.filter(row => row.kind !== 'context' && row.kind !== 'think')
+  const listed = listedRows(rows)
   const shownRows = listed.slice(-OPEN_ROWS)
   const listRef = useRef(null)
   const trackRef = useRef(null)
@@ -646,6 +674,7 @@ function StatusBarInner({ sessionId, useRoster, useSessionStatus, useLive, useWo
     h('div', { className: 'bt-status-slot', 'data-slot': 'bar' }, lineHead)),
   trail ? h('div', { className: 'bt-status-body', inert: folded, 'aria-hidden': folded },
     h('div', { className: 'bt-status-clip' },
+      activity === null ? null : h('div', { className: 'bt-status-activity' }, activity),
       away > 0 ? h('div', { className: 'bt-status-more' }, t(STATUS_TEXT.more, { count: away })) : null,
       h('div', { className: 'bt-status-list', ref: listRef, 'data-scrolled': scrolled ? '' : undefined },
         h('ol', { className: 'bt-status-track', ref: trackRef },
