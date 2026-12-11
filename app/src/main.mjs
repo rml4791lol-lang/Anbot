@@ -1964,7 +1964,11 @@ function forgetUpdateJournal(dir) {
 // An update that did not install, on the team window: what happened, that the version already
 // there still runs, and the two ways on—check again, or take the package from the release page of
 // the version this app is. One card at a time: the same failure reported twice must not stack,
-// and a later attempt is told again (issue #36).
+// and a later attempt is told again. The record is forgotten only once the user has clicked;
+// without that, the card is put up again, and after the last try the next start tells it
+// (issue #36).
+const UPDATE_NOTICE_TRIES = 3
+const UPDATE_NOTICE_PAUSE_MS = 2000
 let showingUpdateFailure = false
 async function tellUpdateFailure({ version, reason, fresh }) {
   if (showingUpdateFailure || failed || !await afterHandoff()) return false
@@ -1983,12 +1987,25 @@ async function showUpdateFailure({ version, reason, fresh }) {
   const manual = buttons.length
   buttons.push({ label: tx('btn.manualDownload') })
   buttons.push({ label: tx('btn.ok') })
-  const answer = await askInWindow({
+  const card = {
     message: tx(fresh ? 'card.updateIncomplete.lead' : 'card.updateIncomplete.before', { version }),
     detail: `${reasonText(reason)}${tx('card.updateIncomplete.stay', { current })}`,
     buttons, cancel: buttons.length - 1,
-  })
-  // The record has done its work once the card is up, whatever the answer: the user has been told.
+  }
+  let answer
+  for (let tries = 0; tries < UPDATE_NOTICE_TRIES; tries += 1) {
+    if (tries > 0) {
+      await sleep(UPDATE_NOTICE_PAUSE_MS)
+      // The card that took this one's place must be gone before the next try: a new card would
+      // push it out, and that question would be lost.
+      if (cards.size > 0) continue
+    }
+    answer = await askInWindow(card)
+    // Only a click says that the user has been told. A card the page could not show (undefined)
+    // or one a newer card replaced (-1) leaves the record where it is.
+    if (typeof answer === 'number' && answer >= 0) break
+  }
+  if (typeof answer !== 'number' || answer < 0) return false
   forgetUpdateJournal(updateJournalDir(app.getPath('userData')))
   if (answer === 0 && updates !== undefined) { updates.check(); return true }
   if (answer === manual) void electronShell.openExternal(releasePageFor(current))
