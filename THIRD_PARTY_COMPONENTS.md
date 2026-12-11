@@ -266,6 +266,19 @@ Where a default-branch HEAD differs from the latest release, the source evidence
 - **Reuse mode:** **B through DSH.**
 - **Decision:** Do not add the upstream SDK directly to DS-Bot and do not install a global `NodeSDK`/provider. Upgrades must be coordinated by DSH. If trace/metric export is needed, extend the DSH OTel service contract and register a DS-Bot consumer with consent, redaction and shutdown ownership.
 
+### omdsh-dev/dsh-advisor
+- **Official docs:** the repository `README.md` (English and Chinese) and its `docs/` folder.
+
+- **Repository:** https://github.com/omdsh-dev/dsh-advisor
+- **Inspected:** npm `dsh-advisor` `0.7.5` (published 2026-11-26), commit `7e9c67df7cf608d6121b5bfa6b5cf7f9f70d1ee7`; the `alpha` line is `0.8.0-alpha.1`
+- **License:** MIT
+- **Runtime/dependencies:** a standalone DSH plugin bundle (`cordis.patch.yml`) with TypeScript ESM sources; its peers are the DSH `0.2.2-rc.5` packages (`dsh-llm`, `dsh-agent`, `dsh-session`, `dsh-timeout`, `dsh-commands`, `dsh-settings`, `dsh-api-gateway` and the client packages). It mounts only: a bundle insert, a client card, its own gateway channel and its own commands, with no DSH patch.
+- **Source reviewed:** `README.md` (English and Chinese), `LICENSE` and the published package metadata on npm. The source tree was not read.
+- **Reusable mechanisms observed:** a reviewer model that is separate from the agent under review, observes the session and returns severity-ranked notes back into it, with the notes excluded from what the reviewer reads next; the reviewer is advisory only and bounded end to end (an explicit provider-and-model gate, a cooldown after a delivered note, a length cap on the note and a failure policy that drops only its own backlog), so a failing reviewer never stalls or pollutes the session it watches.
+- **Limitations:** it is a separate product with its own configuration row and its own surfaces; Anbot's advisor is one layer on a Bot inside this plugin, reads a digest of the session instead of the transcript, answers in a fixed five-note format and is bounded by its own per-turn and per-day limits.
+- **Reuse mode:** **D. Design reference only; no code copied, no dependency added.**
+- **Decision:** Keep the shape (a separate, bounded, advisory reviewer) and write Anbot's own implementation. The root `NOTICE` records the inspiration under “Projects that gave us ideas”.
+
 ## Professional Bot candidates (recorded 2026-11-27, not reviewed)
 
 The review of these candidates is tracked in #3.

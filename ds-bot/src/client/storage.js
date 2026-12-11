@@ -12,6 +12,7 @@ export const STORAGE = {
   browserWidth: 'anbot:browser-width',
   browserImportSource: 'anbot:browser-import-source',
   sidebar: 'anbot:sidebar',
+  sidebarTiers: 'anbot:sidebar-tiers',
   browsers: 'anbot.browser.v2',
   drafts: 'anbot:drafts',
   rescuedDrafts: 'anbot:rescued-drafts',

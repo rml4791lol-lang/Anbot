@@ -57,8 +57,7 @@ while a long workflow runs" step is load-sensitive (#92).
   completes" checks the card, index row and four phases. The other two recipes were run
   on the same bench with `workflow_run` and completed.
 - `node dev/skill-overlap.mjs <reference>` prints `identical normalized sentences: 0`.
-- The screenshot `docs/design/screenshots/workflow-authoring/preset-mounts.png` shows the
-  mount card of a Bot made from the `review` preset, with the recipe in catalog mode.
+- The mount card of a Bot made from the `review` preset, with the recipe in catalog mode.
 
 ## Pitfalls
 

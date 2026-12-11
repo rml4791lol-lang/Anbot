@@ -239,6 +239,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - A page that diverges from the prototype is not merged; a deliberate divergence goes back to a new prototype first, which is shown to the owner and does not wait for a confirmation.
 - **Reopen condition:** The owner asks for a redesign of a page, or adjusts the amendment of 2026-12-06.
 - **Change (2026-12-06):** Context and Decision now state the rule the amendment of 2026-12-06 records; the 2026-12-05 wording that named a confirmed prototype and a subagent is replaced.
+- **Change (2026-12-12):** The prototype and its screenshot sets were removed from the repository on 2026-12-10 with the owner's approval (`805c3e7ce`); Git history keeps them, so the paths this ADR names are no longer in the tree. The pages were built as the owner confirmed them on 2026-12-04. The rule is left as it is; what the acceptance reference becomes now that the prototype is out of the tree is the owner's to decide.
 
 ## ADR-020 — Missing backend features get the simplest real logic; no fake data
 
@@ -309,12 +310,12 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 ## ADR-026 — Bot creation follows design §12.4; AGENTS.md is unchanged
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
-- **Context:** The evolution design §12.4 says users do not create Bots themselves, leads do not create directly, and every Bot goes through Anbot's draft card. `AGENTS.md` still says a Main Bot can create and change other Bots. #115 item 7 records the conflict and chooses the product flow; the conflict itself stays recorded in #104.
-- **Decision:** The product flow follows design §12.4: a user states a need, Anbot prepares one draft card, the user agrees, revises or rejects, and only then is the Bot created under a lead. A lead requests a Bot from Anbot; it does not create one directly. `AGENTS.md` is not changed in this program.
+- **Context:** The evolution design §12.4 said users do not create Bots themselves, leads do not create directly, and every Bot goes through Anbot's draft card. `AGENTS.md` still says a Main Bot can create and change other Bots. #115 item 7 records the conflict and chooses the product flow; the conflict itself stays recorded in #104. D-193 (2026-12-07) has since let a Main Bot create a Bot from the professional Bot library on the spot and tell the owner which entry it used, asking the owner first only when the library has no fit; D-206 (2026-12-08) keeps building and removing Bots as Anbot's own work. §12.3–§12.5 of the design now say that.
+- **Decision:** The product flow follows design §12.4: a user states a need, Anbot prepares one draft card, the user agrees, revises or rejects, and only then is the Bot created under a lead. A Main Bot (Anbot or a lead) may also create a Bot itself from the professional Bot library and says which entry it used; when the library has no fit it asks the user first (D-193). `AGENTS.md` is not changed in this program.
 - **Consequences:**
-  - The user-facing create form is removed; the existing Bot settings form stays (#98).
+  - The user-facing create form stays open beside the draft card until the owner retires it (#115's item 36); the existing Bot settings form stays (#98).
   - Anbot direct Bots remain limited to research and thinking types, at most three.
-  - The prose conflict between §12.4 and `AGENTS.md` remains visible in #104 until the owner decides.
+  - The remaining prose conflict between §12.4 and `AGENTS.md` — deleting, permissions and Main Bot status — stays visible in #104 until the owner decides.
 - **Reopen condition:** The owner changes §12.4 or `AGENTS.md`, or decides the two rules can be reconciled.
 
 ## ADR-027 — The account menu keeps the product's real entries
@@ -374,6 +375,25 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - A later upgrade flow adds a write path and a real price source without changing the page's shape.
 - **Reopen condition:** The owner decides a tier, a price, a billing period, a limit, or the upgrade flow.
 
+## ADR-031 — A Bot the user asks for in words is created from Anbot's proposal card
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #98 asks for the Bot creation flow of design §12.3: the user says one sentence, Anbot's own model sorts out the six things and puts a draft card in Anbot's chat, and the Bot is created only when the user agrees. §12.4's other roads are still in the tree — a Main Bot's `create_bot` and the user's own create form — and #115's item 36 keeps both open until the owner retires them, so this ADR records which road a Bot asked for in words travels on without closing the others.
+- **Decision:**
+  - `propose_bot` and `revise_bot_proposal` are Anbot's tools and work only in Anbot's own chat with the user; `ds-bot/src/host/tools.js` hides them from every other Bot, group and background task. A draft is a proposal, never a Bot.
+  - The draft lives in `state.proposals`, keyed by its id. At most `PROPOSALS_MAX` (200) records are kept, and a draft still waiting for the user outlives a settled one, so agreeing never finds the draft gone.
+  - The card is drawn in the chat by `ds-bot/src/features/proposals/client/proposal-card.js`. Its two actions are user-channel calls and never a Bot tool: `proposal-agree` and `proposal-drop` (`ds-bot/src/host/channel.js`).
+  - Only `proposal-agree` creates a Bot, and it runs the existing create path with `createdBy` Anbot, `managers` the draft's leads and `createdVia: 'proposal'`. A dropped draft, a refusal and a name conflict create nothing; a conflict leaves the draft in the user's hands.
+  - The job contract is the `spec` with its seven fields (domain, notResponsible, inputs, deliverables, dod, escalation, stopRules); a draft without them is refused. A Bot with no model of its own runs on what its first lead runs on, unless that lead runs on a local agent — the local agent is the user's to decide, so the card asks.
+  - The other roads stay open: a Main Bot's `create_bot` and the user's own create form. #115 keeps both until the owner retires them.
+- **Consequences:**
+  - Nothing is on the roster before the user agrees; the draft is the only record of what was asked.
+  - The created Bot records `createdVia: 'proposal'`, so the two roads stay apart afterwards, and `isNewBot` reads that field: a Bot from a draft is new until a Goal gives it a task.
+  - Agreeing is also the user's approval of what the card asked for — a working folder of its own, a local agent.
+  - A revision changes the draft, not the Bot: the card shows what changed and the user still agrees.
+  - Nothing is taken from the user until the owner retires the old roads.
+- **Reopen condition:** The owner retires the create form or the Main Bot's `create_bot` road, changes the card's fields, or changes the rule that only the user agrees.
+
 ## ADR-034 — The intent reader runs before the turn, classifies itself, and is capped by day
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
@@ -428,6 +448,29 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The module page can show a truthful engine and switch state before any capability has behavior; until #68–#74 open them, all seven read `false`.
 - **Reopen condition:** DSH's base engine ships one of the capabilities, so the matching module only duplicates it; or the port is shown to weaken confinement or break parity, in which case ADR-001's DSH-change path applies to that capability.
 
+## ADR-033 — Advisor: one consultation layer, five real triggers, bounded and off by default
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #111 asks for a stronger model to look at what a Bot did and give advice. The owner's brief fixes the product semantics: a configuration layer, not a new Bot type; off by default; five real moments; a bounded context; a fixed machine-readable format; every opinion recorded in the session and visible on the star map. The advisor is Anbot's own plugin module over DSH's documented model service, not a second agent runtime.
+- **Decision:**
+  - The advisor is one record on a Bot (`bot.advisor`) and one host module (`ds-bot/src/features/advisor/host/`), not a new Bot type and not a second runtime. `normalizeAdvisor` cleans the saved record; a Bot without one has the advisor off.
+  - The defaults are: off, no target, all five triggers on, scope `digest`, delivery `show`, and the limits `perTurn` 1 and `tokensPerDay` 50,000.
+  - The five triggers are `plan`, `stage`, `turnEnd`, `failure` and `manual`. The first four are automatic; `manual` is the user's own `advisor-review` endpoint on the Bot channel.
+  - The target is a saved model or a saved Bot. With no saved target a professional Bot inherits its first manager; Anbot and the other Main Bots have no manager, so they must name a model and the advisor does not run without one. A Bot that advises answers in character: the advisor system prompt, then that Bot's name, role and the start of its instructions.
+  - What the advisor reads is the digest the star map shows (`digestOf`, `ds-bot/src/shared/star-model.js`), never the session text: the latest turns, at most eight of them and 24,000 characters. The scope widens it to the changed file paths — paths, never file bodies — and `digest-changes-tests` adds the test output cut to 4,000 characters.
+  - One model call outside the agent loop: `purpose: 'advisor'`, no tools, a 60-second deadline. The answer is at most five notes, each `must`, `suggest` or `optional` with a reason.
+  - Every opinion is a plugin record in the reviewed session: `plugin:anbot/advisor-opinion` with `data.kind: 'advisor-opinion'` (`ds-bot/src/shared/advisor-records.js`). The star map names the note on that turn's star, and the adoption is a second record, `plugin:anbot/advisor-adopted`.
+  - The delivery is one of `show`, `send` or `block`. `show` records the opinion and the card is how the user sees it; `send` hands the notes to the model it advises; `block` cancels the running turn when a note is `must`, with the inbox kept.
+  - Adoption is the small `advisor_adopt` tool, offered only to a Bot that has an advisor, and the adopted notes are handed back to that Bot.
+  - The day's spending is recorded under `state.advisorUsage` and reset per local day in `rt.config.timeZone`, the team's own midnight (`dayKey`, `ds-bot/src/features/advisor/host/advisor-config.js`); `perTurn` bounds the automatic looks of one turn, and a manual look is not counted.
+- **Consequences:**
+  - Off by default: no model is called until a Bot's advisor is on and has a target.
+  - Only the digest, a path list and a cut test output reach the advisor; the session text never does.
+  - An answer that cannot be read becomes one `optional` note that says so, and a look that fails is the advisor's, never the Bot's: no opinion is dropped silently.
+  - The opinion is a record in the session, so the chat and the star map show it whether it was adopted or not.
+  - The advisor never speaks to the user: the user sees the opinion as a card, and the model it advises is the one that receives the notes.
+- **Reopen condition:** The owner changes the trigger set, the default target, a limit or the delivery; or DSH ships an advisor of its own that the plugin should use instead.
+
 ## ADR-035 — A lead is what the roster says, leads by a bundled skill, and acceptance comes from facts
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
@@ -444,6 +487,26 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - Delegating from a lead's own chat attaches the work order to its own Goal task (`goal:<goal>:<stage>:<task>`), so one task and one ticket stay the same record; group Goals keep the existing group path.
   - Completion still needs every stage passed and typed checks verified (the group Goal rule); a goal with no typed checks can pass stages but not complete.
 - **Reopen condition:** The owner decides a professional Bot may be promoted automatically, a lead may keep several own Goals, or acceptance may be reversed by a manual decision.
+
+## ADR-036 — The unified data source: one local library, five calls, files first
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #82 is the first host step of the unified data source: memory, knowledge, documents and terms in one local library, layered by Anbot's own scope and each project's. The design note (`docs/plans/2026-12-05-unified-data-source.md`) keeps eight points open for the owner and gives each a recommended default; the implementation landed on those defaults, and the owner may still change them.
+- **Decision:**
+  - One host service, `rt.dataSource`, with five calls — `get(scope, id)`, `put(scope, record)`, `list(scope, filter)`, `search(scope, query, options)` and `merge(scope, records)` — plus `device` and `reindex`. The storage sits behind them.
+  - The caller names the scope; nothing is guessed. The library's scopes are `anbot`, `shared` and `project:<id>`, read from the most specific to the widest (`project:<id>` → `shared` → `anbot`). `team`, `bot:<id>` and `group:<id>` are memory's, and they go through memory.js's own changes, never around it (ADR-006).
+  - The first version is files: one Markdown file per record under `<data directory>/library/`, with the record's id, type, scope, field times and devices, its sources and its delete mark in the frontmatter. The types are `knowledge`, `doc` and `term`, and a scope folder keeps them under `knowledge/`, `docs/` and `glossary/`. `INDEX.md` is written from the records for a person and is never edited.
+  - Merging follows four rules: the same record again is a no-op; a field takes the newer change; a field changed on both sides at the same moment keeps one deterministic copy and leaves the other in `library/conflicts/<id>-<device>-<at>.md`; a delete is a tombstone that wins, unless a later restore brings the record back. A change made beside a delete goes into the conflict file too.
+  - Search reads a SQLite FTS5 index with the trigram tokenizer under `library/.index/`, rebuilt when missing; when SQLite or FTS5 is unavailable the search reads every record and ranks with BM25. The index is never the truth: delete `.index/` and the next search rebuilds it.
+  - Anbot's own bundled notes — every skill under `ds-bot/src/features/skills/host/skills/` (its `SKILL.md` and its references) and the technical notes copied into `ds-bot/knowledge/` — are registered in the `anbot` scope at the first read of a writable host: a new note is added, a changed one rewritten and one the bundle no longer has retired. The records are the person's after that; nothing imports the person's own DSH and a note deleted by hand stays deleted.
+- **Consequences:**
+  - The data is portable and readable without the host; a damaged index costs one rebuild, not the data.
+  - Memory keeps its single writer and its own file format; the data source only adapts it.
+  - A delete is a tombstone, so a merge never revives a removed record, and the body stays in the file as a way back.
+  - The storage architecture is not a final decision: a later backend replaces the file implementation behind the same five calls, and a migration reuses the same record ids and tombstones.
+  - Field times come from each device's own clock, so a wrong clock lands in a conflict file rather than deciding by itself.
+- **Reopen condition:** The owner decides the storage architecture, a record type or scope beyond these, or a merge rule different from the four; or ADR-006's single memory writer changes.
+
 ## ADR-043 — A lead's own Goal is one `goal` field on its roster entry, read only
 
 - **Status:** Accepted — the owner's brief for #95 fixes this version's shape; the owner may extend it
