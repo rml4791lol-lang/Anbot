@@ -782,8 +782,9 @@ async function startEngine(mine) {
         shell.cancelQuit()
         const failure = { version: state.version, reason: state.reason, fresh: true }
         // The installer failed after the Host was stopped for it: the engine starts again
-        // before the card says that the app goes on.
-        if (state.reason === 'installer') void restartEngine().then((up) => (up ? tellUpdateFailure(failure) : undefined), (error) => { void fail(error) })
+        // before the card says that the app goes on. A start that has failed keeps its page:
+        // no engine was up for the install to stop, and the banner there says what it did.
+        if (state.reason === 'installer' && !failed) void restartEngine().then((up) => (up ? tellUpdateFailure(failure) : undefined), (error) => { void fail(error) })
         else void tellUpdateFailure(failure)
       }
     })
