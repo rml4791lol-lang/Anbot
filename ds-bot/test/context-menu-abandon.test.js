@@ -113,3 +113,23 @@ test('the primary Main Bot is not offered a page it does not have', () => {
   assert.equal(buttons.some(button => labelOf(button) === 'Open its page'), false)
   assert.deepEqual(calls, [])
 })
+
+// The column's row opens the conversation now, so a professional Bot's card needs a
+// way in of its own.
+test('a professional Bot is offered its card, and the item opens that card', () => {
+  const calls = []
+  const actions = { closeMenu() {}, reportError() {}, setFlags() {}, markUnread() {}, openBot: id => calls.push(id) }
+  const buttons = menuitems(ContextMenu({ menu: { kind: 'bot', id: 'b', x: 10, y: 10 }, roster, actions, useWork: selector => selector({}) }))
+  const entry = buttons.find(button => labelOf(button) === 'Open its card')
+  assert.ok(entry, 'the card is in the menu')
+  entry.props.onClick()
+  assert.deepEqual(calls, ['b'])
+})
+
+test('a Main Bot is offered its page, not a card', () => {
+  const lead = { id: 'b', name: 'Runner', createdAt: 1, role: 'Lead' }
+  const rosterOf = { ...roster, bots: [lead], byId: { b: lead }, mainBotIds: ['b'] }
+  const actions = { closeMenu() {}, reportError() {}, setFlags() {}, markUnread() {}, openLead() {}, openBot: () => { throw new Error('not offered') } }
+  const buttons = menuitems(ContextMenu({ menu: { kind: 'bot', id: 'b', x: 10, y: 10 }, roster: rosterOf, actions, useWork: selector => selector({}) }))
+  assert.equal(buttons.some(button => labelOf(button) === 'Open its card'), false)
+})

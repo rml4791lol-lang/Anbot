@@ -11,6 +11,10 @@ import { teamActivityOf } from './tool-activity.js'
 // something run (a command, a helper called in, the plan).
 const KIND = { read: 'look', search: 'look', find: 'look', open: 'look', edit: 'change', write: 'change' }
 
+// The rows the card lists. A context injection and a thought are the inside of the turn
+// and are never shown, so the header counts what the list shows and never more.
+export const listedRows = rows => (Array.isArray(rows) ? rows : []).filter(row => row.kind !== 'context' && row.kind !== 'think')
+
 // Ways to say one fact. A row keeps one of them for as long as it is shown, drawn by the
 // row's own id. `target` is the file, command, search or helper the call names.
 export const SAY = {
@@ -56,9 +60,19 @@ export const STATUS_TEXT = {
   writing: 'Writing and editing',
   checking: 'Checking',
   workingKind: 'Working',
+  // The kind a call with nothing to name gets. It is a kind, never a state: a step that is
+  // over does not read as "working" any more.
+  tool: 'Tool',
   exitCode: 'Exit code {code}',
   // A turn that ended with its question card still on screen.
   waiting: 'This turn stopped for you to decide.',
+}
+// The turn's own numbers, the way the shell counts the work of a turn: the calls it made,
+// the steps that thought, and the files it touched.
+export const ACTIVITY = {
+  operations: ['1 operation', '{count} operations'],
+  thoughts: ['1 thought', '{count} thoughts'],
+  files: ['1 file', '{count} files'],
 }
 export const SUMMARY = {
   counts: {
@@ -175,6 +189,8 @@ export function doingPhraseOf(doing, seed = '') {
   if (team !== undefined && team !== null && team.relay !== true) return said(team.key, team.params)
   const place = placeOf(name, placeArgs(doing), fill)
   const did = place.did ?? 'use'
+  // A call with nothing to name is named by its kind; the tool's own name is not shown.
+  if (place.kind === 'tool') return said(STATUS_TEXT.tool)
   const target = doing?.target ?? place.label ?? place.title ?? did
   return said(pick(SAY[did] ?? SAY.use, `${seed}:${did}`), { target })
 }
@@ -200,24 +216,28 @@ function callOf(call, findBot, self) {
   const place = placeOf(call.name, call.args, fill, true)
   // A question to the person is neither a command nor a team call: its row says what was asked.
   if (place.kind === 'user') {
-    return { say: said(SAY.ask[0]), kind: 'check', ran: false, verify: false, mono: false, note: null, title: questionOf(args), action: 'ask' }
+    return { say: said(SAY.ask[0]), kind: 'check', ran: false, verify: false, mono: false, note: null, title: questionOf(args), action: 'ask', call: call.callId, card: CARD.test(call.name) }
   }
   const team = teamActivityOf(call.name, field => args[field], findBot, self)
-  if (team !== undefined && team !== null && team.relay !== true) {
+  if (team !== undefined && team !== null) {
     return { say: said(team.key, team.params), kind: team.state === 'searching' ? 'look' : 'check', ran: false, verify: false, mono: false, note: null, title: null, action: 'team', tool: call.name, target: teamTargetOf(args, findBot) }
   }
   const did = place.did ?? 'use'
   const command = place.title ?? ''
+  // A call with nothing to name says what kind of step it is. It never falls back to the
+  // tool's own name: that name is the inside of the product, not something to show.
+  const nameless = place.kind === 'tool'
   return {
     // A command is named in full; a file or a search by its short name.
-    say: said(pick(SAY[did] ?? SAY.use, `${call.callId}:${did}`), { target: did === 'run' ? command : place.label ?? place.title ?? did }),
+    say: nameless ? said(STATUS_TEXT.tool) : said(pick(SAY[did] ?? SAY.use, `${call.callId}:${did}`), { target: did === 'run' ? command : place.label ?? place.title ?? did }),
     kind: KIND[did] ?? 'check',
     ran: did === 'run',
     verify: did === 'run' && CHECK.test(command),
     mono: CODE.has(did),
-    note: place.note ?? null,
-    title: place.title ?? null,
+    note: nameless ? null : place.note ?? null,
+    title: nameless ? null : place.title ?? null,
     action: did,
+    blank: nameless,
   }
 }
 
@@ -256,6 +276,46 @@ function endOf(call, meta, settled) {
   return { outcome, running: false, failed: call.isError === true, exit: exitOf(call.result) }
 }
 
+// The turn's own numbers: the calls it made, the steps that thought, and the files it
+// touched. The shell counts a turn the same way — one call is one operation. A file
+// opened three times is one file, so the number says how many files, not how many reads.
+function activityOf(turn) {
+  let operations = 0
+  let thoughts = 0
+  const files = new Set()
+  for (const step of turn.steps) {
+    operations += step.calls.length
+    if (step.thinking !== '') thoughts += 1
+    for (const call of step.calls) {
+      const place = placeOf(call.name, call.args, fill, true)
+      if (place.kind === 'file') files.add(place.key)
+    }
+  }
+  return { operations, thoughts, files: files.size }
+}
+
+// The turn's numbers in words, or nothing when the turn did nothing to count.
+export function activityLine(activity) {
+  const parts = []
+  if ((activity?.operations ?? 0) > 0) parts.push(count(ACTIVITY.operations, activity.operations))
+  if ((activity?.thoughts ?? 0) > 0) parts.push(count(ACTIVITY.thoughts, activity.thoughts))
+  if ((activity?.files ?? 0) > 0) parts.push(count(ACTIVITY.files, activity.files))
+  return parts.length === 0 ? null : parts
+}
+
+// A question card's own state, read from the roster: the card is settled once the roster
+// records it closed. The bar reads this, so it never says it waits for an answer that has
+// already come, and the card in the chat stays the one that says what happened.
+export function cardStateOf(status, roster, sessionId) {
+  const asks = status?.asks ?? []
+  const closed = {}
+  for (const ask of asks) {
+    const outcome = roster?.closedCards?.[sessionId]?.[ask.callId]
+    if (outcome !== undefined) closed[ask.callId] = outcome
+  }
+  return { waiting: status?.waiting === true && Object.keys(closed).length === 0, closed }
+}
+
 // The turn's steps as rows. `events` are the session events of the running turn, in order,
 // from its `turn/start`; a window that begins inside the turn is read as far as it reaches
 // and marked `partial`, so nothing counts what it cannot see. `streaming` is what the model
@@ -265,7 +325,7 @@ export function turnStatusOf(events, { findBot = () => undefined, self, streamin
   const opened = list.findLastIndex(event => event.type === 'turn/start')
   const partial = list.length > 0 && opened === -1
   const own = opened === -1 ? list : list.slice(opened)
-  const empty = { state: 'empty', waiting: false, turn: null, partial: false, startAt: null, endAt: null, rows: [], count: 0, worked: false, current: null }
+  const empty = { state: 'empty', waiting: false, turn: null, partial: false, startAt: null, endAt: null, rows: [], count: 0, worked: false, current: null, asks: [], activity: { operations: 0, thoughts: 0, files: 0 } }
   if (own.length === 0) return empty
   const turnNumber = own.find(event => Number.isInteger(event.data?.turn))?.data.turn ?? 0
   // A step event names its turn, so a window without the start still knows which turn it is.
@@ -330,6 +390,9 @@ export function turnStatusOf(events, { findBot = () => undefined, self, streamin
       ran: one?.ran === true, verify: one?.verify === true, mono: one?.mono === true,
       note: one?.note ?? null, title: one?.title ?? null,
       thought: step.thinking, action: one?.action ?? null, tool: one?.tool ?? null, target: one?.target ?? null, order,
+      // The call this row is about, so a question card can be matched with the roster, and
+      // a call with nothing to name stays nameless.
+      call: one?.call ?? null, card: one?.card === true, blank: one?.blank === true,
       exit: ends.find(end => end.exit !== null && end.exit !== undefined)?.exit ?? null,
       state: going ? stateOf(true) : failed ? 'fail' : 'done',
       at: starts.length > 0 ? Math.min(...starts) : step.start ?? null,
@@ -371,10 +434,16 @@ export function turnStatusOf(events, { findBot = () => undefined, self, streamin
     startAt: turn.start ?? own[0].time ?? null,
     endAt: turn.done ? turn.end ?? null : null,
     rows,
-    count: turn.steps.length,
+    // The header counts the rows the card lists, so the number it says is the number of
+    // rows under it: a step that only spoke leaves no row and is not counted.
+    count: listedRows(rows).length,
     // Work that can be summed up: at least one step acted. A turn that only talked leaves no line.
     worked: turn.steps.some(step => step.calls.length > 0),
     current: rows.findLast(row => row.state === 'run') ?? null,
+    // The question cards this turn put on screen, with the call each one came from.
+    asks: rows.filter(row => row.card === true && row.call !== undefined).map(row => ({ callId: row.call, question: row.title })),
+    // The turn's own numbers: the calls it made, the steps that thought, the files it touched.
+    activity: activityOf(turn),
   }
 }
 

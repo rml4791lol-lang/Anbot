@@ -27,19 +27,7 @@ test('every message takes the share of the column that the width setting gives',
   for (const selector of ['.bt-msg', '.bt-astack[data-lead]>.bt-msg', '.bt-ustack', '.bt-ububble']) {
     assert.match(ruleOf(selector), /max-width:[^;]*var\(--bt-msg-w\)/, selector)
   }
-  assert.match(bundle, /\nbody\{--bt-msg-w:\.8;--bt-flat-w:1;--bt-think-w:\.62\}/)
-})
-
-// D-197: the thinking column ran the full bubble width and read as the main content.
-test('the thinking column is narrower than a reply and stays short', () => {
-  for (const selector of ['.bt-think', 'body[data-bt-layout=flat] .bt-think']) {
-    const rule = ruleOf(selector)
-    assert.match(rule, /max-width:min\(calc\(var\(--bt-think-w\) \* 100%\),64ch\)/, selector)
-    assert.doesNotMatch(rule, /var\(--bt-msg-w\)|var\(--bt-flat-w\)/, selector)
-  }
-  const width = Number(bundle.match(/--bt-think-w:(\.\d+)/)?.[1])
-  const message = Number(bundle.match(/--bt-msg-w:(\.\d+)/)?.[1])
-  assert.ok(width > 0 && width < message, `--bt-think-w ${width} is not below --bt-msg-w ${message}`)
+  assert.match(bundle, /\nbody\{--bt-msg-w:\.8;--bt-flat-w:1\}/)
 })
 
 test('a Bot bubble keeps room for the toolbar beside it; flat Bot text takes the flat width', () => {

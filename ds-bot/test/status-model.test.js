@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DICTIONARY } from '../src/client/i18n.js'
-import { SAY, STATUS_TEXT, SUMMARY, doingPhraseOf, durationOf, mmss, pick, summaryOf, turnStatusOf } from '../src/features/reply-view/client/status-model.js'
+import { ACTIVITY, SAY, STATUS_TEXT, SUMMARY, activityLine, cardStateOf, doingPhraseOf, durationOf, listedRows, mmss, pick, summaryOf, turnStatusOf } from '../src/features/reply-view/client/status-model.js'
 
 // The status bar reads the session events the star map reads (star-trace.js), so the
 // fixtures have the shapes a real DSH Session writes, as read off the test bench.
@@ -63,7 +63,7 @@ const rowsOf = (events, options) => turnStatusOf(events, options).rows
 test('each row says what the call really is, read from the tool name and its arguments', () => {
   fresh()
   const status = turnStatusOf(whole())
-  assert.deepEqual([status.state, status.turn, status.partial, status.count, status.worked], ['done', 9, false, 5, true])
+  assert.deepEqual([status.state, status.turn, status.partial, status.count, status.worked], ['done', 9, false, 4, true])
   const rows = status.rows
   assert.deepEqual(rows.map(row => [row.kind, row.state]), [['think', 'done'], ['look', 'done'], ['check', 'fail'], ['change', 'done'], ['check', 'done'], ['think', 'done']])
   // The thought that led to the read is its own row, then the read itself.
@@ -129,8 +129,83 @@ test('a step that only speaks is one thought: the reply counts as a step, as on 
     ['think', 'done', T + 1100, T + 1460],
     ['think', 'done', T + 1300, T + 1660],
   ])
-  // One action row a step, and the header counts the same steps the star map does.
-  assert.deepEqual([status.rows.length, status.count, status.worked], [4, 3, true])
+  // One action row a step, and the header counts the rows the card lists: a step that only
+  // spoke leaves no row, so it is not counted.
+  assert.deepEqual([status.rows.length, status.count, status.worked], [4, 1, true])
+})
+
+// The header's number is the number of rows under it. A step that only spoke leaves no row
+// in the card, so it must not be counted (the owner saw "3 steps" over two rows).
+test('the header counts the rows the card lists, and a step that only spoke leaves no row', () => {
+  fresh()
+  const events = [
+    ...started(),
+    ...call('c1', 'read', { file_path: 'notes.md' }, 1000),
+    ...result('c1', '<content>\n1: # Notes\n\n(End of file - total 4 lines)\n</content>', 1020),
+    ev('step/end', { turn: 9, step: 1 }, 1025),
+    ev('step/start', { turn: 9, step: 2 }, 1090),
+    ...call('c2', 'advisor_adopt', { items: [0, 1] }, 1100, 9, 2),
+    ...result('c2', 'Recorded: item 0, 1 of adv:1 adopted.', 1120, 9, 2),
+    ev('step/end', { turn: 9, step: 2 }, 1125),
+    ...reply(1200, 3, '[PASS]'),
+    ended({ kind: 'completed' }, 1400),
+  ]
+  const status = turnStatusOf(events)
+  // Three steps, two of them leave a row, and the header says two.
+  assert.deepEqual([status.rows.length, listedRows(status.rows).length, status.count], [3, 2, 2])
+  assert.equal(status.rows.filter(row => row.kind === 'think').length, 1, 'the thoughts stay inside')
+  assert.deepEqual(listedRows(status.rows).map(row => row.action), ['read', 'team'])
+})
+
+// A bookkeeping call says what it is and never shows the tool's own name.
+test('a finished bookkeeping call says what it did, and never names the tool', () => {
+  fresh()
+  const events = [
+    ...started(),
+    ...call('c1', 'advisor_adopt', { items: [0, 1, 2, 3, 4] }, 1000),
+    ...result('c1', 'Recorded: item 0, 1, 2, 3, 4 of adv:1 adopted.', 1020),
+    ev('step/end', { turn: 9, step: 1 }, 1025),
+    ended({ kind: 'completed' }, 1200),
+  ]
+  const [row] = turnStatusOf(events).rows
+  assert.deepEqual([row.action, row.state, row.title, row.tool], ['team', 'done', null, 'advisor_adopt'])
+  assert.equal(row.say.key, 'Following the advisor notes and recording which were adopted')
+  assert.match(text(row.say, zh), /顾问/, text(row.say, zh))
+  // The tool's own name is nowhere in the row.
+  assert.doesNotMatch(text(row.say, zh), /advisor_adopt/)
+  // A call with nothing to name says what kind of step it is, and nothing more.
+  fresh()
+  const nameless = turnStatusOf([
+    ...started(),
+    ...call('c2', 'read_document', { name: 'notes' }, 1000),
+    ...result('c2', 'ok', 1020),
+    ev('step/end', { turn: 9, step: 1 }, 1025),
+    ended({ kind: 'completed' }, 1200),
+  ]).rows
+  assert.deepEqual([nameless[0].action, nameless[0].blank, nameless[0].title, nameless[0].say.key], ['use', true, null, STATUS_TEXT.tool])
+})
+
+// The turn's own numbers, the way the shell counts a turn's work.
+test('the turn counts its calls, its thoughts and its files', () => {
+  fresh()
+  const events = [
+    ...started(),
+    ...readNotes(1000),
+    ...call('c3', 'read', { file_path: 'docs/plan.md' }, 1100, 9, 2),
+    ...result('c3', 'x', 1120, 9, 2),
+    ...call('c4', 'read', { file_path: 'notes.md' }, 1130, 9, 2),
+    ...result('c4', 'x', 1140, 9, 2),
+    ev('step/end', { turn: 9, step: 2 }, 1145),
+    ...reply(1200, 3, '好了。'),
+    ended({ kind: 'completed' }, 1400),
+  ]
+  const status = turnStatusOf(events)
+  // Three calls, one step that thought, and two files: the second read of notes.md is the
+  // same file again, and one file is not two.
+  assert.deepEqual(status.activity, { operations: 3, thoughts: 1, files: 2 })
+  const line = activityLine(status.activity).map(part => text(part, zh))
+  assert.deepEqual(line, ['3 次操作', '1 次思考', '2 个文件'])
+  assert.equal(activityLine({ operations: 0, thoughts: 0, files: 0 }), null)
 })
 
 test('a turn that only talks did no work, so it leaves no line behind', () => {
@@ -256,8 +331,14 @@ test('a window that starts inside the turn is partial, so its count is not claim
 test('every wording and every line of the status bar has all seven locales', () => {
   const keys = new Set([...Object.values(SAY).flat(), ...Object.values(STATUS_TEXT)])
   for (const value of Object.values(SUMMARY.counts)) for (const key of value) keys.add(key)
+  for (const value of Object.values(ACTIVITY)) for (const key of value) keys.add(key)
   for (const [name, key] of Object.entries(SUMMARY)) if (name !== 'counts') keys.add(key)
-  ;['Read {count} lines', 'Failed · {line}', '{passed} passed', '{count} actions', '1 action', 'Delegating to {name}', 'Waiting for your answer', 'Status bar'].forEach(key => keys.add(key))
+  ;['Read {count} lines', 'Failed · {line}', '{passed} passed', '{count} actions', '1 action', 'Delegating to {name}', 'Waiting for your answer', 'Status bar',
+    'Deleting a Bot', 'Making a Bot the Main Bot', 'Checking which models a Bot can use', 'Checking which professional Bots exist',
+    'Posting in the group chat', 'Passing the message along', 'Checking the background tasks', 'Reading a background task report',
+    'Checking which capabilities exist', 'Checking which connectors exist', 'Reading the knowledge base',
+    'Following the advisor notes and recording which were adopted', 'Closed', 'Answered', '1 file', '{count} files',
+  ].forEach(key => keys.add(key))
   const missing = []
   for (const key of keys) {
     for (const locale of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
@@ -379,6 +460,27 @@ test('a question card is a row of its own that keeps the whole question, and the
   // A turn without a question waits for nothing.
   fresh()
   assert.equal(turnStatusOf(whole()).waiting, false)
+})
+
+// The bar reads the roster for the card: once the card is closed, it waits for nothing.
+test('a question card the roster says is closed is over, and the bar stops waiting for it', () => {
+  fresh()
+  const events = [
+    ...started(),
+    ...call('c9', 'ask_user', { question: '三份坏日志要现在修吗？原件已备份' }, 1000),
+    ...result('c9', 'The card is on screen; the user\'s answer arrives as their next message.', 1020),
+    ev('step/end', { turn: 9, step: 1 }, 1025),
+    ended({ kind: 'completed' }, 1200),
+  ]
+  const status = turnStatusOf(events)
+  assert.deepEqual([status.waiting, status.asks], [true, [{ callId: 'c9', question: '三份坏日志要现在修吗？原件已备份' }]])
+  // While the card is on screen the bar waits for the answer.
+  assert.equal(cardStateOf(status, { questions: { s1: { callId: 'c9' } } }, 's1').waiting, true)
+  // Once the roster records it closed, the bar waits for nothing.
+  const closed = cardStateOf(status, { questions: {}, closedCards: { s1: { c9: 'dismissed' } } }, 's1')
+  assert.deepEqual([closed.waiting, closed.closed], [false, { c9: 'dismissed' }])
+  // A card that was never asked for leaves nothing to wait for.
+  assert.deepEqual(cardStateOf(turnStatusOf(whole()), { closedCards: { s1: { c9: 'dismissed' } } }, 's1').waiting, false)
 })
 
 test('a refused question card waits for nothing, and a blocking question waits in its call', () => {

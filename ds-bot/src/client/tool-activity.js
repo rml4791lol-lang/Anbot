@@ -10,7 +10,7 @@ export function teamActivityOf(name, arg, findBot, self) {
     case 'request_secret': return null
     case 'list_secrets': return { key: 'Checking the keys', params: {}, state: 'searching' }
     case 'ask_user_question': return { key: 'Waiting for your answer', params: {}, state: 'alert' }
-    case 'group_relay': return { relay: true, state: 'orbit' }
+    case 'group_relay': return { relay: true, key: 'Passing the message along', params: {}, state: 'orbit' }
     case 'message_bot':
     case 'delegate_work': {
       const to = target('to')
@@ -34,6 +34,10 @@ export function teamActivityOf(name, arg, findBot, self) {
       return who ? { key: 'Stopping {name}', params: { name: who.name }, state: 'sending' }
         : { key: 'Stopping another Bot', params: {}, state: 'sending' }
     }
+    case 'delete_bot': return { key: 'Deleting a Bot', params: {}, state: 'sending' }
+    case 'set_main_bot': return { key: 'Making a Bot the Main Bot', params: {}, state: 'sending' }
+    case 'list_bot_models': return { key: 'Checking which models a Bot can use', params: {}, state: 'searching' }
+    case 'list_professional_bots': return { key: 'Checking which professional Bots exist', params: {}, state: 'searching' }
     case 'create_bot': return arg('name')
       ? { key: 'Creating {name}', params: { name: arg('name') }, state: 'sending' }
       : { key: 'Creating a Bot', params: {}, state: 'sending' }
@@ -48,6 +52,13 @@ export function teamActivityOf(name, arg, findBot, self) {
     case 'read_group_chat': return arg('group')
       ? { key: 'Reading {name}', params: { name: arg('group') }, state: 'searching' }
       : { key: 'Reading a group chat', params: {}, state: 'searching' }
+    case 'post_to_group': return { key: 'Posting in the group chat', params: {}, state: 'sending' }
+    case 'task_list': return { key: 'Checking the background tasks', params: {}, state: 'searching' }
+    case 'task_read': return { key: 'Reading a background task report', params: {}, state: 'searching' }
+    case 'list_capabilities': return { key: 'Checking which capabilities exist', params: {}, state: 'searching' }
+    case 'list_connectors': return { key: 'Checking which connectors exist', params: {}, state: 'searching' }
+    case 'read_knowledge': return { key: 'Reading the knowledge base', params: {}, state: 'searching' }
+    case 'advisor_adopt': return { key: 'Following the advisor notes and recording which were adopted', params: {}, state: 'working' }
     case 'read_own_chat':
     case 'read_star_map': return { key: 'Looking back through the chat', params: {}, state: 'searching' }
     case 'workflow':
