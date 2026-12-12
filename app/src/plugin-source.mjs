@@ -197,7 +197,9 @@ export function installFromSeed({ dataDir, seedRoot, log = console }) {
 }
 
 /**
- * The version of the team that shipped with this app, or undefined when the seed cannot be read.
+ * The version of the team that shipped with this app, or undefined when the seed cannot run. A
+ * seed that cannot run decides nothing: the copy in the data directory is used as before, rather
+ * than a start that fails with a copy that could have worked sitting right there.
  * @param {{ seedRoot?: string }} options
  * @returns {string | undefined}
  */
@@ -205,7 +207,7 @@ function seedVersion({ seedRoot }) {
   const seed = seedPackage({ seedRoot })
   if (seed === undefined) return undefined
   try {
-    return verifyPackage(seed.dir).version
+    return verifyInstall(seed.dir).version
   } catch {
     return undefined
   }

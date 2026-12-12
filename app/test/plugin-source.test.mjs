@@ -221,6 +221,24 @@ test('a usable copy is still used when the app has no seed to compare it with', 
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
+test('a seed that cannot run decides nothing, so the usable copy is still the one that runs', () => {
+  const dir = temp()
+  try {
+    const dataDir = join(dir, 'data')
+    writeSeed(join(dir, 'seed'), '1.2.3')
+    installFromSeed({ dataDir, seedRoot: join(dir, 'seed'), log: quiet })
+    // Readable, but it lost a dependency: a bundle damaged this way must not fail a start that
+    // has a copy able to run.
+    const damaged = join(dir, 'seed-2')
+    writeSeed(damaged, '1.2.4')
+    loseDeps(damaged)
+    const resolved = resolvePluginSource({ dataDir, seedRoot: damaged, log: quiet })
+    assert.equal(resolved.version, '1.2.3')
+    assert.equal(resolved.source, 'data')
+    assert.deepEqual(readPointers(dataDir), { current: '1.2.3' })
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
 test('a checkout seed is used where it lies, because its dependencies sit above it', () => {
   const dir = temp()
   try {
