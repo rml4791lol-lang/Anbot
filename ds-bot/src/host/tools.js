@@ -40,12 +40,14 @@ const GOAL_TOOLS = ['create_goal', 'update_goal', 'get_goal']
 const DELEGATION_TOOLS = ['subagent', 'subagent_fork', 'subagent_codex', 'subagent_claude_code', 'list_subagent_models', 'send_message', 'interrupt_agent', 'list_agents', 'ralph', 'spawn_teammate', 'wait_agent', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update']
 // restrict() refuses a whole list when one name is registered in the Agent's own
 // scope, so each group is masked on its own.
-const HIDDEN_TOOL_GROUPS = [[BLOCKING_QUESTION_TOOL, ...GOAL_TOOLS], DELEGATION_TOOLS]
-const HIDDEN_TOOLS = HIDDEN_TOOL_GROUPS.flat()
+const QUESTION_TOOL_GROUP = [BLOCKING_QUESTION_TOOL, ...GOAL_TOOLS]
+const HIDDEN_TOOLS = [...QUESTION_TOOL_GROUP, ...DELEGATION_TOOLS]
 // The guidance DSH writes into the prompt for the hidden tools. Agent Teams makes
 // every root Session a Team Lead and tells it to spawn teammates in `team:policy`;
 // its `team:identity` context is required, so DSH puts it back after any filter.
 const HIDDEN_SECTIONS = new Set([...HIDDEN_TOOLS.map(name => `tool:${name}`), 'tool:goal', 'team:policy'])
+// The per-Bot switch that lets a Bot keep DSH's delegation tools (off by default).
+const SUBAGENTS_FEATURE = 'anbot:subagents'
 const GOAL_REFUSAL = 'Bot chats do not run /goal. To give a group a goal, use Set a goal in its + menu.'
 // DSH 0.2.2's schedule tools can deliver to a new Session, which is outside the team and
 // has no Bot; a Bot's tasks deliver to its own chat, which Anbot moves on with each part.
@@ -2806,11 +2808,25 @@ export function install(rt) {
     }
   }
 
+  // DSH's delegation tools start children the user cannot watch or stop, and they end with
+  // the conversation part that started them (#973). A Bot can switch them on for itself on
+  // the plugins page (anbot:subagents, off by default); its Agent then keeps the names and
+  // the prompt guidance that goes with them.
+  const subagentsOn = id => rt.isBotSession?.(id) === true && rt.featureEnabledFor?.(rt.selfOf?.(id), SUBAGENTS_FEATURE) === true
+  const hiddenToolGroups = id => [QUESTION_TOOL_GROUP, ...(subagentsOn(id) ? [] : [DELEGATION_TOOLS])]
+  const hiddenSectionsFor = (id) => {
+    if (!subagentsOn(id)) return HIDDEN_SECTIONS
+    const sections = new Set(HIDDEN_SECTIONS)
+    for (const name of DELEGATION_TOOLS) sections.delete(`tool:${name}`)
+    sections.delete('team:policy')
+    return sections
+  }
+
   // restrict() throws on a name this profile does not serve. `sessionHidden` names the
   // inherited tools hidden in this Session alone, such as the workflow tool in a group.
   const maskHiddenTools = (agent, held, served, sessionHidden = new Set()) => {
     const own = [...sessionHidden].filter(name => !HIDDEN_TOOLS.includes(name) && served.has(name))
-    const groups = HIDDEN_TOOL_GROUPS.map(group => group.filter(name => served.has(name))).filter(group => group.length > 0)
+    const groups = hiddenToolGroups(agent?.session?.id).map(group => group.filter(name => served.has(name))).filter(group => group.length > 0)
     if (own.length > 0) groups.push(own)
     if (groups.length === 0) return
     // Marked after one attempt even when a group fails, so a profile that can
@@ -2898,7 +2914,7 @@ export function install(rt) {
     if (SCHEDULE_TARGET_TOOLS.includes(exec.name) && target !== undefined && target !== 'this_session') return SCHEDULE_TARGET_REFUSAL
     if (exec.name === 'workflow' && hiddenSessionTools(exec.agent.id).has('workflow')) return WORKFLOW_IN_GROUP
     if ((exec.name === 'workflow_run' || exec.name === 'workflow_list' || ENGINE_TOOLS.includes(exec.name)) && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
-    if (DELEGATION_TOOLS.includes(exec.name)) return DELEGATION_REFUSAL
+    if (DELEGATION_TOOLS.includes(exec.name) && !subagentsOn(exec.agent?.id)) return DELEGATION_REFUSAL
     // After the refusals above. A Main Bot's own chat, task, or older part still
     // cannot run a tool that does the work.
     return leadExecutionRefusal(rt, exec.agent?.id, exec.name)
@@ -2933,10 +2949,11 @@ export function install(rt) {
     const switched = botSession ? [] : toolsOffForSession(id)
     if (!botSession && !lead && switched.length === 0) return assembled
     const hidden = botSession
-      ? new Set([...HIDDEN_TOOLS, ...hiddenSessionTools(id)])
-      : new Set([...(lead ? HIDDEN_TOOLS : []), ...switched])
+      ? new Set([...hiddenToolGroups(id).flat(), ...hiddenSessionTools(id)])
+      : new Set([...(lead ? hiddenToolGroups(id).flat() : []), ...switched])
+    const sections = hiddenSectionsFor(id)
     const dropTool = tool => hidden.has(tool?.name) || (lead && !leadMayCall(tool?.name))
-    const dropSection = section => HIDDEN_SECTIONS.has(section?.name)
+    const dropSection = section => sections.has(section?.name)
       || (typeof section?.name === 'string' && section.name.startsWith('tool:') && (hidden.has(section.name.slice(5)) || (lead && !leadMayCall(section.name.slice(5)))))
     const filterTools = Array.isArray(assembled.tools) && assembled.tools.some(dropTool)
     const filterSections = Array.isArray(assembled.sections) && assembled.sections.some(dropSection)

@@ -26,6 +26,7 @@ export const FEATURES = [
   { id: 'anbot:matters', name: 'Matters', zh: '事项', description: 'Lists hand-offs as matters with their state.', zhDescription: '把派出的活整理成事项和进度。', category: 'productivity' },
   { id: 'anbot:my-matters', name: 'My matters panel', zh: '我的事项面板', description: 'The 我的事项 panel in the right sidebar.', zhDescription: '右边栏的「我的事项」面板。', category: 'productivity' },
   { id: 'anbot:new-matter', name: 'New matter form', zh: '新建事项表单', description: 'The + button and form for a new matter.', zhDescription: '「+」按钮和新建事项表单。', category: 'productivity' },
+  { id: 'anbot:subagents', name: 'Subagents and Agent Teams', zh: '子智能体与团队协作', description: 'Bots may start their own DSH subagents and Agent Teams teammates. A subagent ends with the conversation part that started it and cannot be watched or stopped from the sidebar; for long work use a workflow or hand it to another Bot. Takes effect for new conversations. Off by default.', zhDescription: 'Bot 可以自己开 DSH 子智能体和团队协作的同伴。子智能体会随发起它的那一段对话结束，侧栏看不到也停不了；长时间的活请用工作流，或派给别的 Bot。对新开的对话生效。默认关。', category: 'productivity', perBot: true, defaultEnabled: false },
 ]
 
 export function install(rt) {
@@ -44,4 +45,5 @@ export function install(rt) {
     })
   }
   rt.featureEnabled = id => rt.plugins?.featureEnabled?.(id) !== false
+  rt.featureEnabledFor = (botId, id) => rt.plugins?.featureEnabledFor?.(botId, id) === true
 }
