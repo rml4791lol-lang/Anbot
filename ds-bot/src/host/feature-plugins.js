@@ -4,6 +4,7 @@
 // feature asks `rt.featureEnabled(id)` (host) or `roster.plugins.features[id]` (client).
 // Features that own tools list them in `toolPrefixes`, so the runtime's per-Bot off switch hides them.
 export const FEATURES = [
+  { id: 'anbot:native-sidebar', name: 'Native sidebar', zh: '原生侧栏', description: 'Puts the Bot team in the sidebar DSH already draws: one row per Bot, each Bot\'s own page, and an identity chip in the chat header. Off: Anbot\'s own left column comes back.', zhDescription: '把 Bot 团队放进 DSH 自己的侧栏：每个 Bot 一个入口、各自的页面，聊天标题栏里有身份标记。关闭：Anbot 自己的左栏回来。', category: 'productivity' },
   { id: 'anbot:notify', name: 'Notifications', zh: '通知', description: 'Tells you when a Bot replied or is waiting on you while the window is not in front.', zhDescription: '窗口不在前面时，有 Bot 回复或在等你，就提醒你。', category: 'productivity' },
   { id: 'anbot:details', name: 'Details panel', zh: '详情面板', description: 'The details, X-Ray and browser panel of a Bot.', zhDescription: '一个 Bot 的详情、X-Ray 和浏览器面板。', category: 'productivity' },
   { id: 'anbot:reply-view', name: 'Reply view', zh: '回复展示/思考栏', description: 'The one-line thinking bar under a reply.', zhDescription: '回复下面那条一行的思考/过程栏。', category: 'productivity' },

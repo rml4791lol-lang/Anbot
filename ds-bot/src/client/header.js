@@ -11,6 +11,8 @@ import { ApprovalIslandPod, roomApprovals } from '../features/team-board/client.
 import { TaskIslandPod, isActiveTask, tasksForChat } from '../features/tasks/client.bot-tasks.js'
 import { viewBottom } from './motion.js'
 import { runLabel } from '../features/workflow/client.workflow-run.js'
+import { BotIdentityChip } from '../features/team/client.bot-panels.js'
+import { featureOn } from './features.js'
 import { t } from './i18n.js'
 
 // -------------------------------------------------------------------------
@@ -209,6 +211,9 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
   const head = showIsland ? h(GoalIsland, { room, goal, view, open: goalOpen, composing: goalCompose, approvalPod, approvalOpen, approvalsCount: standaloneApprovals.length, taskPod, taskOpen: taskDeckOpen, taskCount: activeTasks.length, taskHoverReveal, taskBadge, roomWork, roster, actions, pill }) : pill
   return h('div', { className: 'bt-head' },
     runChip ? h('div', { className: 'bt-head-runs' }, head, runChip) : head,
+    // The pill shadows DSH's header, so the chip slot never renders here: the same
+    // component is drawn beside the pill until the shadow retires.
+    featureOn('anbot:native-sidebar') ? h(BotIdentityChip, { key: `bot-chip:${sessionId}`, sessionId, useSessions, useRoster, t }) : null,
     !away && PendingLearning ? h(PendingLearning, { key: sessionId, sessionId, useRoster, actions }) : null,
     h('span', { className: 'bt-sr', role: 'status' }, memoryNotice ? t('Memory updated') : ''),
     room !== undefined && !away

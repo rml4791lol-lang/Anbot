@@ -842,7 +842,7 @@ export function install(rt) {
     }
     const id = await rt.createSession(`${member.name} · ${room.name}`, {
       dir: rt.workDirOf({ botId: member.id, roomId: room.id }), agentPreset: member.agentPreset,
-      presetBinding: member.presetBinding,
+      presetBinding: member.presetBinding, bot: member,
     })
     // While the Session was made the member may have left or been deleted, the group been
     // deleted, or another turn made the member's Session first: the new one is not kept.

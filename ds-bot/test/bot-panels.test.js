@@ -1,0 +1,239 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
+const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..', 'deepseek-harness'), 'package.json'))('jsdom')
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true })
+globalThis.window = dom.window
+globalThis.document = dom.window.document
+Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true })
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+const { createElement: h, act } = await import('react')
+const { createRoot } = await import('react-dom/client')
+const { featureOn, setFeatures } = await import('../src/client/features.js')
+const {
+  BotIdentityChip, BotPanelIcon, BotRowMark, installBotPanelRows, installBotSessionMarks,
+} = await import('../src/features/team/client/bot-panels.js')
+
+const language = { 'Main Bot': 'Main Bot', 'Pro Bot': 'Pro Bot' }
+const t = key => language[key] ?? key
+
+function sourceOf(initial) {
+  let snapshot = initial
+  const listeners = new Set()
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
+    set(next) { snapshot = next; for (const listener of listeners) listener() },
+  }
+}
+
+function fakeSlots() {
+  const entries = []
+  return {
+    entries,
+    register(options, component) {
+      const token = { options, component }
+      entries.push(token)
+      return token
+    },
+    inject(name, callback) {
+      const token = callback()
+      return () => {
+        const at = entries.indexOf(token)
+        if (at >= 0) entries.splice(at, 1)
+      }
+    },
+  }
+}
+
+const team = () => ({
+  bots: [
+    { id: 'anbot', name: 'Anbot', role: 'Chief', color: 'indigo' },
+    { id: 'scout', name: 'Scout', role: 'Research', color: 'teal' },
+    { id: 'painter', name: 'Painter', role: 'Design', color: 'rose' },
+  ],
+  mainBotIds: ['anbot'],
+})
+
+async function mount(element) {
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  await act(async () => { root.render(element) })
+  return {
+    container,
+    text: () => container.textContent,
+    $: selector => container.querySelector(selector),
+    unmount: () => act(async () => { root.unmount(); container.remove() }),
+  }
+}
+
+test('one panel row per Bot, Main Bots first, each labelled with the Bot name', async () => {
+  const slots = fakeSlots()
+  const roster = sourceOf(team())
+  const stop = installBotPanelRows(slots, roster)
+  assert.deepEqual(slots.entries.map(entry => entry.options.id), ['bot:anbot', 'bot:scout', 'bot:painter'])
+  const [, scout] = slots.entries
+  assert.deepEqual({ ...scout.options, label: scout.options.label() }, {
+    name: 'sidebar.panellist',
+    id: 'bot:scout',
+    order: 51,
+    locale: 'anbot',
+    label: 'Scout',
+    inject: scout.options.inject,
+  })
+  // A professional Bot never sorts above a Main Bot, whatever its roster place.
+  assert.ok(slots.entries[0].options.order < slots.entries[1].options.order)
+  assert.equal(scout.options.inject().hooks.roster, roster)
+  // The sidebar hands a row's entry only { size, active }, so each row closes
+  // over its own id and draws its own Bot.
+  const useRoster = select => select({ byId: { scout: { id: 'scout', name: 'Scout', color: 'teal' } }, mainBotIds: [] })
+  const glyph = await mount(h(scout.component, { size: 18, active: false, useRoster }))
+  assert.ok(glyph.$('.bt-bot-face-panel .bt-mark'))
+  await glyph.unmount()
+  stop()
+  assert.deepEqual(slots.entries, [])
+})
+
+test('the second Main Bot sorts after the first, before every professional Bot', () => {
+  const slots = fakeSlots()
+  const roster = sourceOf({
+    bots: [{ id: 'painter', name: 'Painter' }, { id: 'anbot', name: 'Anbot' }, { id: 'chief', name: 'Chief' }],
+    mainBotIds: ['anbot', 'chief'],
+  })
+  const stop = installBotPanelRows(slots, roster)
+  // The sidebar sorts rows by order; registration order is not the display order.
+  const sorted = [...slots.entries].sort((left, right) => left.options.order - right.options.order)
+  assert.deepEqual(sorted.map(entry => [entry.options.id, entry.options.order]), [
+    ['bot:anbot', 0], ['bot:chief', 1], ['bot:painter', 50],
+  ])
+  stop()
+})
+
+test('a rename re-registers the row, and a Bot that leaves takes its row', () => {
+  const slots = fakeSlots()
+  const roster = sourceOf(team())
+  const stop = installBotPanelRows(slots, roster)
+  roster.set({ ...team(), bots: [{ id: 'anbot', name: 'Anbot 2', role: 'Chief' }, { id: 'scout', name: 'Scout' }] })
+  assert.deepEqual(slots.entries.map(entry => entry.options.id).sort(), ['bot:anbot', 'bot:scout'])
+  const renamed = slots.entries.find(entry => entry.options.id === 'bot:anbot')
+  assert.equal(renamed.options.label(), 'Anbot 2')
+  roster.set({ bots: [{ id: 'scout', name: 'Scout' }], mainBotIds: [] })
+  assert.deepEqual(slots.entries.map(entry => entry.options.id), ['bot:scout'])
+  stop()
+  assert.deepEqual(slots.entries, [])
+})
+
+test('the chip and the row mark sit in the slots DSH draws', () => {
+  const slots = fakeSlots()
+  const roster = sourceOf(team())
+  const stop = installBotSessionMarks(slots, roster)
+  const chip = slots.entries.find(entry => entry.options.name === 'conversation.session.header.actions')
+  const mark = slots.entries.find(entry => entry.options.name === 'sidebar.session.row.leading')
+  assert.equal(chip.options.id, 'bot-identity')
+  assert.equal(chip.options.order, -10)
+  assert.equal(chip.options.locale, 'anbot')
+  assert.equal(chip.component, BotIdentityChip)
+  assert.equal(chip.options.inject().hooks.roster, roster)
+  assert.equal(mark.options.id, 'bot-mark')
+  assert.equal(mark.component, BotRowMark)
+  stop()
+  assert.deepEqual(slots.entries, [])
+})
+
+test('the chip names the tier from the Session record and falls back to the roster', async () => {
+  const sessions = { byId: { s1: { projectionValues: { anbotBot: { botId: 'scout', name: 'Scout', role: 'Research', main: false } } } } }
+  const useSessions = select => select(sessions)
+  const useRoster = select => select({ byId: { scout: { id: 'scout', name: 'Scout', role: 'Research' }, anbot: { id: 'anbot', name: 'Anbot', role: 'Chief' }, s2: { id: 'anbot', name: 'Anbot', role: 'Chief' } }, mainBotIds: ['anbot'] })
+  const pro = await mount(h(BotIdentityChip, { sessionId: 's1', useSessions, useRoster, t }))
+  assert.equal(pro.text(), 'Pro Bot')
+  assert.equal(pro.$('.bt-bot-chip').getAttribute('title'), 'Scout · Research')
+  assert.equal(pro.$('.bt-bot-chip').hasAttribute('data-main'), false)
+  await pro.unmount()
+
+  // A Session created before the event existed still says whose chat it is.
+  const legacy = await mount(h(BotIdentityChip, { sessionId: 's2', useSessions, useRoster, t }))
+  assert.equal(legacy.text(), 'Main Bot')
+  assert.equal(legacy.$('.bt-bot-chip').getAttribute('data-main'), 'true')
+  await legacy.unmount()
+
+  // Someone else's chat, or a group Session: no chip at all.
+  const other = await mount(h(BotIdentityChip, { sessionId: 's3', useSessions, useRoster, t }))
+  assert.equal(other.$('.bt-bot-chip'), null)
+  await other.unmount()
+})
+
+test('the row mark is the Bot character, decoration only', async () => {
+  const useSessions = select => select({ byId: { s1: { projectionValues: { anbotBot: { botId: 'scout', name: 'Scout', role: 'Research', main: false, avatar: { shape: 'anbot', color: 'teal' } } } } } })
+  const useRoster = select => select({ byId: {}, mainBotIds: [] })
+  const view = await mount(h(BotRowMark, { sessionId: 's1', useSessions, useRoster }))
+  const seat = view.$('.bt-bot-face')
+  assert.equal(seat.getAttribute('aria-hidden'), 'true')
+  assert.ok(view.$('.bt-mark'), 'the mark itself is drawn')
+  // Decoration: nothing a reader or a click can seize on.
+  assert.equal(seat.getAttribute('role'), null)
+  assert.equal(seat.getAttribute('title'), null)
+  await view.unmount()
+
+  const empty = await mount(h(BotRowMark, { sessionId: 'elsewhere', useSessions, useRoster }))
+  assert.equal(empty.$('.bt-bot-face'), null)
+  await empty.unmount()
+})
+
+test('a Session whose roster has not arrived yet still draws nothing and throws nothing', async () => {
+  const useSessions = () => undefined
+  const useRoster = () => undefined
+  for (const [component, props] of [
+    [BotIdentityChip, { t }],
+    [BotRowMark, {}],
+    [BotPanelIcon, { id: 'bot:scout', size: 18 }],
+  ]) {
+    const view = await mount(h(component, { ...props, sessionId: 's1', useSessions, useRoster }))
+    assert.equal(view.container.textContent, '')
+    await view.unmount()
+  }
+})
+
+test('the panel glyph is the Bot, and only for a Bot key', async () => {
+  const useRoster = select => select({ byId: { scout: { id: 'scout', name: 'Scout', color: 'teal' } }, mainBotIds: [] })
+  const icon = await mount(h(BotPanelIcon, { id: 'bot:scout', size: 18, useRoster }))
+  assert.ok(icon.$('.bt-bot-face-panel .bt-mark'))
+  await icon.unmount()
+  const foreign = await mount(h(BotPanelIcon, { id: 'plugins', size: 18, useRoster }))
+  assert.equal(foreign.$('.bt-bot-face-panel'), null)
+  await foreign.unmount()
+})
+
+test('the native sidebar switch is a registered feature and is on by default', () => {
+  setFeatures({})
+  assert.equal(featureOn('anbot:native-sidebar'), true, 'an unlisted feature is on')
+  setFeatures({ 'anbot:native-sidebar': false })
+  assert.equal(featureOn('anbot:native-sidebar'), false)
+  setFeatures({ 'anbot:native-sidebar': true })
+  assert.equal(featureOn('anbot:native-sidebar'), true)
+  setFeatures({})
+  const host = readFileSync(new URL('../src/host/feature-plugins.js', import.meta.url), 'utf8')
+  assert.match(host, /id: 'anbot:native-sidebar'/, 'the settings page lists the switch')
+})
+
+test('the shell mounts the Bot rows and hides the old column under the same switch', () => {
+  const source = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
+  const installShell = source.slice(source.indexOf('const installShell = () => {'), source.indexOf('const installConversation'))
+  assert.match(installShell, /const nativeSidebar = featureOn\('anbot:native-sidebar'\)/, 'one read of the switch')
+  assert.match(installShell, /nativeSidebar \? \(\) => \{\} : shadow\('sidebar\.workspaces'/, 'the old column stays off while the switch is on')
+  assert.match(installShell, /nativeSidebar \? installBotPanelRows\(ctx\.slots, roster\) : \(\) => \{\}/, 'the Bot rows follow the switch')
+  assert.match(installShell, /nativeSidebar \? installBotSessionMarks\(ctx\.slots, roster\) : \(\) => \{\}/, 'the marks follow the switch')
+  // Flipping the switch remounts the shell, so neither surface can be left half-applied.
+  assert.match(source, /groups\.remount\('shell'\)/)
+  assert.match(source, /const offSwitches = roster\.subscribe/)
+  // The pill shadows DSH's header, so it draws the chip itself until that retires.
+  const header = readFileSync(new URL('../src/client/header.js', import.meta.url), 'utf8')
+  assert.match(header, /h\(BotIdentityChip, \{ key: `bot-chip:\$\{sessionId\}`/)
+  assert.match(header, /featureOn\('anbot:native-sidebar'\)/)
+})
