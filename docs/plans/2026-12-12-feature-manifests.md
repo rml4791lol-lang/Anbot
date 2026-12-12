@@ -1,7 +1,7 @@
 # 功能清单迁移底稿：`ds-bot/src/features/` 逐个插件化事实
 
 日期：2026-12-12。只读分析，除本文档外未改任何代码、未动 git 状态。
-仓库：`/Users/an/Desktop/Atlas/Anbot`。当前分支 `main`（HEAD `d415f5927`，`feat/274-subagents-switch` 的 #275 已合入；任务里给的 `feat/274-subagents-switch` 已不存在于此工作区）。
+仓库：Anbot 检出（本机路径略）。当前分支 `main`（HEAD `d415f5927`，`feat/274-subagents-switch` 的 #275 已合入；任务里给的 `feat/274-subagents-switch` 已不存在于此工作区）。
 对照文档：`docs/plans/2026-12-06-plugin-architecture.md`（200 行）。
 方法：`ds-bot/src/features/` 下 61 个文件夹逐个读 `module.json`、`host.js`、`client.js`、`host/`、`client/`；跨功能依赖用静态 import 扫描（`/tmp/analyze-features.mjs`，结果 `/tmp/features.json`）；端点用 `ds-bot/src/host/channel.js` 的 `case` 标签对照唯一处理函数名归因；工具用 `defineTool(` 扫描；开关用 `ds-bot/src/host/feature-plugins.js` 与 `ds-bot/scripts/check-module-manifests.mjs` 对照。每条结论附路径；没有核到的明确标「未核实」。
 
