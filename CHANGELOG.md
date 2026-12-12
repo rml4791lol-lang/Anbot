@@ -4,6 +4,12 @@ All notable changes to Anbot are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.0.11] - 2026-12-13
+
+### Fixed
+
+- **The desktop app's top strip answers clicks again.** On macOS the app took DSH's Windows title-bar layout, so a full-width window-drag area sat over the top strip: the window title, the new-session button and the sidebar switch turned clicks into a window drag in the classic Agent view. macOS now keeps DSH's own chrome, with the traffic lights and one 40 px strip for moving the window. ([#285](https://github.com/rml4791lol-lang/Anbot/pull/285))
+
 ## [0.0.10] - 2026-12-13
 
 ### Added
