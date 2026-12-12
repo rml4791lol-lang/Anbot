@@ -7,6 +7,7 @@ const PRELOAD_SOURCE = readFileSync(new URL('../src/preload.cjs', import.meta.ur
 
 function mountCaptionColors({
   mica = true,
+  platform = 'win32',
   columnBg = 'rgb(250, 250, 250)',
   columnFg = 'rgb(20, 20, 20)',
   overlayLayers = [],
@@ -63,11 +64,15 @@ function mountCaptionColors({
     dataset: {},
     getAttribute: () => null,
   }
+  const rootStyle = {}
   const root = {
     nodeType: 1,
     nodeName: 'HTML',
     dataset: {},
-    style: { setProperty() {} },
+    style: {
+      setProperty(name, value) { rootStyle[name] = value },
+      getPropertyValue(name) { return rootStyle[name] ?? '' },
+    },
     getAttribute: () => null,
   }
 
@@ -132,7 +137,7 @@ function mountCaptionColors({
   }
 
   const fakeProcess = {
-    platform: 'win32',
+    platform,
     argv: [
       'electron',
       '--anbot-origin=http://127.0.0.1:43117',
@@ -199,6 +204,7 @@ function mountCaptionColors({
     observed,
     body,
     root,
+    rootStyle,
     head,
     frame,
     titleEl,
@@ -233,6 +239,26 @@ test('captionColors parses rgb/rgba and composites dialog overlays in pure JS wi
   // 50% black over rgb(200, 100, 50) => rgb(100, 50, 25)
   assert.deepEqual(env.sent, [['rgb(100, 50, 25)', 'rgb(10, 20, 30)']])
   assert.equal(env.canvasCreated, 0, 'pure-JS parser handles standard rgb/rgba without canvas readback')
+})
+
+test('macOS gets the app caption band but not the Windows title-bar attributes', () => {
+  const env = mountCaptionColors({ platform: 'darwin' })
+  assert.equal(env.root.dataset.anbotCaption, '')
+  assert.equal('windowsTitlebar' in env.root.dataset, false)
+  assert.equal(env.rootStyle['--anbot-caption-height'], '36px')
+  assert.equal(env.rootStyle['--dsh-windows-titlebar-height'], undefined)
+  assert.equal(env.rootStyle['--dsh-frame-chrome-top'], undefined)
+  assert.deepEqual(env.sent, [], 'macOS draws its traffic lights, so no caption colors are sent')
+})
+
+test('Windows keeps the DSH title-bar band and caption colors', () => {
+  const env = mountCaptionColors({ platform: 'win32' })
+  assert.equal(env.root.dataset.anbotCaption, '')
+  assert.equal(env.root.dataset.windowsTitlebar, '')
+  assert.equal(env.rootStyle['--anbot-caption-height'], '36px')
+  assert.equal(env.rootStyle['--dsh-windows-titlebar-height'], '36px')
+  assert.equal(env.rootStyle['--dsh-frame-chrome-top'], '0px')
+  assert.equal(env.sent.length, 1)
 })
 
 test('captionColors falls back to lazy canvas only for exotic color formats', () => {

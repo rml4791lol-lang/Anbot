@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md) · [Docs](docs/README.md) · [Vision](docs/vision.md) · [Known issues](docs/known-issues.md) · [Contributing](CONTRIBUTING.md)
 
-[![Test](https://github.com/rml4791lol-lang/Anbot/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/rml4791lol-lang/Anbot/actions/workflows/test.yml) ![Status](https://img.shields.io/badge/release-v0.0.9-green) ![License](https://img.shields.io/badge/license-Apache_2.0-green) ![Bot team](https://img.shields.io/badge/team-multi--agent-2F6BFF)
+[![Test](https://github.com/rml4791lol-lang/Anbot/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/rml4791lol-lang/Anbot/actions/workflows/test.yml) ![Status](https://img.shields.io/badge/release-v0.0.11-green) ![License](https://img.shields.io/badge/license-Apache_2.0-green) ![Bot team](https://img.shields.io/badge/team-multi--agent-2F6BFF)
 
 **Anbot is an open-source, multi-agent workspace: a team of persistent Bots that works in your real folder.** A Main Bot splits the job; specialist Bots pick it up; the team shares memory, group chats and the same workspace. It shows what it understood, who is working, which files changed, and why it counts as done. You can pause, take over the folder yourself, and hand it back.
 

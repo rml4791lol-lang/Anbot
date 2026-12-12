@@ -308,13 +308,15 @@ const showing = rules.filter(rule => /display:inline-flex/.test(rule.body))
 // The shell sidebar's own markup (dsh-client-ui-sidebar SidebarRoot), reduced to what the
 // team view reshapes: the switch is in the logo row, except in a macOS desktop window,
 // where it sits in the strip by the window buttons. `mac` is DSH Desktop with the system
-// title bar; `mac-frameless` is the packaged app, whose window has no system title bar and
-// so carries the title-bar attribute as well.
+// title bar. `mac-frameless` is the packaged app: it stamps Anbot's own caption band and
+// keeps DSH's native chrome, so it has neither data-platform nor the Windows title-bar
+// attribute and no top strip.
 function shell({ platform, collapsed }) {
-  const darwin = platform === 'mac' || platform === 'mac-frameless'
-  const titlebar = platform === 'windows' || platform === 'mac-frameless'
+  const darwin = platform === 'mac'
+  const titlebar = platform === 'windows'
+  const caption = platform === 'windows' || platform === 'mac-frameless'
   const toggle = '<button class="x_iconButton x_toggle" aria-label="Toggle sidebar"></button>'
-  const html = `<!doctype html><html${titlebar ? ' data-windows-titlebar' : ''}${darwin ? ' data-platform="darwin"' : ''}><body>
+  const html = `<!doctype html><html${titlebar ? ' data-windows-titlebar' : ''}${caption ? ' data-anbot-caption' : ''}${darwin ? ' data-platform="darwin"' : ''}><body>
     <div${collapsed ? ' data-sidebar-collapsed="true"' : ''}>
       <div class="x_root${collapsed ? ' x_collapsed' : ''}">
         ${darwin ? `<div class="x_topStrip">${toggle}</div>` : ''}
@@ -369,8 +371,8 @@ for (const platform of PLATFORMS) {
   }
 }
 
-test('the top strip stays as the window\'s drag area while its switch is hidden', () => {
-  for (const platform of ['mac', 'mac-frameless']) {
+test('a macOS desktop top strip stays as the window\'s drag area while its switch is hidden', () => {
+  for (const platform of ['mac']) {
     for (const collapsed of [false, true]) {
       const { document, hidden } = shell({ platform, collapsed })
       const strip = document.querySelector('.x_topStrip')
@@ -379,6 +381,13 @@ test('the top strip stays as the window\'s drag area while its switch is hidden'
       assert.equal(hidden(strip.querySelector('.x_toggle')), true)
     }
   }
+})
+
+test('the packaged app marks its own caption band, not a Windows title bar', () => {
+  const { document } = shell({ platform: 'mac-frameless', collapsed: false })
+  assert.equal(document.documentElement.hasAttribute('data-anbot-caption'), true)
+  assert.equal(document.documentElement.hasAttribute('data-windows-titlebar'), false)
+  assert.equal(document.querySelector('.x_topStrip'), null)
 })
 
 test('the team view\'s own switches keep the places they had on every platform', () => {

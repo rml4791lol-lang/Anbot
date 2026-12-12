@@ -2052,6 +2052,8 @@ export function apply(ctx) {
       verifyTimer = setTimeout(verifySidebar, 250)
     }
     const reconcile = () => {
+      const mode = surface.getSnapshot().mode
+      if (document.documentElement.dataset.anbotSurface !== mode) document.documentElement.dataset.anbotSurface = mode
       groups.reconcile(groupsFor(surface.getSnapshot()))
       clearTimeout(verifyTimer)
       verifyAttempts = 0
@@ -2077,6 +2079,7 @@ export function apply(ctx) {
       offSwitches()
       clearTimeout(verifyTimer)
       groups.dispose()
+      delete document.documentElement.dataset.anbotSurface
     }
   }, 'anbot: surface')
 }
