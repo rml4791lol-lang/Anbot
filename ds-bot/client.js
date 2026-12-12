@@ -75822,6 +75822,22 @@ function installBotSessionMarks(slots, roster) {
     mark2();
   };
 }
+var ANBOT_PAGE_ROWS = [
+  { id: "workbench", label: "Workbench", order: 20, icon: GridIcon },
+  { id: "dex", label: "Dex", order: 21, icon: DexIcon }
+];
+function installAnbotPageRows(slots) {
+  const offs = ANBOT_PAGE_ROWS.map((page) => slots.inject("sidebar.panellist", () => slots.register({
+    name: "sidebar.panellist",
+    id: page.id,
+    order: page.order,
+    locale: NAMESPACE,
+    label: () => t(page.label)
+  }, () => (0, import_react115.createElement)("span", { className: "bt-bot-face bt-bot-face-panel" }, (0, import_react115.createElement)(page.icon, { size: 18 })))));
+  return () => {
+    for (const off of offs) off();
+  };
+}
 
 // src/client/header.js
 var import_react116 = require("react");
@@ -94807,6 +94823,8 @@ function apply(ctx) {
       () => installLeadPanels(),
       () => installBotPanels(),
       () => nativeSidebar ? installBotPanelRows(ctx.slots, roster) : () => {
+      },
+      () => nativeSidebar ? installAnbotPageRows(ctx.slots) : () => {
       },
       () => nativeSidebar ? installBotSessionMarks(ctx.slots, roster) : () => {
       },

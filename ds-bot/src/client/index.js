@@ -71,7 +71,7 @@ import { BOT_CONTRACT_CSS } from '../features/details/client.bot-contract-editor
 import { BOT_MODELS_CSS } from '../features/models/client.bot-models-page.js'
 import { AGENT_CARDS_CSS } from '../features/local-agents/client.agent-cards.js'
 import { AVATAR_LIBRARY_CSS } from '../features/avatars/client.avatar-library.js'
-import { BOT_PANELS_CSS, installBotPanelRows, installBotSessionMarks } from '../features/team/client.bot-panels.js'
+import { BOT_PANELS_CSS, installAnbotPageRows, installBotPanelRows, installBotSessionMarks } from '../features/team/client.bot-panels.js'
 import { GROUP_SETTINGS_CSS } from '../features/team/client.group-settings.js'
 import { FOLDER_CSS } from '../features/files/client.folder-menu.js'
 import { USAGE_CSS } from '../features/usage/client.usage-page.js'
@@ -1780,6 +1780,7 @@ export function apply(ctx) {
       () => installLeadPanels(),
       () => installBotPanels(),
       () => (nativeSidebar ? installBotPanelRows(ctx.slots, roster) : () => {}),
+      () => (nativeSidebar ? installAnbotPageRows(ctx.slots) : () => {}),
       () => (nativeSidebar ? installBotSessionMarks(ctx.slots, roster) : () => {}),
       () => installSkillLedgerPanels({ ctx, roster, face }),
       // 「我的事项」 replaces the right column's guide body for Chief only (t212). The chain

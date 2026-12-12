@@ -6,6 +6,8 @@
 // hook, keeps the row in step with a rename or a tier change.
 import { createElement as h } from 'react'
 import { BotAvatar } from '../../../client/mark.js'
+import { DexIcon, GridIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
 import { NAMESPACE } from '../../../client/i18n.js'
 
 export const BOT_PANELS_CSS = `
@@ -146,4 +148,22 @@ export function installBotSessionMarks(slots, roster) {
     inject,
   }, BotRowMark))
   return () => { chip(); mark() }
+}
+
+// The pages Anbot's own column used to carry, as rows of the shell's panel list, so
+// the switch that puts the Bots there does not take the way to them away.
+const ANBOT_PAGE_ROWS = [
+  { id: 'workbench', label: 'Workbench', order: 20, icon: GridIcon },
+  { id: 'dex', label: 'Dex', order: 21, icon: DexIcon },
+]
+
+export function installAnbotPageRows(slots) {
+  const offs = ANBOT_PAGE_ROWS.map(page => slots.inject('sidebar.panellist', () => slots.register({
+    name: 'sidebar.panellist',
+    id: page.id,
+    order: page.order,
+    locale: NAMESPACE,
+    label: () => t(page.label),
+  }, () => h('span', { className: 'bt-bot-face bt-bot-face-panel' }, h(page.icon, { size: 18 })))))
+  return () => { for (const off of offs) off() }
 }
