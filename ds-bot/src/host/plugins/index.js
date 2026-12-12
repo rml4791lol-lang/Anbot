@@ -1921,6 +1921,13 @@ export function install(rt) {
     // A registered feature follows its declared default; an id nobody registered is off, so a
     // module that asks about a feature which is not there cannot switch itself on.
     featureEnabled: id => (own(pluginStore().enabled, id) ?? nativePlugins.get(id)?.defaultEnabled) === true,
+    // The same switch for one Bot: a feature on for the team can still be off for a Bot.
+    featureEnabledFor: (botId, id) => {
+      const desc = nativePlugins.get(id)
+      if (desc === undefined) return false
+      if ((own(pluginStore().enabled, id) ?? desc.defaultEnabled) !== true) return false
+      return botId === undefined || !(own(pluginStore().offFor, id) ?? []).includes(botId)
+    },
     buildPluginsView,
     setSlot,
   }
