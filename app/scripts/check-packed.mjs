@@ -379,14 +379,15 @@ function devtools(url, problems) {
 // material.css and macos.css style DSH's own page, which can change with a DSH upgrade; every
 // rule must still find an element, on every platform, so the change shows here and not as a
 // broken window. The page is not in fullscreen here, so a rule's html:not([data-fullscreen])
-// is dropped before the look. DSH draws its session tree only in the classic Agent view, which
-// the check does not open, so the rules for the tree are not looked for.
+// is dropped before the look. DSH draws its session tree and its own window-drag rows only in
+// the classic Agent view, which the check does not open, so the rules gated on that surface or
+// on the tree are not looked for.
 const frameSheets = ['material.css', 'macos.css']
 function frameRules(file) {
   const css = readFileSync(join(root, 'src', file), 'utf8').replace(/\/\*[\s\S]*?\*\//gu, '')
   return [...css.matchAll(/([^{}]+)\{/gu)].map(([, selectors]) => selectors.split(',')
     .map(selector => selector.trim().replace(/::(?:before|after)$/u, '').replace(/^html(?::not\(\[data-fullscreen\]\))?\s*/u, ''))
-    .filter(selector => selector !== '' && selector !== 'body' && !selector.includes('_treeBody') && !selector.includes('_scrollRegion')))
+    .filter(selector => selector !== '' && selector !== 'body' && !selector.includes('_treeBody') && !selector.includes('_scrollRegion') && !selector.includes("[data-anbot-surface='agent']")))
     .filter(rule => rule.length > 0)
 }
 
