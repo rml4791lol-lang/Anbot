@@ -12,15 +12,36 @@
 // scripts/check-module-links.mjs, which reports the same rule for the whole tree; this one
 // attributes every finding to the module it belongs to.
 //
-//   node scripts/check-module-manifests.mjs [--strict] [--gaps]
+// Optional fields state where a module belongs and what it offers. A module that does not
+// declare them yet stays valid:
+//   category  one of control, orchestration, workflow, memory, skills, ui
+//   trust     control-plane or capability
+//   needs     the modules it needs; each id must exist and the needs must not form a cycle
+//   api       handler names it offers
+//   tools     tool names it offers
+//   settings  a settings object
+// An unknown top-level field is a warning, not a failure. --root checks another tree; tests
+// use a temporary one. The default is this plugin's src.
+//
+//   node scripts/check-module-manifests.mjs [--strict] [--gaps] [--root <dir>]
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 
+const args = process.argv.slice(2)
+const rootAt = args.indexOf('--root')
+const rootArg = rootAt === -1 ? null : args[rootAt + 1]
+if (rootAt !== -1 && (rootArg === undefined || rootArg.startsWith('--'))) {
+  console.error('usage: node scripts/check-module-manifests.mjs [--strict] [--gaps] [--root <dir>]')
+  process.exit(2)
+}
 const plugin = resolve(import.meta.dirname, '..')
-const SRC = join(plugin, 'src')
+const SRC = rootArg === null ? join(plugin, 'src') : resolve(rootArg)
 const FE = join(SRC, 'features')
-const strict = process.argv.includes('--strict')
-const showGaps = process.argv.includes('--gaps')
+const strict = args.includes('--strict')
+const showGaps = args.includes('--gaps')
+const CATEGORIES = ['control', 'orchestration', 'workflow', 'memory', 'skills', 'ui']
+const TRUSTS = ['control-plane', 'capability']
+const KNOWN_FIELDS = new Set(['id', 'entry', 'switch', 'also', 'off', 'note', 'category', 'trust', 'needs', 'api', 'tools', 'settings'])
 
 const SIDE = /^(host|client|shared)\.js$/
 const ENTRY = /^(host|client|shared)(\.[\w.-]+)?\.js$/
@@ -39,28 +60,34 @@ const walk = (dir, out = []) => {
 }
 const withoutComments = text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1')
 const modOf = (path) => {
-  const parts = relative(SRC, path).split('/')
+  const parts = relative(SRC, path).split(/[\\/]/)
   return parts[0] === 'features' ? parts[1] : 'core'
 }
 const isPublic = (path) => {
-  const parts = relative(FE, path).split('/')
+  const parts = relative(FE, path).split(/[\\/]/)
   return parts.length === 2 && !parts[0].startsWith('..') && ENTRY.test(parts[1])
 }
 
 // What the feature registry knows: every id, and the ones whose tools the runtime hides.
-const featureLines = readFileSync(join(SRC, 'host', 'feature-plugins.js'), 'utf8').split('\n').filter(line => /^\s*\{\s*id:\s*'anbot:/.test(line))
+const featureFile = join(SRC, 'host', 'feature-plugins.js')
+const featureLines = existsSync(featureFile) ? readFileSync(featureFile, 'utf8').split('\n').filter(line => /^\s*\{\s*id:\s*'anbot:/.test(line)) : []
 const featureIdOf = line => line.match(/id:\s*'(anbot:[a-z0-9-]+)'/)[1]
 const featureIds = new Set(featureLines.map(featureIdOf))
 const toolPrefixed = new Set(featureLines.filter(line => line.includes('toolPrefixes:')).map(featureIdOf))
 
 const modules = readdirSync(FE, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).sort()
+const moduleIds = new Set(modules)
 const failures = []
+const warnings = []
 const gaps = []
 const fail = (id, item, message) => failures.push(`${id}: ${item}: ${message}`)
+const warn = (id, message) => warnings.push(`${id}: ${message}`)
 const gap = (id, kind, detail = '') => gaps.push({ id, kind, detail })
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+const needsById = new Map()
 
 // Links first: what every file outside a module imports from it.
-const importers = [...walk(SRC), ...ROOTS.map(name => join(plugin, name)).filter(existsSync)]
+const importers = [...walk(SRC), ...(rootArg === null ? ROOTS.map(name => join(plugin, name)).filter(existsSync) : [])]
 const viaPublic = new Map()
 for (const file of importers) {
   const from = modOf(file)
@@ -99,6 +126,54 @@ for (const id of modules) {
     continue
   }
   if (manifest?.id !== id) fail(id, 'manifest', `id is ${JSON.stringify(manifest?.id)}, want ${JSON.stringify(id)}`)
+
+  // The optional plugin fields. Missing ones are fine while modules migrate; a stated one must
+  // be true, and an unknown top-level field is a warning because old manifests may carry extras.
+  if (manifest !== null && typeof manifest === 'object' && !Array.isArray(manifest)) {
+    for (const name of Object.keys(manifest)) {
+      if (!KNOWN_FIELDS.has(name)) warn(id, `unknown field ${JSON.stringify(name)}`)
+    }
+    if ('category' in manifest && !CATEGORIES.includes(manifest.category)) {
+      fail(id, 'category', `${JSON.stringify(manifest.category)} is not one of ${CATEGORIES.join(', ')}`)
+    }
+    if ('trust' in manifest && !TRUSTS.includes(manifest.trust)) {
+      fail(id, 'trust', `${JSON.stringify(manifest.trust)} is not one of ${TRUSTS.join(', ')}`)
+    }
+    if ('needs' in manifest) {
+      if (!Array.isArray(manifest.needs)) {
+        fail(id, 'needs', 'needs must be an array of module ids')
+      } else {
+        const needs = []
+        for (const [index, need] of manifest.needs.entries()) {
+          const where = `needs[${index}]`
+          if (typeof need !== 'string' || need === '') fail(id, where, 'must be a module id')
+          else if (!moduleIds.has(need)) fail(id, where, `${JSON.stringify(need)} is not a module`)
+          else needs.push(need)
+        }
+        needsById.set(id, needs)
+      }
+    }
+    if ('api' in manifest) {
+      if (!Array.isArray(manifest.api)) fail(id, 'api', 'must be an array of strings')
+      else {
+        for (const [index, name] of manifest.api.entries()) {
+          if (typeof name !== 'string' || name === '') fail(id, `api[${index}]`, 'must be a non-empty string')
+        }
+      }
+    }
+    if ('tools' in manifest) {
+      if (!Array.isArray(manifest.tools)) fail(id, 'tools', 'must be an array of strings')
+      else {
+        for (const [index, name] of manifest.tools.entries()) {
+          if (typeof name !== 'string' || name === '') fail(id, `tools[${index}]`, 'must be a non-empty string')
+        }
+      }
+    }
+    if ('settings' in manifest) {
+      const settings = manifest.settings
+      if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) fail(id, 'settings', 'must be an object')
+    }
+  }
 
   // entry
   const rootFiles = readdirSync(dir, { withFileTypes: true }).filter(entry => entry.isFile()).map(entry => entry.name)
@@ -154,7 +229,8 @@ for (const id of modules) {
           continue
         }
         const path = resolve(dir, gate.file)
-        if (!path.startsWith(`${plugin}/`) || !existsSync(path)) {
+        const inside = relative(plugin, path)
+        if (inside === '' || inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside) || !existsSync(path)) {
           fail(id, where, `${gate.file} does not exist`)
           continue
         }
@@ -174,6 +250,26 @@ for (const id of modules) {
   }
 }
 
+// A need may only point at a module that exists, so every edge here is inside the tree.
+const settled = new Set()
+const seenCycles = new Set()
+const walkNeeds = (id, path) => {
+  if (settled.has(id)) return
+  const at = path.indexOf(id)
+  if (at !== -1) {
+    const cycle = [...path.slice(at), id]
+    const key = cycle.slice(0, -1).sort().join(',')
+    if (!seenCycles.has(key)) {
+      seenCycles.add(key)
+      fail(cycle[0], 'needs', `form a cycle: ${cycle.join(' -> ')}`)
+    }
+    return
+  }
+  for (const next of needsById.get(id) ?? []) walkNeeds(next, [...path, id])
+  settled.add(id)
+}
+for (const id of modules) walkNeeds(id, [])
+
 const kinds = new Map()
 for (const { id, kind, detail } of gaps) {
   const entry = kinds.get(kind) ?? { modules: new Set(), lines: [] }
@@ -182,7 +278,8 @@ for (const { id, kind, detail } of gaps) {
   kinds.set(kind, entry)
 }
 const via = modules.reduce((total, id) => total + (viaPublic.get(id) ?? 0), 0)
-console.log(`module manifests: ${modules.length} modules, ${failures.length} failed, ${gaps.length} gaps in ${kinds.size} kinds; cross-module imports through a public entry: ${via}`)
+console.log(`module manifests: ${modules.length} modules, ${failures.length} failed, ${count(warnings.length, 'warning')}, ${gaps.length} gaps in ${kinds.size} kinds; cross-module imports through a public entry: ${via}`)
+for (const line of warnings) console.log(`  WARN ${line}`)
 for (const line of failures.slice(0, 80)) console.log(`  FAIL ${line}`)
 if (failures.length > 80) console.log(`  ... ${failures.length - 80} more failures`)
 for (const [kind, entry] of kinds) console.log(`  gap  ${kind} (${entry.modules.size} modules)${showGaps ? ': ' + entry.lines.join(', ') : ''}`)
