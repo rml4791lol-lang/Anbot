@@ -202,13 +202,13 @@ html:is([data-windows-titlebar],[data-anbot-caption]) .bt-leftcol,html[data-plat
    own geometry). Narrow hosts may put the conversation in the first track,
    so only the desktop layout can force that track to zero. */
 @media (min-width:${DSH_NARROW}px){
-[class*="_frame"][data-sidebar-collapsed][data-rightbar-collapsed]:has(>[class*="_sidebarCol"]){grid-template-columns:0px minmax(0,1fr) 0px!important}
+html:not([data-anbot-native]) [class*="_frame"][data-sidebar-collapsed][data-rightbar-collapsed]:has(>[class*="_sidebarCol"]){grid-template-columns:0px minmax(0,1fr) 0px!important}
 }
 /* Bot mode owns the left column while both shell tracks are collapsed. Keep
    the center's explicit second grid column, but yield when a shell track opens.
    A responsive skin's single track otherwise creates an implicit center column. */
 @media (max-width:${DSH_NARROW - 1}px){
-[class*="_frame"][data-sidebar-collapsed][data-rightbar-collapsed]:has(>[class*="_centerCol"] .bt-head){grid-template-columns:0px minmax(0,1fr) 0px!important}
+html:not([data-anbot-native]) [class*="_frame"][data-sidebar-collapsed][data-rightbar-collapsed]:has(>[class*="_centerCol"] .bt-head){grid-template-columns:0px minmax(0,1fr) 0px!important}
 [class*="_frame"][data-sidebar-collapsed][data-rightbar-collapsed]:has(>[class*="_centerCol"] .bt-head)>[class*="_centerCol"]{grid-column:2!important;width:auto!important}
 }
 html[data-bt-collapsing] [class*="_frame"]:has(>[class*="_sidebarCol"]){transition:none!important}
@@ -1175,18 +1175,18 @@ input.bt-set-search{display:block;height:auto;cursor:text;margin:12px 16px 0;pad
 
 /* Shell chrome reshaped for the team view. Selectors use stable data attributes where the
    shell offers them and CSS-module name suffixes elsewhere. */
-[class*="_newSession"],nav[class*="_panelList"],[class*="_logoRow"]>[class*="_brand"],[class*="_logoRow"]:not(:has([class*="_toggle"])){display:none!important}
+html:not([data-anbot-native]) :is([class*="_newSession"],nav[class*="_panelList"],[class*="_logoRow"]>[class*="_brand"],[class*="_logoRow"]:not(:has([class*="_toggle"]))){display:none!important}
 /* An open sidebar uses the team's own top row, switch included; under a Windows title bar
    the shell's logo row stays, flattened to nothing. The floating switch only returns the
    column when it is hidden. */
-html:not(:is([data-windows-titlebar],[data-anbot-caption])) :not([class*="_collapsed"])>[class*="_logoRow"]{display:none!important}
-html:is([data-windows-titlebar],[data-anbot-caption]) :not([class*="_collapsed"])>[class*="_logoRow"]{height:0!important;margin:0!important}
+html:not([data-anbot-native]):not(:is([data-windows-titlebar],[data-anbot-caption])) :not([class*="_collapsed"])>[class*="_logoRow"]{display:none!important}
+html:not([data-anbot-native]):is([data-windows-titlebar],[data-anbot-caption]) :not([class*="_collapsed"])>[class*="_logoRow"]{height:0!important;margin:0!important}
 /* The sidebar switch is always the team view's own, so the shell's is hidden wherever it
    sits: in the logo row, or in the top strip of a macOS desktop window. The strip stays,
    as the window's drag area. Left showing, the shell's toggle expands the shell sidebar
    first, and pulling it back afterwards is a visible flash of the shell's column; its
    tooltip also casts a shadow across the rail's edge. */
-[class*="_logoRow"]>[class*="_toggle"],[class*="_topStrip"]>[class*="_toggle"]{display:none!important}
+html:not([data-anbot-native]) [class*="_logoRow"]>[class*="_toggle"],html:not([data-anbot-native]) [class*="_topStrip"]>[class*="_toggle"]{display:none!important}
 /* Under a caption band our own switch takes the shell's place in it. A host whose
    window controls stand at the band's left (the macOS traffic lights) sets
    --bt-caption-start to the room they take. */

@@ -1760,6 +1760,13 @@ export function apply(ctx) {
   const installShell = () => {
     const nativeSidebar = featureOn('anbot:native-sidebar')
     return [
+      // The shell's own sidebar chrome is ours to reshape only while our column
+      // stands in for it; with the Bots on the native sidebar the shell keeps it.
+      () => {
+        if (!nativeSidebar) return () => {}
+        document.documentElement.setAttribute('data-anbot-native', '')
+        return () => document.documentElement.removeAttribute('data-anbot-native')
+      },
       () => { shellSheets += 1; return () => { shellSheets -= 1 } },
       ...SHELL_SHEETS.map(([text, tag]) => () => installCompiledStyles(text, tag)),
       () => installFrameWatch(frame),
