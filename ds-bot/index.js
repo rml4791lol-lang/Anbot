@@ -24,6 +24,7 @@ import * as requests from './src/features/dispatch/host/requests.js'
 import * as delivery from './src/features/dispatch/host/delivery.js'
 import * as inbox from './src/features/dispatch/host/inbox.js'
 import * as library from './src/features/team/host/library.js'
+import * as botIdentity from './src/features/team/host/bot-identity.js'
 import * as roster from './src/features/team/host/roster.js'
 import * as botPresets from './src/features/bot-spec/host/bot-presets.js'
 import * as botWorkflow from './src/features/workflow/host/bot-workflow.js'
@@ -132,7 +133,7 @@ export { name, inject } from './src/host/entry.js'
 // waterfall and has the last word on the folder a Session works in: a Session that still
 // points into the data this was copied from is moved or refused before the model is asked
 // for anything, and DSH reads the folder again after it returns.
-const MODULES = [diagnostics, store, storageCore, skillLedger, trustedFolders, professionalBot, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, insights, turns, selfRepair, steer, handoffs, requests, delivery, inbox, library, roster, folders, privacy, agents, prompt, timeContext, proposals, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, dataSource, knowledge, memoryLibrary, projectRecords, siteDirectory, modules, overviewInsights, intent, advisor, homeGuard, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, featurePlugins, computer, usage, storagePage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowBudget, workflowJournal, workflowEscalate, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, workOrders, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, overviewSkills, localAgents, webSearchGuard]
+const MODULES = [diagnostics, store, storageCore, skillLedger, trustedFolders, professionalBot, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, insights, turns, selfRepair, steer, handoffs, requests, delivery, inbox, library, botIdentity, roster, folders, privacy, agents, prompt, timeContext, proposals, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, dataSource, knowledge, memoryLibrary, projectRecords, siteDirectory, modules, overviewInsights, intent, advisor, homeGuard, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, featurePlugins, computer, usage, storagePage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowBudget, workflowJournal, workflowEscalate, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, workOrders, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, overviewSkills, localAgents, webSearchGuard]
 
 export function apply(ctx, config = {}) {
   createRuntime(ctx, config)

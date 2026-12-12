@@ -1605,7 +1605,7 @@ export function install(rt) {
     if (!live) throw switchUnloaded()
     const freshId = await rt.createSession(effectiveRoom === undefined ? name : bot === undefined ? effectiveRoom.name : `${name} · ${effectiveRoom.name}`, {
       dir,
-      ...(bot === undefined ? {} : { agentPreset: bot.agentPreset, presetBinding: bot.presetBinding }),
+      ...(bot === undefined ? {} : { agentPreset: bot.agentPreset, presetBinding: bot.presetBinding, bot }),
     })
     // The group's own Session never asks the model, so selectRoomSession picks an
     // image-capable route when available; the earlier part's route may no longer be served (#1310).
@@ -2610,7 +2610,7 @@ export function install(rt) {
       }
     }
     if (sessionId === undefined) {
-      sessionId = await rt.createSession(`${bot.name} · ${task.title}`, { dir })
+      sessionId = await rt.createSession(`${bot.name} · ${task.title}`, { dir, bot })
     }
     const sourceAgent = ctx.get('agents')?.get(fromSessionId)
     const picked = await freshRoute(bot, sourceAgent?.session)
@@ -2681,7 +2681,7 @@ export function install(rt) {
       }
     }
     if (sessionId === undefined) {
-      sessionId = await rt.createSession(bot.name, { dir, agentPreset: bot.agentPreset, presetBinding: bot.presetBinding })
+      sessionId = await rt.createSession(bot.name, { dir, agentPreset: bot.agentPreset, presetBinding: bot.presetBinding, bot })
     }
     const sourceAgent = ctx.get('agents')?.get(fromSessionId)
     const picked = await freshRoute(bot, sourceAgent?.session)
@@ -2797,7 +2797,7 @@ export function install(rt) {
     let freshId
     try {
       const dir = rt.workDirOf({ botId: bot.id })
-      freshId = await rt.createSession(bot.name, { dir, agentPreset: bot.agentPreset, presetBinding: bot.presetBinding })
+      freshId = await rt.createSession(bot.name, { dir, agentPreset: bot.agentPreset, presetBinding: bot.presetBinding, bot })
       const picked = await freshRoute(bot, undefined)
       if (picked !== undefined) await selectRoute({ name: bot.name }, freshId, picked)
       await rt.applyPermission(bot, freshId)
