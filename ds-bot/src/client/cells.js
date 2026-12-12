@@ -2,12 +2,12 @@ import { createElement as h, Fragment, useEffect, useLayoutEffect, useMemo, useR
 import { createPortal } from 'react-dom'
 import { MarkdownText, writeClipboard } from './dsh-primitives.js'
 import { inkText } from './inks.js'
-import { linkMentions, normalizeFileLinks, mentionTarget, dayLabel, contentText, stripHeader, stripInternalText, stripToolCallTags, isHiddenTurn, isRelayContext, toolName, toolArgs, elapsedLabel, clockLabel, messageClock } from './text.js'
+import { linkMentions, normalizeFileLinks, mentionTarget, dayLabel, contentText, stripHeader, stripToolCallTags, visibleReplyTexts, isHiddenTurn, isRelayContext, toolName, toolArgs, elapsedLabel, clockLabel, messageClock } from './text.js'
 import { SmileIcon, ReplyIcon, DotsIcon, CheckIcon, DownloadIcon, CopyIcon, GoalIcon, MemoryIcon } from './icons.js'
 import { ChangesCard } from '../features/checkpoints/client.changes-card.js'
 import { goalEventText } from '../features/goals/client.goal.js'
 import { colorOf, toolState, BotMark, RoomAvatar } from './mark.js'
-import { Elapsed, Shimmer, toolActivity, workPhrase } from '../features/ui-kit/client.work.js'
+import { Shimmer, toolActivity, workPhrase } from '../features/ui-kit/client.work.js'
 import { CellEmpty } from './cell-empty.js'
 import { AskUserCell, SettledQuestion } from '../features/questions/client.questions.js'
 import { AnsweredReply, ClosedView, WidgetCell } from './widget-cell.js'
@@ -18,9 +18,8 @@ import { ProposalCall } from '../features/proposals/client.proposal-card.js'
 import { WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell } from '../features/workflow/client.workflow-run.js'
 import { AppAccessCall, ComputerCallRow, ComputerHandoffCall } from '../features/computer/client.computer.js'
 import { mdLabels, t } from './i18n.js'
-import { call } from './api.js'
 import { failureLabel } from '../features/feedback/client.diagnostics.js'
-import { turnReasoning, thinkingStep, opensReply, stepActivity } from '../features/reply-view/client.turn-reasoning.js'
+import { opensReply, stepActivity } from '../features/reply-view/client.turn-reasoning.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
 import { ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
 import { FOLD_AT, FOLD_HUGE, stripLongNote, useFold } from '../features/reply-view/client.fold.js'
@@ -30,7 +29,7 @@ import { BtwCardView } from '../features/side-chat/client.btw.js'
 import { AdvisorNoteLine } from '../features/advisor/client.advisor.js'
 import { partIndexOf, withBtwRows } from '../features/side-chat/client.btw-model.js'
 import { ViaTag } from '../features/reply-view/client.user-message.js'
-import { layoutOf, thinkingShown } from './themes.js'
+import { layoutOf } from './themes.js'
 import { workStatusOf } from '../features/dispatch/client.work-status.js'
 import { isAcknowledgementOnlyText } from '../shared/idle-text.js'
 import { actionReading } from '../shared/dsh-ui-text.js'
@@ -288,75 +287,6 @@ function MessageTools({ text, copySource = text, name, sessionId, react, actions
       item(t('Copy'), CopyIcon, copy), item(t('Download'), DownloadIcon, download)), document.body) : null)
 }
 
-// A Turn's settled thinking time, keyed per turn and refreshed as settled steps grow.
-const MAX_THINKING_TIMES = 500
-export const thinkingTimes = new Map()
-function useThinkingMs({ sessionId, turn, settledSteps, skip }) {
-  const key = `${sessionId}:${turn}`
-  const initial = thinkingTimes.get(key)
-  const [ms, setMs] = useState(() => (initial?.steps === settledSteps ? initial.ms : undefined))
-  useEffect(() => {
-    const cached = lruGet(thinkingTimes, key)
-    if (skip) { setMs(cached?.steps === settledSteps ? cached.ms : undefined); return undefined }
-    if (cached !== undefined && cached.steps === settledSteps) { setMs(cached.ms); return undefined }
-    const control = new AbortController()
-    call('thinking', { sessionId, turn }, control.signal)
-      .then((value) => {
-        lruSet(thinkingTimes, key, { steps: settledSteps, ms: value?.ms }, MAX_THINKING_TIMES)
-        setMs(value?.ms)
-      })
-      .catch(() => {})
-    return () => control.abort()
-  }, [key, settledSteps, skip])
-  return ms
-}
-
-// The row starts closed. Few readers go through a whole chain of thought, so when opened
-// it shows the last lines and the box scrolls for the rest. It stays at the end as later
-// steps add reasoning, unless the reader has scrolled up. While a step of the turn is
-// thinking the row shows immediately and ticks (`at` backs the live clock so it counts
-// the settled steps too); settled, it shows the turn's exact thinking time if known.
-// A live turn's row moves to the step that reasons now, so whether the reader opened it
-// and where they scrolled is kept per turn (`viewKey`), not per row.
-const MAX_ROW_VIEWS = 200
-export const rowViews = new Map()
-export function ThinkingRow({ text, live, at, ms, viewKey, textInteractionSource }) {
-  const box = useRef(null)
-  const view = useRef(lruGet(rowViews, viewKey))
-  const atEnd = useRef(view.current?.atEnd ?? true)
-  const [open, setOpen] = useState(view.current?.open ?? false)
-  const [fade, setFade] = useState(undefined)
-  const remember = patch => { if (viewKey !== undefined) lruSet(rowViews, viewKey, { ...rowViews.get(viewKey), ...patch }, MAX_ROW_VIEWS) }
-  const measure = () => {
-    const el = box.current
-    atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 2
-    remember({ atEnd: atEnd.current, top: el.scrollTop })
-    const above = el.scrollTop > 0
-    setFade(above && !atEnd.current ? 'both' : above ? 'top' : !atEnd.current ? 'bottom' : undefined)
-  }
-  const toggle = event => {
-    const next = event.currentTarget.open
-    if (next) atEnd.current = true
-    remember({ open: next })
-    setOpen(next)
-  }
-  useLayoutEffect(() => {
-    if (!open) return
-    const el = box.current
-    const restore = view.current
-    view.current = undefined
-    if (atEnd.current) el.scrollTop = el.scrollHeight
-    else if (restore?.top !== undefined) el.scrollTop = restore.top
-    measure()
-  }, [text, open])
-  const title = live ? t('Thinking') : t('Thought it through')
-  return h('details', { className: 'bt-think', open, onToggle: toggle },
-    h('summary', null, title,
-      live && at !== undefined ? h(Elapsed, { at, className: 'bt-think-time' }) : null,
-      !live && ms !== undefined ? h('span', { className: 'bt-think-time' }, `· ${elapsedLabel(Math.max(1000, ms))}`) : null),
-    h('div', { ref: box, className: 'bt-think-text', role: 'region', 'aria-label': title, tabIndex: 0, 'data-fade': fade, 'data-text-interaction-source': textInteractionSource && !live ? '' : undefined, onScroll: measure }, text))
-}
-
 // The files a finished turn changed or delivered, linked from inline code in its
 // reply as in DSH's own chat. DSH resolves them for the step that closes the turn.
 function useFileMentions({ node, openFile, fileMentions, useTurnData }) {
@@ -375,10 +305,9 @@ export function AssistantCell({ node, groupPart, sessionId, openFile, fileMentio
   const data = node.data
   const steps = useTurnSteps(String(data.turn))
   const mentions = useFileMentions({ node, openFile, fileMentions, useTurnData })
-  const texts = groupPart === 'reasoning' ? [] : data.blocks
-    .filter(block => block.kind === 'text')
-    .map(block => stripInternalText(stripToolCallTags(block.text)))
-    .filter(text => text.trim() !== '')
+  // A text that is nothing but a silent marker ("[PASS]", "（静默。）") is plumbing,
+  // not a reply: it drops out of the chat and leaves the rest of the turn alone.
+  const texts = groupPart === 'reasoning' ? [] : visibleReplyTexts(data.blocks)
   const triggerKind = useTurnClock?.(state => state[sessionId]?.[data.turn]?.trigger)
   // A scheduled turn that did no tool work and produced only an idle line is
   // automation plumbing, not a reply. The trigger cell notes the source before
@@ -391,35 +320,21 @@ export function AssistantCell({ node, groupPart, sessionId, openFile, fileMentio
   const hidden = Boolean(roster.roomsById[sessionId]) || isHiddenTurn(roster, sessionId, data.turn) || scheduledNoOp
   const running = data.status === 'running'
   const textInteractionSource = data.status === 'settled' && data.finalNode?.messageId !== undefined
-  const members = steps.length ? steps : [data]
-  const shown = thinkingShown(roster.prefs)
-  const reasoning = groupPart === 'response' || !shown ? '' : turnReasoning(steps, data)
-  // A live step of the same Turn keeps the row ticking even when it sits on an
-  // earlier step's cell.
-  const thinking = groupPart === 'response' || !shown ? undefined : thinkingStep(members)
-  const ms = useThinkingMs({ sessionId, turn: data.turn, settledSteps: members.filter(step => step.status !== 'running').length, skip: hidden || reasoning === '' })
   // A streaming reply stands in for the activity row.
   useLiveNote(actions, sessionId, `text:${node.key ?? data.seq}`, !hidden && running && texts.length > 0 ? { text: true } : null)
   if (hidden) return h(CellEmpty)
   // A relay spliced mid-turn is a 'context' node and stays out of the user's chat:
   // only the Bot exchange dialog shows what the Bots said to each other.
   const activity = groupPart === 'response' ? [] : stepActivity(data)
-  if (texts.length === 0 && !reasoning && activity.length === 0) return h(CellEmpty)
+  if (texts.length === 0 && activity.length === 0) return h(CellEmpty)
   const selfId = roster.byId[sessionId]?.id ?? sessionId
   // The flat layout heads a reply with who speaks, once per Turn: in the step that opens
-  // it, in that step's reasoning part when the reasoning shows there.
+  // it, in that step's own cell.
   const speaker = layoutOf(roster.prefs) === 'flat' ? roster.byId[sessionId] : undefined
-  const head = speaker !== undefined && opensReply(steps, data, shown)
-    && (reasoning !== '' || (texts.length > 0 && !(groupPart === 'response' && shown && turnReasoning(steps, data) !== '')))
+  const head = speaker !== undefined && opensReply(steps, data) && texts.length > 0
   return h(Fragment, null,
     head ? h(SpeakerHead, { bot: speaker, time: data.time }) : null,
     activity.length ? h('div', { className: 'bt-agent-activity' }, activity.map((line, index) => h('div', { key: index, className: 'bt-agent-act', title: line }, h('span', { className: 'bt-agent-act-mark', 'aria-hidden': true }), h('span', { className: 'bt-agent-act-text' }, activityParts(line))))) : null,
-    reasoning ? h(ThinkingRow, {
-      text: reasoning, live: thinking !== undefined, viewKey: `${sessionId}:${data.turn}`, textInteractionSource,
-      // The live clock counts the settled steps too: backing `at` by the settled
-      // time makes one Elapsed show settled + running.
-      ...(thinking !== undefined ? { at: typeof thinking.time === 'number' ? thinking.time - (ms ?? 0) : undefined } : { ms }),
-    }) : null,
     texts.length ? h(Fragment, null,
       texts.some(text => text.length >= 1200) ? h(AnswerQuestionLink, { key: sessionId, turn: data.turn }) : null,
       h(Bubbles, { texts, roster, selfId, actions, streaming: running, sessionId, msgKey: `${sessionId}:${data.turn}:${node.key ?? data.seq ?? ''}`, useUi, mentions, fold: FOLD_HUGE, time: speaker === undefined ? data.time : undefined, textInteractionSource })) : null)

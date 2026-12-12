@@ -907,6 +907,18 @@ export function install(rt) {
       }
     }
 
+    // 5. The Bot's own tool switches (`bot.toolsOff`). A team tool lives in the
+    // Agent's own scope, so it goes through `scopedDenied` (the runtime unmounts it
+    // and mounts it again when the switch comes back); an inherited DSH tool goes
+    // through `exact` (the runtime masks it with restrict()).
+    if (botId) {
+      const teamNames = new Set(rt.teamTools.map(tool => tool?.name).filter(Boolean))
+      for (const name of rt.botToolsOffFor?.(botId) ?? []) {
+        if (teamNames.has(name)) scopedDenied.add(name)
+        else exact.add(name)
+      }
+    }
+
     // Tools registered by currently active, non-disabled plugins (e.g. built-in `browser_open`
     // when an installed DSH browser plugin like Ego Lite is inactive) must never be blocked by
     // an inactive bundle's overlapping tool prefix.
@@ -951,7 +963,7 @@ export function install(rt) {
         const offForBot = botId !== undefined && Array.isArray(store.offFor?.[id])
           ? store.offFor[id].includes(botId)
           : false
-        return { id, on: globally && !offForBot, offForBot, global: globally, tools: [...desc.toolPrefixes] }
+        return { id, name: desc.name, locales: desc.locales, on: globally && !offForBot, offForBot, global: globally, tools: [...desc.toolPrefixes] }
       })
       .sort((a, b) => a.id.localeCompare(b.id))
   }

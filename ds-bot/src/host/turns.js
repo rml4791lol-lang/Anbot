@@ -1632,7 +1632,11 @@ export function install(rt) {
         const replyText = () => {
           // The chat template's stop markers are not what the turn said: strip them
           // before the reply is judged empty, stored, or sent (#14).
-          const reply = texts.map(text => stripControlMarkers(wroteCall ? stripWrittenCalls(text) : text)).join('\n\n').trim()
+          const said = texts.map(text => stripControlMarkers(wroteCall ? stripWrittenCalls(text) : text))
+          // A text that is nothing but a silent marker is plumbing, not a reply: it
+          // drops out here, so a sidebar preview, a push, and an IM channel never
+          // carry it. A turn with nothing else left stays silent as a whole.
+          const reply = said.filter(text => !isSilentTurnText(text)).join('\n\n').trim()
           if (wroteCall && reply === '') return 'Tried to run a tool but wrote the call as text, so it did not run.'
           if (cutOff) return reply === '' && wroteText ? CUT_OFF_NOTE : cutOffText(reply)
           return reply

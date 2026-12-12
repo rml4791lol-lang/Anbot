@@ -891,6 +891,12 @@ function decide(body) {
   if (/^\s*(?:想想|思考|think)/i.test(userText)) {
     return [think('用户想让我认真想一下。先拆成三件事：目标、约束、下一步。'), text('想了一下，建议分三步走：先定目标，再看约束，最后定下一步。')]
   }
+  // 强调 <tool> <json>: call the named tool even when it is not in the tool list, so a
+  // bench can see what the host answers when a model asks for a tool that was
+  // switched off. The only command that ignores the list it was given.
+  if ((order = /^强调\s*(\S+)(?:\s+([\s\S]+))?$/.exec(userText))) {
+    try { return [tool(order[1], order[2] ? JSON.parse(order[2]) : {})] } catch { return [text(`Bad JSON for ${order[1]}.`)] }
+  }
   return [text(`收到：${userText.slice(0, 60)}`), text('还有别的要我盯的吗？')]
 }
 

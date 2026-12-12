@@ -1,7 +1,7 @@
 import { Component, createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ACCENT_INKS, INKS } from '../../../client/inks.js'
 import { isMainOf } from '../../reply-view/client.sources.js'
-import { MESSAGE_WIDTH, allThemes, effectsOf, flatWidthOf, layoutOf, thinkingShown, widthOf } from '../../../client/themes.js'
+import { MESSAGE_WIDTH, allThemes, effectsOf, flatWidthOf, layoutOf, widthOf } from '../../../client/themes.js'
 import { SetRow, SetSection } from '../../ui-kit/client.widgets.js'
 import { GlobeIcon } from '../../ui-kit/client.panel-parts.js'
 import { Switch } from '../../ui-kit/client.widgets.js'
@@ -237,7 +237,6 @@ function LookPreview({ roster, prefs }) {
         h('span', { className: 'bt-look-name' }, bot.name)))),
     h('div', { className: 'bt-look-chat' },
       h('div', { className: 'bt-look-user', style: { maxWidth: `${width}%` } }, t('Plan a three-day trip to Kyoto.')),
-      thinkingShown(prefs) ? h('div', { className: 'bt-look-think' }, h(ClockIcon), t('Thought for a few seconds'), h(ChevronRightIcon)) : null,
       h('div', { className: 'bt-look-bot', style: { maxWidth: `${flat ? flatWidthOf(prefs) : width}%` } },
         t('Day one: the eastern temples. Day two: Arashiyama. Day three: Nishiki Market and a quiet tea house.')),
       h('div', { className: 'bt-look-composer' }, h('span', { className: 'bt-look-placeholder' }, t('Message')), h('span', { className: 'bt-look-send' }, h(ArrowUpIcon)))))
@@ -294,8 +293,7 @@ function AppearancePage({ roster, actions, run, dsh }) {
       h(SetRow, { label: t('Message layout') }, h(Choice, { label: t('Message layout'), value: layoutOf(prefs), options: LAYOUTS, pick: id => run(actions.setPrefs({ layout: id })) })),
       // The flat layout's text has a width of its own; the bubble width stays for the user's messages.
       layoutOf(prefs) === 'flat' ? h(SetRow, { label: t('Text width') }, h(WidthSlider, { label: t('Text width'), value: flatWidthOf(prefs), save: flatWidth => run(actions.setPrefs({ flatWidth })) })) : null,
-      h(SetRow, { label: t('Bubble width') }, h(WidthSlider, { label: t('Bubble width'), value: widthOf(prefs), save: width => run(actions.setPrefs({ width })) })),
-      h(SetRow, { label: t('Show thinking') }, h(Switch, { label: t('Show thinking'), on: thinkingShown(prefs), onChange: thinking => run(actions.setPrefs({ thinking })) }))),
+      h(SetRow, { label: t('Bubble width') }, h(WidthSlider, { label: t('Bubble width'), value: widthOf(prefs), save: width => run(actions.setPrefs({ width })) }))),
     h(SetSection, { key: 'work', title: t('Work status') },
       h(SetRow, { label: t('Work status') }, h(Choice, {
         label: t('Work status'), value: workStatusOf(prefs), options: WORK_STATUSES,
@@ -386,7 +384,8 @@ function GeneralPage({ roster, actions, run, dsh, openAdvanced = 0 }) {
         h(SetRow, { key: 'bg', label: t('Background commands after (seconds)') },
           h(SecondsField, { label: t('Background commands after (seconds)'), value: prefs.backgroundAfterSec ?? BACKGROUND_AFTER_SEC, save: backgroundAfterSec => run(actions.setPrefs({ backgroundAfterSec })) })),
         actions.setSurface && !inAgentMode
-          ? h(SetRow, { key: 'classic', label: t('Classic Agent mode') }, h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.setSurface('agent') }, t('Switch')))
+          ? h(SetRow, { key: 'classic', label: t('Classic Agent mode'), hint: t('Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team.') },
+            h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.setSurface('agent') }, t('Switch')))
           : null,
         ...more.map(id => dshItem(dsh, id)),
       ] : null),

@@ -108,7 +108,21 @@ const fixture = await build({
               h('button', { id: 'portal-pick', type: 'button', role: 'menuitemradio', onClick: () => { setPickedModel('DeepSeek Pro'); setMenuOpen(false) } }, 'DeepSeek Pro')),
             document.body) : null)
       }
-      createRoot(document.getElementById('root')).render(h(document.getElementById('root').dataset.fixture === 'popups' ? PopupFixture : Fixture))
+      function RailFixture() {
+        const dialogRef = useRef(null)
+        const [tour, setTour] = useState(null)
+        return h('div', { className: 'bt-settings-layer' },
+          h('div', { className: 'bt-settings', ref: dialogRef },
+            h('div', { className: 'bt-settings-rail' },
+              h('button', { type: 'button', className: 'bt-set-search', 'data-tour': 'search' }, 'Search'),
+              h('nav', { className: 'bt-settings-nav' })),
+            h('main', { className: 'bt-settings-main' },
+              h('div', { className: 'bt-ov-team' },
+                h('button', { id: 'bot-card', type: 'button', className: 'bt-ov-bot' }, 'Chief')),
+              h('button', { onClick: () => setTour({ mode: 'full', nonce: 1 }) }, 'Open guide')),
+            h(SettingsTour, { tour, currentPage: 'overview', dialogRef, hasProviders: false, onNavigate: () => {}, onDismiss: () => setTour(null) })))
+      }
+      createRoot(document.getElementById('root')).render(h(document.getElementById('root').dataset.fixture === 'popups' ? PopupFixture : document.getElementById('root').dataset.fixture === 'rail' ? RailFixture : Fixture))
     `,
   },
   bundle: true, format: 'iife', platform: 'browser', write: false, logLevel: 'silent',
@@ -356,5 +370,25 @@ test('Settings guide keeps owned portaled .bt-menu controls interactive while di
         } finally { await page.close() }
       })
     }
+  } finally { await browser.close() }
+})
+
+test('the guide card for the rail search stays inside the rail, clear of the Bot cards', async () => {
+  const browser = await launchBrowser()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 860 } })
+    try {
+      await page.setContent(`<style>${botOwnCss(SHELL_CSS)} *{animation:none!important;transition:none!important}</style><div id="root" data-fixture="rail"></div>`)
+      await page.addScriptTag({ content: fixture.outputFiles[0].text })
+      await page.getByRole('button', { name: 'Open guide', exact: true }).click()
+      await page.locator('.bt-tour-layer[data-tour-step="search"] .bt-tour-spot').waitFor()
+      await page.locator('.bt-tour-layer[data-tour-step="search"] .bt-tour-card').waitFor()
+      const card = await page.locator('.bt-tour-card').boundingBox()
+      const rail = await page.locator('.bt-settings-rail').boundingBox()
+      const botCard = await page.locator('#bot-card').boundingBox()
+      assert.ok(card.x + card.width <= rail.x + rail.width, 'the card stays inside the settings rail')
+      assert.ok(card.x + card.width <= botCard.x, 'the card does not reach the Bot cards')
+      assert.ok(card.y > rail.y, 'the card sits below the highlighted search box')
+    } finally { await page.close() }
   } finally { await browser.close() }
 })

@@ -440,7 +440,7 @@ test('Settings search opens as a palette from the rail or ⌘K, finds settings, 
     assert.ok(searchInput())
 
     // Exact visible control labels match.
-    for (const q of ['Show thinking', 'Bot animation', 'Bring up related memory', 'Background commands', 'Bubble width']) {
+    for (const q of ['Bot animation', 'Bring up related memory', 'Background commands', 'Bubble width']) {
       type(q)
       assert.ok(hits().length >= 1, `search should match "${q}"`)
     }
@@ -585,6 +585,15 @@ test('SettingsTour auto-runs once on first open, catches Escape before Settings,
     // Smart card placement keeps popover inside dialog bounds on desktop and mobile.
     const railPos = placeCard({ left: 10, top: 16, width: 192, height: 32, dialogW: 1100, dialogH: 780 }, 304, 140)
     assert.ok(railPos.left > 202, 'left-rail target places card to the right')
+    // A rail target in the Settings rail keeps its card inside that rail: a card
+    // beside the rail lands on the page's first row, the Overview's Bot cards.
+    const railCard = placeCard({ left: 4, top: 10, width: 204, height: 44, dialogW: 1100, dialogH: 780 }, 304, 140, 212)
+    assert.ok(railCard.left >= 4, 'the rail card sits on the target')
+    assert.ok(railCard.left + railCard.width <= 212, 'the rail card stays inside the rail')
+    assert.ok(railCard.top > 54, 'the rail card sits below the highlighted control')
+    // A page target just right of the rail is not a rail target: its card is not squeezed into the rail.
+    const besideRail = placeCard({ left: 214, top: 10, width: 300, height: 44, dialogW: 1100, dialogH: 780 }, 304, 140, 212)
+    assert.equal(besideRail.width, undefined, 'a page target beside the rail keeps its full card')
     const belowPos = placeCard({ left: 240, top: 80, width: 500, height: 100, dialogW: 1100, dialogH: 780 }, 304, 140)
     assert.ok(belowPos.top >= 190, 'upper content target places card below')
     const abovePos = placeCard({ left: 240, top: 600, width: 500, height: 120, dialogW: 1100, dialogH: 780 }, 304, 140)
@@ -1059,7 +1068,7 @@ test('Overview fixes a missing API key in place, marks the Bots it stops, and su
     const value = at => textOf(findAll(tiles[at], n => n.props?.className === 'bt-ov-value')[0])
     assert.equal(value(0), '1models')
     assert.equal(value(3), '3.5Ktokens')
-    assert.equal(value(4), '1active')
+    assert.equal(value(4), '1enabled')
 
     // Bot models' offer lists only the Bots that would move, and none shows when none would.
     const offerOf = ref => {
@@ -1177,4 +1186,136 @@ test('search names a model by provider when two share a name, and offers no swit
   assert.deepEqual(titles, ['Switch Bots to DeepSeek Chat · Router…'])
   const local = [{ id: 'l', name: 'L', model: 'local-codex-cli/default' }]
   assert.equal(searchHits('deepseek chat', { roster: { bots: local, rooms: [], models } }).filter(hit => hit.kind === 'action').length, 0)
+})
+
+test('the classic Agent mode entry says what it is, where the Bots are, and how to come back', async () => {
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { SettingsDialog } = mod.exports
+    const surfaces = []
+    const actions = {
+      openSettings() {},
+      closeSettings() {},
+      setPrefs: () => Promise.resolve(),
+      providers: () => Promise.resolve({ available: true, providers: [], revision: 1 }),
+      deepseekServices: () => Promise.resolve(null),
+      folders: () => Promise.resolve({ team: '/work' }),
+      schedules: () => Promise.resolve({ available: true, tasks: [] }),
+      diagnostics: () => Promise.resolve({ entries: [], total: 0, markdown: '' }),
+      repoStars: () => Promise.resolve(null),
+      setSurface: surface => { surfaces.push(surface) },
+      surfaceMode: () => 'bot',
+    }
+    const draw = () => harness.render(harness.React.createElement(SettingsDialog, { page: 'general', id: null, roster: baseRoster, actions, useUpdate: sel => sel({}) }))
+    let tree = draw()
+    const collapse = findAll(tree, n => n.type === 'button' && n.props?.className === 'bt-set-row bt-set-collapse')[0]
+    assert.ok(collapse, 'General has an Advanced section')
+    collapse.props.onClick()
+    tree = draw()
+
+    const row = findAll(tree, n => n.props?.className === 'bt-set-row' && textOf(n).includes('Classic Agent mode'))[0]
+    assert.ok(row, 'the classic Agent mode entry sits in Advanced')
+    const hint = findAll(row, n => n.props?.className === 'bt-set-hint')[0]
+    assert.ok(hint, 'the entry carries a sentence of its own')
+    // One sentence: it says what the mode is, where the Bots are, and how to come back.
+    assert.match(textOf(hint), /Plain DSH without the Bot team/)
+    assert.match(textOf(hint), /Anbot mode/)
+    assert.equal(textOf(hint).split('.').filter(part => part.trim() !== '').length, 1, 'the explanation is one sentence')
+
+    // The entry still switches, and it says where the way back is.
+    const button = findAll(row, n => n.type === 'button' && textOf(n) === 'Switch')[0]
+    assert.ok(button)
+    button.props.onClick()
+    assert.deepEqual(surfaces, ['agent'])
+    harness.unmount()
+  })
+})
+
+test('the Overview counts the enabled tasks the Automation page counts, and opens that page', async () => {
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { SettingsDialog } = mod.exports
+    const opened = []
+    const actions = {
+      openSettings: page => opened.push(page),
+      closeSettings() {},
+      setPrefs: () => Promise.resolve(),
+      providers: () => Promise.resolve({ available: true, providers: [], revision: 1 }),
+      usage: () => Promise.resolve({ now: '2026-11-21 10', scanning: false, rows: [] }),
+      // The team's own view knows nothing of the task the Automation page shows.
+      schedules: () => Promise.resolve({ available: true, tasks: [] }),
+      // The Automation page's own list, the source its "Enabled" tab counts.
+      scheduleCatalog: () => Promise.resolve([
+        { id: 't1', status: 'active', kind: 'daily', time: '09:00', scheduledAt: '2099-01-01T09:00:00Z' },
+        { id: 't2', status: 'paused', kind: 'daily', time: '09:00', scheduledAt: '2099-01-01T09:00:00Z' },
+        { id: 't3', status: 'ended', kind: 'daily', time: '09:00', scheduledAt: '2099-01-01T09:00:00Z' },
+      ]),
+      // DSH's Automation page is there, so the tile counts its tasks and opens it.
+      hasAutomation: () => true,
+      openAutomation: () => opened.push('automation'),
+    }
+    const draw = () => harness.render(harness.React.createElement(SettingsDialog, { page: 'overview', id: null, roster: baseRoster, actions, useUpdate: sel => sel({}) }))
+    draw()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    draw()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const tree = draw()
+    const tiles = findAll(tree, n => n.type === 'button' && n.props?.className === 'bt-ov-tile')
+    const scheduled = tiles.find(tile => textOf(tile).includes('Scheduled tasks'))
+    assert.ok(scheduled, 'Overview has a scheduled tasks tile')
+    assert.equal(textOf(findAll(scheduled, n => n.props?.className === 'bt-ov-value')[0]), '1enabled', 'the tile counts the enabled tasks the Automation page counts')
+    assert.match(textOf(scheduled), /enabled/, 'the tile says the tasks are enabled, not running')
+    // The number and the list it opens are the same one.
+    scheduled.props.onClick()
+    assert.deepEqual(opened, ['automation'], 'the tile opens the Automation page it counted')
+    harness.unmount()
+  })
+})
+
+test('without the Automation page the Overview counts the team\'s own tasks and opens them', async () => {
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { SettingsDialog } = mod.exports
+    const opened = []
+    const actions = {
+      openSettings: page => opened.push(page),
+      closeSettings() {},
+      setPrefs: () => Promise.resolve(),
+      providers: () => Promise.resolve({ available: true, providers: [], revision: 1 }),
+      usage: () => Promise.resolve({ now: '2026-11-21 10', scanning: false, rows: [] }),
+      schedules: () => Promise.resolve({ available: true, tasks: [
+        { id: 't1', status: 'active', kind: 'daily', time: '09:00', scheduledAt: '2099-01-01T09:00:00Z' },
+      ] }),
+      // DSH's Automation tasks are off: there is no page to count or open.
+      hasAutomation: () => false,
+      openAutomation: () => opened.push('automation'),
+    }
+    const draw = () => harness.render(harness.React.createElement(SettingsDialog, { page: 'overview', id: null, roster: baseRoster, actions, useUpdate: sel => sel({}) }))
+    draw()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    draw()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const tree = draw()
+    const tiles = findAll(tree, n => n.type === 'button' && n.props?.className === 'bt-ov-tile')
+    const scheduled = tiles.find(tile => textOf(tile).includes('Scheduled tasks'))
+    assert.equal(textOf(findAll(scheduled, n => n.props?.className === 'bt-ov-value')[0]), '1enabled', 'the tile counts the team\'s own tasks')
+    scheduled.props.onClick()
+    assert.deepEqual(opened, ['schedules'], 'the tile opens the team\'s own task page')
+    harness.unmount()
+  })
 })

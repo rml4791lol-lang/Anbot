@@ -2,7 +2,7 @@ import { createElement as h, Fragment, useEffect, useLayoutEffect, useMemo, useR
 import { isMuted, toggleMuted } from '../../notify/client.notifications.js'
 import { isMainOf } from '../../reply-view/client.sources.js'
 import { currentPart } from '../../../client/text.js'
-import { GearIcon, PinIcon, UnreadIcon, PencilIcon, StarLineIcon, CopyIcon, HideIcon, TrashIcon, DuplicateIcon, SignOutIcon, GaugeIcon } from '../../../client/icons.js'
+import { GearIcon, PinIcon, UnreadIcon, PencilIcon, StarLineIcon, CopyIcon, HideIcon, TrashIcon, DuplicateIcon, SignOutIcon, GaugeIcon, StackIcon } from '../../../client/icons.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
 import { stepMenuFocus, useViewport, viewBottom } from '../../../client/motion.js'
 import { t } from '../../../client/i18n.js'
@@ -58,6 +58,9 @@ export function ContextMenu({ menu, roster, actions, useWork, leaving = false })
       // The primary Main Bot has no page: the host registers `lead:<id>` for mainBotIds[1..] only,
       // so offering it here would close the panel and open nothing.
       bot && isMainBot && !isTile && typeof actions.openLead === 'function' ? [t('Open its page'), GaugeIcon, () => actions.openLead(bot.id)] : null,
+      // A professional Bot's card is its own page, and its row opens the conversation
+      // now (the owner, 2026-12-12): the card is reached from here.
+      bot && !isMainBot && typeof actions.openBot === 'function' ? [t('Open its card'), StackIcon, () => actions.openBot(bot.id)] : null,
       bot ? [t('Duplicate'), DuplicateIcon, async () => { const copy = await actions.duplicateBot(bot.id); actions.openSession(copy.id) }] : null,
       // An archived Bot is restored first: a Main Bot is never archived.
       bot && !isMainBot && !bot.archived ? [t('Make Main Bot'), StarLineIcon, () => actions.setMain(bot.id, true)] : null,

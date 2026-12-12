@@ -45,9 +45,13 @@ export function BotWorktree({ botId, sessionId, readOnly, openSession, followRes
   const hold = view?.hold
   const ready = observed?.sessionId === sessionId && ['session-ready', 'turn-started'].includes(observed?.state)
   const detail = hold ? t(hold.status === 'held' ? 'You control this worktree' : 'Waiting for the Bot to stop')
-    : view?.canTakeOver === false ? t('Takeover is unavailable for this local Agent.')
+    : view?.canTakeOver === false ? (view.takeoverReason ? hostText(view.takeoverReason) : t('Takeover is unavailable for this local Agent.'))
       : observed ? t(STATES[observed.state]) : (view?.reason ? hostText(view.reason) : view?.reason)
   const root = hold?.root ?? observed?.root
+  // The panel watches the Session's folder, which is not always the Bot's saved one.
+  const folders = view?.sessionFolder && view?.savedFolder && view.sessionFolder !== view.savedFolder
+    ? t('This Session runs in {session}, not in the Bot\'s saved folder {saved}.', { session: view.sessionFolder, saved: view.savedFolder })
+    : null
   const held = hold?.status === 'held' && hold.sessionId === sessionId
   const stopping = hold?.status === 'stopping' && hold.sessionId === sessionId
   const facts = [
@@ -63,6 +67,7 @@ export function BotWorktree({ botId, sessionId, readOnly, openSession, followRes
     h('div', { className: 'bt-section-title' }, t('Worktree control')),
     h('div', { className: 'bt-note', role: 'status' }, detail ?? ''),
     root ? h('p', { className: 'bt-note', style: { overflowWrap: 'anywhere' } }, root) : null,
+    folders ? h('p', { className: 'bt-note', style: { overflowWrap: 'anywhere' } }, folders) : null,
     root && facts.length ? h('dl', null, facts.map(([label, value]) =>
       h('div', { key: label, className: 'bt-kv' }, h('dt', null, label), h('dd', { style: { overflowWrap: 'anywhere' } }, value)))) : null,
     error ? h('p', { className: 'bt-error', role: 'alert' }, error) : null,
