@@ -153,7 +153,10 @@ export function install(rt) {
   // `dir` is a working folder outside the team workspace. Such a Session is made by cwd
   // alone, so it joins no DSH workspace and the user's own project lists stay as they are —
   // unless the folder is already registered as a workspace, which it then joins (#710).
-  async function createSession(title, { dir, agentPreset, presetBinding, sessionId, cwdOnly = false } = {}) {
+  // `bot` is the Bot this Session works for. It is recorded on the Session so a
+  // native Session row can name its Bot without the roster; an unowned Session
+  // (a room's own) passes none.
+  async function createSession(title, { dir, agentPreset, presetBinding, sessionId, cwdOnly = false, bot } = {}) {
     // A Bot's tools run here too; while another dsh holds the team, a new Session would
     // belong to no saved Bot.
     const readOnly = rt.readOnly()
@@ -173,6 +176,7 @@ export function install(rt) {
         .catch(archiveError => rt.warn('anbot: archiving the Session for %s failed: %s', title, archiveError))
       throw error
     }
+    if (bot !== undefined) await rt.markBotSession?.(created.sessionId, bot)
     return created.sessionId
   }
 
@@ -468,6 +472,9 @@ export function install(rt) {
       const presetMounts = builtinPresetValue === undefined ? [] : rt.workflowPresetMounts?.(builtinPresetValue) ?? []
       if (presetMounts.length > 0) state.bots[id].workflowMounts = presetMounts
       if (main) state.mainBotIds.push(id)
+      // The Bot record is complete and its standing known; the Session made above
+      // learns whose it is before the Bot greets anyone.
+      await rt.markBotSession?.(id, state.bots[id])
       // Every created professional Bot leaves its own library entry, so the library grows
       // with the team. A Main Bot is not a profession and does not.
       if (!main) rt.recordBotLibraryEntry?.(state.bots[id])
