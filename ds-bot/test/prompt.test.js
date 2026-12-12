@@ -8,7 +8,7 @@ import { fakeContext } from './fake-ctx.js'
 import { install as installBuiltinPacks, BUILTIN_PACKS } from '../src/features/skills/host/builtin-packs.js'
 import { LAYERED_CARDS } from '../dev/layered-cards.mjs'
 
-function start({ state = { mainBotIds: ['lead'] } } = {}) {
+function start({ state = { mainBotIds: ['lead'] }, executes = false } = {}) {
   const ctx = fakeContext()
   const bots = new Map([
     ['main', { name: 'Chief' }],
@@ -21,6 +21,7 @@ function start({ state = { mainBotIds: ['lead'] } } = {}) {
     botOf: id => bots.get(id),
     roomOf: id => id === 'room' ? {} : undefined,
     isMain: id => id === 'main',
+    featureEnabledFor: (botId, id) => executes && id === 'anbot:lead-executes',
   })
   const prompt = id => [
     ctx.sections.get('bot-team-rules').text({ agent: { id } }),
@@ -247,6 +248,41 @@ test('a Bot that is unsure offers tap-to-answer buttons, and a dispatched task i
   assert.match(prompt('main'), /When the user speaks to you in this chat, answer them/)
   assert.match(prompt('main'), /report that result back to Anbot/)
   assert.doesNotMatch(prompt('worker'), /You do not execute the work/)
+})
+
+test('switched to work directly, Anbot may do the work and specialist work still goes to a 负责人', (t) => {
+  const state = { mainBotIds: ['main'] }
+  const off = start({ state })
+  const on = start({ state, executes: true })
+  t.after(() => { off.ctx.dispose(); on.ctx.dispose() })
+  const offText = off.prompt('main')
+  const onText = on.prompt('main')
+  assert.match(offText, /You do not do the work/)
+  assert.match(offText, /You do not execute the work/)
+  assert.doesNotMatch(onText, /You do not do the work/)
+  assert.doesNotMatch(onText, /You do not execute the work/)
+  assert.match(onText, /You may do the work yourself/)
+  assert.match(onText, /read and write files, run commands, search, browse, or start a background task/)
+  assert.match(onText, /specialist work still goes to the 负责人/)
+  assert.match(onText, /repair the code yourself/)
+  assert.match(onText, /do the build yourself/)
+  // The switch changes no shared rule and no other Bot's prompt.
+  assert.equal(off.prompt('worker'), on.prompt('worker'))
+  const bullets = onText.split('\n').filter(line => line.startsWith('- '))
+  assert.equal(bullets.length, RULE_COUNTS.main)
+  assert.equal(new Set(bullets).size, bullets.length)
+})
+
+test('switched to work directly, a 负责人 still reports to Anbot and hands specialist work on', (t) => {
+  const on = start({ state: { mainBotIds: ['lead'] }, executes: true })
+  t.after(() => on.ctx.dispose())
+  const text = on.prompt('main')
+  assert.match(text, /You may do the work yourself/)
+  assert.match(text, /specialist work still goes to the professional Bot for that domain/)
+  assert.match(text, /report the result back to Anbot, not the user/)
+  assert.doesNotMatch(text, /You do not do the work/)
+  assert.doesNotMatch(text, /Do not edit the files yourself/)
+  assert.match(text, /repair the code yourself/)
 })
 
 test('Anbot tells the user only the result, and a 负责人 reports back to Anbot', (t) => {

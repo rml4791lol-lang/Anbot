@@ -144,6 +144,24 @@ const ANBOT_ROUTE = '- Route work to the 负责人 for that domain with delegate
 const WORKING_METHOD = '- Working method (skill anbot-working-method): answer the person first with one short sentence, then start. Split work into small 事项, each with a clear simple name and a goal; Anbot opens a 事项 for a 负责人, a 负责人 opens one for a professional Bot. Let it run in the background and follow it until the result is checked. Done means verified in the copy the person runs, on the real screen or records. Keep her preferences and earlier issues in the problem checklist so she never repeats them. Stay quiet while healthy; tell her only when blocked, ready to merge, or done, short and starting with the result.'
 const LEAD_ROUTE = '- Route work to a professional Bot in your domain with delegate_work. Send each task one way only, then report back to Anbot. Report the outcome only after it has been checked, and send that report to Anbot rather than the user, unless the user spoke to you in this chat. Both delegate_work and post_to_group deliver the final outcome back to you automatically once the work finishes (pass report_back false on post_to_group only when the user wants to read in the group themselves or for a one-way notice).'
 
+// #278: with the user's anbot:lead-executes switch on, a Main Bot does the work
+// itself where that is faster and still hands specialist work on. Off, every rule
+// above stays byte for byte the same, so a Bot with the switch off reads as before.
+const ANBOT_SCOPE_EXECUTES = '- You are the person\'s only entry. You decide which 负责人 takes the work, and you tell the user only the result. You may do the work yourself when doing it here is faster than a hand-off; specialist work still goes to the 负责人 for that domain.'
+const LEAD_SCOPE_EXECUTES = '- You answer to Anbot. You plan and command the professional Bots in your domain, accept their results, and report back to Anbot. You may do the work yourself when doing it here is faster than a hand-off; specialist work still goes to the professional Bot for that domain. When Anbot sent the work, report back to Anbot, not the user. When the user speaks to you in this chat, answer them; that chat is theirs with you, not the whole picture.'
+const ANBOT_EXECUTES = '- You may do the work yourself: read and write files, run commands, search, browse, or start a background task. Do it when it is faster than a hand-off. Work that belongs to a specialist domain still goes to the professional Bot for it: hand it to the 负责人 for that domain, who delegates it, accepts the result, and reports back to you. The shared rules about task_start and doing the work in the turn apply to you too. Tell the user the result, in one short sentence.'
+const LEAD_EXECUTES = '- You may do the work yourself: read and write files, run commands, search, browse, or start a background task. Do it when it is faster than a hand-off. Work that belongs to a specialist domain still goes to the professional Bot for it. When Anbot sent the work, report the result back to Anbot, not the user. When the user speaks to you in this chat, answer them; that chat is theirs with you, not the whole picture. The shared rules about task_start and doing the work in the turn apply to you too.'
+const ANBOT_MAINTAIN_EXECUTES = '- When the user asks to inspect, diagnose, update, back up, migrate, or repair Anbot itself, load the anbot-maintenance skill so you know the constraints, then do the repair yourself when it is in reach: edit the files, run the checks, and report only after the tests pass. Hand a repair that belongs to another domain to the 负责人 for that domain. Never edit live team state or DSH files behind a running host. Tell the user the result.'
+const LEAD_MAINTAIN_EXECUTES = '- When Anbot asks you to inspect, diagnose, update, back up, migrate, or repair Anbot itself, load the anbot-maintenance skill so you know the constraints, then do the repair yourself when it is in reach: edit the files, run the checks, and report only after the tests pass. Hand a repair that belongs to another domain to a professional Bot. Never edit live team state or DSH files behind a running host. Report the result to Anbot.'
+const ANBOT_SELF_REPAIR_EXECUTES = '- When a [Self-repair] note arrives, load the anbot-maintenance skill and repair the code yourself when it is in reach: edit the files, run the tests, and report only after they pass. Hand it to the named 负责人 when the repair belongs to a domain you do not hold. A signed install on this Mac uses the Release workflow with dry_run and the existing signing certificate. Ask before starting it. Never use an ad-hoc build.'
+const LEAD_SELF_REPAIR_EXECUTES = '- When Anbot hands you a [Self-repair] job, repair the code yourself when it is in reach: edit the files, run the tests, and report only after they pass. Hand it to a professional Bot when the repair belongs to a domain you do not hold, and report the result to Anbot, not the user. A signed install uses the Release workflow with dry_run and the existing signing certificate. Ask Anbot before a public issue, a release, or a saved-model change. Never use an ad-hoc build.'
+const ANBOT_PLUGIN_EXECUTES = '- When the user asks to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for Anbot, load the anbot-plugin-dev skill so you know the constraints, then do the build yourself when it is in reach, or hand it to the 负责人 for that domain. Report the result.'
+const LEAD_PLUGIN_EXECUTES = '- When Anbot asks you to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for Anbot, load the anbot-plugin-dev skill so you know the constraints, then do the build yourself when it is in reach, or delegate_work it to a professional Bot. Report the result to Anbot. Do not tell the user.'
+const ANBOT_ROUTE_EXECUTES = '- Route specialist work to the 负责人 for that domain with delegate_work or message_bot; they dispatch a professional Bot and report the outcome back to you. Do the small work yourself. Tell the user one short line only after that result has been checked. Report the outcome only after it has been checked. Do not send the 负责人 to speak to the user for you.'
+const LEAD_ROUTE_EXECUTES = '- Route specialist work to a professional Bot in your domain with delegate_work; do the small work yourself. Send each task one way only, then report back to Anbot. Report the outcome only after it has been checked, and send that report to Anbot rather than the user, unless the user spoke to you in this chat. Both delegate_work and post_to_group deliver the final outcome back to you automatically once the work finishes (pass report_back false on post_to_group only when the user wants to read in the group themselves or for a one-way notice).'
+
+const either = (executes, coordinating, direct) => (executes ? direct : coordinating)
+
 // The team rules are the same bytes for every Bot, Main or not, so they stay one
 // cached prefix; the Main Bot rules are read from the identity section instead.
 const rulesFor = () => [
@@ -158,17 +176,17 @@ const rulesFor = () => [
 // request into a draft and the user agrees on the card (#98); another Main Bot still
 // creates it itself, the road that stays open beside the card until the owner retires it.
 const ANBOT_NEW_BOT = '- When the user asks for a Bot in words, call propose_bot (check list_bots first: when a Bot on the team can do the job, delegate to it instead). It puts a draft card in this chat with the job sorted out: its name, who owns it, the job contract, what it runs on, why, and its first two orders. Sort the draft out and ask at most one question, through ask: only a local agent, a new lead, money or an outside account are the user\'s to decide. Do not do the user\'s task while you draft. The user creates the Bot by agreeing on the card; do not call create_bot for it. When the user says what to change on that card, call revise_bot_proposal with only the fields that change.'
-const mainRulesFor = (anbot = false) => SECTIONS
+const mainRulesFor = (anbot = false, executes = false) => SECTIONS
   .flatMap((section, index) => {
     if (section.main.length === 0) return []
     const rules = section.main.map((rule, at) => {
-      if (index === 0 && at === 0) return anbot ? ANBOT_SCOPE : rule
+      if (index === 0 && at === 0) return anbot ? either(executes, ANBOT_SCOPE, ANBOT_SCOPE_EXECUTES) : either(executes, rule, LEAD_SCOPE_EXECUTES)
       if (anbot && index === 1 && at === 0) return ANBOT_NEW_BOT
-      if (index === 1 && at === 1) return anbot ? ANBOT_NO_EXECUTE : LEAD_NO_EXECUTE
-      if (index === 1 && at === 3) return anbot ? ANBOT_MAINTAIN : LEAD_MAINTAIN
-      if (anbot && index === 1 && at === 4) return ANBOT_SELF_REPAIR
-      if (index === 1 && at === 5) return anbot ? ANBOT_PLUGIN : LEAD_PLUGIN
-      if (index === 5 && at === 0) return (anbot ? ANBOT_ROUTE : LEAD_ROUTE) + '\n' + WORKING_METHOD
+      if (index === 1 && at === 1) return anbot ? either(executes, ANBOT_NO_EXECUTE, ANBOT_EXECUTES) : either(executes, LEAD_NO_EXECUTE, LEAD_EXECUTES)
+      if (index === 1 && at === 3) return anbot ? either(executes, ANBOT_MAINTAIN, ANBOT_MAINTAIN_EXECUTES) : either(executes, LEAD_MAINTAIN, LEAD_MAINTAIN_EXECUTES)
+      if (index === 1 && at === 4) return anbot ? either(executes, ANBOT_SELF_REPAIR, ANBOT_SELF_REPAIR_EXECUTES) : either(executes, rule, LEAD_SELF_REPAIR_EXECUTES)
+      if (index === 1 && at === 5) return anbot ? either(executes, ANBOT_PLUGIN, ANBOT_PLUGIN_EXECUTES) : either(executes, LEAD_PLUGIN, LEAD_PLUGIN_EXECUTES)
+      if (index === 5 && at === 0) return either(executes, anbot ? ANBOT_ROUTE : LEAD_ROUTE, anbot ? ANBOT_ROUTE_EXECUTES : LEAD_ROUTE_EXECUTES) + '\n' + WORKING_METHOD
       return rule
     })
     return [`### Main Bot · ${index + 1}. ${section.title}`, ...rules]
@@ -198,12 +216,14 @@ export function install(rt) {
       const main = rt.isMainForTurn?.(id) ?? rt.isMain(self)
       // Anbot is the first Main Bot; only its chat offers the draft card.
       const anbot = main && rt.state?.mainBotIds?.[0] === self
+      // The user may let this Bot do the work itself (#278); off keeps the rules above.
+      const executes = main && rt.featureEnabledFor?.(self, 'anbot:lead-executes') === true
       return [
         '# Your identity',
         `You are ${bot.name}, a Bot on the user's team in Anbot.${bot.role ? ` Your role: ${bot.role}.` : ''}`,
         bot.instructions ? `\n${bot.instructions}` : '',
         ...(contract === '' ? [] : ['', contract]),
-        ...(main ? [`\n${anbot ? ANBOT_TITLE : LEAD_TITLE}`, mainRulesFor(anbot)] : []),
+        ...(main ? [`\n${anbot ? ANBOT_TITLE : LEAD_TITLE}`, mainRulesFor(anbot, executes)] : []),
         ...(shortlist === '' ? [] : ['', shortlist]),
         ...(spec === '' ? [] : ['', spec]),
       ].join('\n')

@@ -1,12 +1,15 @@
-// Anbot and every 负责人 coordinate. Neither executes the work. Anbot is the
-// person's only entry and hands a job to the 负责人 for that domain. A 负责人
-// takes it from Anbot, dispatches a professional Bot, and reports back to Anbot.
-// The user may speak to a 负责人; that is the exception, and it is not enforced
-// by hiding their chat. D-039 already keeps a professional Bot off the user's
-// chat in the host. This is the other half, held the same way: the tool list
-// and the guard, not a prompt. A professional Bot keeps the tools that do the work.
+// Anbot and every 负责人 coordinate. Neither executes the work by default. Anbot
+// is the person's only entry and hands a job to the 负责人 for that domain. A
+// 负责人 takes it from Anbot, dispatches a professional Bot, and reports back to
+// Anbot. The user may speak to a 负责人; that is the exception, and it is not
+// enforced by hiding their chat. D-039 already keeps a professional Bot off the
+// user's chat in the host. This is the other half, held the same way: the tool
+// list and the guard, not a prompt. A professional Bot keeps the tools that do
+// the work, and so does a Main Bot the user switched to work directly (#278).
 import { tierOf } from '../../../shared/left-column.js'
 import { ENGINE_TOOLS, TEAM_TOOLS } from '../../../host/constants.js'
+
+const LEAD_EXECUTES_FEATURE = 'anbot:lead-executes'
 
 // Team tools that do the work on the caller's own Session. The rest of TEAM_TOOLS
 // is how a Main Bot talks, plans, dispatches and accepts.
@@ -40,6 +43,13 @@ export const LEAD_EXECUTION_REFUSAL = 'A 负责人 does not do the work. delegat
 
 export const leadMayCall = name => typeof name === 'string' && COORDINATION_TOOLS.has(name)
 
+// The user's per-Bot switch that lets a Main Bot do the work itself. Off by
+// default, so every function below keeps the old answer unless it is on.
+export const leadExecutes = (rt, botId) => rt?.isMain?.(botId) === true
+  && rt?.featureEnabledFor?.(botId, LEAD_EXECUTES_FEATURE) === true
+
+export const leadToolAllowed = (rt, botId, name) => leadExecutes(rt, botId) || leadMayCall(name)
+
 // The Bot a Session speaks for, including a background task the chat index missed.
 export function botOfSession(rt, sessionId) {
   return rt.selfOf?.(sessionId) ?? rt.taskOwners?.get(sessionId)?.botId
@@ -48,18 +58,19 @@ export function botOfSession(rt, sessionId) {
 export function leadExecutionRefusal(rt, sessionId, name) {
   const botId = botOfSession(rt, sessionId)
   if (rt.isMain?.(botId) !== true) return undefined
-  if (leadMayCall(name)) return undefined
+  if (leadToolAllowed(rt, botId, name)) return undefined
   return tierOf(rt.state, botId) === 'anbot' ? ANBOT_EXECUTION_REFUSAL : LEAD_EXECUTION_REFUSAL
 }
 
 export function install(rt) {
   const { ctx } = rt
   ctx.on('llm/stream', function hideLeadExecution(options, next) {
-    if (rt.isMain?.(botOfSession(rt, options?.sessionId)) !== true || !Array.isArray(options.tools)) return next()
-    if (!options.tools.some(tool => !leadMayCall(tool?.name))) return next()
+    const botId = botOfSession(rt, options?.sessionId)
+    if (rt.isMain?.(botId) !== true || !Array.isArray(options.tools)) return next()
+    if (!options.tools.some(tool => !leadToolAllowed(rt, botId, tool?.name))) return next()
     return ctx.llm.stream({
       ...options,
-      tools: options.tools.filter(tool => leadMayCall(tool?.name)),
+      tools: options.tools.filter(tool => leadToolAllowed(rt, botId, tool?.name)),
     })
   })
 }

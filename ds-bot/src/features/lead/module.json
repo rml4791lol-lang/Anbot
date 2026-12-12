@@ -5,6 +5,8 @@
     "client": "client.js"
   },
   "switch": null,
-  "also": [],
+  "also": [
+    "anbot:lead-executes"
+  ],
   "off": []
 }

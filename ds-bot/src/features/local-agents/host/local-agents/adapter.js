@@ -1465,11 +1465,13 @@ const optionOf = (options, kind) => ((options ?? []).find(entry => entry.kind ==
   ?? (options ?? []).find(entry => (entry.kind ?? '').startsWith(kind)))?.optionId
 
 // A Main Bot's own Session. A throw while resolving the Bot leaves the CLI as it
-// was: this must not take a professional Bot's shell away.
+// was: this must not take a professional Bot's shell away. A Main Bot the user
+// switched to work directly keeps its full CLI (#278).
 export function mainCoordinatesOnly(deps, sessionId) {
   try {
     const botId = deps?.rt?.selfOf?.(sessionId)
-    return deps?.rt?.isMain?.(botId) === true
+    if (deps?.rt?.isMain?.(botId) !== true) return false
+    return deps?.rt?.featureEnabledFor?.(botId, 'anbot:lead-executes') !== true
   } catch {
     return false
   }
