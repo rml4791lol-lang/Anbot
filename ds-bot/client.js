@@ -75754,14 +75754,16 @@ function BotRowMark({ sessionId, useSessions, useRoster }) {
   return (0, import_react115.createElement)("span", { className: "bt-bot-face", "aria-hidden": "true" }, (0, import_react115.createElement)(BotAvatar, { bot, size: 16, badge: false, live: false }));
 }
 function registerRow(slots, roster, row3) {
+  const { id } = row3;
+  const icon3 = (props) => BotPanelIcon({ ...props, id });
   return slots.inject("sidebar.panellist", () => slots.register({
     name: "sidebar.panellist",
-    id: row3.id,
+    id,
     order: row3.order,
     locale: NAMESPACE,
     label: () => row3.name,
     inject: () => ({ hooks: { roster } })
-  }, BotPanelIcon));
+  }, icon3));
 }
 function installBotPanelRows(slots, roster) {
   const held = /* @__PURE__ */ new Map();

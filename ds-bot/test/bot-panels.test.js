@@ -74,7 +74,7 @@ async function mount(element) {
   }
 }
 
-test('one panel row per Bot, Main Bots first, each labelled with the Bot name', () => {
+test('one panel row per Bot, Main Bots first, each labelled with the Bot name', async () => {
   const slots = fakeSlots()
   const roster = sourceOf(team())
   const stop = installBotPanelRows(slots, roster)
@@ -91,7 +91,12 @@ test('one panel row per Bot, Main Bots first, each labelled with the Bot name', 
   // A professional Bot never sorts above a Main Bot, whatever its roster place.
   assert.ok(slots.entries[0].options.order < slots.entries[1].options.order)
   assert.equal(scout.options.inject().hooks.roster, roster)
-  assert.equal(scout.component, BotPanelIcon)
+  // The sidebar hands a row's entry only { size, active }, so each row closes
+  // over its own id and draws its own Bot.
+  const useRoster = select => select({ byId: { scout: { id: 'scout', name: 'Scout', color: 'teal' } }, mainBotIds: [] })
+  const glyph = await mount(h(scout.component, { size: 18, active: false, useRoster }))
+  assert.ok(glyph.$('.bt-bot-face-panel .bt-mark'))
+  await glyph.unmount()
   stop()
   assert.deepEqual(slots.entries, [])
 })

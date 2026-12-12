@@ -80,14 +80,19 @@ export function BotRowMark({ sessionId, useSessions, useRoster }) {
 }
 
 function registerRow(slots, roster, row) {
+  // The sidebar draws one row per panel and asks the row's entry only for its
+  // glyph, with { size, active } and no id; each row's glyph therefore closes
+  // over its own id instead of reading one from props.
+  const { id } = row
+  const icon = props => BotPanelIcon({ ...props, id })
   return slots.inject('sidebar.panellist', () => slots.register({
     name: 'sidebar.panellist',
-    id: row.id,
+    id,
     order: row.order,
     locale: NAMESPACE,
     label: () => row.name,
     inject: () => ({ hooks: { roster } }),
-  }, BotPanelIcon))
+  }, icon))
 }
 
 // One panel row per Bot, Main Bots first in Main-Bot order and then the professional
