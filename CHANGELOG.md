@@ -4,6 +4,12 @@ All notable changes to Anbot are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.0.12] - 2026-12-13
+
+### Added
+
+- **The Bot team in DSH's own sidebar.** A new "Native sidebar" switch, on by default, puts the team in the sidebar DeepSeek Harness already draws: one row per Bot, each Bot's own page opening on the native main area, an identity chip in the chat header, and the Bot's face on the rows of its sessions. 工作台 and 图鉴 keep their way in as rows of the same list. Turn the switch off and Anbot's own left column comes back. ([#288](https://github.com/rml4791lol-lang/Anbot/pull/288))
+
 ## [0.0.11] - 2026-12-13
 
 ### Fixed
