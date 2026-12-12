@@ -4,10 +4,19 @@
 html:not([data-fullscreen]) {
   --bt-caption-start: 76px;
 }
-/* The classic Agent view keeps DSH's own controls in the band: the sidebar switch and, while
-   the sidebar is collapsed, the new-session button. `translate` leaves DSH's own placement
-   and animations alone. */
-html:not([data-fullscreen]) [class*="_logoRow"] > [class*="_toggle"],
-html:not([data-fullscreen]) [class*="_collapsed"] [class*="_newSession"] {
-  translate: var(--bt-caption-start) 0;
+/* Both views keep the top strip free for the window: the Bot surface pads its content below
+   it, and the classic Agent view gets the same strip from the app. The classic view also
+   gives DSH's own drag rows their geometry, with its controls carved out of them. */
+html[data-anbot-caption][data-anbot-surface='agent'] [data-window-drag] {
+  -webkit-app-region: drag;
+}
+html[data-anbot-caption][data-anbot-surface='agent'] [data-window-drag] :is(a, button, input, textarea, select, [role='button'], [role='tab'], [role='menuitem'], [contenteditable='true'], [data-window-drag-exclude]) {
+  -webkit-app-region: no-drag;
+}
+html[data-anbot-caption]:not([data-fullscreen]) div[class*='_frame']::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--anbot-caption-height, 0px);
+  -webkit-app-region: drag;
 }
