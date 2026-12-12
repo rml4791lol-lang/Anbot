@@ -215,7 +215,7 @@ test('two manifests with the same id are rejected', (t) => {
   const { errors } = scanFeatureManifests(f.root)
   const duplicate = errorMatching({ errors }, /duplicate id "dex"/)
   assert.ok(duplicate)
-  assert.match(duplicate.message, /control\/dex/)
+  assert.match(duplicate.message, /control[\\/]dex/)
 })
 
 test('an absolute host path is rejected', (t) => {
