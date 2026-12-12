@@ -6,6 +6,8 @@
     "shared": "shared.js"
   },
   "switch": null,
-  "also": [],
+  "also": [
+    "anbot:lead-executes"
+  ],
   "off": []
 }

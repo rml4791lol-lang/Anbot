@@ -23,7 +23,7 @@ import { mentionSpans } from '../shared/mentions.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { plainToolSchema } from './tool-schema.js'
 import { PROFESSIONAL_ASK_REFUSAL, PROFESSIONAL_VIEW_REFUSAL, deliverToUserRefusal } from '../features/ownership/host.js'
-import { install as installLeadExecution, leadExecutionRefusal, leadMayCall } from '../features/lead/host.js'
+import { install as installLeadExecution, leadExecutionRefusal, leadToolAllowed } from '../features/lead/host.js'
 import { viewCardText } from '../features/checkpoints/host.js'
 import { checkShownView, showViewDescription, showViewParameters } from 'deep-view/core'
 import { BUILTIN_PACKS, install as installBuiltinPacks } from '../features/skills/host.js'
@@ -2942,7 +2942,8 @@ export function install(rt) {
     if (assembled === undefined || assembled === null) return assembled
     // A Main Bot's older part is not a live Bot Session, and it still must not
     // be taught the tools that do the work.
-    const lead = rt.isMain?.(rt.selfOf(id)) === true
+    const botId = rt.selfOf(id)
+    const lead = rt.isMain?.(botId) === true
     const botSession = rt.isBotSession(id)
     // A subagent Session that runs a Bot's work is taught only the Bot's own
     // switches here: the hidden-team rules belong to the Bot's own Sessions.
@@ -2952,9 +2953,9 @@ export function install(rt) {
       ? new Set([...hiddenToolGroups(id).flat(), ...hiddenSessionTools(id)])
       : new Set([...(lead ? hiddenToolGroups(id).flat() : []), ...switched])
     const sections = hiddenSectionsFor(id)
-    const dropTool = tool => hidden.has(tool?.name) || (lead && !leadMayCall(tool?.name))
+    const dropTool = tool => hidden.has(tool?.name) || (lead && !leadToolAllowed(rt, botId, tool?.name))
     const dropSection = section => sections.has(section?.name)
-      || (typeof section?.name === 'string' && section.name.startsWith('tool:') && (hidden.has(section.name.slice(5)) || (lead && !leadMayCall(section.name.slice(5)))))
+      || (typeof section?.name === 'string' && section.name.startsWith('tool:') && (hidden.has(section.name.slice(5)) || (lead && !leadToolAllowed(rt, botId, section.name.slice(5)))))
     const filterTools = Array.isArray(assembled.tools) && assembled.tools.some(dropTool)
     const filterSections = Array.isArray(assembled.sections) && assembled.sections.some(dropSection)
     if (!filterTools && !filterSections) return assembled

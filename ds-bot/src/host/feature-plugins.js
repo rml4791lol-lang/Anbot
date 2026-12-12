@@ -27,6 +27,7 @@ export const FEATURES = [
   { id: 'anbot:my-matters', name: 'My matters panel', zh: '我的事项面板', description: 'The 我的事项 panel in the right sidebar.', zhDescription: '右边栏的「我的事项」面板。', category: 'productivity' },
   { id: 'anbot:new-matter', name: 'New matter form', zh: '新建事项表单', description: 'The + button and form for a new matter.', zhDescription: '「+」按钮和新建事项表单。', category: 'productivity' },
   { id: 'anbot:subagents', name: 'Subagents and Agent Teams', zh: '子智能体与团队协作', description: 'Bots may start their own DSH subagents and Agent Teams teammates. A subagent ends with the conversation part that started it and cannot be watched or stopped from the sidebar; for long work use a workflow or hand it to another Bot. Takes effect for new conversations. Off by default.', zhDescription: 'Bot 可以自己开 DSH 子智能体和团队协作的同伴。子智能体会随发起它的那一段对话结束，侧栏看不到也停不了；长时间的活请用工作流，或派给别的 Bot。对新开的对话生效。默认关。', category: 'productivity', perBot: true, defaultEnabled: false },
+  { id: 'anbot:lead-executes', name: 'Main Bot works directly', zh: '主 Bot 直接动手', description: 'The Main Bot may read and write files and run commands itself instead of only handing the work to professional Bots. Specialist work still goes to the Bot for that domain. Off by default.', zhDescription: '主 Bot 可以自己读写文件、跑命令，不再只把活派给专业 Bot；专家域的工作仍然交给对应的 Bot。默认关。', category: 'productivity', perBot: true, defaultEnabled: false },
 ]
 
 export function install(rt) {
