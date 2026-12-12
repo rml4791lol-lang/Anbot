@@ -190,6 +190,55 @@ test('resolving prefers the installed copy, repairs a broken one, and refuses to
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
+test('the version the app ships replaces a usable copy of another version, which stays for a rollback', () => {
+  const dir = temp()
+  try {
+    const dataDir = join(dir, 'data')
+    writeSeed(join(dir, 'seed-1'), '1.2.3')
+    assert.equal(installFromSeed({ dataDir, seedRoot: join(dir, 'seed-1'), log: quiet }).version, '1.2.3')
+    // An app that ships 1.2.4 must run 1.2.4: a copy left by the previous app version still runs,
+    // which is why preferring it would keep the old team under the new app.
+    writeSeed(join(dir, 'seed-2'), '1.2.4')
+    const resolved = resolvePluginSource({ dataDir, seedRoot: join(dir, 'seed-2'), log: quiet })
+    assert.equal(resolved.version, '1.2.4')
+    assert.equal(resolved.dir, join(versionRoot(dataDir, '1.2.4'), 'node_modules', PLUGIN_NAME))
+    assert.deepEqual(readPointers(dataDir), { current: '1.2.4', previous: '1.2.3' })
+    assert.equal(verifyInstall(join(versionRoot(dataDir, '1.2.3'), 'node_modules', PLUGIN_NAME)).version, '1.2.3')
+    assert.deepEqual(readdirSync(pluginRoot(dataDir)).filter(name => name.includes('.replaced-')), [])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('a usable copy is still used when the app has no seed to compare it with', () => {
+  const dir = temp()
+  try {
+    const dataDir = join(dir, 'data')
+    writeSeed(join(dir, 'seed'), '1.2.3')
+    installFromSeed({ dataDir, seedRoot: join(dir, 'seed'), log: quiet })
+    const resolved = resolvePluginSource({ dataDir, seedRoot: join(dir, 'missing'), log: quiet })
+    assert.equal(resolved.version, '1.2.3')
+    assert.equal(resolved.source, 'data')
+    assert.deepEqual(readPointers(dataDir), { current: '1.2.3' })
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('a seed that cannot run decides nothing, so the usable copy is still the one that runs', () => {
+  const dir = temp()
+  try {
+    const dataDir = join(dir, 'data')
+    writeSeed(join(dir, 'seed'), '1.2.3')
+    installFromSeed({ dataDir, seedRoot: join(dir, 'seed'), log: quiet })
+    // Readable, but it lost a dependency: a bundle damaged this way must not fail a start that
+    // has a copy able to run.
+    const damaged = join(dir, 'seed-2')
+    writeSeed(damaged, '1.2.4')
+    loseDeps(damaged)
+    const resolved = resolvePluginSource({ dataDir, seedRoot: damaged, log: quiet })
+    assert.equal(resolved.version, '1.2.3')
+    assert.equal(resolved.source, 'data')
+    assert.deepEqual(readPointers(dataDir), { current: '1.2.3' })
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
 test('a checkout seed is used where it lies, because its dependencies sit above it', () => {
   const dir = temp()
   try {

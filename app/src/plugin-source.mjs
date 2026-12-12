@@ -1,8 +1,9 @@
-// Where the Bot team runs from: the copy in the app's data directory when it is usable, the
-// seed that shipped beside the asar otherwise. Both are self-contained trees — the package
-// plus the dependencies it needs beside it — because DSH resolves a profile bundle by path and
-// Node then looks for that package's dependencies next to it, and inside the app those live in
-// the asar, which nothing outside it can reach. DSH supplies the @deepseek-ai/* peers itself.
+// Where the Bot team runs from: the copy in the app's data directory when it is usable and is the
+// version this app ships, the seed that shipped beside the asar otherwise. Both are self-contained
+// trees — the package plus the dependencies it needs beside it — because DSH resolves a profile
+// bundle by path and Node then looks for that package's dependencies next to it, and inside the
+// app those live in the asar, which nothing outside it can reach. DSH supplies the @deepseek-ai/*
+// peers itself.
 import { randomUUID } from 'node:crypto'
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -196,17 +197,42 @@ export function installFromSeed({ dataDir, seedRoot, log = console }) {
 }
 
 /**
- * The plugin to load: the installed copy when it is usable, else one laid down from the seed.
+ * The version of the team that shipped with this app, or undefined when the seed cannot run. A
+ * seed that cannot run decides nothing: the copy in the data directory is used as before, rather
+ * than a start that fails with a copy that could have worked sitting right there.
+ * @param {{ seedRoot?: string }} options
+ * @returns {string | undefined}
+ */
+function seedVersion({ seedRoot }) {
+  const seed = seedPackage({ seedRoot })
+  if (seed === undefined) return undefined
+  try {
+    return verifyInstall(seed.dir).version
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The plugin to load: the installed copy when it is usable and is the version this app ships,
+ * else one laid down from the seed.
  * @param {{ dataDir: string, seedRoot?: string, log?: Console }} options
  * @returns {{ dir: string, version: string, source: 'data' | 'seed', copied?: boolean }}
  * @throws {Error} when neither copy can run
  */
 export function resolvePluginSource({ dataDir, seedRoot, log = console }) {
   const { current } = readPointers(dataDir)
+  const shipped = seedVersion({ seedRoot })
   if (current !== undefined) {
     const installed = usableInstall(versionRoot(dataDir, current))
-    if (installed !== undefined) return { ...installed, source: 'data' }
-    log.warn?.(`Anbot: the Bot team in ${versionRoot(dataDir, current)} cannot run; using the copy that shipped with the app`)
+    if (installed !== undefined) {
+      // The app runs the team it ships. A copy of another version was left by another app version,
+      // so it is replaced — and kept as `previous` — rather than run under this app's DSH.
+      if (shipped === undefined || installed.version === shipped) return { ...installed, source: 'data' }
+      log.info?.(`Anbot: the Bot team ${installed.version} in the data directory is not the ${shipped} this app ships; laying that down`)
+    } else {
+      log.warn?.(`Anbot: the Bot team in ${versionRoot(dataDir, current)} cannot run; using the copy that shipped with the app`)
+    }
   }
   try {
     return installFromSeed({ dataDir, seedRoot, log })
