@@ -20,7 +20,7 @@ div[class*="_sidebarCol"] {
   background: transparent !important;
 }
 html:not([data-fullscreen]) div[class*="_sidebarCol"] {
-  padding-top: var(--dsh-windows-titlebar-height) !important;
+  padding-top: var(--dsh-windows-titlebar-height, var(--anbot-caption-height, 0px)) !important;
 }
 /* The sidebar's own root paints the same fill again; only the frame's coat stays. */
 div[class*="_sidebarCol"] > div[class*="_root"],
@@ -43,7 +43,7 @@ body {
   --bt-leftcol-fill: transparent;
 }
 html:not([data-fullscreen]) div[class*="_centerCol"] {
-  padding-top: var(--dsh-windows-titlebar-height) !important;
+  padding-top: var(--dsh-windows-titlebar-height, var(--anbot-caption-height, 0px)) !important;
 }
 /* The caption buttons stand on the right sidebar while it is open. Its panel is placed
    absolutely, which padding does not move, but a border does. */
@@ -52,5 +52,5 @@ div[class*="_rightbarCol"] {
   background: var(--dsw-alias-bg-base) !important;
 }
 html:not([data-fullscreen]) div[class*="_rightbarCol"] {
-  border-top: var(--dsh-windows-titlebar-height) solid var(--dsw-alias-bg-base) !important;
+  border-top: var(--dsh-windows-titlebar-height, var(--anbot-caption-height, 0px)) solid var(--dsw-alias-bg-base) !important;
 }

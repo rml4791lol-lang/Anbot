@@ -432,7 +432,7 @@ export function TitleToggle({ hidden, onToggle, doc = typeof document === 'undef
   if (!doc) return null
   // The open column's own top row carries the switch; this one only brings it back.
   if (!hidden) return null
-  const titlebar = doc.documentElement.hasAttribute('data-windows-titlebar')
+  const titlebar = doc.documentElement.hasAttribute('data-anbot-caption') || doc.documentElement.hasAttribute('data-windows-titlebar')
   const label = t('Expand sidebar')
   return createPortal(h('button', {
     type: 'button', className: titlebar ? 'bt-title-toggle' : 'bt-round bt-title-toggle', 'aria-label': label, title: label, onClick: onToggle,

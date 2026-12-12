@@ -1,10 +1,12 @@
 // Gives the page that the app's Host serves the app's own bridge, and the app's start page its
-// own, smaller one; each window's arguments name the one page that gets it. On Windows and
-// macOS it also marks the Host's page for the frameless window the way DSH Desktop's preload
-// does on Windows (apps/desktop/src/preload-windows.ts, preload-platform.ts and
-// preload-theme.ts; see NOTICE), but without data-platform: that puts DSH's shortcuts on
-// native menu input, which this window does not have. So macOS takes DSH's caption-band
-// layout too, with the traffic lights where Windows has its caption buttons' band.
+// own, smaller one; each window's arguments name the one page that gets it. It also marks the
+// Host's page with the app's own caption band: the Bot surface pads by it and its title-bar
+// switch sits in it, on every frameless window. Windows additionally gets DSH's Windows
+// title-bar layout, the way DSH Desktop's preload does (apps/desktop/src/preload-windows.ts;
+// see NOTICE). macOS keeps DSH's own chrome: stamping the Windows band there puts a
+// full-width drag area over the traffic lights and the shell's own controls in the strip, so
+// their clicks become window drags. The app never sets data-platform, because that puts DSH's
+// shortcuts on a native menu bridge this window does not have.
 const { contextBridge, ipcRenderer } = require('electron')
 
 const argument = name => process.argv.find(value => value.startsWith(`--${name}=`))?.slice(name.length + 3)
@@ -684,13 +686,21 @@ function updatesBridge() {
 
 function frameless(height, material) {
   const root = document.documentElement
+  // Our own caption band: the Bot surface pads itself by it and the title-bar switch
+  // uses it, on every frameless window.
+  root.dataset.anbotCaption = ''
+  root.style.setProperty('--anbot-caption-height', `${height}px`)
+  if (process.platform !== 'win32') return
+  // Windows takes DSH's Windows title-bar layout as well. On macOS that band covers
+  // DSH's own chrome, and its drag region turns the traffic lights' and the shell's
+  // top-strip clicks into window drags.
   root.dataset.windowsTitlebar = ''
   root.style.setProperty('--dsh-windows-titlebar-height', `${height}px`)
   // DSH keeps the dialog mask off the caption band, which then stays bright above a dimmed
   // page; here the band is part of the page, so the mask covers it too.
   root.style.setProperty('--dsh-frame-chrome-top', '0px')
-  // The traffic lights take their colors from the system.
-  if (process.platform === 'win32') captionColors(material === 'mica')
+  // Windows paints its caption buttons; macOS draws its traffic lights itself.
+  captionColors(material === 'mica')
 }
 
 // The caption buttons stand on the rightmost open column with Mica (the right sidebar or the
