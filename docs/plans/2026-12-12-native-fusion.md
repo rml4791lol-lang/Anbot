@@ -2,7 +2,7 @@
 
 - 日期：2026-12-12
 - 相关：#280（epic）；[2026-12-05-superagent-base.md](./2026-12-05-superagent-base.md)；[2026-12-06-plugin-architecture.md](./2026-12-06-plugin-architecture.md)；[../design/ui-standard.md](../design/ui-standard.md)
-- DSH 依据：`/Users/an/Desktop/Atlas/deepseek-harness-rc5`，`dsh 0.2.2-rc.5`（commit 9c2670d3）
+- DSH 依据：本地 `deepseek-harness-rc5` 检出（`dsh 0.2.2-rc.5`，commit 9c2670d3）；文中 `packages/…`、`docs/…`、`snapshots/…` 都是该检出的相对路径
 - 状态：草案。需要维护者定的事集中在第七节；文中其它结论都只写到"读得到的文件和行"
 - 代码：无。本 PR 只加这份设计
 
