@@ -16,7 +16,7 @@ import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from '../f
 import { InsightsPanel } from '../features/insights/client.insights-page.js'
 import { MATTERS_CSS } from '../features/matters/client.matters.js'
 import { RightMatters, RightMattersTitle, RIGHT_MATTERS_CSS, installMattersLock } from '../features/my-matters/client.right-matters.js'
-import { setFeatures } from './features.js'
+import { featureOn, setFeatures } from './features.js'
 import { registerAnbotBuiltin, installBuiltinGroup, ANBOT_BUILTIN_CSS } from '../features/plugins-page/client.anbot-builtin.js'
 import { KNOWLEDGE_CSS } from '../features/workbench/client.knowledge.js'
 import { FILES_CSS } from '../features/files/client.files-page.js'
@@ -71,6 +71,7 @@ import { BOT_CONTRACT_CSS } from '../features/details/client.bot-contract-editor
 import { BOT_MODELS_CSS } from '../features/models/client.bot-models-page.js'
 import { AGENT_CARDS_CSS } from '../features/local-agents/client.agent-cards.js'
 import { AVATAR_LIBRARY_CSS } from '../features/avatars/client.avatar-library.js'
+import { BOT_PANELS_CSS, installBotPanelRows, installBotSessionMarks } from '../features/team/client.bot-panels.js'
 import { GROUP_SETTINGS_CSS } from '../features/team/client.group-settings.js'
 import { FOLDER_CSS } from '../features/files/client.folder-menu.js'
 import { USAGE_CSS } from '../features/usage/client.usage-page.js'
@@ -1683,6 +1684,7 @@ export function apply(ctx) {
     [STAR_CSS, 'star-map'],
     [LEAD_CSS, 'lead-page'],
     [BOT_CARD_CSS, 'bot-card'],
+    [BOT_PANELS_CSS, 'bot-panels'],
     [GREETING_CSS + ENTRANCE_CSS, 'greeting'],
   ]
   // Settings outside Bot mode (Agent mode) brings Anbot's own rules and colors while it
@@ -1730,17 +1732,17 @@ export function apply(ctx) {
     sync()
     return () => { off(); for (const dispose of held.values()) dispose(); held.clear() }
   }
-  // A professional Bot's card gets one main-panel key per Bot, `bot:<id>`, the same
-  // way a lead's page gets `lead:<id>`. The roster decides which keys are live; a Bot
-  // that leaves the roster takes its key with it.
+  // Every Bot's card gets one main-panel key, `bot:<id>`, the same way a lead's page
+  // gets `lead:<id>`. A Main Bot keeps both keys: the old column's lead row opens
+  // `lead:<id>`, and a sidebar row opens `bot:<id>`. The roster decides which keys are
+  // live; a Bot that leaves the roster takes its key with it.
   const installBotPanels = () => {
     const held = new Map()
     const sync = () => {
       const snapshot = roster.getSnapshot()
-      const mains = Array.isArray(snapshot?.mainBotIds) ? snapshot.mainBotIds : []
       const ids = (Array.isArray(snapshot?.bots) ? snapshot.bots : [])
         .map(bot => bot?.id)
-        .filter(id => typeof id === 'string' && id !== '' && !mains.includes(id))
+        .filter(id => typeof id === 'string' && id !== '')
       for (const [id, dispose] of held) if (!ids.includes(id)) { dispose(); held.delete(id) }
       for (const id of ids) if (!held.has(id)) {
         held.set(id, ctx.slots.inject('main', () => ctx.slots.register({
@@ -1752,51 +1754,59 @@ export function apply(ctx) {
     sync()
     return () => { off(); for (const dispose of held.values()) dispose(); held.clear() }
   }
-  const installShell = () => [
-    () => { shellSheets += 1; return () => { shellSheets -= 1 } },
-    ...SHELL_SHEETS.map(([text, tag]) => () => installCompiledStyles(text, tag)),
-    () => installFrameWatch(frame),
-    () => installMattersLock(document, () => { const sidebar = ctx.get('sidebarRight'); if (sidebar && !sidebar.isExpanded()) { actions.closePanel(); sidebar.toggleExpanded() } }),
-    () => installFrameSync(),
-    () => installCompiledStyles(ANBOT_BUILTIN_CSS, 'anbot-builtin'),
-    () => { const offs = registerAnbotBuiltin(ctx); const stop = installBuiltinGroup(document); return () => { stop(); for (const off of offs) off?.() } },
-    () => installTheme(),
-    () => shadow('sidebar.workspaces', { priority: BOT_PRIORITY, inject: () => ({ actions, hooks: { ...face().hooks, botCompletions } }) }, TeamSidebar),
-    () => shadow('main', { key: 'star-map', inject: face }, StarPage),
-    () => installLeadPanels(),
-    () => installBotPanels(),
-    () => installSkillLedgerPanels({ ctx, roster, face }),
-    // 「我的事项」 replaces the right column's guide body for Chief only (t212). The chain
-    // selector always elects us; the component itself falls back to a small guide for
-    // the other Bots. The guide tab stays, so it cannot be closed while it is alone.
-    () => shadow('sidebar.right.tab.guide', { priority: BOT_PRIORITY, inject: face, select: () => ({}) }, RightMatters),
-    () => shadow('sidebar.right.pane.tab.title', { key: '@deepseek-ai/dsh-client-ui-sidebar-right/guide', priority: BOT_PRIORITY, inject: face }, RightMattersTitle),
-    () => shadow('sidebar.brand.mark', { priority: BOT_PRIORITY }, BrandMark),
-    () => shadow('sidebar.brand.name', { priority: BOT_PRIORITY }, BrandName),
-    () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),
-    // The phone and the plans are pages of the main area, as the column's foot and
-    // the account menu open them.
-    () => shadow('main', { key: 'phone', inject: face }, PhonePanel),
-    // The workbench and each module's page: fixed entries in the column, never new rows.
-    () => shadow('main', { key: 'workbench', inject: face }, WorkbenchPanel),
-    ...MODULE_PAGE_IDS.map(id => () => shadow('main', { key: `module:${id}`, inject: face }, modulePage(id))),
-    // Anbot's own record of how its turns went: a page of the main area, opened from the
-    // workbench's 运行 card.
-    () => shadow('main', { key: 'insights', inject: face }, InsightsPanel),
-    // The dex is a page of the main area too; the column's fixed entry opens it.
-    () => shadow('main', { key: 'dex', inject: face }, DexView),
-    // The plans are a page of the main area, opened from the account menu.
-    () => shadow('main', { key: 'plan', inject: face }, PlanPanel),
-    () => shadow('settings.trigger', { priority: BOT_PRIORITY }, YouAvatar),
-    // The whale wins the seat over a shell account plugin's own launcher (the
-    // Desktop's "··· More"), which comes back in Agent mode.
-    () => shadow('settings.launcher', { priority: BOT_PRIORITY, inject: face }, AccountLauncher),
-    () => shadow('shell.overlay', { id: 'bot-computer', order: 40, inject: face }, ComputerIndicator),
-    () => shadow('shell.overlay', { id: 'bot', order: 50, inject: face }, Overlays),
-    () => shadow('shell.overlay', { id: 'bot-signin', order: 55, inject: face }, DeepSeekSignIn),
-    () => shadow('shell.overlay', { id: 'bot-toast', order: 60, inject: face }, ErrorToast),
-    () => shadow('shell.overlay', { id: 'bot-team-board', order: 45, inject: face }, TeamBoardHost),
+  // With the native-sidebar switch on, the Bots take DSH's own panel list and Session
+  // rows and Anbot's left column stays out; with it off, the old column mounts and the
+  // new rows and marks wait with it.
+  const installShell = () => {
+    const nativeSidebar = featureOn('anbot:native-sidebar')
+    return [
+      () => { shellSheets += 1; return () => { shellSheets -= 1 } },
+      ...SHELL_SHEETS.map(([text, tag]) => () => installCompiledStyles(text, tag)),
+      () => installFrameWatch(frame),
+      () => installMattersLock(document, () => { const sidebar = ctx.get('sidebarRight'); if (sidebar && !sidebar.isExpanded()) { actions.closePanel(); sidebar.toggleExpanded() } }),
+      () => installFrameSync(),
+      () => installCompiledStyles(ANBOT_BUILTIN_CSS, 'anbot-builtin'),
+      () => { const offs = registerAnbotBuiltin(ctx); const stop = installBuiltinGroup(document); return () => { stop(); for (const off of offs) off?.() } },
+      () => installTheme(),
+      () => (nativeSidebar ? () => {} : shadow('sidebar.workspaces', { priority: BOT_PRIORITY, inject: () => ({ actions, hooks: { ...face().hooks, botCompletions } }) }, TeamSidebar)),
+      () => shadow('main', { key: 'star-map', inject: face }, StarPage),
+      () => installLeadPanels(),
+      () => installBotPanels(),
+      () => (nativeSidebar ? installBotPanelRows(ctx.slots, roster) : () => {}),
+      () => (nativeSidebar ? installBotSessionMarks(ctx.slots, roster) : () => {}),
+      () => installSkillLedgerPanels({ ctx, roster, face }),
+      // 「我的事项」 replaces the right column's guide body for Chief only (t212). The chain
+      // selector always elects us; the component itself falls back to a small guide for
+      // the other Bots. The guide tab stays, so it cannot be closed while it is alone.
+      () => shadow('sidebar.right.tab.guide', { priority: BOT_PRIORITY, inject: face, select: () => ({}) }, RightMatters),
+      () => shadow('sidebar.right.pane.tab.title', { key: '@deepseek-ai/dsh-client-ui-sidebar-right/guide', priority: BOT_PRIORITY, inject: face }, RightMattersTitle),
+      () => shadow('sidebar.brand.mark', { priority: BOT_PRIORITY }, BrandMark),
+      () => shadow('sidebar.brand.name', { priority: BOT_PRIORITY }, BrandName),
+      () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),
+      // The phone and the plans are pages of the main area, as the column's foot and
+      // the account menu open them.
+      () => shadow('main', { key: 'phone', inject: face }, PhonePanel),
+      // The workbench and each module's page: fixed entries in the column, never new rows.
+      () => shadow('main', { key: 'workbench', inject: face }, WorkbenchPanel),
+      ...MODULE_PAGE_IDS.map(id => () => shadow('main', { key: `module:${id}`, inject: face }, modulePage(id))),
+      // Anbot's own record of how its turns went: a page of the main area, opened from the
+      // workbench's 运行 card.
+      () => shadow('main', { key: 'insights', inject: face }, InsightsPanel),
+      // The dex is a page of the main area too; the column's fixed entry opens it.
+      () => shadow('main', { key: 'dex', inject: face }, DexView),
+      // The plans are a page of the main area, opened from the account menu.
+      () => shadow('main', { key: 'plan', inject: face }, PlanPanel),
+      () => shadow('settings.trigger', { priority: BOT_PRIORITY }, YouAvatar),
+      // The whale wins the seat over a shell account plugin's own launcher (the
+      // Desktop's "··· More"), which comes back in Agent mode.
+      () => shadow('settings.launcher', { priority: BOT_PRIORITY, inject: face }, AccountLauncher),
+      () => shadow('shell.overlay', { id: 'bot-computer', order: 40, inject: face }, ComputerIndicator),
+      () => shadow('shell.overlay', { id: 'bot', order: 50, inject: face }, Overlays),
+      () => shadow('shell.overlay', { id: 'bot-signin', order: 55, inject: face }, DeepSeekSignIn),
+      () => shadow('shell.overlay', { id: 'bot-toast', order: 60, inject: face }, ErrorToast),
+      () => shadow('shell.overlay', { id: 'bot-team-board', order: 45, inject: face }, TeamBoardHost),
   ]
+  }
   const installConversation = () => [
     () => installCompiledStyles(CONVERSATION_CSS + STATUS_BAR_CSS, 'conversation'),
     () => installCompiledStyles(TURN_ERROR_CSS, 'turn-errors'),
@@ -2015,6 +2025,9 @@ export function apply(ctx) {
     let verifyAttempts = 0
     const verifySidebar = () => {
       if (!groupsFor(surface.getSnapshot()).shell) return
+      // With the native sidebar switch on there is no TeamSidebar to land, so nothing
+      // to verify and nothing to remount.
+      if (featureOn('anbot:native-sidebar')) return
       let landed = false
       let declared = true
       try {
@@ -2047,8 +2060,21 @@ export function apply(ctx) {
     reconcile()
     if (surface.getSnapshot().mode === 'bot') ensureBotHome()
     const unsub = surface.subscribe(reconcile)
+    // The native-sidebar switch decides whether the shell mounts Anbot's column or
+    // DSH's own panel list, so a flip remounts the shell group in place.
+    let nativeSidebar = featureOn('anbot:native-sidebar')
+    const offSwitches = roster.subscribe(() => {
+      const next = featureOn('anbot:native-sidebar')
+      if (next === nativeSidebar) return
+      nativeSidebar = next
+      clearTimeout(verifyTimer)
+      verifyAttempts = 0
+      groups.remount('shell')
+      verifyTimer = setTimeout(verifySidebar, 250)
+    })
     return () => {
       unsub()
+      offSwitches()
       clearTimeout(verifyTimer)
       groups.dispose()
     }
