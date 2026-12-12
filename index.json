@@ -706,7 +706,7 @@
       "kind": "plugin",
       "name": "Anbot",
       "summary": "一队长期在线的 Bot：主 Bot、群聊、互相消息。",
-      "version": "0.0.8",
+      "version": "0.0.9",
       "requires": "DSH 0.2.x",
       "trust": "verified",
       "tags": [
