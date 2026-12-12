@@ -9,7 +9,8 @@ All notable changes to Anbot are listed here. The format follows [Keep a Changel
 ### Added
 
 - **Per-Bot tool switches.** Open a Bot and its own settings page has a Tools card: every tool the Bot can use has a switch. A tool that is off is not offered to the model and a call to it is refused; turning it back on gives it back at the next call. The switch reaches the Bot's workflow children too, and only the owner can change it. ([#267](https://github.com/rml4791lol-lang/Anbot/pull/267))
-- **The left column folds its groups.** 负责人, 专业 Bot, group chats, DSH Agents and archived each fold from their title row; the fold is kept in browser storage, so the column opens the way it was left after a reload or a restart. ([#265](https://github.com/rml4791lol-lang/Anbot/pull/265))
+- **The left column folds its groups.** Leads, Professional Bots, group chats, DSH Agents and archived each fold from their title row; the fold is kept in browser storage, so the column opens the way it was left after a reload or a restart. ([#265](https://github.com/rml4791lol-lang/Anbot/pull/265))
+- **A session read as its star map.** A Bot can read a session as its star map: what the turn did, in order, without the whole transcript, and the chips wear the right colours. ([#257](https://github.com/rml4791lol-lang/Anbot/pull/257))
 - **The turn's own numbers.** The status bar's opened card says how many operations the turn made, how many steps thought and how many files it touched, on a line of its own that wraps inside the card. A file touched three times counts once. ([#272](https://github.com/rml4791lol-lang/Anbot/pull/272))
 
 ### Changed
@@ -18,6 +19,7 @@ All notable changes to Anbot are listed here. The format follows [Keep a Changel
 - **The thinking row is gone, and silent turns stay silent.** A step whose whole text is a silent marker (`[PASS]`, `（静默。）`) is plumbing: it leaves the chat, the sidebar preview, a push and an IM channel. The rule is shared by the host and the client, so both judge a marker the same way. Merging Anbot's star map into that place is left to a later UI round. ([#272](https://github.com/rml4791lol-lang/Anbot/pull/272))
 - **A failed update is visible and can be rolled back.** An update that fails halfway now leaves a journal and a one-time card on the next start, instead of looking like a version that never changed. ([#237](https://github.com/rml4791lol-lang/Anbot/pull/237), [#36](https://github.com/rml4791lol-lang/Anbot/issues/36))
 - **The Bot's worktree panel says what it means.** A takeover that is not offered now says why (open the Bot's Session first, or this local Agent does not support it), and the panel names the folder the Session really runs in when it differs from the Bot's saved folder. ([#261](https://github.com/rml4791lol-lang/Anbot/pull/261))
+- **The first start after this update lays the 0.0.9 plugin down instead of running the 0.0.8 copy.** The bundled seed's digest covers the plugin's identity, version and dependencies, so a new version means a new seed; the first launch writes it into the data directory (that start takes a little longer).
 - **The classic Agent mode row says it stays in the same environment.** "Plain DSH without the Bot team: switch back to Anbot mode for your Bots and the team." ([#261](https://github.com/rml4791lol-lang/Anbot/pull/261))
 
 ### Fixed
@@ -29,8 +31,6 @@ All notable changes to Anbot are listed here. The format follows [Keep a Changel
 - **A task the team only involves stays in the team's task list.** A scheduled task that opens its own Session still belongs to the Bot that asked for it, so it can be paused and deleted instead of answering "No such task". ([#271](https://github.com/rml4791lol-lang/Anbot/pull/271))
 - **Worktree takeover judges by the folder the Session really uses**, so the panel and the buttons cannot disagree; a Bot's edit and its flags no longer race each other. ([#264](https://github.com/rml4791lol-lang/Anbot/pull/264))
 - **A copied data directory no longer runs in the original's folders.** A second instance started from a copy of the data is refused when a Session would run outside the copy, and says how to move it back in. ([#266](https://github.com/rml4791lol-lang/Anbot/pull/266))
-- **The plugin package carries `src/features/`**, so an install made from the seed runs instead of failing on a missing module.
-- **The first start after this update rebuilds the bundled plugin seed once.** The seed's digest covers the plugin's identity, version and dependencies, so a version change makes the previous seed unusable; the app rebuilds it on first launch (that start takes a little longer) instead of running the old copy.
 
 ## [0.0.8] - 2026-12-11
 
