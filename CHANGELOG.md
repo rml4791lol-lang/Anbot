@@ -4,6 +4,17 @@ All notable changes to Anbot are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.0.10] - 2026-12-13
+
+### Added
+
+- **Per-Bot DSH subagents and Agent Teams.** A Bot can now switch on DSH subagents and Agent Teams for itself; off by default. ([#275](https://github.com/rml4791lol-lang/Anbot/pull/275))
+- **A Main Bot can work directly.** A new per-Bot switch, "Main Bot works directly": when it is on, a Main Bot may read and write files and run commands itself, while specialist work still goes to the professional Bot for that domain. It is off by default. ([#279](https://github.com/rml4791lol-lang/Anbot/pull/279))
+
+### Changed
+
+- **Module manifests can describe a plugin.** A module's `module.json` can now state its category, trust, required modules, API, tools and settings, and the manifest checker validates them and warns about unknown fields instead of failing. ([#277](https://github.com/rml4791lol-lang/Anbot/pull/277))
+
 ## [0.0.9] - 2026-12-12
 
 ### Added
