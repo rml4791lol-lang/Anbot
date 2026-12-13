@@ -3,7 +3,7 @@
 - 日期：2026-12-06
 - 相关：[#115](https://github.com/rml4791lol-lang/Anbot/issues/115)；[Superagent 骨架](2026-12-05-superagent-base.md)（项目里的 `.anbot/`）；[应用标识迁移](2026-11-26-app-identity-migration.md)（上一次改名，桌面应用的外壳）；ADR-001
 - 状态：总指挥 2026-12-06 起草，负责人可以改。有意见就改这张表，重跑一遍改名。标「总指挥定」的是我取的读法。
-- 代码：都还没改。下面标「待实现」的是本分支要加的代码，其余写的是仓库里已有的做法；改名分支只按本表做。
+- 代码：页面本地存储的迁移已经在 0d4f7df8d（2026-12-10）落地；包名和插件文件夹仍叫 `ds-bot`（87c0592d2）。下面标「待实现」的是还没做的部分，其余写的是仓库里已有的做法；改名分支只按本表做。
 
 ## 为什么
 
@@ -138,8 +138,8 @@
 
 | 旧名 | 新名 | 怎么迁 |
 |---|---|---|
-| 页面本地存储 `ds-bot:` 开头的 14 个键（未读、表情、草稿、偏好、侧栏、通知、浏览器宽度等） | `anbot:` 开头，后面不变 | 沿用现成的迁移（`ds-bot/src/client/storage.js` 的 `migrateStorage`）：把 `ds-bot:` 加进旧前缀名单，第一次打开时读旧键、写新键。`migrateStorage` 只走 `STORAGE` 这份名单，里面是其中 12 个；另外两个写在别处——`ds-bot:notify`（`notify.js` 的 `NOTIFY_KEY`）和 `ds-bot:settings-tour-v1`（`settings-tour.js` 的 `TOUR_SEEN_KEY`）——要并进这份名单一起迁，否则通知的开关和「看过引导」的标记丢了 |
-| `ds-bot.browser.v2` | `anbot.browser.v2` | 整个值从旧键搬到新键，不解析。`ds-bot/src/client/storage.js` 的 `migrateBrowsers` 只认 v1 的一页一 Bot，把 v2 加进 `LEGACY_BROWSER_KEYS` 会被当成 v1、写回一个空标签；第一次打开时原样搬，测试见「做完的标准」 |
+| 页面本地存储 `ds-bot:` 开头的 14 个键（未读、表情、草稿、偏好、侧栏、通知、浏览器宽度等） | `anbot:` 开头，后面不变 | 沿用现成的迁移（`ds-bot/src/client/storage.js` 的 `migrateStorage`）：把 `ds-bot:` 加进旧前缀名单，第一次打开时读旧键、写新键。`migrateStorage` 只走 `STORAGE` 这份名单，里面是其中 12 个；另外两个写在别处——`ds-bot:notify`（`notify.js` 的 `NOTIFY_KEY`）和 `ds-bot:settings-tour-v1`（`settings-tour.js` 的 `TOUR_SEEN_KEY`）——要并进这份名单一起迁，否则通知的开关和「看过引导」的标记丢了。`ds-bot:` 前缀已经加进 `LEGACY_PREFIXES`（0d4f7df8d）；这两个键还没并进 `STORAGE`，这一半**待实现** |
+| `ds-bot.browser.v2` | `anbot.browser.v2` | 整个值从旧键搬到新键，不解析。`ds-bot/src/client/storage.js` 的 `migrateBrowsers` 只认 v1 的一页一 Bot，把 v2 加进 `LEGACY_BROWSER_KEYS` 会被当成 v1、写回一个空标签；第一次打开时原样搬，测试见「做完的标准」。已实现：`LEGACY_BROWSER_V2`（`ds-bot/src/client/storage.js:27`）在 `migrateBrowsers` 里原样搬（`:40-51`），不再是待实现 |
 | 手机网页的数据库 `dsbot.web.storage` | `anbot.web.storage` | 应用标识换了，手机上是一次新安装，不迁 |
 | 手机的键 `dsbot.identity`、`dsbot.computer`、`dsbot.computers`、`dsbot.prefs`、`dsbot.lastChat`、`dsbot.seenAt`、`dsbot.noticeCursors`、`dsbot.link` | `anbot.*` | 同上，不迁 |
 
@@ -210,18 +210,18 @@
 | 情况 | 做法 |
 |---|---|
 | 从旧版本升上来的默认安装，数据还在 `~/.ds-bot` | 今天的默认位置已经是 `~/.anbot`（`app/src/place.mjs` 的 `DEFAULT_DATA_HOME`）；`defaultPlaces()` 只在 `~/.anbot` 不存在、而旧默认位置（`~/.ds-bot` 数据文件夹或 `~/DS Bot` 工作文件夹）还在时，才回退到旧位置。新版本第一次启动时，`locations.json` 记住的（`app/src/first-run.mjs` 的 `chooseLocations`）或回退到的数据目录还是 `~/.ds-bot`，而 `~/.anbot` 不存在，就用现成的搬数据逻辑（`app/src/move-data.mjs` 的 `copyData`：先在旁边拼出完整的一份，拼好了才改叫新名字）复制到 `~/.anbot`，核对清单，把 `locations.json` 改指新位置，再像「换个位置」那样自己重启。旧文件夹一个字节不动，留在原地当退路。`~/.anbot` 已经被占着就不搬，照旧用旧位置，在启动页上说一句（总指挥定，负责人可改）。这条第一次启动的搬数据路线**待实现**：现在 `copyData` 只在用户点「换个位置」时走（`app/src/main.mjs:1335-1393`）。 |
-| 位置不是旧默认名（用户自己选的，或升级前就已经在 `~/.anbot`） | 文件夹名字不是旧名，不搬，四步在原地做。原地改没有那份不动的旧文件夹当退路，所以动手之前先做同样能核对的备份（总指挥定，负责人可改）。要改名或改动内容的东西在两个地方：数据文件夹里的（`profiles/ds-bot`、名册、项目记录、位置记录），和外壳数据里的（`locations.json`、Electron 放 Bot 浏览器登录状态的分区文件夹，以及页面本地存储的 `Local Storage`）。两个地方各写一份清单（每个文件的相对路径、大小、sha256），把这些要动的东西各复制一份进数据文件夹的 `archive/pre-anbot-rename-<时间>/`（外壳数据来的放在它下面的 `shell/`，按原来的相对路径），复制完逐个对清单，全对上才开始第一步。`Local Storage` 必须在团队窗口第一次打开之前备份：`migrateStorage` 把 `ds-bot:` 开头的键复制成新键后删掉旧键（`ds-bot/src/client/storage.js:59-66`），`ds-bot.browser.v2` 也会搬走；不备份，退回去时上一个版本找不到这些键。两个版本用同一个 origin（端口记在外壳的 `host-port.json`，`app/src/host-port.mjs:1-2`），所以同一份 `Local Storage` 能还给上一个版本。有一个对不上就什么都不改，照旧用旧名启动，在启动页上说一句。 |
+| 位置不是旧默认名（用户自己选的，或升级前就已经在 `~/.anbot`） | 文件夹名字不是旧名，不搬，四步在原地做。原地改没有那份不动的旧文件夹当退路，所以动手之前先做同样能核对的备份（总指挥定，负责人可改）。要改名或改动内容的东西在两个地方：数据文件夹里的（`profiles/ds-bot`、名册、项目记录、位置记录），和外壳数据里的（`locations.json`、`host-port.json`、Electron 放 Bot 浏览器登录状态的分区文件夹，以及页面本地存储的 `Local Storage`）。两个地方各写一份清单（每个文件的相对路径、大小、sha256），把这些要动的东西各复制一份进数据文件夹的 `archive/pre-anbot-rename-<时间>/`（外壳数据来的放在它下面的 `shell/`，按原来的相对路径），复制完逐个对清单，全对上才开始第一步。`Local Storage` 必须在团队窗口第一次打开之前备份：`migrateStorage` 把 `ds-bot:` 开头的键复制成新键后删掉旧键（`ds-bot/src/client/storage.js:59-66`），`ds-bot.browser.v2` 也会搬走；不备份，退回去时上一个版本找不到这些键。两个版本只有用同一个端口时才是同一个 origin：端口记在外壳的 `host-port.json` 里，`hostPort()` 启动时只在记下的端口还空着时沿用它，被占就另选一个空闲端口并写回文件（`app/src/host-port.mjs:30-38`）。所以 `host-port.json` 也要备份；退回去时把它一起放回，页面就在文件记的地址 `http://127.0.0.1:<端口>` 打开，同一份 `Local Storage` 才能还给上一个版本。不放回、或那个端口又正好被占着，应用会再换一个端口，页面存储跟着换到新 origin，旧键就读不到。有一个对不上就什么都不改，照旧用旧名启动，在启动页上说一句。 |
 
 搬数据的时候同时做四件事，这是「能核对的备份」。这四步说的是搬数据那条路，只有一份清单；原地改的那条路见上表，两个地方各有一份清单，备份都在数据文件夹的 `archive/` 里：
 
 1. 给旧文件夹写一份清单：每个文件的相对路径、大小、sha256，存到新位置的 `archive/pre-anbot-rename-<时间>/manifest.json`。
 2. 复制完逐个文件对清单，全对上才算搬完；有一个对不上就停下，不动旧文件夹。
 3. 把外壳数据的 `Local Storage` 文件夹复制进新位置的 `archive/pre-anbot-rename-<时间>/shell/`，行里带 `shell/` 前缀列进同一份清单：它不在旧数据文件夹里，`copyData` 不会带上；新客户端第一次打开会把 `ds-bot:` 的键搬成新键并删掉旧的（`ds-bot/src/client/storage.js:59-66`），`ds-bot.browser.v2` 也在内。这一步和 `locations.json` 的备份都在重启、新客户端打开之前做。
-4. 写一页 `RESTORE.txt`，按顺序：把新文件夹挪到一边；从挪到一边的文件夹里的 `archive/pre-anbot-rename-<时间>/` 把 `locations.json` 放回外壳数据，把 `shell/Local Storage` 放回外壳数据；把 Bot 浏览器的分区文件夹改回旧名（`app/src/bot-browser.mjs:13` 的 `partitionOf` 只换前缀；`Partitions/` 下的子路径实现时先核对）；装回上一个版本——它打开的是没动过的旧文件夹。
+4. 写一页 `RESTORE.txt`，按顺序：**先把应用退出**（`Local Storage` 是 LevelDB，开着的时候复制不算数）；把新文件夹挪到一边；从挪到一边的文件夹里的 `archive/pre-anbot-rename-<时间>/` 把 `locations.json` 和 `host-port.json` 放回外壳数据，把 `shell/Local Storage` 放回外壳数据；把 Bot 浏览器的分区文件夹改回旧名（`app/src/bot-browser.mjs:13` 的 `partitionOf` 只换前缀；`Partitions/` 下的子路径实现时先核对）；装回上一个版本——它打开的是没动过的旧文件夹，页面在 `host-port.json` 记的地址打开。
 
-原地改的那条路写的是原地版的 `RESTORE.txt`，按顺序：把改过名的文件夹和文件改回旧名（数据文件夹里的 `profiles/anbot` 改回 `profiles/ds-bot`，外壳数据里 Bot 浏览器的分区文件夹改回旧名）；从 `archive/pre-anbot-rename-<时间>/` 把改过内容的那几份放回原处，外壳数据来的（`shell/` 下的，含 `locations.json` 和 `Local Storage`）放回外壳数据；装回上一个版本。放回 `Local Storage` 前应用要退出：它是 LevelDB，开着的时候复制不算数。
+原地改的那条路写的是原地版的 `RESTORE.txt`，按顺序：把改过名的文件夹和文件改回旧名（数据文件夹里的 `profiles/anbot` 改回 `profiles/ds-bot`，外壳数据里 Bot 浏览器的分区文件夹改回旧名）；从 `archive/pre-anbot-rename-<时间>/` 把改过内容的那几份放回原处，外壳数据来的（`shell/` 下的，含 `locations.json`、`host-port.json` 和 `Local Storage`）放回外壳数据；装回上一个版本。放回 `Local Storage` 前应用要退出：它是 LevelDB，开着的时候复制不算数。
 
-在改 `locations.json` 之前，先把它复制进 `archive/pre-anbot-rename-<时间>/`（搬数据的放在根上，页面 `Local Storage` 的副本在 `shell/` 下；原地改的两份都放在 `shell/` 下，和其余外壳数据的副本在一起）：退回去的时候要把它放回外壳数据（上一个版本先读它，读不到时又会先认已经存在的 `~/.anbot`）。默认安装时，真正能回去的是那个原封不动的旧文件夹——新版本不再写它；新位置这份副本（带 `archive/` 里的清单）是第二份，供核对和找回单个文件。
+在改 `locations.json` 之前，先把它和 `host-port.json` 复制进 `archive/pre-anbot-rename-<时间>/`（搬数据的都放在根上，页面 `Local Storage` 的副本在 `shell/` 下；原地改的都放在 `shell/` 下，和其余外壳数据的副本在一起）：退回去的时候要把它们放回外壳数据（上一个版本先读 `locations.json`，读不到时又会先认已经存在的 `~/.anbot`；`host-port.json` 决定页面在哪个地址打开）。默认安装时，真正能回去的是那个原封不动的旧文件夹——新版本不再写它；新位置这份副本（带 `archive/` 里的清单）是第二份，供核对和找回单个文件。
 
 四步改名在备份做完之后才做，每做一步记进同一个 `archive/` 文件夹。第一步（配置文件夹）要提前：新版本第一次加载配置之前必须做完——搬数据的，在副本还在旁边拼的时候就改；在原地的，备份做完、启动时先改再加载。`app/src/main.mjs` 的 `boot()` 一上来就建 `profiles/<PROFILE>`（`profileDir()`），晚一步就会用一个空的 `profiles/anbot` 顶掉旧的——不能等重启以后再做。其余三步仍按表里的时机做。
 
@@ -273,16 +273,16 @@
 | 旧团队原样搬过去 | 同一次升级里看：名册、群、工单、目标、任务、会话都还在，每个 Bot 的 id 不变 |
 | 环境变量别名 | 跑别名测试，24 个旧名逐个测，不是只抽三个：改名后每个旧名仍能读到 |
 | 手机端 | 新包装得上、扫得上码；`dsbot://` 的链接还能打开新应用 |
-| 退路：搬数据的 | 旧默认布局的副本上走一遍新版本的第一次启动：数据搬到新位置、清单和 `locations.json` 对上、旧文件夹没动过；按搬数据版的 `RESTORE.txt` 退回，上一个版本打开的是旧文件夹，Bot 浏览器的登录还在，页面的未读、草稿、偏好都回来了 |
-| 退路：原地 | 数据文件夹和外壳数据各一份副本，照原地版的 `RESTORE.txt` 走一遍；上一个版本打开的是两份副本，两处的备份清单逐项对上（只核对清单里的文件，不是整份文件夹），页面的未读、草稿、偏好都回来了 |
+| 退路：搬数据的 | 旧默认布局的副本上走一遍新版本的第一次启动：数据搬到新位置、清单和 `locations.json` 对上、旧文件夹没动过；按搬数据版的 `RESTORE.txt` 退回，上一个版本打开的是旧文件夹，页面在 `host-port.json` 记的地址打开，Bot 浏览器的登录还在，页面的未读、草稿、偏好都回来了 |
+| 退路：原地 | 数据文件夹和外壳数据各一份副本，照原地版的 `RESTORE.txt` 走一遍；上一个版本打开的是两份副本，两处的备份清单逐项对上（只核对清单里的文件，不是整份文件夹），页面在 `host-port.json` 记的地址打开，页面的未读、草稿、偏好都回来了 |
 
 ### 回退演练的台架怎么搭
 
 - **样本是台架自己做的一份一次性数据。** 用上一个版本（回退时要装回的那个版本）在终端第一次启动生成；数据、工作文件夹和外壳数据都落在样本文件夹里，不从任何人在用的数据上复制。样本里不建指向样本外面的项目文件夹（`state.json` 的 `workDir`、`extraDirs` 都在样本里）。
 - **样本必须是一个用过的团队，不是空白的第一次启动。** 空白样本只有空状态（`ds-bot/src/host/store.js:42`，没有 `workspaceId`，也没有 `roomBatches`；`store.js:305-338` 的 `adopt` 只补默认值），没有会话、群批次和浏览器登录，表里的「旧布局升级样本」「旧团队原样搬过去」和 `settleRoomBatches` 都走不到。建队和第一次启动用同一套一次性环境（下面那组变量），任何一步都不打开真实数据；模型用 mock：另起 `MOCK_PORT=<端口> node ds-bot/dev/mock-llm.mjs`，启动环境里 `DEEPSEEK_BASE_URL=http://127.0.0.1:<端口>/v1`、`DEEPSEEK_API_KEY=mock-key`，不设任何真实密钥：
-  1. 让应用自己建出第一个主 Bot（空白团队的 `bootstrap` 会建，`ds-bot/src/host/roster.js:1414-1423`），在它的对话框里聊一句，留下一个 Bot 会话。
-  2. 对主 Bot 发 mock 的 `创建 一个 叫 <名字> 的 bot`（`ds-bot/dev/mock-llm.mjs`，不需要密钥），让团队再有两个 Bot；再发 `建群 <群名>: <主 Bot>, <A>, <B>`，留下群和群会话。
-  3. 在群里留下一个批次：让主 Bot 一次点名两个成员（mock 的 `讨论` 就是 `@all`，也可以用 `群发回报` 从主 Bot 的对话框发进群），在至少一个成员还没回之前退出应用；`state.json` 的 `roomBatches` 里会留下这一批（`groups.js:981-1059`）。要让启动时走到「叫醒」那一支，批次要有一个成员已完成、另一个还在 `pending`（`groups.js:1164-1198`）；都回完了就重新做一次。
+  1. 让应用自己建出第一个主 Bot（空白团队的 `bootstrap` 会建，`ds-bot/src/features/team/host/roster.js:1725-1736`），在它的对话框里聊一句，留下一个 Bot 会话。
+  2. 对主 Bot 发两次 mock 的 `创建 一个 叫 <名字> 的 bot`（一次只建一个 Bot，见 `ds-bot/dev/mock-llm.mjs`，不需要密钥），建出 <A> 和 <B>；再发 `建群 <群名>: <主 Bot>, <A>, <B>`，留下群和群会话。
+  3. 在群里留下一个批次：在主 Bot 的对话框里发 `群发回报 <群名>: @<B> 干活 60，@<A> 说一句`。这一行同时点名两个成员，落在同一批里（mock 的 `讨论` 只让成员回文本，`batch.worked` 不会为真，别用它）。B 被派了 60 秒的活：先调一次工具（算工作），60 秒后才回「干完了」；A 没有活，只回一句文本，马上算完成。看到 A 的回话后，先看 `state.json` 里这一批的 `worked` 已是真（B 的工具调用跑过了）再退出应用，别等 B 回完（一分钟以内）：那一批里有完成的 A、B 还是 `pending`、`answered` 为假（`ds-bot/src/features/team/host/groups.js:1024-1060`、`:1162-1205`）。下次启动时 `pruneBatchPending` 先把不在运行的 B 移出 `pending`（`:1064-1067`），`settleRoomBatches` 再叫醒这一批（`:1188` 的条件，`:1191` 发唤醒）。B 也回完了，就重新做一次。
   4. 给一个 Bot 打开浏览器，访问一个本地测试页并让它设一个 cookie；不要登录任何真实账号。页面放在样本里，用 `python3 -m http.server <空闲端口>` 从样本目录起。记下分区文件夹的名字（`app/src/bot-browser.mjs:13` 的 `partitionOf`），回退时核对它改回了旧名。
   建完退出应用，让 `state.json`、会话文件和外壳数据落盘；`inflight.json` 空着即可（复制后反正会拿掉）。
 - **样本的第一次启动这样隔离。**
@@ -300,7 +300,7 @@
 
 - **每个演练复制整个样本文件夹一份**：`<演练>/home`（数据和工作文件夹）、`<演练>/shell`（外壳数据）。外壳数据就是样本第一次启动写出来的那份，没有别的来源。
 - **复制以后、启动之前拿掉三样。**
-  - `bot/inflight.json`：里面有记录时，主机启动 3 秒后接着跑中断的回合（`ds-bot/src/host/resume.js:24,1585-1586`）。
+  - `bot/inflight.json`：里面有记录时，主机启动 3 秒后接着跑中断的回合（`ds-bot/src/features/context/host/resume.js:25,1586-1587`）。
   - `bot/state.lock`：留着它，下一个 Host 会当成有人正拿着锁，最多 60 秒只读（`ds-bot/src/host/home-lock.js:36` 的 `staleMs` 默认值；锁文件由 `ds-bot/src/host/store.js:242-247` 的 `claimLock` 拿）。副本是台架自己的，直接删掉。
   - DSH 的凭据文件：默认在数据副本里的 `.credentials.yaml`（位置可配置，样本不配置；DSH 的 `dsh-credentials-local` README）。凭据存储还读启动环境、项目 `.env` 和 harness-home 的 `.env`，所以环境里不带密钥变量，从没有 `.env` 的目录启动。
 - **副本的 `locations.json` 还记着原样本的路径。** 原地演练两个版本都带 `ANBOT_HOME`，`chooseLocations` 先返回它，不读这份 `locations.json`（`app/src/first-run.mjs:131-132`）。搬数据演练故意不带 `ANBOT_HOME`，读的就是副本的这份；`locations.json` 的键是 `dataDir`、`workspace`（和可选的 `freeAtStart`，`app/src/first-run.mjs:98-107` 的 `saveLocations`），复制后把前两个改成副本自己的两处，不改，应用会去搬原样本的文件夹；`freeAtStart` 留着无妨，它只影响空间提示。
@@ -338,8 +338,8 @@
 
 **演练里还会写什么**
 
-- 启动收尾照常跑。`inflight.json` 空或没有时走快速那一支：`rt.load()`、`reconcileTasksAfterRestart`、`settleRoomBatches`、`settleRoomReports`（`ds-bot/src/host/resume.js:1583-1593`）；`resumeAll` 只在有中断记录时才跑（`resume.js:1585-1586`）。`rt.load()` 读到旧布局要迁移时，会把 `state.json` 写回数据副本（`store.js:782-795`）。
-- `settleRoomBatches` 可能叫醒一个 Bot：它在群里发一条唤醒，也可能写 `state.json`（`ds-bot/src/host/groups.js:1164-1198`，唤醒在 `:1191`）。这些都在数据副本里。样本里没有本地模型，被叫醒的回合又没有密钥，第一步就失败；它的会话记录也在数据副本里（`DSH_HOME`）。
+- 启动收尾照常跑。`inflight.json` 空或没有时走快速那一支：`rt.load()`、`reconcileTasksAfterRestart`、`settleRoomBatches`、`settleRoomReports`（`ds-bot/src/features/context/host/resume.js:1580-1595`）；`resumeAll` 只在有中断记录时才跑（`resume.js:1581-1587`）。`rt.load()` 读到旧布局要迁移时，会把 `state.json` 写回数据副本（`store.js:782-795`）。
+- `settleRoomBatches` 可能叫醒一个 Bot：它在群里发一条唤醒，也可能写 `state.json`（`ds-bot/src/features/team/host/groups.js:1162-1205`，唤醒在 `:1191`）。这些都在数据副本里。样本里没有本地模型，被叫醒的回合又没有密钥，第一步就失败；它的会话记录也在数据副本里（`DSH_HOME`）。
 - 外壳副本里，应用自己会写 `host-port.json`、`bot-views.json`、`start-frame.json`（`app/src/main.mjs:91`）、`logs/main.log`（`app/src/main.mjs:214`）和 Electron 的会话数据（`app/src/main.mjs:338,379`；`app/src/legacy.mjs:26` 把 `sessionData` 设成外壳数据，里面是 `Local Storage` 和 `Partitions`）；演练的 `archive/` 也写在数据副本里。核对只按备份清单，不按整份外壳。
 - 工作文件夹副本只有真的跑起来的回合才写；没有密钥的回合跑不起来。登记若还指原样本，删掉 `workspaceId` 就不指了。
 
@@ -364,3 +364,4 @@
 - 2026-12-06：按第六轮评审意见修：回退演练拆成「台架怎么搭」一节。写明团队的工作文件夹由数据里的工作区登记决定，不由 `ANBOT_WORKSPACE` 决定，演练时落在原样本的工作文件夹里；不再说「没有回合能跑起来」，改成：启动时的收尾照常跑，被叫醒的回合没有密钥就失败；凭据文件的位置和它还会读环境变量、`.env` 这一点写准；本地存储的 14 个键里有 2 个不在 `migrateStorage` 的名单里，要并进去；别名测试写成 24 个逐个测；演练里清掉继承的更新地址（`ANBOT_UPDATE_URL`、`DS_BOT_UPDATE_URL`）。
 - 2026-12-06：按第七轮评审意见修：样本的第一次启动改用一次性的 `HOME`、`ANBOT_SHELL_DATA` 和样本自己的 `update-prefs.json`，`ANBOT_HOME` 不设，`locations.json` 写在样本里，更新地址清掉；搬数据另做旧默认布局的样本，第一次启动不带 `ANBOT_HOME`，先把副本的 `locations.json` 改指副本；工作文件夹写清是登记先、`ANBOT_WORKSPACE` 只是没有登记时的回退；启动收尾写成空 `inflight.json` 的快速分支，`settleRoomBatches` 可能叫醒 Bot，写的是数据副本；验收的「退路」拆成搬数据和原地两行，只按备份清单逐项核对。
 - 2026-12-06：按第八轮评审意见修：两条回退路径补上页面 `Local Storage` 的备份和放回（`migrateStorage` 搬完删旧键），搬数据的路径补上 Bot 浏览器分区文件夹改回旧名；演练样本改成有主 Bot、会话、群批次和浏览器登录的团队，写明在一次性环境里的建队步骤；`ANBOT_WORKSPACE` 和 `configureIdentity` 的 `userData` 说法按代码更正；复制准备加 `bot/state.lock`；文档里的保留目录名不再带斜杠。
+- 2026-12-13：按 #163 的复核意见修：备份清单和 `RESTORE.txt` 加上 `host-port.json`，写明放回后页面在哪个地址打开；演练样本写明一次只建一个 Bot、怎么造出被叫醒的批次；存储迁移的两行标出哪一半已实现、哪一半待实现；顺带把演练里移过位置的源码路径改对。
