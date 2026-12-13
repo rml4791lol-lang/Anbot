@@ -725,8 +725,8 @@ export class LocalAgentAdapter extends LlmAdapter {
         mode,
         preset,
         review: this.deps.reviewFor?.(sessionId) === true,
-        // A Main Bot's CLI is not pre-approved for a shell. Claude reads this;
-        // Codex and ACP ignore the extra field.
+        // A Main Bot that only coordinates has a CLI that is not pre-approved for a
+        // shell. Claude reads this; Codex and ACP ignore the extra field.
         coordinationOnly: mainCoordinatesOnly(this.deps, sessionId),
         model: options.model,
         defaultEffort: live.defaultEffort,
@@ -1118,7 +1118,8 @@ export class LocalAgentAdapter extends LlmAdapter {
         }
         case 'permission': {
           // A CLI tool that asks to run is the work. Team tools arrive as calls,
-          // not as this prompt, so a Main Bot's permission is a refusal.
+          // not as this prompt, so a Main Bot's permission is a refusal while it
+          // only coordinates.
           if (mainCoordinatesOnly(this.deps, live.sessionId)) {
             event.reply(optionOf(event.options, 'reject') ?? null)
             break
@@ -1465,8 +1466,9 @@ const optionOf = (options, kind) => ((options ?? []).find(entry => entry.kind ==
   ?? (options ?? []).find(entry => (entry.kind ?? '').startsWith(kind)))?.optionId
 
 // A Main Bot's own Session. A throw while resolving the Bot leaves the CLI as it
-// was: this must not take a professional Bot's shell away. A Main Bot the user
-// switched to work directly keeps its full CLI (#278).
+// was: this must not take a professional Bot's shell away. A Main Bot that works
+// directly, the default since D-238, keeps its full CLI: its Claude process is
+// pre-approved for the read-only checkers, as a professional Bot's is (#278).
 export function mainCoordinatesOnly(deps, sessionId) {
   try {
     const botId = deps?.rt?.selfOf?.(sessionId)
