@@ -51,7 +51,7 @@ test("a lead's page and a Bot's card are selected only once they are registered"
   const source = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
   for (const [opener, key, fallback] of [
     ['openLead: (leadId) => {', 'panelRegistered(ctx, `lead:${leadId}`)', 'ctx.layout.selectPanel(null)'],
-    ['openBot: (botId) => {', 'panelRegistered(ctx, `bot:${botId}`)', 'actions.openSession(botId)'],
+    ['openBot: (botId) => {', 'panelRegistered(ctx, `botcard:${botId}`)', 'actions.openSession(botId)'],
   ]) {
     const start = source.indexOf(opener)
     assert.ok(start >= 0, opener)

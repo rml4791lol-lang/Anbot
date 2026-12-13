@@ -12,6 +12,7 @@ import { TaskIslandPod, isActiveTask, tasksForChat } from '../features/tasks/cli
 import { viewBottom } from './motion.js'
 import { runLabel } from '../features/workflow/client.workflow-run.js'
 import { BotIdentityChip } from '../features/team/client.bot-panels.js'
+import { BotDetailsButton } from '../features/ownership/client.bot-chat.js'
 import { featureOn } from './features.js'
 import { t } from './i18n.js'
 
@@ -214,6 +215,9 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
     // The pill shadows DSH's header, so the chip slot never renders here: the same
     // component is drawn beside the pill until the shadow retires.
     featureOn('anbot:native-sidebar') ? h(BotIdentityChip, { key: `bot-chip:${sessionId}`, sessionId, useSessions, useRoster, t }) : null,
+    featureOn('anbot:native-sidebar') && bot !== undefined
+      ? h(BotDetailsButton, { key: `bot-details:${sessionId}`, botId: bot.id, actions })
+      : null,
     !away && PendingLearning ? h(PendingLearning, { key: sessionId, sessionId, useRoster, actions }) : null,
     h('span', { className: 'bt-sr', role: 'status' }, memoryNotice ? t('Memory updated') : ''),
     room !== undefined && !away
