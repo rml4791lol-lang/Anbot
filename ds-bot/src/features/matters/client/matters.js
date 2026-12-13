@@ -6,6 +6,7 @@ import { createElement as h, useEffect, useState } from 'react'
 import { useFeature } from '../../../client/features.js'
 import { BotAvatar } from '../../../client/mark.js'
 import { t } from '../../../client/i18n.js'
+import { useLanguage } from '../../../client/use-language.js'
 import { relativeShort } from '../../../client/text.js'
 import { NewMatterForm } from '../../new-matter/client.new-matter-form.js'
 import { WorkOrderDetail } from '../../../client/work-orders.js'
@@ -115,6 +116,9 @@ function Folded({ label, count, children }) {
 }
 
 export function MattersView({ roster, actions, onModules, place = 'page', ownerId = '', chief = true }) {
+  // The right column keeps this view mounted across an interface-language switch,
+  // so it follows the language itself instead of waiting for a reload.
+  useLanguage()
   const [data, setData] = useState(null)
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)

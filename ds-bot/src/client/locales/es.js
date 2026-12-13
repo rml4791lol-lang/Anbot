@@ -3022,6 +3022,7 @@ export const ES = {
   "Catalog sync failed: {details}": "Error al sincronizar el catálogo: {details}",
   "Restart Anbot to finish applying plugin changes.": "Reinicia Anbot para terminar de aplicar los cambios de plugins.",
   "Engine plugins": "Plugins del motor",
+  "Browse more plugins": "Buscar más plugins",
   "Back to Plugins": "Volver a Plugins",
   "{count} installed": "{count} instalados",
   "Browser control": "Control del navegador",

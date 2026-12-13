@@ -4,19 +4,13 @@
 html:not([data-fullscreen]) {
   --bt-caption-start: 76px;
 }
-/* Both views keep the top strip free for the window: the Bot surface pads its content below
-   it, and the classic Agent view gets the same strip from the app. The classic view also
-   gives DSH's own drag rows their geometry, with its controls carved out of them. */
-html[data-anbot-caption][data-anbot-surface='agent'] [data-window-drag] {
+/* DSH marks the rows that may move the window but enables them only when the page declares
+   data-platform, which this window must not do (its shortcuts would ask for a menu bridge it
+   does not have). So macOS gets that rule from the app instead, and the controls inside those
+   rows keep their clicks. */
+html[data-anbot-caption] [data-window-drag] {
   -webkit-app-region: drag;
 }
-html[data-anbot-caption][data-anbot-surface='agent'] [data-window-drag] :is(a, button, input, textarea, select, [role='button'], [role='tab'], [role='menuitem'], [contenteditable='true'], [data-window-drag-exclude]) {
+html[data-anbot-caption] [data-window-drag] :is(a, button, input, textarea, select, [role='button'], [role='tab'], [role='menuitem'], [contenteditable='true'], [data-window-drag-exclude]) {
   -webkit-app-region: no-drag;
-}
-html[data-anbot-caption]:not([data-fullscreen]) div[class*='_frame']::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--anbot-caption-height, 0px);
-  -webkit-app-region: drag;
 }

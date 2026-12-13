@@ -1,6 +1,9 @@
 // Interface copy follows the DSH language. Keys are the English text; `zh`, `zh-TW`,
-// `ja`, `ko`, `es`, `fr` and `de` map them. Copy is looked up at render time and every
-// slot outlet re-renders on a language switch, so nothing caches a translated string.
+// `ja`, `ko`, `es`, `fr` and `de` map them. Copy is looked up at render time, and a slot
+// outlet re-renders on a language switch; a body that reads `t()` itself subscribes with
+// `useLanguage` (client/use-language.js), because DSH memoizes the tab it was mounted in.
+//
+// The host imports this module for DICTIONARY, so it must not import the browser runtime.
 import { convertDict, convertHostErrors, toTraditional } from './locales/zh-tw.js'
 import { DSH_JA, HOST_ERRORS_JA, JA } from './locales/ja.js'
 import { DSH_KO, HOST_ERRORS_KO, KO } from './locales/ko.js'
@@ -2721,6 +2724,7 @@ const ZH = {
   "Catalog sync failed: {details}": "插件目录同步失败：{details}",
   "Restart Anbot to finish applying plugin changes.": "请重启 Anbot 以完成插件变更生效。",
   "Engine plugins": "引擎插件",
+  "Browse more plugins": "浏览更多插件",
   "Back to Plugins": "返回插件",
   "{count} installed": "已安装 {count}",
   "Browser control": "浏览器操控",
@@ -4284,6 +4288,16 @@ export function hostText(message) {
 export function language() {
   const active = service?.getLocale?.().active
   return typeof active === 'string' ? active : 'en'
+}
+
+// A tab body Anbot registers keeps whatever it drew when DSH last had a reason to render it,
+// so a language switch would leave the old copy in place until a reload. Components that
+// read `t()` themselves subscribe with `useLanguage`, which is kept in its own client module
+// so the host can import DICTIONARY from here without loading React.
+const noSubscription = () => {}
+
+export function subscribeLanguage(listener) {
+  return service?.subscribe?.(listener) ?? noSubscription
 }
 
 export const dateLocale = () => DATE_LOCALES[resolveLangKey(language())] ?? 'en-US'

@@ -1,7 +1,8 @@
 /* Windows 11 with Mica, and macOS with its sidebar vibrancy: the sidebar shows the material
    for the full window height, and the conversation reaches the top edge. The Windows caption
-   buttons stand on the conversation, because Windows paints them opaque; the traffic lights
-   stand on the sidebar. Theme variables only. */
+   buttons stand on the conversation, because Windows paints them opaque, so on Windows the
+   conversation and the right column reserve the title bar; the traffic lights stand on the
+   sidebar, which reserves their row on both. Theme variables only. */
 
 /* The sidebar's coat lies on the whole frame, once: the conversation's rounded top corner
    then stands on the same coat as the sidebar beside it, not on the bare material. */
@@ -42,7 +43,7 @@ div[class*="_sidebarCol"] [class*="_scrollRegion"]:has(> [class*="_scrollFade"])
 body {
   --bt-leftcol-fill: transparent;
 }
-html:not([data-fullscreen]) div[class*="_centerCol"] {
+html[data-windows-titlebar]:not([data-fullscreen]) div[class*="_centerCol"] {
   padding-top: var(--dsh-windows-titlebar-height, var(--anbot-caption-height, 0px)) !important;
 }
 /* The caption buttons stand on the right sidebar while it is open. Its panel is placed
@@ -51,6 +52,6 @@ div[class*="_rightbarCol"] {
   box-sizing: border-box !important;
   background: var(--dsw-alias-bg-base) !important;
 }
-html:not([data-fullscreen]) div[class*="_rightbarCol"] {
+html[data-windows-titlebar]:not([data-fullscreen]) div[class*="_rightbarCol"] {
   border-top: var(--dsh-windows-titlebar-height, var(--anbot-caption-height, 0px)) solid var(--dsw-alias-bg-base) !important;
 }

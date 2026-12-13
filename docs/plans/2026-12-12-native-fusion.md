@@ -327,3 +327,4 @@
 
 - 2026-12-12：首稿。盘点原生槽位（116 条目录 + 六个相关声明文件），逐块给 Anbot 现有界面定去向，设计 `anbotBot` 会话投影与三个共享预设，给出三段实施与退休迁移表。
 - 2026-12-13：按并行核对订正四处——`main` keyed 就是原生整页（照 `ui-plugin-manager`/`ui-schedule` 的写法），团队看板不再算"只能浮层"；补上侧栏行内两位的硬约束（行首格会被未读/活动顶掉、行尾悬停隐藏）与 `sidebar.workspaces.session.row.action`（原先写的 `sidebar.session.row.action` 不存在）；设置面板是 `sidebar.settings` 占用者拥有的模态，`settings.section` 只拿 `close`；预设持久化改成"Anbot 的 bundle patch"，并补上老克隆 id 必须留到引用归零才能删的迁移（`agent-preset/not-found`）。
+- 2026-12-13（#298 收尾）：macOS 不再照 Windows 的标题栏预留——`app/src/material.css` 的会话区/右栏让位只在 `[data-windows-titlebar]` 下生效，侧栏那行留给红绿灯；`app/src/macos.css` 删掉整条 40px `_frame::before` 拖拽带，改成给 DSH 已标记的 `[data-window-drag]` 行开 `-webkit-app-region: drag`（行内控件留 no-drag），因为本窗口不能设 `data-platform`。插件页的「浏览更多插件」走 DSH 公开的 `pluginNavigation.openList()`（与「更多」菜单同一动作）；DSH 侧那条重复行要等它给出公开的隐藏面才收。`sidebar.right.pane.tab` 的 tab body 会被 DSH memo，所以正文自己用 `useLanguage` 订阅 locale（`client/use-language.js`），关掉再开也跟语言。
