@@ -46,9 +46,11 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: scripts/setup.ps1
-      - name: Verify client.js matches src/client
+      - name: Verify generated files are current
         working-directory: ds-bot
-        run: node scripts/build-client.mjs --check
+        run: |
+          node scripts/build-client.mjs --check
+          node scripts/generate-module-registry.mjs --check
       - name: Build the desktop app web UI
         working-directory: app
         run: npm run build
