@@ -423,6 +423,9 @@ test('DSH PluginManager contract: recognizes manual Ego alias, handles restart-r
   assert.ok(ego, 'catalog entry for Ego should exist')
   assert.equal(ego.installed, true)
   assert.equal(ego.packageName, '@dshworks/dsh-ego-browser')
+  // The same answer carries every module, for the section under the Anbot bundle page.
+  assert.ok(Array.isArray(listRes.value.modules) && listRes.value.modules.length > 0)
+  assert.ok(listRes.value.modules.some(module => module.id === 'plugins-page' && module.core === true && module.switch === null))
 
   // While browser slot is builtin:readonly, Ego's tool prefixes are masked.
   const rulesWhileReadonly = rt.pluginDeniedRules('bot-1')

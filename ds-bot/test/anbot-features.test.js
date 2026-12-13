@@ -215,6 +215,46 @@ test('a module the section did not know about still appears', async () => {
   assert.match(text, /A module added without touching the section/)
 })
 
+test('with a host that sends no module list, the section falls back to the switch rows', async () => {
+  // The two halves ship together, but a page opened across an update can meet the older host.
+  const { registrations, calls, actions, render, React } = loadSection({ plugins: defaultView.plugins })
+  const Entry = registrations[0].component
+  const renderPage = () => render(React.createElement(Entry, {
+    subject: bundleSubject, actions, useRoster: selector => selector({ bots: [], mainBotIds: [] }),
+  }))
+  renderPage()
+  await flush()
+  const page = renderPage()
+  assert.doesNotMatch(textOf(page), /No features yet/)
+  const switches = findAll(page, node => node.type === 'button' && node.props.role === 'switch')
+  assert.deepEqual(switches.map(node => node.props['aria-label']), ['Details', 'Skills', 'Memory', 'Session memory'])
+  switches[0].props.onClick()
+  await flush()
+  assert.deepEqual(calls, [['toggle', 'anbot:details', false]])
+})
+
+test('a module marked built in shows the mark and no switch, even when it declares one', async () => {
+  const { registrations, calls, actions, render, React } = loadSection({
+    modules: [{
+      id: 'lead', folder: 'lead', name: 'Main Bot works directly', zh: '主 Bot 直接动手',
+      description: 'Optional, and off by default.', zhDescription: '可选，默认关。',
+      category: 'orchestration', core: true, switchable: true, switch: 'anbot:lead-executes', extraSwitches: [],
+    }],
+    plugins: [{ id: 'anbot:lead-executes', kind: 'provider', name: 'Main Bot works directly', description: 'Optional.', enabled: false }],
+  })
+  const Entry = registrations[0].component
+  const renderPage = () => render(React.createElement(Entry, {
+    subject: bundleSubject, actions, useRoster: selector => selector({ bots: [], mainBotIds: [] }),
+  }))
+  renderPage()
+  await flush()
+  const page = renderPage()
+  assert.match(textOf(page), /Main Bot works directly/)
+  assert.match(textOf(page), /Built in/)
+  assert.deepEqual(findAll(page, node => node.type === 'button' && node.props.role === 'switch'), [])
+  assert.deepEqual(calls, [])
+})
+
 test('the Anbot page keeps the Bot team and the ways into its pages', async () => {
   const { registrations, calls, actions, render, React } = loadSection()
   const Entry = registrations[0].component

@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FEATURES, FEATURE_TOOLS, TOOL_OWNERS } from '../src/host/feature-registry.js'
+import { FEATURES, FEATURE_TOOLS, MODULES, TOOL_OWNERS } from '../src/host/feature-registry.js'
 import { FEATURES as PLUGIN_FEATURES, install } from '../src/host/feature-plugins.js'
 
 const plugin = resolve(import.meta.dirname, '..')
@@ -39,6 +39,19 @@ test('every feature keeps its id, its row and its default', () => {
   assert.equal(byId.get('anbot:lead-executes').defaultEnabled, false)
   assert.equal(byId.get('anbot:memory-auto').zh, '会话记忆')
   assert.ok(byId.get('anbot:team').toolPrefixes.includes('create_bot'))
+})
+
+test('the modules marked built in are the twenty the plugin page shows that way', () => {
+  // Which modules the team stands on is a product choice (#319): a change to this list is
+  // made here, on purpose, and not by an edit to one manifest.
+  assert.deepEqual(MODULES.filter(module => module.core === true).map(module => module.id), [
+    'account', 'api', 'approvals', 'avatars', 'bot-settings', 'bot-spec', 'channels', 'checkpoints', 'composer', 'context',
+    'exchange', 'lead', 'models', 'ownership', 'plugins-page', 'secrets', 'settings', 'storage', 'tasks', 'ui-kit',
+  ])
+  // One built-in module also declares an optional switch; the page shows the mark, not the switch.
+  assert.deepEqual(MODULES.filter(module => module.core === true && module.switchable === true).map(module => module.id), ['lead'])
+  assert.equal(MODULES.length, 62)
+  assert.equal(MODULES.filter(module => module.switchable === true).length, 24)
 })
 
 test('a tool belongs to exactly one feature', () => {
