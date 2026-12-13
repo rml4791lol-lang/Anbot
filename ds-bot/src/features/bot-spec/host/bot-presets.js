@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { entryListSchema } from '@deepseek-ai/cordis-plugin-include'
@@ -292,24 +292,60 @@ export function install(rt) {
     await unmount(binding)
   }
 
+  // Read-only recovery for a Session that recorded one of the old per-Bot preset
+  // ids: register the saved copy (or the current baseline when there is no readable
+  // copy) under that id and change nothing on disk. A missing declaration would make
+  // the Session fail to resume with `agent-preset/not-found`, so this stays until no
+  // Session log names an `anbot-preset-*` id. The reference count is the set of
+  // `agentPreset` values in the Session headers (the session log's `agentPreset`
+  // projection and the session→Bot mapping in state), as plan §6 describes; when it
+  // reaches zero, this function and the `preset-copies/` directory can go.
+  async function restoreBotPreset(binding) {
+    if (binding === undefined) return undefined
+    if (!ownedPresetId(binding.id)) throw new Error('Invalid Bot preset ID')
+    if (mounts.has(binding.id)) return binding.id
+    const service = registry()
+    if (typeof service?.register !== 'function' || typeof service?.readDocument !== 'function') {
+      throw new Error('This DSH cannot register Bot presets')
+    }
+    const pending = (async () => {
+      const current = await loadBase(service, binding.base)
+      const rows = binding.base === STANDARD ? withoutEngineRow(current.plugins) : current.plugins
+      const slot = binding.base === STANDARD ? engineSlot(current.plugins) : undefined
+      let remembered = rows
+      try {
+        const copy = readCopy(binding)
+        if (copy !== undefined && !isDeepStrictEqual(copy.plugins, rows)) remembered = copy.plugins
+      } catch (error) {
+        rt.warn('anbot: the preset copy %s is unreadable: %s', binding.id, error.message)
+      }
+      try {
+        return await registerPlugins(service, binding, slot === undefined ? remembered : withEngineRow(remembered, slot, slot.index))
+      } catch (error) {
+        // The saved rows no longer fit this DSH; the Session resumes on the baseline
+        // it would have run on, still without touching the copy.
+        if (remembered === rows || !isBrokenPreset(error)) throw error
+        return registerPlugins(service, binding, slot === undefined ? rows : withEngineRow(rows, slot, slot.index))
+      }
+    })()
+    mounts.set(binding.id, pending)
+    pending.catch(() => {
+      if (mounts.get(binding.id) === pending) mounts.delete(binding.id)
+    })
+    await pending
+    return binding.id
+  }
+
   async function restoreBotPresets() {
-    let migrated = false
     for (const bot of Object.values(state.bots)) {
       const binding = bot.presetBinding
       if (binding === undefined) continue
       try {
-        await ensureBotPreset(binding)
-        // A legacy copy becomes a file at its first successful open; its hash is
-        // no longer the index, so the binding no longer carries it.
-        if (binding.revision !== undefined && ownedPresetId(binding.id) && existsSync(copyPath(binding.id))) {
-          delete binding.revision
-          migrated = true
-        }
+        await restoreBotPreset(binding)
       } catch (error) {
         rt.warn('anbot: preset for %s is unavailable: %s', bot.name, error.message)
       }
     }
-    if (migrated) await rt.save().catch(error => rt.warn('anbot: the migrated preset bindings were not saved: %s', error.message))
   }
 
   Object.assign(rt, {
@@ -317,6 +353,7 @@ export function install(rt) {
     dropBotPreset,
     ensureBotPreset,
     refreshBotPreset,
+    restoreBotPreset,
     restoreBotPresets,
     botPresetNotice: id => notices.get(id),
   })

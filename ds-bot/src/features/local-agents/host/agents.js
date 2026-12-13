@@ -39,7 +39,9 @@ export function install(rt) {
     const target = typeof workspaceId === 'string' && ctx.workspaceRegistry.get(workspaceId)
       ? workspaceId
       : await rt.ensureWorkspace()
-    const { sessionId } = await ctx.sessionController.create({ workspaceId: target })
+    // A DSH Agent is an observation and retrieval surface, not a Bot: it runs on the
+    // read-only shared preset so it cannot change the team or the disk.
+    const { sessionId } = await ctx.sessionController.create({ workspaceId: target, agentPreset: 'anbot-lite' })
     agent.sessions.push(sessionId)
     await rt.save()
     return sessionId

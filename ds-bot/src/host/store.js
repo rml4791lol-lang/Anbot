@@ -19,6 +19,7 @@ import { normalizePlan } from '../features/plan/host.js'
 import { ensureLeadSkill } from '../features/skills/host.js'
 import { normalizeAdvisor } from '../features/advisor/host.js'
 import { readSkillShortlist, SKILL_SHORTLIST_MAX } from '../features/skills/host.js'
+import { CAPABILITIES, capabilityFor, presetForCapability } from '../features/team/host.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
 // outside (a request body, a tool argument, a name a model gives) go through this, so
@@ -592,6 +593,23 @@ export function install(rt) {
       migrated = true
     }
     state.mainBotIds = state.mainBotIds.filter(id => state.bots[id])
+    // A Bot's capability decides which shared Agent preset its Sessions run on. A team
+    // saved before capabilities existed gets one from its Main Bot status and the base
+    // of its old private preset copy; `presetBinding` stays for the read-only recovery
+    // of Sessions that recorded that old id.
+    for (const [botId, bot] of Object.entries(state.bots)) {
+      if (bot === null || typeof bot !== 'object') continue
+      const main = state.mainBotIds.includes(botId)
+      const requested = CAPABILITIES.includes(bot.capability) ? bot.capability : undefined
+      if (requested !== undefined && !main && requested !== 'lead' && bot.agentPreset === presetForCapability(requested)) continue
+      const capability = capabilityFor({ requested, agentPreset: bot.agentPreset, base: bot.presetBinding?.base, main })
+      const agentPreset = presetForCapability(capability)
+      if (bot.capability !== capability || bot.agentPreset !== agentPreset) {
+        bot.capability = capability
+        bot.agentPreset = agentPreset
+        migrated = true
+      }
+    }
     // The plan is a saved record, not a setting: a team saved before plans existed starts
     // on free at load, and an id outside the table falls back without a write path.
     const plan = normalizePlan(state.plan)

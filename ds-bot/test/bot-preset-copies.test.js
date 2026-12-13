@@ -336,7 +336,7 @@ test('a Bot preset that DSH cannot load leaves no copy file behind', async () =>
   } finally { removeHome(home) }
 })
 
-test('a legacy binding that migrates drops its revision from state.json', async () => {
+test('an old binding opens read-only on restart, keeping its revision and writing no copy', async () => {
   const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const standard = standardRows({ engine: false })
@@ -348,12 +348,31 @@ test('a legacy binding that migrates drops its revision from state.json', async 
     }))
     const run = open(home, documentsOf({ standard }))
     await run.rt.load()
-    // load restores the bindings of the saved team.
+    // Recovery only registers the old id; it never writes a copy or drops the remembered hash.
+    assert.equal(existsSync(join(home, 'preset-copies')), false)
     const saved = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
-    assert.equal(saved.bots.b.presetBinding.revision, undefined)
-    assert.equal(existsSync(copyFile(home, binding)), true)
+    assert.equal(saved.bots.b.presetBinding.revision, hashOf(standard))
+    assert.equal(saved.bots.b.capability, 'lead')
+    assert.equal(saved.bots.b.agentPreset, 'anbot-lead')
     assert.deepEqual(engineNames(run.registry.active.get(binding.id).plugins), [BASE_ENGINE])
     await run.close()
+  } finally { removeHome(home) }
+})
+
+test('restoring an old copy reads it without rewriting the file', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
+  try {
+    const first = open(home, documentsOf({ standard: standardRows({ engine: true }) }))
+    const binding = await first.rt.createBotPreset('standard')
+    await first.close()
+    const file = copyFile(home, binding)
+    const before = readFileSync(file, 'utf8')
+
+    const second = open(home, documentsOf({ standard: standardRows({ engine: true }) }))
+    await second.rt.restoreBotPreset(binding)
+    assert.equal(readFileSync(file, 'utf8'), before)
+    assert.deepEqual(engineNames(second.registry.active.get(binding.id).plugins), [ENGINE])
+    await second.close()
   } finally { removeHome(home) }
 })
 
