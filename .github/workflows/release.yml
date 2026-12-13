@@ -114,7 +114,10 @@ jobs:
         if: steps.harness-cache.outputs.cache-hit != 'true'
         run: npm run harness
       - run: npm test
-      - run: node scripts/build-client.mjs --check
+      - name: Verify generated files are current
+        run: |
+          node scripts/build-client.mjs --check
+          node scripts/generate-module-registry.mjs --check
       - run: npm run lint
 
       - name: Pack the plugin without publishing to npm
