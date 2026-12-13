@@ -5,6 +5,7 @@
 // the ones a record already answers are derived in dex-detail.js.
 import { evaluateGrade, isGrade, WINDOW_DAYS, WINDOW_MS } from './growth-grade.js'
 import { entryOf as entryTextOf, formOf, lineageOf, originOf, quoteOf, tagsOf } from './dex-detail.js'
+import { agentAvatar } from '../../local-agents/shared.js'
 
 const DEFAULT_PAGE = 20
 const PAGE_MAX = 100
@@ -34,10 +35,16 @@ export function install(rt) {
 
   const statusOf = (botId, activity, work) => (work[botId] !== undefined || WORKING.has(activity[botId]) ? 'working' : 'idle')
 
+  // The avatar a dex entry shows. A native engine's badge and the mark it stands in
+  // for are the default look, not a choice, so the client gets the persona alone and
+  // draws it instead.
   const avatarOf = (bot) => {
     const avatar = {}
-    if (typeof bot?.avatar?.shape === 'string') avatar.shape = bot.avatar.shape
-    if (typeof bot?.avatar?.image === 'string') avatar.image = bot.avatar.image
+    const engine = rt.localAgentBadge?.(modelOf(bot))
+    const badged = engine !== undefined && typeof bot?.avatar?.image === 'string'
+      && bot.avatar.image === agentAvatar(engine)?.image
+    if (!badged && typeof bot?.avatar?.shape === 'string') avatar.shape = bot.avatar.shape
+    if (!badged && typeof bot?.avatar?.image === 'string') avatar.image = bot.avatar.image
     const persona = rt.enginePersona?.(modelOf(bot))
     if (typeof persona === 'string' && persona !== '') avatar.persona = persona
     return avatar

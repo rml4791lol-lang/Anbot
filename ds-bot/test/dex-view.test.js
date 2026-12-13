@@ -621,6 +621,36 @@ test('the detail column reads top-down as in the prototype: portrait, name, its 
   await view.unmount()
 })
 
+test("the detail portrait draws a native Bot's persona, and a chosen look still wins", async () => {
+  // A native Bot keeps the engine badge as its stored image; the host leaves the badge
+  // and the mark it covers out of the dex avatar, so the persona is the face.
+  pro({ avatar: { persona: 'claude' } })
+  let view = await open()
+  const face = view.$('.bt-dex-pedestal .bt-dex-face')
+  const persona = face.querySelector('img.bt-dex-persona')
+  assert.ok(persona, 'the pedestal draws the persona avatar')
+  assert.equal(persona.getAttribute('data-persona'), 'claude')
+  assert.match(persona.getAttribute('src'), /^data:image\/webp;base64,/)
+  assert.equal(face.querySelector('.bt-mark'), null, 'the persona replaces the mark')
+  await view.unmount()
+
+  // A shape the owner chose is a look of its own, so it keeps the mark.
+  pro({ avatar: { shape: 'painter', persona: 'claude' } })
+  view = await open()
+  const chosen = view.$('.bt-dex-pedestal .bt-dex-face')
+  assert.equal(chosen.querySelector('.bt-dex-persona'), null, 'a chosen shape is not replaced by the persona')
+  assert.ok(chosen.querySelector('.bt-mark'), 'the chosen shape keeps the mark')
+  await view.unmount()
+
+  // An uploaded photo always comes first.
+  pro({ avatar: { shape: 'painter', image: 'data:image/webp;base64,AAAA', persona: 'claude' } })
+  view = await open()
+  const photo = view.$('.bt-dex-pedestal .bt-dex-face')
+  assert.equal(photo.querySelector('.bt-dex-persona'), null, 'a photo is not replaced by the persona')
+  assert.equal(photo.querySelector('img.bt-mark-img').getAttribute('src'), 'data:image/webp;base64,AAAA')
+  await view.unmount()
+})
+
 test('the detail column names its blocks in the prototype order', async () => {
   pro()
   const view = await open()
