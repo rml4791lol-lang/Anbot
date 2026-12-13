@@ -34,9 +34,11 @@ export function createRuntime(ctx, config = {}) {
     // The Bot-only tools each module defines; tools.js registers them in each
     // Bot Session's own scope, never globally (see shareBotTools).
     teamTools: [],
+    // The main Bot is Xiao An (D-227), and the left column shows it first (D-232).
+    // The name is only the default: the person can rename it in the Bot's settings.
     defaults: {
-      mainName: config.mainName ?? 'Chief',
-      mainRole: config.mainRole ?? 'Chief of Staff',
+      mainName: config.mainName ?? '小安',
+      mainRole: config.mainRole ?? '管家',
     },
   })
   const rt = runtime.namespace
