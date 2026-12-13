@@ -3379,6 +3379,18 @@ const ZH = {
   'Features': '功能',
   'No features yet.': '还没有功能。',
   'Turn an Anbot module off without uninstalling the plugin.': '可以把 Anbot 的某个模块关掉，不必卸载插件。',
+  'Xiao An': '小安',
+  'One card per piece of work, with its brief': '一件事一张卡，各自带现状',
+  'New task space': '新建事项',
+  'No task spaces yet. Open one for the work in hand.': '还没有事项。为手头的活开一个。',
+  'No goal yet': '还没有目标',
+  'The brief is empty.': '现状还是空的。',
+  'Write the brief': '写现状',
+  'Goal, one line': '目标，一行',
+  'Revision of the brief': '现状的修订号',
+  'The goal is synced into context.md.': '目标会同步写进 context.md。',
+  'The current state of this task space. The revision guards against overwriting someone else.': '这个事项的当前状态。修订号用来防止覆盖别人的写入。',
+  'Someone else wrote the brief after you read it. Reload to see the current one, then write again.': '你读完之后别人又写了现状。重新读取看最新的，再写一次。',
 }
 
 // Host errors stay English, since Bots read them too; they are translated where the

@@ -3940,6 +3940,18 @@ export const FR = {
   'Turn an Anbot module off without uninstalling the plugin.': 'Désactivez un module Anbot sans désinstaller le plugin.',
   'Features': 'Fonctionnalités',
   'No features yet.': 'Pas encore de fonctionnalités.',
+  'Xiao An': 'Xiao An',
+  'One card per piece of work, with its brief': 'Une carte par sujet, avec son état',
+  'New task space': 'Nouveau sujet',
+  'No task spaces yet. Open one for the work in hand.': 'Pas encore de sujets. Ouvrez-en un pour le travail en cours.',
+  'No goal yet': 'Pas encore d’objectif',
+  'The brief is empty.': 'L’état est vide.',
+  'Write the brief': 'Écrire l’état',
+  'Goal, one line': 'Objectif, une ligne',
+  'Revision of the brief': 'Version de l’état',
+  'The goal is synced into context.md.': 'L’objectif est synchronisé dans context.md.',
+  'The current state of this task space. The revision guards against overwriting someone else.': 'L’état actuel de ce sujet. La version évite d’écraser ce qu’une autre personne vient d’écrire.',
+  'Someone else wrote the brief after you read it. Reload to see the current one, then write again.': 'Quelqu’un a écrit l’état après votre lecture. Rechargez pour voir l’actuel, puis écrivez à nouveau.',
 }
 
 export const HOST_ERRORS_FR = [

@@ -3969,6 +3969,18 @@ export const ES = {
   'Turn an Anbot module off without uninstalling the plugin.': 'Puedes desactivar un módulo de Anbot sin desinstalar el plugin.',
   'Features': 'Funciones',
   'No features yet.': 'Todavía no hay funciones.',
+  'Xiao An': 'Xiao An',
+  'One card per piece of work, with its brief': 'Una tarjeta por asunto, con su estado',
+  'New task space': 'Nuevo asunto',
+  'No task spaces yet. Open one for the work in hand.': 'Aún no hay asuntos. Abre uno para el trabajo en curso.',
+  'No goal yet': 'Aún sin objetivo',
+  'The brief is empty.': 'El estado está vacío.',
+  'Write the brief': 'Escribir el estado',
+  'Goal, one line': 'Objetivo, una línea',
+  'Revision of the brief': 'Versión del estado',
+  'The goal is synced into context.md.': 'El objetivo se sincroniza en context.md.',
+  'The current state of this task space. The revision guards against overwriting someone else.': 'El estado actual de este asunto. La versión evita sobrescribir lo que escribió otra persona.',
+  'Someone else wrote the brief after you read it. Reload to see the current one, then write again.': 'Otra persona escribió el estado después de que lo leyeras. Recarga para ver el actual y vuelve a escribir.',
 }
 
 export const HOST_ERRORS_ES = [

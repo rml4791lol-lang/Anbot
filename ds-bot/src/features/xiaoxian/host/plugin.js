@@ -1,25 +1,24 @@
 // 小安插件的工具：工作方法、事项的增删查、context.md 的读写（带 revision）。
 // 事项存在工作目录的 .anbot/xiaoxian 下，和这件事的文件放在一起。
-import { join } from 'node:path'
-
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 import { output } from '../../../shared/tool-fields.js'
 import { XIAOXIAN_METHOD } from './method.js'
+import { xiaoxianRoot } from './root.js'
 import { createSpaceStore } from './store.js'
+import { installView } from './view.js'
 
 export const XIAOXIAN_DIR = 'xiaoxian'
 
 function storeOf(rt) {
-  // Matters belong to the team, not to one Bot's folder: keep them beside the team's
-  // memory and avatars in Anbot's home.
-  const root = process.env.ANBOT_XIAOXIAN_DIR || join(rt.home ?? process.cwd(), 'xiaoxian')
-  return createSpaceStore(root)
+  return createSpaceStore(xiaoxianRoot(rt))
 }
 
 const SPACE_ID = { type: 'string', required: true, description: 'Task space id, from xiaoxian_space_list' }
 
 export function install(rt) {
+  installView(rt)
+
   rt.teamTools.push(
     defineTool({
       name: 'xiaoxian_method',

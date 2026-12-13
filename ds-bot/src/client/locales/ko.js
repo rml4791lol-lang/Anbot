@@ -3969,6 +3969,18 @@ export const KO = {
   'Turn an Anbot module off without uninstalling the plugin.': '플러그인을 제거하지 않고 Anbot 모듈을 끌 수 있습니다.',
   'Features': '기능',
   'No features yet.': '아직 기능이 없습니다.',
+  'Xiao An': '小安',
+  'One card per piece of work, with its brief': '작업마다 카드 한 장, 각자 현황 한 부',
+  'New task space': '새 사항',
+  'No task spaces yet. Open one for the work in hand.': '아직 사항이 없습니다. 지금 하는 일을 위해 하나 여세요.',
+  'No goal yet': '아직 목표가 없습니다',
+  'The brief is empty.': '현황이 아직 비어 있습니다.',
+  'Write the brief': '현황 쓰기',
+  'Goal, one line': '목표, 한 줄',
+  'Revision of the brief': '현황의 판 번호',
+  'The goal is synced into context.md.': '목표는 context.md에 함께 기록됩니다.',
+  'The current state of this task space. The revision guards against overwriting someone else.': '이 사항의 현재 상태입니다. 판 번호는 다른 사람이 쓴 내용을 덮어쓰지 않게 합니다.',
+  'Someone else wrote the brief after you read it. Reload to see the current one, then write again.': '읽은 뒤에 다른 사람이 현황을 고쳤습니다. 다시 읽고 나서 쓰세요.',
 }
 
 export const HOST_ERRORS_KO = [

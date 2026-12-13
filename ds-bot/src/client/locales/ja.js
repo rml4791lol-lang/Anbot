@@ -3940,6 +3940,18 @@ export const JA = {
   'Turn an Anbot module off without uninstalling the plugin.': 'Anbot のモジュールをアンインストールせずにオフにできます。',
   'Features': '機能',
   'No features yet.': 'まだ機能はありません。',
+  'Xiao An': '小安（シャオアン）',
+  'One card per piece of work, with its brief': '作業ごとに1枚のカード、それぞれに現状',
+  'New task space': '新しい事項',
+  'No task spaces yet. Open one for the work in hand.': '事項はまだありません。目の前の作業のために1つ開いてください。',
+  'No goal yet': '目標はまだありません',
+  'The brief is empty.': '現状はまだ空です。',
+  'Write the brief': '現状を書く',
+  'Goal, one line': '目標（1行）',
+  'Revision of the brief': '現状の版番号',
+  'The goal is synced into context.md.': '目標は context.md に同期されます。',
+  'The current state of this task space. The revision guards against overwriting someone else.': 'この事項の現在の状態。版番号は他の人の書き込みを上書きしないためのものです。',
+  'Someone else wrote the brief after you read it. Reload to see the current one, then write again.': '読んだ後に他の人が現状を書き換えました。読み直してから、もう一度書いてください。',
 }
 
 export const HOST_ERRORS_JA = [

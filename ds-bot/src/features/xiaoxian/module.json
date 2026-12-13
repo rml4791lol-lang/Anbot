@@ -1,7 +1,8 @@
 {
   "id": "xiaoxian",
   "entry": {
-    "host": "host.js"
+    "host": "host.js",
+    "client": "client.js"
   },
   "switch": "anbot:xiaoxian",
   "name": "Xiao An",
@@ -10,6 +11,16 @@
   "zhDescription": "管家小安：一件事一个事项，每个事项一份带版本号的 context.md，加上统领全局的工作方法。",
   "category": "orchestration",
   "pluginCategory": "productivity",
-  "toolPrefixes": ["xiaoxian_method", "xiaoxian_space_"],
-  "also": []
+  "toolPrefixes": [
+    "xiaoxian_method",
+    "xiaoxian_space_"
+  ],
+  "also": [],
+  "off": [
+    {
+      "file": "client/xiaoxian.js",
+      "reads": "useFeature('anbot:xiaoxian')",
+      "stops": "XiaoxianPanel"
+    }
+  ]
 }

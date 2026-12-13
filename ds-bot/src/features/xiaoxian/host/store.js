@@ -14,6 +14,13 @@ import {
   renderContext,
 } from './space-context.js'
 
+// 列表里的一行摘要：摘要里第一行不是标题的内容。
+function previewOf(summary) {
+  const line = String(summary ?? '').split('\n').map(text => text.trim())
+    .find(text => text !== '' && !/^#{1,6}\s/.test(text))
+  return (line ?? '').slice(0, 90)
+}
+
 export function createSpaceStore(root) {
   mkdirSync(root, { recursive: true })
   const indexPath = join(root, 'index.json')
@@ -40,7 +47,9 @@ export function createSpaceStore(root) {
 
   return {
     list() {
-      return spaces.map(({ id, name, goal, updated_at }) => ({ id, name, goal, updated_at }))
+      return spaces.map(({ id, name, goal, updated_at, revision, summary }) => ({
+        id, name, goal, updated_at, revision, preview: previewOf(summary),
+      }))
     },
 
     get(id) {

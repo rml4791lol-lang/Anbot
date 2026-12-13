@@ -7,6 +7,7 @@ import { afterEach, test } from 'node:test'
 import { CONTEXT_LIMIT, parseContext, parseGoal } from '../src/features/xiaoxian/host/space-context.js'
 import { createSpaceStore } from '../src/features/xiaoxian/host/store.js'
 import { XIAOXIAN_METHOD } from '../src/features/xiaoxian/host/method.js'
+import { installView } from '../src/features/xiaoxian/host/view.js'
 
 const roots = []
 function fresh() {
@@ -100,4 +101,49 @@ test('a new store on the same root reads the spaces and their revisions back', (
   assert.equal(read.revision, space.revision)
   assert.equal(read.goal, '还在')
   assert.ok(existsSync(join(root, 'index.json')))
+})
+
+test('the panel view lists the spaces and opens the first one', async () => {
+  const { root } = fresh()
+  const rt = { home: root }
+  installView(rt)
+  const first = await rt.xiaoxianCreate({ name: '甲方交付', goal: '这周交' })
+  await rt.xiaoxianCreate({ name: '第二件', goal: '下周' })
+
+  const view = await rt.xiaoxianView({})
+  assert.deepEqual(view.spaces.map(space => space.name), ['甲方交付', '第二件'])
+  assert.equal(view.detail.id, first.id)
+  assert.equal(view.detail.goal, '这周交')
+  assert.equal(view.detail.revision, first.revision)
+  assert.match(view.detail.summary, /## 最新进展/)
+
+  const opened = await rt.xiaoxianView({ id: view.spaces[1].id })
+  assert.equal(opened.detail.name, '第二件')
+})
+
+test('changing the goal through the view rewrites context.md', async () => {
+  const { root } = fresh()
+  const rt = { home: root }
+  installView(rt)
+  const space = await rt.xiaoxianCreate({ name: '一件事', goal: '旧目标' })
+  const updated = await rt.xiaoxianUpdate({ id: space.id, goal: '新目标' })
+  assert.equal(updated.goal, '新目标')
+  assert.equal(parseGoal(readFileSync(join(root, 'xiaoxian', space.id, 'context.md'), 'utf8')), '新目标')
+})
+
+test('a write through the view answers a stale revision with the conflict', async () => {
+  const { root } = fresh()
+  const rt = { home: root }
+  installView(rt)
+  const space = await rt.xiaoxianCreate({ name: '一件事' })
+  const read = await rt.xiaoxianView({ id: space.id })
+
+  const landed = await rt.xiaoxianWriteContext({ id: space.id, revision: read.detail.revision, summary: '## 最新进展\n\n我写的' })
+  assert.equal(landed.ok, true)
+  assert.notEqual(landed.revision, read.detail.revision)
+
+  const stale = await rt.xiaoxianWriteContext({ id: space.id, revision: read.detail.revision, summary: '## 最新进展\n\n又写' })
+  assert.equal(stale.ok, false)
+  assert.equal(stale.code, 'SPACE_CONTEXT_CONFLICT')
+  assert.match(stale.current_summary, /我写的/)
 })

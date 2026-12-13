@@ -16,6 +16,7 @@ import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from '../f
 import { InsightsPanel } from '../features/insights/client.insights-page.js'
 import { MATTERS_CSS } from '../features/matters/client.matters.js'
 import { installMattersTab, RIGHT_MATTERS_CSS, installMattersLock } from '../features/my-matters/client.right-matters.js'
+import { XIAOXIAN_CSS, installXiaoxianTab } from '../features/xiaoxian/client.js'
 import { featureOn, setFeatures } from './features.js'
 import { registerAnbotBuiltin, installBuiltinGroup, ANBOT_BUILTIN_CSS } from '../features/plugins-page/client.anbot-builtin.js'
 import { registerAnbotFeatures, ANBOT_FEATURES_CSS } from '../features/plugins-page/client.anbot-features.js'
@@ -1650,6 +1651,7 @@ export function apply(ctx) {
     [WORKBENCH_CSS, 'workbench'],
     [MATTERS_CSS, 'matters'],
     [RIGHT_MATTERS_CSS, 'right-matters'],
+    [XIAOXIAN_CSS, 'xiaoxian'],
     [KNOWLEDGE_CSS, 'knowledge'],
     [FILES_CSS, 'files'],
     [DESK_CSS, 'desk'],
@@ -1779,6 +1781,7 @@ export function apply(ctx) {
       // 「我的事项」 is a tab type of DSH's own right column (t212): the guide page stays DSH's,
       // and the panel opens as a tab beside the files it references.
       () => installMattersTab(ctx, { face }),
+      () => installXiaoxianTab(ctx, { face }),
       () => shadow('sidebar.brand.mark', { priority: BOT_PRIORITY }, BrandMark),
       () => shadow('sidebar.brand.name', { priority: BOT_PRIORITY }, BrandName),
       () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),
