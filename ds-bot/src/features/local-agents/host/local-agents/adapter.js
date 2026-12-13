@@ -1467,8 +1467,8 @@ const optionOf = (options, kind) => ((options ?? []).find(entry => entry.kind ==
 
 // A Main Bot's own Session. A throw while resolving the Bot leaves the CLI as it
 // was: this must not take a professional Bot's shell away. A Main Bot that works
-// directly, the default since D-238, keeps its full CLI, read-only checkers
-// pre-approved (#278).
+// directly, the default since D-238, keeps its full CLI: its Claude process is
+// pre-approved for the read-only checkers, as a professional Bot's is (#278).
 export function mainCoordinatesOnly(deps, sessionId) {
   try {
     const botId = deps?.rt?.selfOf?.(sessionId)

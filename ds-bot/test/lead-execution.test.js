@@ -62,18 +62,21 @@ test('by default a Main Bot keeps the tools that do the work, and only the quest
 // DSH's question tool and the goal tools are out of every Bot's tool list. The guard
 // holds them for a Main Bot too, and not only where the switch says it only coordinates.
 test('the question and the goal tools stay closed to a Main Bot, whatever the switch says', async (t) => {
-  const state = team()
-  // An older part of the lead's chat.
-  state.bots.lead.segments = [{ sessionId: 'lead-old' }]
-  const host = await startTicketHost(t, { state })
-  for (const sessionId of ['lead', 'room-lead', 'lead-old', 'anbot', 'room-anbot']) {
-    assert.match(host.guardFor('ask_user_question', sessionId), /Bots cannot use ask_user_question/, sessionId)
-    assert.equal(host.guardFor('create_goal', sessionId), 'Bot chats do not run /goal. To give a group a goal, use Set a goal in its + menu.', sessionId)
-    assert.equal(host.guardFor('get_goal', sessionId), 'Bot chats do not run /goal. To give a group a goal, use Set a goal in its + menu.', sessionId)
+  for (const plugins of [undefined, OFF]) {
+    const state = team(plugins === undefined ? {} : { plugins })
+    // A background task and an older part of the lead's chat.
+    state.bots.lead.tasks = [{ id: 't1', title: 'Look', sessionId: 'lead-task', status: 'running' }]
+    state.bots.lead.segments = [{ sessionId: 'lead-old' }]
+    const host = await startTicketHost(t, { state })
+    for (const sessionId of ['lead', 'room-lead', 'lead-task', 'lead-old', 'anbot', 'room-anbot']) {
+      assert.match(host.guardFor('ask_user_question', sessionId), /Bots cannot use ask_user_question/, `${sessionId}, ${JSON.stringify(plugins)}`)
+      assert.equal(host.guardFor('create_goal', sessionId), 'Bot chats do not run /goal. To give a group a goal, use Set a goal in its + menu.', sessionId)
+      assert.equal(host.guardFor('get_goal', sessionId), 'Bot chats do not run /goal. To give a group a goal, use Set a goal in its + menu.', sessionId)
+    }
+    // A professional Bot and a Session without a Bot are held where they always were.
+    assert.equal(host.guardFor('create_goal', 'writer'), undefined)
+    assert.equal(host.guardFor('create_goal', 'plain'), undefined)
   }
-  // A professional Bot and a Session without a Bot are held where they always were.
-  assert.equal(host.guardFor('create_goal', 'writer'), undefined)
-  assert.equal(host.guardFor('create_goal', 'plain'), undefined)
 })
 
 // A team that turned the switch off keeps it off: the explicit answer wins over the default.

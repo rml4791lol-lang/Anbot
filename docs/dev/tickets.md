@@ -122,9 +122,9 @@ list, and the guard refuses a call that names one. A professional Bot keeps the 
 files, browser and its own background tasks, and still cannot talk to the user.
 
 A local-agent CLI keeps tools of its own. A Main Bot that works directly, on by
-default, gets what a professional Bot gets: its process is pre-approved for the
-read-only checkers (`md5`, `shasum`, `stat`, `wc`, `ffprobe`, `ffmpeg -i` and the
-team's gate scripts), and any other CLI action follows the Bot's permission preset,
+default, gets what a professional Bot gets. Its Claude process is pre-approved for the
+read-only checkers (`md5`, `md5sum`, `shasum`, `stat`, `wc`, `ffprobe`, `ffmpeg -i` and
+the team's gate scripts). Any other CLI action follows the Bot's permission preset,
 asks the user where the preset does not decide, and is refused where it cannot ask.
 While a Main Bot only coordinates, its Claude process is not pre-approved for the
 read-only shell, and a CLI action that asks permission is refused. A CLI read that
