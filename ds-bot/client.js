@@ -49481,7 +49481,6 @@ function registerAnbotBuiltin(ctx) {
     label: () => label2
   }, (props) => props.view === "summary" ? desc : null)));
 }
-var ANBOT_CARD_PREFIX = "anbot-";
 function installBuiltinGroup(doc = globalThis.document) {
   if (!doc || typeof MutationObserver === "undefined") return () => {
   };
@@ -49489,19 +49488,19 @@ function installBuiltinGroup(doc = globalThis.document) {
     const group = doc.querySelector('[data-plugin-group="basic"]');
     if (!group) return;
     const list3 = group.querySelector("ul");
-    const mine = [...list3 ? list3.children : []].filter((li) => (li.getAttribute("data-plugin-item") || "").startsWith(ANBOT_CARD_PREFIX));
+    const mine = [...list3 ? list3.children : []].filter((li) => (li.getAttribute("data-plugin-item") || "").startsWith("anbot-builtin-"));
     if (mine.length === 0) return;
-    let own = group.parentElement ? group.parentElement.querySelector(':scope > [data-plugin-group="anbot"]') : null;
+    let own = group.parentElement ? group.parentElement.querySelector(':scope > [data-plugin-group="anbot-builtin"]') : null;
     if (!own) {
       own = doc.createElement("section");
       own.className = group.className;
       own.setAttribute("data-plugin-scope", "global");
-      own.setAttribute("data-plugin-group", "anbot");
+      own.setAttribute("data-plugin-group", "anbot-builtin");
       const head4 = group.querySelector('[class*="groupHead"]');
       const headClone = head4 ? head4.cloneNode(false) : doc.createElement("div");
       const title = head4 ? head4.querySelector("h3") : null;
       const h310 = title ? title.cloneNode(false) : doc.createElement("h3");
-      h310.textContent = "Anbot";
+      h310.textContent = "Anbot 内置";
       headClone.appendChild(h310);
       own.appendChild(headClone);
       const ul2 = doc.createElement("ul");
