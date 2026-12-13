@@ -884,7 +884,7 @@ export function install(rt) {
           // A model this request names must be one a Bot can run on now, as the two
           // team tools already require; no model named keeps the create as it was.
           const model = body.model ? await rt.runnableModel(body.model) : body.model
-          const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model, effort: body.effort, workDir: body.workDir, section: body.section, sectionId: body.sectionId, skillShortlist: body.skills, agentPreset: body.agentPreset, preset: body.preset, spec: body.spec, category: body.category, managers: body.managers })
+          const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model, effort: body.effort, workDir: body.workDir, section: body.section, sectionId: body.sectionId, skillShortlist: body.skills, capability: body.capability, agentPreset: body.agentPreset, preset: body.preset, spec: body.spec, category: body.category, managers: body.managers })
           // The user chose this Bot's folder themselves: it is trusted from here on.
           rt.trustBotFolders?.(bot)
           return ok(bot)

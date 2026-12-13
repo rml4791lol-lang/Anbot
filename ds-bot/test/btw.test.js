@@ -22,6 +22,7 @@ const team = (extra = {}) => ({
   bots: {
     b1: {
       id: 'b1', sessionId: 's-now', name: 'Chief', capabilities: [], color: 'deepseek', createdAt: 1,
+      capability: 'lead', agentPreset: 'anbot-lead',
       segments: [{ sessionId: 's-old', endedAt: 1 }],
     },
   },
