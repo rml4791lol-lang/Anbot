@@ -19,14 +19,27 @@ export const BOT_PANELS_CSS = `
 .bt-bot-chip{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border:.5px solid var(--bt-line-2);border-radius:999px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-font);font-size:11px;font-weight:500;line-height:1;white-space:nowrap;pointer-events:none;user-select:none}
 .bt-bot-chip::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--bt-accent)}
 .bt-bot-chip[data-main]::before{background:var(--bt-star)}
+/* #334: a professional Bot's row sits in from the left, under the row of the Main Bot it belongs to (D-080): as far in as the team column sets it, on top of the shell's own row padding, read from the shell's variables where the row is drawn. An archived Bot is dimmed like one and not set in. The shell owns the row and asks for the glyph alone, so the row is found through the glyph in its first span; the second span is the title, which the collapsed rail does not draw. */
+.bt-bot-face-panel:is([data-tier=professional],[data-tier=archived]){width:16px;height:16px}
+nav button:has(>span:first-child .bt-bot-face-panel[data-tier=professional]):has(>span:nth-child(2)){padding-left:calc(var(--dsh-sidebar-row-padding,12px) - var(--dsh-sidebar-paint-inset,3px) + 32px)}
+nav button:has(>span:first-child .bt-bot-face-panel:is([data-tier=professional],[data-tier=archived]))>span:nth-child(2){color:var(--bt-ink-2)}
 `
 
 const BOT_PREFIX = 'bot:'
-// Below the order of DSH's own rows (its 「插件」 launcher sits at 0), so the first
-// Main Bot is the first entry of the list. 「新建会话」 is the shell's fixed row
-// above the list and stays there.
-const MAIN_ORDER = -10
-const PRO_ORDER = 50
+// The left column's pyramid (D-080) in the shell's flat list (#334). Each Main
+// Bot's professional Bots follow its row: under the first of the Bot's managers
+// that is a lead, or under the first Main Bot for a Bot that no lead manages. The
+// list has no room for a group title, so that Bot sits under the Main Bot it
+// belongs to instead of after the last lead, where it would read as that lead's.
+// A row addresses one panel, so a Bot that two leads share has one row. An
+// archived Bot leaves the pyramid, as in Anbot's own column, and keeps the place
+// its row had: after the shell's own rows. 「新建会话」 is the shell's fixed row
+// above the list and stays there, and every other Bot row stays above the shell's
+// own rows (its 「插件」 launcher sits at 0).
+const BLOCK = 1000
+const TOP = -1000000
+const ARCHIVED_ORDER = 50
+const orderOf = { main: rank => TOP + rank * BLOCK, under: (block, index) => TOP + block * BLOCK + index + 1 }
 
 function botIdOf(id) {
   return typeof id === 'string' && id.startsWith(BOT_PREFIX) ? id.slice(BOT_PREFIX.length) : ''
@@ -50,11 +63,14 @@ function botOf(sessionId, useSessions, useRoster) {
 }
 
 // The row glyph in the panel list: the Bot's own character, the same one its chat shows.
+// The tier is written on it; the row's own style keys on that (#334).
 export function BotPanelIcon({ id, size = 18, useRoster }) {
   const botId = botIdOf(id)
   const record = useRoster(value => (botId === '' ? undefined : value?.byId?.[botId]))
+  const main = useRoster(value => (botId === '' ? false : Array.isArray(value?.mainBotIds) && value.mainBotIds.includes(botId)))
   if (botId === '') return null
-  return h('span', { className: 'bt-bot-face bt-bot-face-panel', 'data-bot-id': botId }, h(BotAvatar, { bot: record, size, badge: false, live: false }))
+  const tier = main ? 'main' : record?.archived === true ? 'archived' : 'professional'
+  return h('span', { className: 'bt-bot-face bt-bot-face-panel', 'data-bot-id': botId, 'data-tier': tier }, h(BotAvatar, { bot: record, size: main ? size : size - 2, badge: false, live: false }))
 }
 
 // The standing identity of the Session in the chat header. It reads the Session's
@@ -101,9 +117,9 @@ function registerRow(slots, roster, row) {
   }, icon))
 }
 
-// One panel row per Bot, Main Bots first in Main-Bot order and then the professional
-// Bots in roster order. A Bot that leaves takes its row; a rename or a tier change
-// re-registers the row rather than leave a stale label or seat.
+// One panel row per Bot, in the pyramid's order (see BLOCK). A Bot that leaves takes its
+// row; a rename or a tier change re-registers the row rather than leave a stale label
+// or seat.
 export function installBotPanelRows(slots, roster) {
   const held = new Map()
   const sync = () => {
@@ -111,13 +127,29 @@ export function installBotPanelRows(slots, roster) {
     const mains = Array.isArray(snapshot.mainBotIds) ? snapshot.mainBotIds : []
     const bots = Array.isArray(snapshot.bots) ? snapshot.bots : []
     const rows = new Map()
-    for (const [index, bot] of bots.entries()) {
+    const leads = mains.slice(1)
+    // Which Main Bot's block each professional Bot lands in.
+    const placed = new Map()
+    let archived = 0
+    for (const bot of bots) {
       if (typeof bot?.id !== 'string' || bot.id === '') continue
       const rank = mains.indexOf(bot.id)
+      let order
+      if (rank >= 0) order = orderOf.main(rank)
+      else if (bot.archived === true) order = ARCHIVED_ORDER + archived++
+      else {
+        // The Bot's own first manager that is a lead; without one it is the first Main Bot's.
+        const managers = Array.isArray(bot.managers) ? bot.managers : []
+        const lead = managers.find(id => leads.includes(id))
+        const block = lead === undefined ? 0 : mains.indexOf(lead)
+        const index = placed.get(block) ?? 0
+        placed.set(block, index + 1)
+        order = orderOf.under(block, index)
+      }
       rows.set(`${BOT_PREFIX}${bot.id}`, {
         id: `${BOT_PREFIX}${bot.id}`,
         name: typeof bot.name === 'string' && bot.name !== '' ? bot.name : bot.id,
-        order: rank >= 0 ? MAIN_ORDER + rank : PRO_ORDER + index,
+        order,
       })
     }
     for (const [key, row] of held) {

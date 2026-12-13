@@ -75471,10 +75471,16 @@ var BOT_PANELS_CSS = `
 .bt-bot-chip{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border:.5px solid var(--bt-line-2);border-radius:999px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-font);font-size:11px;font-weight:500;line-height:1;white-space:nowrap;pointer-events:none;user-select:none}
 .bt-bot-chip::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--bt-accent)}
 .bt-bot-chip[data-main]::before{background:var(--bt-star)}
+/* #334: a professional Bot's row sits in from the left, under the row of the Main Bot it belongs to (D-080): as far in as the team column sets it, on top of the shell's own row padding, read from the shell's variables where the row is drawn. An archived Bot is dimmed like one and not set in. The shell owns the row and asks for the glyph alone, so the row is found through the glyph in its first span; the second span is the title, which the collapsed rail does not draw. */
+.bt-bot-face-panel:is([data-tier=professional],[data-tier=archived]){width:16px;height:16px}
+nav button:has(>span:first-child .bt-bot-face-panel[data-tier=professional]):has(>span:nth-child(2)){padding-left:calc(var(--dsh-sidebar-row-padding,12px) - var(--dsh-sidebar-paint-inset,3px) + 32px)}
+nav button:has(>span:first-child .bt-bot-face-panel:is([data-tier=professional],[data-tier=archived]))>span:nth-child(2){color:var(--bt-ink-2)}
 `;
 var BOT_PREFIX = "bot:";
-var MAIN_ORDER = -10;
-var PRO_ORDER = 50;
+var BLOCK = 1e3;
+var TOP = -1e6;
+var ARCHIVED_ORDER = 50;
+var orderOf2 = { main: (rank) => TOP + rank * BLOCK, under: (block, index) => TOP + block * BLOCK + index + 1 };
 function botIdOf(id) {
   return typeof id === "string" && id.startsWith(BOT_PREFIX) ? id.slice(BOT_PREFIX.length) : "";
 }
@@ -75495,8 +75501,10 @@ function botOf(sessionId, useSessions, useRoster) {
 function BotPanelIcon({ id, size = 18, useRoster }) {
   const botId = botIdOf(id);
   const record2 = useRoster((value) => botId === "" ? void 0 : value?.byId?.[botId]);
+  const main = useRoster((value) => botId === "" ? false : Array.isArray(value?.mainBotIds) && value.mainBotIds.includes(botId));
   if (botId === "") return null;
-  return (0, import_react116.createElement)("span", { className: "bt-bot-face bt-bot-face-panel", "data-bot-id": botId }, (0, import_react116.createElement)(BotAvatar, { bot: record2, size, badge: false, live: false }));
+  const tier = main ? "main" : record2?.archived === true ? "archived" : "professional";
+  return (0, import_react116.createElement)("span", { className: "bt-bot-face bt-bot-face-panel", "data-bot-id": botId, "data-tier": tier }, (0, import_react116.createElement)(BotAvatar, { bot: record2, size: main ? size : size - 2, badge: false, live: false }));
 }
 function BotIdentityChip({ sessionId, useSessions, useRoster, t: t2 }) {
   const { identity, record: record2, main } = botOf(sessionId, useSessions, useRoster);
@@ -75537,13 +75545,27 @@ function installBotPanelRows(slots, roster) {
     const mains = Array.isArray(snapshot.mainBotIds) ? snapshot.mainBotIds : [];
     const bots = Array.isArray(snapshot.bots) ? snapshot.bots : [];
     const rows2 = /* @__PURE__ */ new Map();
-    for (const [index, bot] of bots.entries()) {
+    const leads = mains.slice(1);
+    const placed = /* @__PURE__ */ new Map();
+    let archived = 0;
+    for (const bot of bots) {
       if (typeof bot?.id !== "string" || bot.id === "") continue;
       const rank = mains.indexOf(bot.id);
+      let order;
+      if (rank >= 0) order = orderOf2.main(rank);
+      else if (bot.archived === true) order = ARCHIVED_ORDER + archived++;
+      else {
+        const managers = Array.isArray(bot.managers) ? bot.managers : [];
+        const lead = managers.find((id) => leads.includes(id));
+        const block = lead === void 0 ? 0 : mains.indexOf(lead);
+        const index = placed.get(block) ?? 0;
+        placed.set(block, index + 1);
+        order = orderOf2.under(block, index);
+      }
       rows2.set(`${BOT_PREFIX}${bot.id}`, {
         id: `${BOT_PREFIX}${bot.id}`,
         name: typeof bot.name === "string" && bot.name !== "" ? bot.name : bot.id,
-        order: rank >= 0 ? MAIN_ORDER + rank : PRO_ORDER + index
+        order
       });
     }
     for (const [key, row3] of held) {
@@ -76310,7 +76332,7 @@ var HUE_OF = { web: "k-web", search: "k-find", find: "k-find", file: "k-file", c
 var TOKENS = ["ink", "ink-2", "ink-3", "main", "line", "accent", "star", "k-red", "k-file", "k-command", "k-web", "k-find", "k-agent", "k-plan"];
 var LEFT = 84;
 var RIGHT = 40;
-var TOP = 12;
+var TOP2 = 12;
 var TURN_GAP = 40;
 var BAND_GAP = 10;
 var MIN_ROW_H = 30;
@@ -76350,7 +76372,7 @@ function layout(model, width, height, stars, limit = width * 1.6) {
   const turns = model.trace.turns.length;
   const strip = height < 560 ? 0 : STRIP;
   const bandGap = height < 560 ? 6 : BAND_GAP;
-  const fixedOf = (bands) => TOP + 22 + (32 + BEND) + bands * bandGap + (36 + BEND) + 4 + strip + 8;
+  const fixedOf = (bands) => TOP2 + 22 + (32 + BEND) + bands * bandGap + (36 + BEND) + 4 + strip + 8;
   const order = [...stars].sort((a, b) => a.firstGi - b.firstGi || a.id.localeCompare(b.id));
   let gap = n > 1 ? clamp3((width - LEFT - RIGHT - 56 - Math.max(0, turns - 1) * TURN_GAP) / (n - 1), 14, 48) : 0;
   const span = (step) => LEFT + Math.max(0, n - 1) * step + (n ? model.steps[n - 1].turn.index : 0) * TURN_GAP + RIGHT + 20;
@@ -76388,7 +76410,7 @@ function layout(model, width, height, stars, limit = width * 1.6) {
   const pad3 = rowH < 34 ? 12 : rowH < 40 ? 13 : 15;
   const above = present.filter((item) => item.side < 0);
   const tops = {};
-  let y = TOP + 22;
+  let y = TOP2 + 22;
   for (const band of above) {
     tops[band.id] = y;
     y += rows2[band.id].length * rowH + bandGap;
@@ -76699,10 +76721,10 @@ function mountStarTree(host, initial, { onSelect, onHover, onState, onStep, onSe
       ctx.strokeStyle = alpha(c.accent, state.playing ? 0.7 : 0.45);
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(x, TOP + 20);
+      ctx.moveTo(x, TOP2 + 20);
       ctx.lineTo(x, stripTop + strip - 8);
       ctx.stroke();
-      label2(state.playing ? t2("Replaying") : t2("Now"), x, TOP + 14, solid(c.accent, 1), 500, 12, "center");
+      label2(state.playing ? t2("Replaying") : t2("Now"), x, TOP2 + 14, solid(c.accent, 1), 500, 12, "center");
     }
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
