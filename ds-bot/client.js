@@ -1282,7 +1282,6 @@ var JA = {
   "Copied conversation": "会話をコピーしました",
   "Share conversation": "会話を共有",
   "Copy conversation as Markdown": "会話を Markdown としてコピー",
-  "This conversation is not part of your Bot team.": "この会話はあなたの Bot チームのものではありません。",
   "Admin {name}": "管理者 {name}",
   "No admin": "管理者なし",
   "Bot name": "Bot の名前",
@@ -5923,7 +5922,6 @@ var KO = {
   "Copied conversation": "대화 복사됨",
   "Share conversation": "대화 공유",
   "Copy conversation as Markdown": "대화를 Markdown으로 복사",
-  "This conversation is not part of your Bot team.": "이 대화는 현재 Bot 팀에 속해 있지 않습니다.",
   "Admin {name}": "관리자 {name}",
   "No admin": "관리자 없음",
   "Bot name": "Bot 이름",
@@ -10606,7 +10604,6 @@ var ES = {
   "Copied conversation": "Conversación copiada",
   "Share conversation": "Compartir conversación",
   "Copy conversation as Markdown": "Copiar conversación como Markdown",
-  "This conversation is not part of your Bot team.": "Esta conversación no forma parte de tu equipo de Bots.",
   "Admin {name}": "Administrador {name}",
   "No admin": "Sin administrador",
   "Bot name": "Nombre del Bot",
@@ -15288,7 +15285,6 @@ var FR = {
   "Copied conversation": "Discussion copiée",
   "Share conversation": "Partager la discussion",
   "Copy conversation as Markdown": "Copier la discussion en Markdown",
-  "This conversation is not part of your Bot team.": "Cette discussion ne fait pas partie de votre équipe de Bots.",
   "Admin {name}": "Admin {name}",
   "No admin": "Aucun admin",
   "Bot name": "Nom du Bot",
@@ -19929,7 +19925,6 @@ var DE = {
   "Copied conversation": "Chatverlauf kopiert",
   "Share conversation": "Chatverlauf teilen",
   "Copy conversation as Markdown": "Chatverlauf als Markdown kopieren",
-  "This conversation is not part of your Bot team.": "Dieser Chat gehört nicht zu deinem Bot-Team.",
   "Admin {name}": "Admin {name}",
   "No admin": "Kein Admin",
   "Bot name": "Bot-Name",
@@ -24530,7 +24525,6 @@ var ZH = {
   "Copied conversation": "已复制对话",
   "Share conversation": "分享对话",
   "Copy conversation as Markdown": "把对话复制为 Markdown",
-  "This conversation is not part of your Bot team.": "这个对话不属于你的 Bot 团队。",
   "Admin {name}": "管理员 {name}",
   "No admin": "无管理员",
   "Bot name": "Bot 名字",
@@ -28424,9 +28418,10 @@ function forgetKeptFiles() {
 }
 
 // src/client/team-actions.js
-function teamActions({ call: call2, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts }) {
+function teamActions({ call: call2, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts, sessionBot }) {
   const memoryOf2 = (id) => roster.getSnapshot().roomsById[id] ? { roomId: id } : { botId: id };
-  const subjectOf = (snap, id) => snap.byId?.[id]?.id ?? snap.roomsById?.[id]?.id ?? id;
+  const subjectOf = (snap, id) => snap.byId?.[id]?.id ?? snap.roomsById?.[id]?.id ?? snap.byId?.[sessionBot?.(id) ?? ""]?.id ?? (snap.ready === true ? null : id);
+  const closedPanel = (state) => state.details ? { ...state, details: null, view: "details", renaming: false, tab: null, side: null, task: null, run: null } : state;
   let pastes = 0;
   const pasteState = (state, sessionId, blocks) => ({ ...state, paste: { ...state.paste, [sessionId]: blocks } });
   const yieldTo = (state, view) => state.panelYield === true || panelFolded?.(view) === true;
@@ -28486,6 +28481,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     toggleDetails: (id, force) => {
       ui.set((state) => {
         const snap = roster.getSnapshot();
+        if (subjectOf(snap, id) === null) return state;
         const sameSubject = state.details !== null && subjectOf(snap, state.details) === subjectOf(snap, id);
         const details = force || !sameSubject || state.view !== "details" ? id : null;
         if (details === null && panelFolded?.("details") === true) return { ...state, renaming: false, tab: null, details: id, view: "details", panelYield: true };
@@ -28493,19 +28489,23 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
       });
     },
     // The open panel follows the main view; a subject with no browser (a group
-    // chat, an outside Session) settles on the details view. So does one that
-    // does not own the open side chat. Moving between parts of the same Bot or
-    // group keeps the panel's current view, settings/rename state, and tab intact.
+    // chat) settles on the details view. So does one that does not own the open
+    // side chat. Moving between parts of the same Bot or group keeps the panel's
+    // current view, settings/rename state, and tab intact. A conversation that is
+    // no Bot's and no group's has no details, so the panel closes instead of
+    // following onto it.
     followPanel: (id) => {
       ui.set((state) => {
         if (!state.details || state.details === id) return state;
         const snap = roster.getSnapshot();
+        if (subjectOf(snap, id) === null) return closedPanel(state);
         if (subjectOf(snap, state.details) === subjectOf(snap, id)) return { ...state, details: id };
         const view = state.view === "browser" && snap.byId[id] === void 0 ? "details" : state.view === "side" && !(snap.sideChats?.[snap.byId[id]?.id] ?? []).some((chat) => chat?.id === state.side) ? "details" : state.view === "task" || state.view === "run" ? "details" : state.view;
         return { ...state, details: id, view, task: null, run: null, renaming: false, tab: null, teamBoardOpen: false };
       });
     },
     showDetails: (id, tab = null) => {
+      if (subjectOf(roster.getSnapshot(), id) === null) return;
       ui.set((state) => ({ ...state, details: id, view: "details", renaming: false, tab, panelYield: yieldTo(state, "details"), teamBoardOpen: false }));
     },
     // Opening the conversation would move focus to its composer and blur the name field.
@@ -30524,6 +30524,7 @@ html[data-bt-collapsing] [class*="_frame"]:has(>[class*="_sidebarCol"]){transiti
 .bt-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;min-width:0;height:40px;padding:7.5px 13.5px 7.5px 7.5px;border-radius:999px;background:var(--bt-glass-bg);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:.5px solid var(--bt-glass-rim);box-shadow:var(--bt-glass-shadow);color:var(--bt-ink);font-family:inherit;font-size:14px;line-height:20px;cursor:pointer;max-width:70%;box-sizing:border-box;transition:background-color .12s ease,transform ${SPRING_TAP.duration}ms ${SPRING_TAP.easing}}
 .bt-pill:hover{background:color-mix(in srgb,var(--bt-ink) 5%,var(--bt-glass-bg))}
 .bt-pill:active{transform:scale(.965)}
+.bt-pill:disabled{pointer-events:none;cursor:default}
 .bt-pill-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
 .bt-pill-role{min-width:0;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--bt-ink-2)}
 @media(max-width:760px){.bt-pill-role{display:none}}
@@ -75109,7 +75110,7 @@ var BOT_PANELS_CSS = `
 .bt-bot-chip[data-main]::before{background:var(--bt-star)}
 `;
 var BOT_PREFIX = "bot:";
-var MAIN_ORDER = 0;
+var MAIN_ORDER = -10;
 var PRO_ORDER = 50;
 function botIdOf(id) {
   return typeof id === "string" && id.startsWith(BOT_PREFIX) ? id.slice(BOT_PREFIX.length) : "";
@@ -75253,6 +75254,40 @@ function installAnbotPageRows(slots) {
     for (const off of offs) off();
   };
 }
+var PLUGINS_PANEL_ID = "plugins";
+var PLUGINS_MORE_ATTR = "data-anbot-plugins-more";
+function installPluginsUnderMore(ctx, doc = globalThis.document) {
+  const slots = ctx.slots;
+  if (!doc || typeof slots?.entriesOfSlot !== "function") return () => {
+  };
+  const root = doc.documentElement;
+  const sheet = doc.createElement("style");
+  sheet.setAttribute(PLUGINS_MORE_ATTR, "");
+  const sync = () => {
+    const entry2 = slots.entriesOfSlot("sidebar.panellist").find((item) => item.options?.id === PLUGINS_PANEL_ID);
+    const label2 = entry2 === void 0 ? "" : typeof entry2.options.label === "function" ? entry2.options.label() : entry2.options.label;
+    if (typeof label2 !== "string" || label2 === "") {
+      sheet.remove();
+      root.removeAttribute(PLUGINS_MORE_ATTR);
+      return;
+    }
+    const scoped = (selector) => `[${PLUGINS_MORE_ATTR}] ${selector}`;
+    const launcher = `nav button[aria-label=${JSON.stringify(label2)}]`;
+    const selected = `button[aria-label=${JSON.stringify(label2)}][aria-current="page"]`;
+    const text3 = `${scoped(launcher)}{display:none!important}` + scoped(`nav:has(${selected}) button[aria-haspopup="menu"]{background-color:var(--dsw-alias-interactive-bg-hover)}`);
+    if (sheet.textContent !== text3) sheet.textContent = text3;
+    if (!sheet.isConnected) (doc.head ?? root).append(sheet);
+    root.setAttribute(PLUGINS_MORE_ATTR, "");
+  };
+  const locale = typeof ctx.get === "function" ? ctx.get("locale") : void 0;
+  const offs = [slots.subscribe("sidebar.panellist", sync), locale?.subscribe?.(sync)];
+  sync();
+  return () => {
+    for (const off of offs) off?.();
+    sheet.remove();
+    root.removeAttribute(PLUGINS_MORE_ATTR);
+  };
+}
 
 // src/client/header.js
 var import_react115 = require("react");
@@ -75290,6 +75325,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
   const selectedView = useStore?.((state) => state.view);
   const away = useConversationViews?.((views2) => views2.some((view2) => view2.id === selectedView && view2.id !== "chat")) === true && typeof selectView === "function";
   const title = useSessions((list3) => list3.byId[sessionId]?.displayTitle ?? list3.byId[sessionId]?.title ?? "");
+  const markedBotId = useSessions((list3) => list3.byId?.[sessionId]?.projectionValues?.anbotBot?.botId);
   const firstTurns = useSessions((list3) => {
     const outline = list3.projectionsBySession?.[sessionId]?.values?.turnOutline ?? list3.byId[sessionId]?.projectionValues?.turnOutline;
     return Array.isArray(outline) ? outline.slice(0, 8).map((entry2) => entry2.turn).join(",") : "";
@@ -75312,6 +75348,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
   const liveRun = useWorkflow?.((list3) => (list3 ?? []).find((item) => item.botId === bot?.id));
   const run2 = away ? void 0 : liveRun;
   const room2 = roster.roomsById[sessionId];
+  const noDetails = roster.ready === true && bot === void 0 && room2 === void 0 && typeof markedBotId !== "string";
   const goal = room2?.goal;
   const goalCompose = useUi((state) => room2 !== void 0 && state.goalCompose === room2.id);
   const goalOpen = useUi((state) => room2 !== void 0 && state.goalOpen === room2.id);
@@ -75328,7 +75365,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
   const approvals = room2 ? roomApprovals(room2, { approvals: JSON.parse(workApprovalsKey || "[]") }, { asks: JSON.parse(computerAsksKey || "[]") }, roster) : bot ? JSON.parse(workApprovalsKey || "[]").map((entry2) => ({ kind: "tool", id: entry2.id, bot, approval: entry2, at: entry2.at ?? 0 })) : [];
   const view = goal ? goalView(goal, { roster, roomWork }) : null;
   const goalShown = room2 !== void 0 && !away && goal !== void 0;
-  const subjectId = bot?.id ?? room2?.id ?? sessionId;
+  const subjectId = bot?.id ?? room2?.id ?? markedBotId ?? sessionId;
   const detailsOpen = useUi((state) => Boolean(state.details) && (state.details === sessionId || (roster.byId[state.details]?.id ?? roster.roomsById[state.details]?.id ?? state.details) === subjectId));
   const name = bot?.name ?? room2?.name ?? "";
   const useNews = useMemoryNews ?? noNews;
@@ -75383,9 +75420,10 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
       className: "bt-pill",
       "aria-expanded": away ? void 0 : detailsOpen,
       "data-memory": memoryNotice ? "updated" : void 0,
-      "aria-label": away ? t("Back to chat") : memoryNotice ? t("Memory updated. Open {name}'s memory", { name: roster.byId[changed]?.name ?? name }) : t("View conversation details"),
+      disabled: !away && !memoryNotice && noDetails,
+      "aria-label": away ? t("Back to chat") : memoryNotice ? t("Memory updated. Open {name}'s memory", { name: roster.byId[changed]?.name ?? name }) : noDetails ? void 0 : t("View conversation details"),
       title: away ? name : bot?.role ? `${name} · ${bot.role}` : void 0,
-      onClick: () => away ? selectView("chat") : memoryNotice ? actions.openMemory(changed) : actions.toggleDetails(sessionId)
+      onClick: () => away ? selectView("chat") : memoryNotice ? actions.openMemory(changed) : noDetails ? void 0 : actions.toggleDetails(sessionId)
     },
     bot ? (0, import_react115.createElement)(BotAvatar, { bot, size: 24, state: botState(running, doing, roster.questions?.[currentPart(bot)] !== void 0), badge: false }) : room2 ? (0, import_react115.createElement)(RoomAvatar, { room: room2, roster, size: 24 }) : null,
     goalShown ? (0, import_react115.createElement)(
@@ -75397,7 +75435,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
     !away && bot?.role ? (0, import_react115.createElement)("span", { className: "bt-pill-role" }, bot.role) : null,
     goalShown && view?.number !== void 0 ? (0, import_react115.createElement)("span", { className: "bt-pill-count" }, `${view.number}/${view.count}`) : null,
     (0, import_react115.createElement)(MemoryNotice, { shown: memoryNotice }),
-    (0, import_react115.createElement)("span", { className: "bt-pill-go", "aria-hidden": true }, (0, import_react115.createElement)(GoArrow))
+    !away && noDetails ? null : (0, import_react115.createElement)("span", { className: "bt-pill-go", "aria-hidden": true }, (0, import_react115.createElement)(GoArrow))
   );
   const approvalPod = showApprovals ? (0, import_react115.createElement)(ApprovalIslandPod, { approvals: standaloneApprovals, open: approvalOpen, room: room2, targetId: approvalTargetId, actions }) : null;
   const taskPod = showTasks ? (0, import_react115.createElement)(TaskIslandPod, { bot, room: room2, roster, tasks: chatTasks, approvals: taskApprovals, open: taskDeckOpen, focusTaskId: taskDeckState?.taskId ?? null, targetId: approvalTargetId, actions }) : null;
@@ -82847,8 +82885,9 @@ function GroupOverview({ room: room2, roster, actions, usage, useWork, useComput
   ];
 }
 function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, roster, actions, useSessions, useSessionStatus, useActivity, useWork, useBrowserTabs, useBrowserPages, useComputer }) {
-  const owner = roster.byId[sessionId];
-  const part = owner ? currentPart(owner) : sessionId;
+  const markedBotId = useSessions((list3) => list3.byId?.[sessionId]?.projectionValues?.anbotBot?.botId);
+  const owner = roster.byId[sessionId] ?? roster.byId[markedBotId ?? ""];
+  const part = owner?.id === sessionId ? currentPart(owner) : sessionId;
   const isMainBot = isMainOf(roster, owner?.id);
   const [tab, setTab] = (0, import_react138.useState)(
     startTab === "tasks" ? "tasks" : startTab === "xray" && owner ? "xray" : startTab === "computer" && owner && roster.computer?.enabled === true ? "computer" : startTab === "browser" && owner ? "browser" : "details"
@@ -82977,12 +83016,13 @@ function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, rost
     bot || room2 ? (0, import_react138.createElement)("button", { type: "button", className: "bt-round", "aria-label": copied ? t("Copied conversation") : t("Share conversation"), title: copied ? t("Copied") : t("Copy conversation as Markdown"), onClick: share }, copied ? (0, import_react138.createElement)("span", { key: "copied", className: "bt-pop-in" }, "✓") : (0, import_react138.createElement)(ShareIcon)) : null,
     hasStrip ? null : (0, import_react138.createElement)("button", { type: "button", className: "bt-round", "aria-label": t("Close details"), onClick: close }, (0, import_react138.createElement)(CloseIcon))
   );
-  if (!bot && !room2) {
-    return [
-      (0, import_react138.createElement)(import_react138.Fragment, { key: "top" }, top),
-      (0, import_react138.createElement)("div", { key: "body", className: "bt-drawer-body" }, (0, import_react138.createElement)("div", { className: "bt-muted" }, t("This conversation is not part of your Bot team.")))
-    ];
-  }
+  const outside = !bot && !room2;
+  const settled = roster.ready === true;
+  const closePanel = actions.closePanel;
+  (0, import_react138.useEffect)(() => {
+    if (outside && settled) closePanel?.();
+  }, [outside, settled, closePanel]);
+  if (outside) return null;
   const current2 = bot?.name ?? room2.name;
   const saveName = async () => {
     if (cancellingRename.current) {
@@ -92656,6 +92696,12 @@ function apply(ctx) {
   const agentNewInFlight = /* @__PURE__ */ new Map();
   const isAgentSessionId = (id) => isAgentSession(roster.getSnapshot(), agentSessionCache, id) || pendingAdopt.has(id);
   const agentOfSession = (id) => roster.getSnapshot().agentOf[id] ?? pendingAdopt.get(id);
+  const sessionBotOf = (id) => {
+    if (typeof id !== "string") return void 0;
+    const list3 = ctx.sessions.list.getSnapshot();
+    const botId = list3.projectionsBySession?.[id]?.values?.anbotBot?.botId ?? list3.byId?.[id]?.projectionValues?.anbotBot?.botId;
+    return typeof botId === "string" ? botId : void 0;
+  };
   const workspaces = ctx.get("workspaces");
   const workspaceOf = (sessionId) => {
     const items = workspaces?.list?.getSnapshot()?.items ?? [];
@@ -93202,7 +93248,7 @@ function apply(ctx) {
   };
   const leavePanel = () => leaveMainPanel(ctx);
   const actions = {
-    ...teamActions({ call, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts }),
+    ...teamActions({ call, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts, sessionBot: sessionBotOf }),
     // The files a group row names open DSH's own review tab for that turn. The tab reads
     // the changes of the Session the shell shows, so that Session is opened first; the same
     // call then retries until its right column is mounted. This jump is the one place a
@@ -94562,6 +94608,19 @@ function apply(ctx) {
       delete document.documentElement.dataset.anbotSurface;
     };
   }, "anbot: surface");
+  ctx.effect(() => {
+    let stop = featureOn("anbot:native-sidebar") ? installPluginsUnderMore(ctx) : null;
+    const off = roster.subscribe(() => {
+      const want = featureOn("anbot:native-sidebar");
+      if (want === (stop !== null)) return;
+      stop?.();
+      stop = want ? installPluginsUnderMore(ctx) : null;
+    });
+    return () => {
+      off();
+      stop?.();
+    };
+  }, "anbot: plugins under More");
 }
 return Object.defineProperty({ ...module.exports }, Symbol.toStringTag, { value: 'Module' })
   },

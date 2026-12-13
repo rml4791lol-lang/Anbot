@@ -1164,7 +1164,6 @@ export const DE = {
   'Copied conversation': 'Chatverlauf kopiert',
   'Share conversation': 'Chatverlauf teilen',
   'Copy conversation as Markdown': 'Chatverlauf als Markdown kopieren',
-  'This conversation is not part of your Bot team.': 'Dieser Chat gehört nicht zu deinem Bot-Team.',
   'Admin {name}': 'Admin {name}',
   'No admin': 'Kein Admin',
   'Bot name': 'Bot-Name',

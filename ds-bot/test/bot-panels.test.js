@@ -17,7 +17,7 @@ const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const { featureOn, setFeatures } = await import('../src/client/features.js')
 const {
-  BotIdentityChip, BotPanelIcon, BotRowMark, installBotPanelRows, installBotSessionMarks, nativeMainMarkOf,
+  BotIdentityChip, BotPanelIcon, BotRowMark, installBotPanelRows, installBotSessionMarks, installPluginsUnderMore, nativeMainMarkOf,
 } = await import('../src/features/team/client/bot-panels.js')
 
 const language = { 'Main Bot': 'Main Bot', 'Pro Bot': 'Pro Bot' }
@@ -112,8 +112,14 @@ test('the second Main Bot sorts after the first, before every professional Bot',
   // The sidebar sorts rows by order; registration order is not the display order.
   const sorted = [...slots.entries].sort((left, right) => left.options.order - right.options.order)
   assert.deepEqual(sorted.map(entry => [entry.options.id, entry.options.order]), [
-    ['bot:anbot', 0], ['bot:chief', 1], ['bot:painter', 50],
+    ['bot:anbot', -10], ['bot:chief', -9], ['bot:painter', 50],
   ])
+  // DSH's own rows (its 「插件」 launcher is 0, its schedule rows 10 and 20) come
+  // from the shell and register before the team does; the Main Bots still sit above them.
+  const shell = [{ id: 'plugins', order: 0 }, { id: 'schedules', order: 10 }]
+    .map(options => ({ options }))
+  const withShell = [...shell, ...slots.entries].sort((left, right) => left.options.order - right.options.order)
+  assert.deepEqual(withShell.map(entry => entry.options.id), ['bot:anbot', 'bot:chief', 'plugins', 'schedules', 'bot:painter'])
   stop()
 })
 
@@ -256,4 +262,76 @@ test('the shell mounts the Bot rows and hides the old column under the same swit
   const header = readFileSync(new URL('../src/client/header.js', import.meta.url), 'utf8')
   assert.match(header, /h\(BotIdentityChip, \{ key: `bot-chip:\$\{sessionId\}`/)
   assert.match(header, /featureOn\('anbot:native-sidebar'\)/)
+})
+
+// #314 (D-232): the shell fixes its 「插件」 launcher in the list and keeps it out of
+// 「更多」; with the native sidebar the row is not drawn and plugins stay under 「更多」.
+test('the shell\'s fixed plugins launcher is not drawn, and the rule follows the row', () => {
+  document.head.innerHTML = ''
+  document.body.innerHTML = '<nav><div><button aria-label="插件">插件</button></div><div><button aria-label="自动化任务">自动化任务</button></div></nav>'
+  const root = document.documentElement
+  const pluginsRow = document.querySelector('nav button[aria-label="插件"]')
+  const otherRow = document.querySelector('nav button[aria-label="自动化任务"]')
+  let label = '插件'
+  let listed = true
+  const listeners = new Set()
+  const localeListeners = []
+  let unsubscribed = 0
+  const ctx = {
+    slots: {
+      entriesOfSlot: name => (name === 'sidebar.panellist' && listed ? [{ options: { id: 'plugins', order: 0, label: () => label } }] : []),
+      subscribe: (name, listener) => {
+        assert.equal(name, 'sidebar.panellist')
+        listeners.add(listener)
+        return () => { unsubscribed += 1; listeners.delete(listener) }
+      },
+    },
+    // The plugin does not inject the language service: a plain `ctx.locale` refuses to
+    // load the whole plugin on the real shell, so it must be read with `get`.
+    get: name => (name === 'locale' ? { subscribe: listener => { localeListeners.push(listener); return () => {} } } : undefined),
+  }
+  Object.defineProperty(ctx, 'locale', { get() { throw new Error('cannot get property "locale" without inject') } })
+  const fire = () => { for (const listener of listeners) listener() }
+  const sheet = () => document.querySelector('style[data-anbot-plugins-more]')
+  const rules = label => '[data-anbot-plugins-more] nav button[aria-label="' + label + '"]{display:none!important}'
+    + '[data-anbot-plugins-more] nav:has(button[aria-label="' + label + '"][aria-current="page"]) button[aria-haspopup="menu"]'
+    + '{background-color:var(--dsw-alias-interactive-bg-hover)}'
+
+  const stop = installPluginsUnderMore(ctx)
+  assert.ok(root.hasAttribute('data-anbot-plugins-more'))
+  assert.equal(sheet().textContent, rules('插件'))
+  assert.equal(window.getComputedStyle(pluginsRow).display, 'none')
+  assert.notEqual(window.getComputedStyle(otherRow).display, 'none')
+
+  // A language change renames the row; the rules follow the new label.
+  label = 'Plugins'
+  assert.equal(localeListeners.length, 1, 'a language change is followed too')
+  localeListeners[0]()
+  assert.equal(sheet().textContent, rules('Plugins'))
+
+  // A profile without the plugin page lists no launcher: nothing is hidden.
+  listed = false
+  fire()
+  assert.equal(sheet(), null)
+  assert.equal(root.hasAttribute('data-anbot-plugins-more'), false)
+
+  stop()
+  assert.equal(listeners.size, 0)
+  assert.equal(unsubscribed, 1)
+})
+
+test('the plugins launcher is left alone without the slots service', () => {
+  document.head.innerHTML = ''
+  const stop = installPluginsUnderMore({ slots: {} })
+  assert.equal(document.querySelector('style[data-anbot-plugins-more]'), null)
+  stop()
+})
+
+test('the plugins launcher follows the native-sidebar switch in either mode', () => {
+  const source = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
+  const effect = source.slice(source.indexOf("'anbot: plugins under More'") - 520, source.indexOf("'anbot: plugins under More'"))
+  assert.match(effect, /featureOn\('anbot:native-sidebar'\) \? installPluginsUnderMore\(ctx\) : null/, 'on while the switch is on')
+  // It sits outside the shell group, which Agent mode withdraws.
+  const surface = source.indexOf("'anbot: surface'")
+  assert.ok(source.indexOf("'anbot: plugins under More'") > surface)
 })

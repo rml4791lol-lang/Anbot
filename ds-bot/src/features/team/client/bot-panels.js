@@ -22,7 +22,10 @@ export const BOT_PANELS_CSS = `
 `
 
 const BOT_PREFIX = 'bot:'
-const MAIN_ORDER = 0
+// Below the order of DSH's own rows (its 「插件」 launcher sits at 0), so the first
+// Main Bot is the first entry of the list. 「新建会话」 is the shell's fixed row
+// above the list and stays there.
+const MAIN_ORDER = -10
 const PRO_ORDER = 50
 
 function botIdOf(id) {
@@ -188,4 +191,49 @@ export function installAnbotPageRows(slots) {
     label: () => t(page.label),
   }, () => h('span', { className: 'bt-bot-face bt-bot-face-panel' }, h(page.icon, { size: 18 })))))
   return () => { for (const off of offs) off() }
+}
+
+// The shell pins its own 「插件」 launcher in the panel list: it always shows and
+// never folds into 「更多」, whose menu keeps `plugins` out of its customizable
+// entries. The owner wants plugins under 「更多」 (D-232), whose menu already opens
+// the plugin page, so the launcher row is not drawn. The row carries no id in the
+// page, so it is found by the label the shell writes into its aria-label, and
+// followed through a rename or a language change. While the plugin page is the main
+// panel, 「更多」 takes the row's selected look, so the column still says where you are.
+const PLUGINS_PANEL_ID = 'plugins'
+const PLUGINS_MORE_ATTR = 'data-anbot-plugins-more'
+
+export function installPluginsUnderMore(ctx, doc = globalThis.document) {
+  const slots = ctx.slots
+  if (!doc || typeof slots?.entriesOfSlot !== 'function') return () => {}
+  const root = doc.documentElement
+  const sheet = doc.createElement('style')
+  sheet.setAttribute(PLUGINS_MORE_ATTR, '')
+  const sync = () => {
+    const entry = slots.entriesOfSlot('sidebar.panellist').find(item => item.options?.id === PLUGINS_PANEL_ID)
+    const label = entry === undefined ? '' : typeof entry.options.label === 'function' ? entry.options.label() : entry.options.label
+    if (typeof label !== 'string' || label === '') {
+      sheet.remove()
+      root.removeAttribute(PLUGINS_MORE_ATTR)
+      return
+    }
+    const scoped = selector => `[${PLUGINS_MORE_ATTR}] ${selector}`
+    const launcher = `nav button[aria-label=${JSON.stringify(label)}]`
+    const selected = `button[aria-label=${JSON.stringify(label)}][aria-current="page"]`
+    const text = `${scoped(launcher)}{display:none!important}`
+      + scoped(`nav:has(${selected}) button[aria-haspopup="menu"]{background-color:var(--dsw-alias-interactive-bg-hover)}`)
+    if (sheet.textContent !== text) sheet.textContent = text
+    if (!sheet.isConnected) (doc.head ?? root).append(sheet)
+    root.setAttribute(PLUGINS_MORE_ATTR, '')
+  }
+  // The language service is read with `get`: the plugin does not inject it, and a plain
+  // `ctx.locale` would refuse to load the whole plugin.
+  const locale = typeof ctx.get === 'function' ? ctx.get('locale') : undefined
+  const offs = [slots.subscribe('sidebar.panellist', sync), locale?.subscribe?.(sync)]
+  sync()
+  return () => {
+    for (const off of offs) off?.()
+    sheet.remove()
+    root.removeAttribute(PLUGINS_MORE_ATTR)
+  }
 }

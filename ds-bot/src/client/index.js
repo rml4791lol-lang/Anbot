@@ -71,7 +71,7 @@ import { BOT_CONTRACT_CSS } from '../features/details/client.bot-contract-editor
 import { BOT_MODELS_CSS } from '../features/models/client.bot-models-page.js'
 import { AGENT_CARDS_CSS } from '../features/local-agents/client.agent-cards.js'
 import { AVATAR_LIBRARY_CSS } from '../features/avatars/client.avatar-library.js'
-import { BOT_PANELS_CSS, installAnbotPageRows, installBotPanelRows, installBotSessionMarks, installNativeReady } from '../features/team/client.bot-panels.js'
+import { BOT_PANELS_CSS, installAnbotPageRows, installBotPanelRows, installBotSessionMarks, installNativeReady, installPluginsUnderMore } from '../features/team/client.bot-panels.js'
 import { GROUP_SETTINGS_CSS } from '../features/team/client.group-settings.js'
 import { FOLDER_CSS } from '../features/files/client.folder-menu.js'
 import { USAGE_CSS } from '../features/usage/client.usage-page.js'
@@ -165,6 +165,14 @@ export function apply(ctx) {
   const agentNewInFlight = new Map()
   const isAgentSessionId = id => isAgentSession(roster.getSnapshot(), agentSessionCache, id) || pendingAdopt.has(id)
   const agentOfSession = id => roster.getSnapshot().agentOf[id] ?? pendingAdopt.get(id)
+  // The Bot a Session says it belongs to (the host records it on the Session): a Bot's
+  // background tasks and later parts carry it; the Bot's own chat is found by its id.
+  const sessionBotOf = (id) => {
+    if (typeof id !== 'string') return undefined
+    const list = ctx.sessions.list.getSnapshot()
+    const botId = list.projectionsBySession?.[id]?.values?.anbotBot?.botId ?? list.byId?.[id]?.projectionValues?.anbotBot?.botId
+    return typeof botId === 'string' ? botId : undefined
+  }
   // The workspace a Session lives in, for follow-up creates and switch detection.
   const workspaces = ctx.get('workspaces')
   const workspaceOf = (sessionId) => {
@@ -728,7 +736,7 @@ export function apply(ctx) {
   }
   const leavePanel = () => leaveMainPanel(ctx)
   const actions = {
-    ...teamActions({ call, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts }),
+    ...teamActions({ call, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts, sessionBot: sessionBotOf }),
     // The files a group row names open DSH's own review tab for that turn. The tab reads
     // the changes of the Session the shell shows, so that Session is opened first; the same
     // call then retries until its right column is mounted. This jump is the one place a
@@ -2079,4 +2087,18 @@ export function apply(ctx) {
       delete document.documentElement.dataset.anbotSurface
     }
   }, 'anbot: surface')
+
+  // The shell's own panel list is Anbot's in either mode while the native sidebar
+  // is on, so its fixed 「插件」 launcher is not drawn there (it stays under 「更多」).
+  // Like the shell group, this follows the switch when it flips.
+  ctx.effect(() => {
+    let stop = featureOn('anbot:native-sidebar') ? installPluginsUnderMore(ctx) : null
+    const off = roster.subscribe(() => {
+      const want = featureOn('anbot:native-sidebar')
+      if (want === (stop !== null)) return
+      stop?.()
+      stop = want ? installPluginsUnderMore(ctx) : null
+    })
+    return () => { off(); stop?.() }
+  }, 'anbot: plugins under More')
 }

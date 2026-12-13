@@ -150,3 +150,58 @@ test('computerAppAnswer refreshes team state and approval island stays mutually 
   assert.equal(ui.getSnapshot().goalOpen, 'r1')
   assert.equal(ui.getSnapshot().approvalOpen, null)
 })
+
+// #314 (D-232): a conversation that is no Bot's and no group's has no details panel.
+// `sessionBot` names the Bot a Session carries when the Session is not the Bot's own id.
+function panelBench(sessionBot, ready = true) {
+  const ui = createSource({ settings: null, menu: null, palette: null, newChat: null })
+  const roster = createSource({ ready, byId: { anbot: { id: 'anbot', name: 'Anbot' } }, roomsById: { g: { id: 'g', name: 'Writers' } } })
+  const actions = teamActions({ call: async () => ({}), after: promise => promise, partFor: id => id, roster, ui, sessionBot })
+  return { actions, ui, roster }
+}
+
+test('the details panel does not open for a conversation that is no Bot\'s and no group\'s', () => {
+  const { actions, ui } = panelBench()
+  actions.showDetails('plain')
+  assert.equal(ui.getSnapshot().details, undefined)
+  actions.toggleDetails('plain')
+  assert.equal(ui.getSnapshot().details, undefined)
+})
+
+test('an open details panel closes when the main view moves onto such a conversation', () => {
+  const { actions, ui } = panelBench()
+  actions.toggleDetails('anbot')
+  assert.equal(ui.getSnapshot().details, 'anbot')
+  actions.followPanel('plain')
+  assert.equal(ui.getSnapshot().details, null)
+  assert.equal(ui.getSnapshot().view, 'details')
+})
+
+test('a Bot, a group and a Session that carries the Bot keep the panel', () => {
+  const { actions, ui } = panelBench(id => (id === 'task-1' ? 'anbot' : undefined))
+  actions.toggleDetails('anbot')
+  // Moving from the Bot's chat onto its background task keeps the panel, as between parts.
+  actions.followPanel('task-1')
+  assert.equal(ui.getSnapshot().details, 'task-1')
+  actions.followPanel('g')
+  assert.equal(ui.getSnapshot().details, 'g')
+  actions.showDetails('task-1', 'xray')
+  assert.equal(ui.getSnapshot().details, 'task-1')
+  assert.equal(ui.getSnapshot().tab, 'xray')
+})
+
+test('a Session that carries no Bot and is no Bot\'s own closes the panel', () => {
+  const { actions, ui } = panelBench()
+  actions.toggleDetails('anbot')
+  actions.followPanel('task-1')
+  assert.equal(ui.getSnapshot().details, null)
+})
+
+test('before the roster has arrived no conversation is held to be outside the team', () => {
+  const { actions, ui, roster } = panelBench(undefined, false)
+  actions.showDetails('anbot')
+  assert.equal(ui.getSnapshot().details, 'anbot', 'the Bot\'s record may still be on its way')
+  roster.set({ ready: true, byId: {}, roomsById: {} })
+  actions.followPanel('plain')
+  assert.equal(ui.getSnapshot().details, null)
+})

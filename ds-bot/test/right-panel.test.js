@@ -18,6 +18,9 @@ const bundle = await build({
   bundle: true, format: 'cjs', platform: 'node', write: false,
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
+// The drawer's effects are queued, not run; the #314 tests below run the ones of a
+// render to see when the panel closes itself.
+const queued = []
 const module = { exports: {} }
 runInNewContext(bundle.outputFiles[0].text, {
   module, exports: module.exports, URL, URLSearchParams, setTimeout, clearTimeout,
@@ -25,7 +28,7 @@ runInNewContext(bundle.outputFiles[0].text, {
     const platform = {
       react: { createContext: (initial) => { const ctx = { value: initial }; ctx.Provider = ({ value, children }) => { ctx.value = value; return children }; return ctx }, useContext: ctx => ctx.value, useId: () => 'dv-id', 
         createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat(Infinity) }),
-        useState: initial => [initial, () => {}], useEffect: () => {}, useRef: current => ({ current }),
+        useState: initial => [initial, () => {}], useEffect: effect => { queued.push(effect) }, useRef: current => ({ current }),
         useLayoutEffect: () => {}, useMemo: make => make(), useCallback: fn => fn,
         useSyncExternalStore: (_subscribe, get) => get(), Fragment: 'fragment',
       },
@@ -199,6 +202,42 @@ test('a group keeps only the column tabs, and nothing when they are absent', () 
 
 test('a non-team surface shows no `···`', () => {
   assert.equal(moreButton(drawer('plain', { canOpenTerminal: () => true })), null)
+})
+
+// #314 (D-232): a conversation that is no Bot's and no group's has nothing in the panel.
+// It used to say so; now the panel draws nothing and leaves once the roster has arrived,
+// since until then the Bot's record may still be on its way. Before the panel's early
+// return only two effects run: the work-order read, which stops at once without a Bot,
+// and a cleanup the glide hook returns.
+let closed = 0
+const drawClosing = (sessionId, { ready, sessions = {} } = {}) => {
+  queued.length = 0
+  const tree = DetailsDrawer({
+    sessionId, roster: { ...roster, ready }, actions: { closePanel: () => { closed += 1 } },
+    useSessions: hook({ byId: sessions }), useSessionStatus: hook(new Map()), useActivity: hook({}),
+    useWork: hook({ bots: {}, approvals: [] }), useBrowserTabs: hook({}), useBrowserPages: hook({}),
+  })
+  const body = tree.type(tree.props)
+  for (const effect of queued) effect()
+  return body
+}
+
+test('a conversation that is no Bot\'s and no group\'s draws nothing, and the panel leaves once the roster has arrived', () => {
+  closed = 0
+  assert.equal(drawClosing('plain', { ready: false }), null)
+  assert.equal(closed, 0, 'the Bot\'s record may still be on its way')
+  assert.equal(drawClosing('plain', { ready: true }), null)
+  assert.equal(closed, 1)
+})
+
+test('a Session that carries the Bot shows that Bot, not a notice', () => {
+  closed = 0
+  const sessions = { 'task-1': { projectionValues: { anbotBot: { botId: 'a', name: 'Chief' } } } }
+  const body = drawClosing('task-1', { ready: true, sessions })
+  assert.notEqual(body, null)
+  assert.deepEqual(menuKeys(body), ['side'], 'the Bot\'s `···`, as for a Bot whose window has no browser')
+  assert.equal(closed, 0)
+  assert.ok(textOf(body).includes('Chief'))
 })
 
 // The group's Goal buttons act on `room.id`, never on the Session the header shows:
