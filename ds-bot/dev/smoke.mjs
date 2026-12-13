@@ -1181,8 +1181,8 @@ await step('a group chat is not offered the workflow tool', () => send(capabilit
 
 // Scheduled workflows (#72): a task bound in Settings starts its workflow when DSH
 // delivers the reminder, without a model turn or a confirmation card. A reminder DSH's
-// own schedule tool makes has no binding, so its turn is an ordinary reminder where the
-// model may start a workflow itself, as in any turn of that Bot.
+// own schedule tool makes has no binding; its turn is an ordinary reminder, and the host
+// refuses a workflow the model starts there.
 const scheduledMeta = {
   name: 'smoke-scheduled',
   description: 'Read two notes on a schedule',
@@ -1226,23 +1226,30 @@ await step('a scheduled task bound to a workflow starts it by itself', async () 
     ?? expect(saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the finished run')
 })
 
-await step('a scheduled reminder’s turn starts a workflow from the model', async () => {
-  // A Main Bot is the only tier with a chat Session a reminder can reach, and it works
-  // directly by default (D-238): the turn is offered the workflow tools like any other
-  // turn of that Bot. Switched off, the same reminder is refused (lead-execution.test.js).
+await step('a scheduled reminder’s turn cannot start a workflow from the model', async () => {
+  // A Main Bot is the only tier with a chat Session a reminder can reach. It works
+  // directly by default (D-238), so its reminder turn is offered the workflow tools and
+  // the model tries one; the host refuses a start that comes from a reminder, and the
+  // Bot says so. Only a task bound to a workflow starts it, by itself (the step above).
   const at = new Date(Date.now() + 5000).toISOString()
-  await api('schedule-create', {
-    target: chief().id, title: 'Scheduled start', prompt: workflowOrder('smoke-scheduled-started', 'return 1', [{ title: 'Read' }], { run_in_background: true }),
+  const made = await api('schedule-create', {
+    target: chief().id, title: 'Scheduled refusal', prompt: workflowOrder('smoke-scheduled-denied', 'return 1', [{ title: 'Read' }], { run_in_background: true }),
     when: { kind: 'at', at },
   })
-  const run = await runUntil(entry => entry.name === 'smoke-scheduled-started' && entry.status !== 'running', 90_000, chief().id)
-  return { run }
-}, ({ run }, calls) => {
-  // The Bot's report of the finished run is a turn of its own, read once everything is
-  // quiet, as in every other step.
-  return expect(run?.status === 'completed', `the reminder's run did not complete: ${JSON.stringify(run)}`)
-    ?? expect((state().work?.approvals ?? []).every(entry => entry.tool !== 'workflow'), 'the start waited for a confirmation card')
-    ?? expect(saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the finished run')
+  const mark = mockLog().length
+  const deadline = Date.now() + 90_000
+  let refused = false
+  while (Date.now() < deadline && !refused) {
+    refused = mockLog().slice(mark).some(call => (call.out ?? []).some(block => block.type === 'text' && /A scheduled reminder cannot start a workflow\./.test(block.text)))
+    if (!refused) await sleep(300)
+  }
+  return { made, refused }
+}, ({ refused }, calls) => {
+  const runs = state().workflow?.runs ?? []
+  return expect(refused, 'the scheduled reminder did not reach the Bot')
+    ?? expect(!runs.some(entry => entry.name === 'smoke-scheduled-denied'), 'a refused start left a run')
+    ?? expect((state().work?.approvals ?? []).every(entry => entry.tool !== 'workflow'), 'a refused start left an approval')
+    ?? expect(saidLine(calls, /A scheduled reminder cannot start a workflow\./), 'the Bot did not report the refusal')
 })
 
 // Intent reader (#113): ordinary chat is recorded as one line and makes no card; a task
