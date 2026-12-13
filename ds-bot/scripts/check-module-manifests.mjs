@@ -23,9 +23,15 @@
 // An unknown top-level field is a warning, not a failure. --root checks another tree; tests
 // use a temporary one. The default is this plugin's src.
 //
+// The generated host module registry (src/host/module-registry.js) has to install every module
+// that declares a host entry, install no module whose manifest declares none, and put a module
+// after the modules its manifest needs. --root skips those checks because the registry is not
+// generated for a temporary tree.
+//
 //   node scripts/check-module-manifests.mjs [--strict] [--gaps] [--root <dir>]
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { HOST_LIBRARIES } from './generate-module-registry.mjs'
 
 const args = process.argv.slice(2)
 const rootAt = args.indexOf('--root')
@@ -85,11 +91,15 @@ const warn = (id, message) => warnings.push(`${id}: ${message}`)
 const gap = (id, kind, detail = '') => gaps.push({ id, kind, detail })
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 const needsById = new Map()
+const manifestById = new Map()
+const REGISTRY = join(SRC, 'host', 'module-registry.js')
 
 // Links first: what every file outside a module imports from it.
 const importers = [...walk(SRC), ...(rootArg === null ? ROOTS.map(name => join(plugin, name)).filter(existsSync) : [])]
 const viaPublic = new Map()
 for (const file of importers) {
+  // The generated registry is the installer; scripts/generate-module-registry.mjs owns its imports.
+  if (file === REGISTRY) continue
   const from = modOf(file)
   for (const match of readFileSync(file, 'utf8').matchAll(IMPORT)) {
     let target = resolve(file, '..', match[3])
@@ -126,6 +136,7 @@ for (const id of modules) {
     continue
   }
   if (manifest?.id !== id) fail(id, 'manifest', `id is ${JSON.stringify(manifest?.id)}, want ${JSON.stringify(id)}`)
+  manifestById.set(id, manifest)
 
   // The optional plugin fields. Missing ones are fine while modules migrate; a stated one must
   // be true, and an unknown top-level field is a warning because old manifests may carry extras.
@@ -269,6 +280,44 @@ const walkNeeds = (id, path) => {
   settled.add(id)
 }
 for (const id of modules) walkNeeds(id, [])
+
+// The generated registry is what index.js installs: every module with a host entry once, in an
+// order its manifest's needs allow.
+if (rootArg === null) {
+  const text = existsSync(REGISTRY) ? readFileSync(REGISTRY, 'utf8').replace(/\r\n/g, '\n') : null
+  if (text === null) {
+    fail('module-registry.js', 'registry', 'is missing; run node scripts/generate-module-registry.mjs')
+  } else {
+    const installed = new Map()
+    for (const [index, row] of [...text.matchAll(/^\s*\["([^"]+)","([^"]+)","([^"]+)"\],?$/gm)].entries()) {
+      const id = row[1]
+      if (id !== 'core' && !moduleIds.has(id)) fail(id, 'registry', 'is installed, but it is not a module')
+      const list = installed.get(id) ?? []
+      list.push(index)
+      installed.set(id, list)
+    }
+    for (const id of modules) {
+      const times = installed.get(id)?.length ?? 0
+      const host = manifestById.get(id)?.entry?.host
+      if (HOST_LIBRARIES.includes(id)) {
+        if (times > 0) fail(id, 'registry', 'is a host library, but the registry installs it')
+      } else if (host !== undefined && times === 0) {
+        fail(id, 'registry', 'declares a host entry, but the registry does not install it; run node scripts/generate-module-registry.mjs')
+      } else if (host === undefined && times > 0) {
+        fail(id, 'registry', 'is installed, but its manifest declares no host entry')
+      }
+    }
+    for (const [id, needs] of needsById) {
+      const self = installed.get(id) ?? []
+      if (self.length === 0) continue
+      for (const need of needs) {
+        const target = installed.get(need) ?? []
+        if (target.length === 0) continue
+        if (Math.max(...target) >= Math.min(...self)) fail(id, 'registry', `needs ${need}, but the registry installs ${need} after it`)
+      }
+    }
+  }
+}
 
 const kinds = new Map()
 for (const { id, kind, detail } of gaps) {

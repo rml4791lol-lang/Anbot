@@ -30198,6 +30198,7 @@ var package_default = {
   },
   scripts: {
     build: "node scripts/build-client.mjs && node scripts/build-link.mjs && node scripts/build-workflow-guest.mjs && node scripts/build-knowledge.mjs",
+    registry: "node scripts/generate-module-registry.mjs",
     test: 'node --import ./test/harness-resolve.mjs --import ./test/drain.mjs --test --test-timeout=120000 "test/*.test.js"',
     "test:browser": 'node --import ./test/harness-resolve.mjs --test --test-concurrency=1 --test-timeout=120000 --test-force-exit "test/browser/*.test.js"',
     lint: "node scripts/lint.mjs",

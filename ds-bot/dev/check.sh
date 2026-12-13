@@ -1,8 +1,8 @@
 #!/bin/sh
 # One-command check of this checkout on both ends, with the mock model only:
 #   unit     npm test
-#   build    client.js and link.js match their sources (build-client.mjs --check,
-#            build-link.mjs --check)
+#   build    client.js, link.js and the module registry match their sources
+#            (build-client.mjs --check, build-link.mjs --check, generate-module-registry.mjs --check)
 #   lint     npm run lint (warnings do not fail)
 #   smoke    a fresh smoke bench and dev/smoke.mjs
 #   web      a fresh Web bench and dev/ui-shots.mjs (sidebar, private chat, group, settings)
@@ -91,7 +91,7 @@ need_ports() {
 }
 
 step_unit() { cd "$PLUGIN" && npm test; }
-step_build() { cd "$PLUGIN" && node scripts/build-client.mjs --check && node scripts/build-link.mjs --check; }
+step_build() { cd "$PLUGIN" && node scripts/build-client.mjs --check && node scripts/build-link.mjs --check && node scripts/generate-module-registry.mjs --check; }
 step_lint() { cd "$PLUGIN" && npm run lint; }
 step_smoke() {
   cd "$PLUGIN" || return 1
