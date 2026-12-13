@@ -4,6 +4,11 @@
     "client": "client.js"
   },
   "switch": "anbot:new-matter",
+  "name": "New matter form",
+  "zh": "新建事项表单",
+  "description": "The + button and form for a new matter.",
+  "zhDescription": "「+」按钮和新建事项表单。",
+  "category": "productivity",
   "also": [],
   "off": [
     {

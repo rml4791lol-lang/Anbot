@@ -3957,6 +3957,15 @@ export const KO = {
   'None failed': '실패 없음',
   'One line per finished turn and one digest per day: what failed, what was slow, what filled the context.': '끝난 턴마다 한 줄, 하루마다 요약 하나: 실패한 것, 느린 것, 컨텍스트를 채운 것.',
   'These lines are the record of what went wrong, and files older than 30 days are removed by the module itself. Nothing here deletes them.': '이 줄들은 문제가 무엇이었는지의 기록이며, 30일이 지난 파일은 모듈이 직접 삭제합니다. 여기서 대신 삭제하지 않습니다.',
+  // Anbot's cards on DSH's own Plugins page (features/plugins-page/client/anbot-cards.js)
+  'Bot team': 'Bot 팀',
+  'Workflows and schedules': '워크플로와 예약 작업',
+  'No Bots yet.': '아직 Bot이 없습니다.',
+  'An Anbot feature.': 'Anbot 기능입니다.',
+  'Could not change this plugin.': '이 플러그인을 변경하지 못했습니다.',
+  'Turn an Anbot module off without uninstalling the plugin.': '플러그인을 제거하지 않고 Anbot 모듈을 끌 수 있습니다.',
+  'Features': '기능',
+  'No features yet.': '아직 기능이 없습니다.',
 }
 
 export const HOST_ERRORS_KO = [

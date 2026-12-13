@@ -18,6 +18,7 @@ import { MATTERS_CSS } from '../features/matters/client.matters.js'
 import { installMattersTab, RIGHT_MATTERS_CSS, installMattersLock } from '../features/my-matters/client.right-matters.js'
 import { featureOn, setFeatures } from './features.js'
 import { registerAnbotBuiltin, installBuiltinGroup, ANBOT_BUILTIN_CSS } from '../features/plugins-page/client.anbot-builtin.js'
+import { registerAnbotFeatures, ANBOT_FEATURES_CSS } from '../features/plugins-page/client.anbot-features.js'
 import { KNOWLEDGE_CSS } from '../features/workbench/client.knowledge.js'
 import { FILES_CSS } from '../features/files/client.files-page.js'
 import { DESK_CSS } from '../features/workbench/client.desk-page.js'
@@ -1750,7 +1751,12 @@ export function apply(ctx) {
       () => installMattersLock(document, () => { const sidebar = ctx.get('sidebarRight'); if (sidebar && !sidebar.isExpanded()) { actions.closePanel(); sidebar.toggleExpanded() } }),
       () => installFrameSync(),
       () => installCompiledStyles(ANBOT_BUILTIN_CSS, 'anbot-builtin'),
-      () => { const offs = registerAnbotBuiltin(ctx); const stop = installBuiltinGroup(document); return () => { stop(); for (const off of offs) off?.() } },
+      () => installCompiledStyles(ANBOT_FEATURES_CSS, 'anbot-features'),
+      () => {
+        const offs = [...registerAnbotBuiltin(ctx), registerAnbotFeatures(ctx, { face, actions })]
+        const stop = installBuiltinGroup(document)
+        return () => { stop(); for (const off of offs) off?.() }
+      },
       () => installTheme(),
       () => (nativeSidebar ? () => {} : shadow('sidebar.workspaces', { priority: BOT_PRIORITY, inject: () => ({ actions, hooks: { ...face().hooks, botCompletions } }) }, TeamSidebar)),
       () => shadow('main', { key: 'star-map', inject: face }, StarPage),

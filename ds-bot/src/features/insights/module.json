@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": "anbot:insights",
+  "name": "Runtime insights",
+  "zh": "运行自省",
+  "description": "Anbot keeps a line per turn and a digest per day: failures, stuck turns, the slowest turn, the fullest context. Switched off, the page and the Bot-side reads go away; the record keeps being written, because it is the record of what went wrong.",
+  "zhDescription": "Anbot 每回合记一行、每天记一份摘要：失败、卡住、最慢的一回合、占用最高的上下文。关掉后页面与 Bot 侧的读取消失，记录照写——它记的是出过什么问题。",
+  "category": "productivity",
+  "perBot": true,
   "also": [],
   "off": [
     {

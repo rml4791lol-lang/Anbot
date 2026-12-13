@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": "anbot:usage",
+  "name": "Usage",
+  "zh": "用量/额度",
+  "description": "The usage page.",
+  "zhDescription": "用量页面。",
+  "category": "productivity",
   "also": [],
   "off": [
     {
