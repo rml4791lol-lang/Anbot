@@ -9,7 +9,8 @@
   "zh": "连接器",
   "description": "The connectors page.",
   "zhDescription": "连接器页面。",
-  "category": "productivity",
+  "category": "skills",
+  "pluginCategory": "productivity",
   "also": [],
   "off": [
     {

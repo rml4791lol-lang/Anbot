@@ -16,6 +16,8 @@ export const JA = {
   'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': 'コネクタのツールは Bot の詳細の「コネクタ」に、機能のツールは下の「機能」にあります。',
   Interrupted: '中断',
   'Workflow': 'ワークフロー',
+  'Orchestration': 'オーケストレーション',
+  'Interface': 'インターフェース',
   'Handed a task to {name}': '{name}に依頼を渡しました',
   'Left a note for {name}': '{name} にメモを残しました',
   'Handing a task to {name}': '{name}に依頼を渡しています',

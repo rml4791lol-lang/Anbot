@@ -38,6 +38,8 @@ export async function bundleClient() {
     treeShaking: false,
     // Readable for debugging in the browser: no minification, and Chinese text stays text.
     charset: 'utf8',
+    // A worktree may symlink node_modules; keep the region comments relative to the plugin.
+    preserveSymlinks: true,
     write: false,
     logLevel: 'silent',
   })
@@ -69,6 +71,7 @@ export async function bundleOffice() {
     platform: 'node',
     target: 'es2022',
     charset: 'utf8',
+    preserveSymlinks: true,
     write: false,
     logLevel: 'silent',
     banner: {

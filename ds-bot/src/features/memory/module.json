@@ -9,7 +9,8 @@
   "zh": "记忆",
   "description": "Bots remember, recall and forget; the memory library.",
   "zhDescription": "Bot 记住、想起、忘掉；记忆库页面。",
-  "category": "productivity",
+  "category": "memory",
+  "pluginCategory": "productivity",
   "perBot": true,
   "toolPrefixes": [
     "bot_remember",

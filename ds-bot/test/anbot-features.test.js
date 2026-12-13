@@ -4,9 +4,10 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
-// The section Anbot adds under its own bundle page on DSH's Plugins page (#303): one row
-// per native feature with the plugin system's switch, then the ways into the team and the
-// workflows. The host list is the source of the names, so the test feeds a list shaped
+// The section Anbot adds under its own bundle page on DSH's Plugins page (#303, #319): every
+// module grouped by what it does, with the plugin system's switch where the module can be
+// turned off and a built-in mark where it cannot, then the ways into the team and the
+// workflows. The host list is the source of the modules, so the test feeds a list shaped
 // like `plugins-list` and checks what the section draws.
 
 const repoRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
@@ -73,19 +74,29 @@ function mountReact() {
   return { React, render }
 }
 
-function loadSection() {
+const defaultView = {
+  modules: [
+    { id: 'account', folder: 'account', name: 'Account', zh: '账户', description: 'Sign in to the Anbot account.', zhDescription: '登录 Anbot 账户。', category: 'control', core: true, switchable: false, switch: null, extraSwitches: [] },
+    { id: 'memory', folder: 'memory', name: 'Memory', zh: '记忆', description: 'Bots remember and forget.', zhDescription: 'Bot 记住和忘掉。', category: 'memory', core: false, switchable: true, switch: 'anbot:memory', extraSwitches: ['anbot:memory-auto'] },
+    { id: 'skills', folder: 'skills', name: 'Skills', zh: '技能', description: 'The skills Bots can use.', zhDescription: 'Bot 能用的技能。', category: 'skills', core: false, switchable: true, switch: 'anbot:skills', extraSwitches: [] },
+    { id: 'details', folder: 'details', name: 'Details', zh: '详情', description: 'Bot details panel', zhDescription: 'Bot 详情面板', category: 'ui', core: false, switchable: true, switch: 'anbot:details', extraSwitches: [] },
+  ],
+  plugins: [
+    { id: 'anbot:details', kind: 'provider', name: 'Details', description: 'Bot details panel', enabled: true },
+    { id: 'anbot:skills', kind: 'provider', name: 'Skills', description: 'The skills Bots can use', enabled: false },
+    { id: 'anbot:memory', kind: 'provider', name: 'Memory', description: 'Bots remember and forget.', enabled: true },
+    { id: 'anbot:memory-auto', kind: 'provider', name: 'Session memory', description: 'What a Bot learns in one folder.', enabled: false },
+    // A bundle is a DSH plugin that Anbot ships, not one of Anbot's own features.
+    { id: 'anbot:workbench-bundle', kind: 'bundle', name: 'Workbench bundle', description: 'x' },
+    { id: 'dsh:agent-loop', kind: 'provider', name: 'Agent loop', description: 'x' },
+  ],
+}
+
+function loadSection(view = defaultView) {
   const registrations = []
   const calls = []
   const actions = {
-    pluginsList: () => Promise.resolve({
-      plugins: [
-        { id: 'anbot:details', kind: 'provider', name: 'Details', description: 'Bot details panel', enabled: true },
-        { id: 'anbot:skills', kind: 'provider', name: 'Skills', description: 'The skills Bots can use', enabled: false },
-        // A bundle is a DSH plugin that Anbot ships, not one of Anbot's own features.
-        { id: 'anbot:workbench-bundle', kind: 'bundle', name: 'Workbench bundle', description: 'x' },
-        { id: 'dsh:agent-loop', kind: 'provider', name: 'Agent loop', description: 'x' },
-      ],
-    }),
+    pluginsList: () => Promise.resolve(view),
     pluginsToggle: (id, enabled) => { calls.push(['toggle', id, enabled]); return Promise.resolve({}) },
     openBot: id => { calls.push(['bot', id]) },
     openLead: id => { calls.push(['lead', id]) },
@@ -155,7 +166,7 @@ test('the section stays quiet on every plugin page but the Anbot bundle', () => 
   for (const subject of subjects) assert.equal(render(React.createElement(Entry, { subject })), null)
 })
 
-test('the Anbot page lists every native feature with its switch', async () => {
+test('the Anbot page lists every module grouped with its switch or its built-in mark', async () => {
   const { registrations, calls, actions, render, React } = loadSection()
   const Entry = registrations[0].component
   const renderPage = () => render(React.createElement(Entry, {
@@ -166,16 +177,42 @@ test('the Anbot page lists every native feature with its switch', async () => {
   const page = renderPage()
   const text = textOf(page)
   assert.match(text, /Features/)
-  assert.match(text, /Details/)
-  assert.match(text, /Bot details panel/)
-  assert.match(text, /Skills/)
+  for (const group of ['Control', 'Memory', 'Skills', 'Interface']) assert.match(text, new RegExp(group))
+  for (const name of ['Account', 'Memory', 'Session memory', 'Skills', 'Details']) assert.match(text, new RegExp(name))
+  assert.match(text, /Built in/)
+  // The built-in module is a mark, not an invisible switch.
   const switches = findAll(page, node => node.type === 'button' && node.props.role === 'switch')
-  assert.equal(switches.length, 2, 'one switch per feature, no switch for a bundle or a DSH plugin')
+  const labels = switches.map(node => node.props['aria-label'])
+  assert.deepEqual(labels, ['Memory', 'Session memory', 'Skills', 'Details'])
+  assert.equal(labels.includes('Account'), false)
   assert.equal(switches[0].props['aria-checked'], true)
   assert.equal(switches[1].props['aria-checked'], false)
-  switches[0].props.onClick()
+  assert.equal(switches[2].props['aria-checked'], false)
+  assert.equal(switches[3].props['aria-checked'], true)
+  // The details module toggles by the feature id its manifest declared.
+  switches[3].props.onClick()
   await flush()
   assert.deepEqual(calls, [['toggle', 'anbot:details', false]])
+})
+
+test('a module the section did not know about still appears', async () => {
+  const { registrations, actions, render, React } = loadSection({
+    modules: [{
+      id: 'brand-new', folder: 'brand-new', name: 'Brand new', zh: '全新',
+      description: 'A module added without touching the section.', zhDescription: '没有改动这一节就加进来的模块。',
+      category: 'ui', core: false, switchable: false, switch: null, extraSwitches: [],
+    }],
+    plugins: [],
+  })
+  const Entry = registrations[0].component
+  const renderPage = () => render(React.createElement(Entry, {
+    subject: bundleSubject, actions, useRoster: selector => selector({ bots: [], mainBotIds: [] }),
+  }))
+  renderPage()
+  await flush()
+  const text = textOf(renderPage())
+  assert.match(text, /Brand new/)
+  assert.match(text, /A module added without touching the section/)
 })
 
 test('the Anbot page keeps the Bot team and the ways into its pages', async () => {

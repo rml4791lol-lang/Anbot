@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "DeepSeek services",
+  "zh": "DeepSeek 服务",
+  "description": "OCR, speech, reading aloud and search settings.",
+  "zhDescription": "OCR、语音、朗读和搜索的设置。",
+  "category": "ui",
   "also": [],
   "off": []
 }

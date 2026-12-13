@@ -16,6 +16,8 @@ export const KO = {
   'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': '커넥터 도구는 Bot 상세의 커넥터에, 기능 도구는 아래의 기능에 있습니다.',
   Interrupted: '중단됨',
   'Workflow': '워크플로',
+  'Orchestration': '오케스트레이션',
+  'Interface': '인터페이스',
   'Workflow running': '워크플로 실행 중',
   'Workflow running {n}/{total}': '워크플로 실행 중 {n}/{total}',
   'Workflow running in the background': '워크플로가 백그라운드에서 실행 중',

@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Side chat",
+  "zh": "侧聊",
+  "description": "A side conversation with a Bot without leaving the main one.",
+  "zhDescription": "不离开主对话，和 Bot 另开一段侧聊。",
+  "category": "orchestration",
   "also": [],
   "off": []
 }

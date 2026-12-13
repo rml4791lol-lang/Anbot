@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Privacy and presets",
+  "zh": "隐私与预设",
+  "description": "The privacy promises and the presets a new Bot starts from.",
+  "zhDescription": "隐私承诺，以及新 Bot 起步用的预设。",
+  "category": "control",
+  "core": true,
   "also": [],
   "off": []
 }

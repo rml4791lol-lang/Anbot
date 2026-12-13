@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "External API",
+  "zh": "外部 API",
+  "description": "Tokens and scopes for running the team from another program.",
+  "zhDescription": "用 token 和权限范围，从别的程序里运行团队。",
+  "category": "control",
+  "core": true,
   "also": [],
   "off": []
 }

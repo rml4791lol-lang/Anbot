@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Team board",
+  "zh": "团队看板",
+  "description": "The team board and its activity feed.",
+  "zhDescription": "团队看板和活动流。",
+  "category": "ui",
   "also": [],
   "off": []
 }

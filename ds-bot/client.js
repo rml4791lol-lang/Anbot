@@ -144,6 +144,8 @@ var JA = {
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "コネクタのツールは Bot の詳細の「コネクタ」に、機能のツールは下の「機能」にあります。",
   Interrupted: "中断",
   "Workflow": "ワークフロー",
+  "Orchestration": "オーケストレーション",
+  "Interface": "インターフェース",
   "Handed a task to {name}": "{name}に依頼を渡しました",
   "Left a note for {name}": "{name} にメモを残しました",
   "Handing a task to {name}": "{name}に依頼を渡しています",
@@ -4790,6 +4792,8 @@ var KO = {
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "커넥터 도구는 Bot 상세의 커넥터에, 기능 도구는 아래의 기능에 있습니다.",
   Interrupted: "중단됨",
   "Workflow": "워크플로",
+  "Orchestration": "오케스트레이션",
+  "Interface": "인터페이스",
   "Workflow running": "워크플로 실행 중",
   "Workflow running {n}/{total}": "워크플로 실행 중 {n}/{total}",
   "Workflow running in the background": "워크플로가 백그라운드에서 실행 중",
@@ -9481,6 +9485,8 @@ var ES = {
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "Las herramientas de conectores están en los Conectores del detalle del Bot, y las de capacidades en Capacidades más abajo.",
   Interrupted: "Interrumpido",
   "Workflow": "Flujo de trabajo",
+  "Orchestration": "Orquestación",
+  "Interface": "Interfaz",
   "Workflow running": "Flujo de trabajo en ejecución",
   "Workflow running {n}/{total}": "Flujo de trabajo en ejecución {n}/{total}",
   "Workflow running in the background": "El flujo de trabajo sigue en segundo plano",
@@ -14172,6 +14178,8 @@ var FR = {
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "Les outils de connecteurs sont dans les Connecteurs du détail du Bot, et les outils de capacités dans Capacités ci-dessous.",
   Interrupted: "Interrompu",
   "Workflow": "Flux de travail",
+  "Orchestration": "Orchestration",
+  "Interface": "Interface",
   "Handed a task to {name}": "Tâche confiée à {name}",
   "Left a note for {name}": "Note laissée pour {name}",
   "Handing a task to {name}": "Envoi d'une tâche à {name}",
@@ -18818,6 +18826,8 @@ var DE = {
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "Connector-Werkzeuge stehen bei den Connectors in den Bot-Details, Fähigkeits-Werkzeuge bei den Fähigkeiten unten.",
   Interrupted: "Unterbrochen",
   "Workflow": "Workflow",
+  "Orchestration": "Orchestrierung",
+  "Interface": "Oberfläche",
   "Workflow running": "Workflow läuft",
   "Workflow running {n}/{total}": "Workflow läuft {n}/{total}",
   "Workflow running in the background": "Der Workflow läuft im Hintergrund",
@@ -23511,6 +23521,8 @@ var ZH = {
   Interrupted: "已中断",
   // Workflow runs (workflow-run.js)
   "Workflow": "工作流",
+  "Orchestration": "编排",
+  "Interface": "界面",
   "Workflow running": "工作流运行中",
   "Workflow running {n}/{total}": "工作流运行中 {n}/{total}",
   "Workflow running in the background": "工作流在后台运行",
@@ -50964,6 +50976,18 @@ var import_react50 = require("react");
 var EMPTY4 = [];
 var ANBOT_PACKAGE = "ds-bot";
 var PREFIX2 = "anbot:";
+var CATEGORY_ORDER = ["control", "orchestration", "workflow", "memory", "skills", "ui"];
+var CATEGORY_LABEL = {
+  control: "Control",
+  orchestration: "Orchestration",
+  workflow: "Workflow",
+  memory: "Memory",
+  skills: "Skills",
+  ui: "Interface"
+};
+var chinese = () => language().toLowerCase().startsWith("zh");
+var moduleName = (module2) => chinese() ? module2.zh || module2.name : module2.name;
+var moduleDescription = (module2) => chinese() ? module2.zhDescription || module2.description : module2.description;
 var featureName = (item) => localizedField(item, "name");
 var featureDescription = (item) => localizedField(item, "description");
 function Section({ title, hint, children }) {
@@ -50975,12 +50999,12 @@ function Section({ title, hint, children }) {
     children
   );
 }
-function FeatureRow({ feature, enabled, onToggle }) {
+function FeatureRow({ feature, enabled, onToggle, sub }) {
   const name = featureName(feature);
   const description = featureDescription(feature);
   return (0, import_react50.createElement)(
     "div",
-    { className: "bt-anbot-feat-row" },
+    { className: sub ? "bt-anbot-feat-row bt-anbot-feat-subrow" : "bt-anbot-feat-row" },
     (0, import_react50.createElement)(
       "span",
       { className: "bt-anbot-feat-what" },
@@ -50988,6 +51012,22 @@ function FeatureRow({ feature, enabled, onToggle }) {
       (0, import_react50.createElement)("span", { className: "bt-anbot-feat-hint" }, description || t("An Anbot feature."))
     ),
     (0, import_react50.createElement)(Switch, { on: enabled, label: name, onChange: onToggle })
+  );
+}
+function ModuleRow({ module: module2, feature, onToggle }) {
+  const name = moduleName(module2);
+  const description = moduleDescription(module2);
+  const control = module2.core === true ? (0, import_react50.createElement)("span", { className: "bt-anbot-feat-tag bt-anbot-feat-builtin" }, t("Built in")) : module2.switchable === true && feature ? (0, import_react50.createElement)(Switch, { on: feature.enabled !== false, label: name, onChange: (on) => onToggle(module2.switch, on) }) : null;
+  return (0, import_react50.createElement)(
+    "div",
+    { className: "bt-anbot-feat-row" },
+    (0, import_react50.createElement)(
+      "span",
+      { className: "bt-anbot-feat-what" },
+      (0, import_react50.createElement)("span", { className: "bt-anbot-feat-name" }, name),
+      description ? (0, import_react50.createElement)("span", { className: "bt-anbot-feat-hint" }, description) : null
+    ),
+    control
   );
 }
 function ListRow({ label: label2, hint, onClick }) {
@@ -51029,16 +51069,19 @@ function TeamRows({ useRoster, actions }) {
   )));
 }
 function useFeatures(actions) {
-  const [features2, setFeatures2] = (0, import_react50.useState)(null);
+  const [modules, setModules] = (0, import_react50.useState)(null);
+  const [features2, setFeatures2] = (0, import_react50.useState)(EMPTY4);
   const [error, setError] = (0, import_react50.useState)("");
   (0, import_react50.useEffect)(() => {
     let live = true;
     Promise.resolve(actions.pluginsList()).then(
       (view) => {
-        if (live) setFeatures2(readFeatures(view));
+        if (!live) return;
+        setModules(readModules(view));
+        setFeatures2(readFeatures(view));
       },
       () => {
-        if (live) setFeatures2(EMPTY4);
+        if (live) setModules(EMPTY4);
       }
     );
     return () => {
@@ -51047,26 +51090,60 @@ function useFeatures(actions) {
   }, []);
   const setEnabled = (id, enabled) => {
     setError("");
-    setFeatures2((rows2) => rows2?.map((feature) => feature.id === id ? { ...feature, enabled } : feature) ?? rows2);
-    Promise.resolve(actions.pluginsToggle(id, enabled)).then(() => actions.pluginsList()).then((view) => setFeatures2(readFeatures(view)), () => {
-      setFeatures2((rows2) => rows2?.map((feature) => feature.id === id ? { ...feature, enabled: !enabled } : feature) ?? rows2);
+    setFeatures2((rows2) => rows2.map((feature) => feature.id === id ? { ...feature, enabled } : feature));
+    Promise.resolve(actions.pluginsToggle(id, enabled)).then(() => actions.pluginsList()).then((view) => {
+      setModules(readModules(view));
+      setFeatures2(readFeatures(view));
+    }, () => {
+      setFeatures2((rows2) => rows2.map((feature) => feature.id === id ? { ...feature, enabled: !enabled } : feature));
       setError(t("Could not change this plugin."));
     });
   };
-  return { features: features2, error, setEnabled };
+  return { modules, features: features2, error, setEnabled };
+}
+function readModules(view) {
+  const items = Array.isArray(view?.modules) ? view.modules : EMPTY4;
+  return items.filter((module2) => typeof module2?.id === "string");
 }
 function readFeatures(view) {
   const items = Array.isArray(view?.plugins) ? view.plugins : EMPTY4;
   return items.filter((item) => typeof item?.id === "string" && item.id.startsWith(PREFIX2) && item.kind === "provider");
 }
+function groupModules(modules) {
+  const groups = new Map(CATEGORY_ORDER.map((category) => [category, []]));
+  for (const module2 of modules) {
+    const category = groups.has(module2.category) ? module2.category : "ui";
+    groups.get(category).push(module2);
+  }
+  return [...groups].filter(([, rows2]) => rows2.length > 0);
+}
+function ModuleList({ modules, features: features2, onToggle }) {
+  const byId = new Map(features2.map((feature) => [feature.id, feature]));
+  return groupModules(modules).map(([category, rows2]) => (0, import_react50.createElement)(
+    "div",
+    { className: "bt-anbot-feat-group", key: category },
+    (0, import_react50.createElement)("h5", { className: "bt-anbot-feat-subhead" }, t(CATEGORY_LABEL[category])),
+    (0, import_react50.createElement)("div", { className: "bt-anbot-feat-list" }, rows2.flatMap((module2) => {
+      const rendered = [(0, import_react50.createElement)(ModuleRow, { key: module2.id, module: module2, feature: byId.get(module2.switch), onToggle })];
+      for (const id of Array.isArray(module2.extraSwitches) ? module2.extraSwitches : EMPTY4) {
+        const extra = byId.get(id);
+        if (extra) {
+          rendered.push((0, import_react50.createElement)(FeatureRow, {
+            key: `${module2.id}:${id}`,
+            feature: extra,
+            enabled: extra.enabled !== false,
+            onToggle: (on) => onToggle(id, on),
+            sub: true
+          }));
+        }
+      }
+      return rendered;
+    }))
+  ));
+}
 function AnbotFeatures({ actions, useRoster }) {
-  const { features: features2, error, setEnabled } = useFeatures(actions);
-  const rows2 = features2 === null ? (0, import_react50.createElement)("p", { className: "bt-anbot-feat-hint" }, t("Loading…")) : features2.length === 0 ? (0, import_react50.createElement)("p", { className: "bt-anbot-feat-hint" }, t("No features yet.")) : (0, import_react50.createElement)("div", { className: "bt-anbot-feat-list" }, features2.map((feature) => (0, import_react50.createElement)(FeatureRow, {
-    key: feature.id,
-    feature,
-    enabled: feature.enabled !== false,
-    onToggle: (on) => setEnabled(feature.id, on)
-  })));
+  const { modules, features: features2, error, setEnabled } = useFeatures(actions);
+  const rows2 = modules === null ? (0, import_react50.createElement)("p", { className: "bt-anbot-feat-hint" }, t("Loading…")) : modules.length === 0 ? (0, import_react50.createElement)("p", { className: "bt-anbot-feat-hint" }, t("No features yet.")) : (0, import_react50.createElement)(ModuleList, { modules, features: features2, onToggle: setEnabled });
   return (0, import_react50.createElement)(
     "div",
     { className: "bt-anbot-feat" },
@@ -51102,8 +51179,11 @@ var ANBOT_FEATURES_CSS = [
   ".bt-anbot-feat{display:flex;flex-direction:column;gap:14px;padding:2px 0 4px}",
   ".bt-anbot-feat-section{display:flex;flex-direction:column;gap:2px}",
   ".bt-anbot-feat-head{margin:4px 0 0;font-size:12px;line-height:17px;font-weight:600;color:var(--bt-ink-3)}",
+  ".bt-anbot-feat-group{display:flex;flex-direction:column;gap:2px}",
+  ".bt-anbot-feat-subhead{margin:8px 0 0;font-size:11px;line-height:16px;font-weight:600;color:var(--bt-ink-3);text-transform:uppercase;letter-spacing:.04em}",
   ".bt-anbot-feat-list{display:flex;flex-direction:column}",
   ".bt-anbot-feat-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:8px 0;border:0;border-top:.5px solid var(--bt-line);background:none;color:inherit;font:inherit;text-align:left}",
+  ".bt-anbot-feat-subrow{padding-left:18px}",
   ".bt-anbot-feat-link{cursor:pointer;border-radius:6px}",
   ".bt-anbot-feat-link:hover{background:var(--bt-hover)}",
   ".bt-anbot-feat-link:hover .bt-anbot-feat-name{color:var(--bt-accent)}",
@@ -51111,6 +51191,7 @@ var ANBOT_FEATURES_CSS = [
   ".bt-anbot-feat-name{font-size:13px;line-height:18px;font-weight:600;color:var(--bt-ink);overflow-wrap:anywhere}",
   ".bt-anbot-feat-hint{margin:0;font-size:12px;line-height:17px;color:var(--bt-ink-2)}",
   ".bt-anbot-feat-tag{flex:none;font-size:11px;line-height:16px;padding:1px 6px;border-radius:6px;background:var(--bt-accent-soft);color:var(--bt-accent)}",
+  ".bt-anbot-feat-builtin{background:var(--bt-line);color:var(--bt-ink-3)}",
   ".bt-anbot-feat-error{margin:0;font-size:12px;line-height:17px;color:var(--bt-danger)}"
 ].join("\n");
 

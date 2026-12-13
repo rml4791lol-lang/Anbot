@@ -22,6 +22,8 @@ export async function bundleLink() {
     platform: 'node',
     target: 'node22',
     charset: 'utf8',
+    // A worktree may symlink ../link/node_modules; keep region comments relative to link/.
+    preserveSymlinks: true,
     legalComments: 'inline',
     write: false,
     logLevel: 'silent',

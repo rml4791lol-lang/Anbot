@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Models",
+  "zh": "模型",
+  "description": "Model providers, model choices and image models.",
+  "zhDescription": "模型服务商、模型选择和图像模型。",
+  "category": "control",
+  "core": true,
   "also": [
     "anbot:chatgpt",
     "anbot:chatgpt-response"

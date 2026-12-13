@@ -16,6 +16,8 @@ export const DE = {
   'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': 'Connector-Werkzeuge stehen bei den Connectors in den Bot-Details, Fähigkeits-Werkzeuge bei den Fähigkeiten unten.',
   Interrupted: 'Unterbrochen',
   'Workflow': 'Workflow',
+  'Orchestration': 'Orchestrierung',
+  'Interface': 'Oberfläche',
   'Workflow running': 'Workflow läuft',
   'Workflow running {n}/{total}': 'Workflow läuft {n}/{total}',
   'Workflow running in the background': 'Der Workflow läuft im Hintergrund',

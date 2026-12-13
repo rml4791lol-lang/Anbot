@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Workflows",
+  "zh": "工作流",
+  "description": "The workflow engine and its runs.",
+  "zhDescription": "工作流引擎和运行记录。",
+  "category": "workflow",
   "also": [],
   "off": []
 }
