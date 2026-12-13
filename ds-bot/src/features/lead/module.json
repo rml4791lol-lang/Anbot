@@ -4,9 +4,14 @@
     "host": "host.js",
     "client": "client.js"
   },
-  "switch": null,
-  "also": [
-    "anbot:lead-executes"
-  ],
+  "switch": "anbot:lead-executes",
+  "name": "Main Bot works directly",
+  "zh": "主 Bot 直接动手",
+  "description": "The Main Bot may read and write files and run commands itself instead of only handing the work to professional Bots. Specialist work still goes to the Bot for that domain. Off by default.",
+  "zhDescription": "主 Bot 可以自己读写文件、跑命令，不再只把活派给专业 Bot；专家域的工作仍然交给对应的 Bot。默认关。",
+  "category": "productivity",
+  "perBot": true,
+  "defaultEnabled": false,
+  "also": [],
   "off": []
 }

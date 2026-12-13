@@ -4,6 +4,11 @@
     "client": "client.js"
   },
   "switch": "anbot:my-matters",
+  "name": "My matters panel",
+  "zh": "我的事项面板",
+  "description": "The 我的事项 panel in the right sidebar.",
+  "zhDescription": "右边栏的「我的事项」面板。",
+  "category": "productivity",
   "also": [],
   "off": [
     {

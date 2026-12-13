@@ -5,6 +5,28 @@
     "client": "client.js"
   },
   "switch": "anbot:memory",
+  "name": "Memory",
+  "zh": "记忆",
+  "description": "Bots remember, recall and forget; the memory library.",
+  "zhDescription": "Bot 记住、想起、忘掉；记忆库页面。",
+  "category": "productivity",
+  "perBot": true,
+  "toolPrefixes": [
+    "bot_remember",
+    "bot_recall",
+    "bot_forget"
+  ],
+  "switches": [
+    {
+      "id": "anbot:memory-auto",
+      "name": "Session memory",
+      "zh": "会话记忆",
+      "description": "On: what a Bot learns about the work in one folder is kept by dsh-auto-memory, and who you are and what the team agreed stay in the Bot memory. Off: every memory entry goes to the Bot memory, as before, and the provider stays invisible.",
+      "zhDescription": "开启：Bot 在一个工作目录里学到的活相关事实由 dsh-auto-memory 保存，你是谁、团队约定了什么仍然留在 Bot 记忆里。关闭：所有记忆仍旧写进 Bot 记忆，与今天一致，provider 不露面。",
+      "category": "productivity",
+      "defaultEnabled": false
+    }
+  ],
   "also": [
     "anbot:memory-auto"
   ],

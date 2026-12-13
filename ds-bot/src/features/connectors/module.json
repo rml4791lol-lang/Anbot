@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": "anbot:connectors",
+  "name": "Connectors",
+  "zh": "连接器",
+  "description": "The connectors page.",
+  "zhDescription": "连接器页面。",
+  "category": "productivity",
   "also": [],
   "off": [
     {
