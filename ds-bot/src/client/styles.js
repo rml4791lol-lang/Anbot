@@ -704,6 +704,12 @@ body[data-ds-dark-theme] .bt-scrim{background:rgba(0,0,0,.5)}
    rendered. */
 .bt-settings-usage[data-off]{position:absolute;top:0;left:var(--bt-set-nav-w);width:calc(var(--bt-set-w) - var(--bt-set-nav-w));height:100%;box-sizing:border-box;content-visibility:hidden;pointer-events:none}
 .bt-settings-main{flex:none;display:flex;flex-direction:column;min-width:0;width:calc(var(--bt-set-w) - var(--bt-set-nav-w));height:var(--bt-set-h)}
+/* A page rendered as a section of DSH's own settings modal: the modal owns the
+   chrome, so the page keeps only its scrolling content column. */
+.bt-settings-embedded{display:flex;flex-direction:column;min-height:0;height:100%}
+.bt-settings-embedded>.bt-settings-main{flex:1;width:auto;height:auto;min-height:0}
+.bt-settings-embedded>.bt-settings-main>.bt-settings-scroll{padding:0 0 12px}
+.bt-settings-embedded .bt-settings-page>*{max-width:none}
 .bt-settings-head{display:flex;align-items:center;gap:10px;min-height:32px;padding:16px 60px 12px 28px}
 .bt-settings-head h2{margin:0;font-size:22px;line-height:30px;font-weight:600;letter-spacing:-.015em;animation:bt-veil-in .2s ease-out}
 .bt-settings-head[data-parts]{padding-bottom:4px}
