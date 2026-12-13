@@ -18,7 +18,9 @@ test('coordination tools stay, and the tools that do the work do not', () => {
 })
 
 test('by default a Main Bot keeps the tools that do the work, and only the question tools stay closed', async (t) => {
-  const host = await startTicketHost(t, { state: team() })
+  const state = team()
+  state.bots.anbot.tasks = [{ id: 't1', title: 'Look', sessionId: 'anbot-task', status: 'running' }]
+  const host = await startTicketHost(t, { state })
   assert.equal(host.rt.featureEnabled('anbot:lead-executes'), true)
   assert.equal(host.rt.featureEnabledFor('lead', 'anbot:lead-executes'), true)
   assert.equal(host.rt.featureEnabledFor('anbot', 'anbot:lead-executes'), true)
@@ -27,13 +29,19 @@ test('by default a Main Bot keeps the tools that do the work, and only the quest
   const tools = ['bash', 'read', 'edit', 'grep', 'web_search', 'todo_write', 'task_start', 'delegate_work', 'skill'].map(name => ({ name }))
   const kept = filter({ sessionId: 'lead', tools }, () => ({ tools }))
   assert.deepEqual(kept.tools.map(tool => tool.name), tools.map(tool => tool.name))
-  // The guard lets the work through for a Main Bot, in its own chat and in a group.
-  for (const sessionId of ['anbot', 'room-anbot', 'lead', 'room-lead']) {
+  // The guard lets the work through for a Main Bot, in its own chat, in a group and
+  // on a background task of its own.
+  for (const sessionId of ['anbot', 'room-anbot', 'lead', 'room-lead', 'anbot-task']) {
     assert.equal(host.guardFor('bash', sessionId), undefined, sessionId)
     assert.equal(host.guardFor('read', sessionId), undefined, sessionId)
     assert.equal(host.guardFor('task_start', sessionId), undefined, sessionId)
     assert.equal(host.guardFor('delegate_work', sessionId), undefined, sessionId)
   }
+  assert.deepEqual(filter({ sessionId: 'anbot-task', tools }, () => ({ tools })).tools.map(tool => tool.name), tools.map(tool => tool.name))
+  // Its CLI process is treated as one that works, not as one that only coordinates.
+  const coordinationOnly = sessionId => mainCoordinatesOnly({ rt: host.rt }, sessionId)
+  assert.equal(coordinationOnly('lead'), false)
+  assert.equal(coordinationOnly('anbot-task'), false)
   // The prompt says it may do the work itself, and no longer that it does not execute.
   for (const id of ['lead', 'anbot']) {
     const identity = host.ctx.sections.get('bot-identity').text({ agent: host.agentOf(id) })
@@ -51,11 +59,30 @@ test('by default a Main Bot keeps the tools that do the work, and only the quest
   assert.match(host.guardFor('ask_user_question', 'lead'), /cannot use ask_user_question/)
 })
 
+// DSH's question tool and the goal tools are out of every Bot's tool list. The guard
+// holds them for a Main Bot too, and not only where the switch says it only coordinates.
+test('the question and the goal tools stay closed to a Main Bot, whatever the switch says', async (t) => {
+  const state = team()
+  // An older part of the lead's chat.
+  state.bots.lead.segments = [{ sessionId: 'lead-old' }]
+  const host = await startTicketHost(t, { state })
+  for (const sessionId of ['lead', 'room-lead', 'lead-old', 'anbot', 'room-anbot']) {
+    assert.match(host.guardFor('ask_user_question', sessionId), /Bots cannot use ask_user_question/, sessionId)
+    assert.equal(host.guardFor('create_goal', sessionId), 'Bot chats do not run /goal. To give a group a goal, use Set a goal in its + menu.', sessionId)
+    assert.equal(host.guardFor('get_goal', sessionId), 'Bot chats do not run /goal. To give a group a goal, use Set a goal in its + menu.', sessionId)
+  }
+  // A professional Bot and a Session without a Bot are held where they always were.
+  assert.equal(host.guardFor('create_goal', 'writer'), undefined)
+  assert.equal(host.guardFor('create_goal', 'plain'), undefined)
+})
+
 // A team that turned the switch off keeps it off: the explicit answer wins over the default.
 const OFF = { enabled: { 'anbot:lead-executes': false }, offFor: {} }
 
 test('switched off, the guard refuses execution for Anbot and a lead, and a professional Bot still runs it', async (t) => {
-  const host = await startTicketHost(t, { state: team({ plugins: OFF }) })
+  const state = team({ plugins: OFF })
+  state.bots.lead.segments = [{ sessionId: 'lead-old' }]
+  const host = await startTicketHost(t, { state })
   assert.equal(host.rt.featureEnabled('anbot:lead-executes'), false)
   assert.equal(host.rt.featureEnabledFor('lead', 'anbot:lead-executes'), false)
   for (const sessionId of ['anbot', 'room-anbot']) {
@@ -73,6 +100,19 @@ test('switched off, the guard refuses execution for Anbot and a lead, and a prof
     assert.equal(host.guardFor('read_inbox', sessionId), undefined, sessionId)
     assert.equal(host.guardFor('ask_user', sessionId), undefined, sessionId)
   }
+  // Every tool that is the work is refused the same way: a file, a workflow, and a
+  // tool the user attached to the Main Bot.
+  for (const sessionId of ['anbot', 'lead']) {
+    for (const name of ['read', 'edit', 'workflow', 'web_search', 'mcp__echo__echo']) {
+      assert.match(host.guardFor(name, sessionId), /does not do the work/, `${name} in ${sessionId}`)
+    }
+  }
+  // So is an older part of its chat, and its CLI process is back to coordination only.
+  assert.match(host.guardFor('bash', 'lead-old'), /A 负责人 does not do the work/)
+  const coordinationOnly = sessionId => mainCoordinatesOnly({ rt: host.rt }, sessionId)
+  assert.equal(coordinationOnly('lead'), true)
+  assert.equal(coordinationOnly('lead-old'), true)
+  assert.equal(coordinationOnly('writer'), false)
   assert.equal(host.guardFor('bash', 'writer'), undefined)
   assert.equal(host.guardFor('task_start', 'writer'), undefined)
   assert.equal(host.guardFor('read', 'coder'), undefined)
@@ -96,7 +136,7 @@ test('switched off, the model request for a Main Bot drops every tool that is no
   const filter = host.ctx.listeners.get('llm/stream').find(fn => fn.name === 'hideLeadExecution')
   assert.equal(typeof filter, 'function')
   host.ctx.llm.stream = options => filter(options, () => ({ tools: options.tools }))
-  const tools = ['bash', 'delegate_work', 'read_inbox', 'task_start', 'skill'].map(name => ({ name }))
+  const tools = ['bash', 'read', 'workflow', 'mcp__echo__echo', 'delegate_work', 'read_inbox', 'task_start', 'skill'].map(name => ({ name }))
   assert.deepEqual(
     filter({ sessionId: 'lead', tools }, () => { throw new Error('a Main Bot request must be filtered') }).tools.map(tool => tool.name),
     ['delegate_work', 'read_inbox', 'skill'],
@@ -146,7 +186,8 @@ test('a Main Bot\'s Claude process is not pre-approved for a shell while it only
   assert.equal(mainCoordinatesOnly({ rt }, 'lead-chat'), true)
   assert.equal(mainCoordinatesOnly({ rt }, 'writer-chat'), false)
   const executing = { ...rt, featureEnabledFor: (botId, id) => botId === 'lead' && id === 'anbot:lead-executes' }
-  assert.equal(mainCoordinatesOnly({ rt: executing }, 'lead-chat'), false, 'the switch lets the lead\'s CLI run a shell')
+  // With the switch on the process is no longer held to coordination: it is pre-approved for the read-only checkers, like a professional Bot's.
+  assert.equal(mainCoordinatesOnly({ rt: executing }, 'lead-chat'), false)
   assert.equal(mainCoordinatesOnly({ rt: executing }, 'writer-chat'), false)
   assert.equal(mainCoordinatesOnly({ rt: { selfOf: () => { throw new Error('down') }, isMain: () => true } }, 'x'), false)
 })

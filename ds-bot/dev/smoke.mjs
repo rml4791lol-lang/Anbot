@@ -602,7 +602,8 @@ await attach(chief(), skillName, true)
 
 await step('a Main Bot sees its attached MCP tool and skill', () => send(chief().id, '查能力 smoke'), async (_value, calls) => {
   // A Main Bot works directly (D-238), so the capability the user attached to it is
-  // offered to it. Switched off, it sees the skill alone (lead-execution.test.js).
+  // offered to it. Switched off, the tool leaves its request again and a call is
+  // refused; the skill stays (lead-execution.test.js).
   const report = reportOf(calls, 'Chief')
   const echo = (await extensionsOf(chief())).find(item => item.id === echoName && item.kind === 'mcp')
   return expect(report?.endsWith(sees), `Chief reported ${report}`)

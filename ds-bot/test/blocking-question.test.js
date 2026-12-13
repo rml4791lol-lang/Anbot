@@ -283,6 +283,16 @@ test('the guard refuses the delegation tools in Bot Sessions only', async (t) =>
   assert.equal(guard('workflow', 'plain'), undefined)
 })
 
+test('switched off, the guard refuses the work for a Main Bot again, an attached tool included', async (t) => {
+  const { guard, stop } = await setup({ plugins: { enabled: { 'anbot:lead-executes': false } } })
+  t.after(stop)
+  for (const name of ['read', 'bash', 'workflow', 'mcp__echo__echo']) {
+    assert.match(guard(name, 'chief'), /does not do the work/, name)
+  }
+  assert.equal(guard('message_bot', 'chief'), undefined)
+  assert.equal(guard('read', 'writer'), undefined)
+})
+
 // restrict() throws away the whole list when one name sits in the Agent's own scope,
 // so each name is masked on its own after the group fails; what stays is covered by
 // the assembly filter and the guard.
@@ -326,11 +336,12 @@ test('Bot Sessions filter the hidden tools and their guidance out of the prompt 
   const filtered = await hostAssemble({}, { agent: chief }, async () => ({
     sections: [{ name: 'bot-identity' }, { name: 'tool:goal' }, { name: 'tool:workflow' }, { name: 'tool:subagent' }, { name: 'tool:bash' }],
     contexts: [{ name: 'x' }],
-    tools: [{ name: 'read' }, { name: 'subagent' }, { name: 'workflow' }, { name: 'send_message' }, { name: 'message_bot' }, { name: 'ask_user_question' }],
+    tools: [{ name: 'read' }, { name: 'subagent' }, { name: 'workflow' }, { name: 'send_message' }, { name: 'message_bot' }, { name: 'ask_user_question' }, { name: 'mcp__echo__echo' }],
     variables: { a: 1 },
   }))
-  // A Main Bot's own chat keeps coordination tools. The shell, a file read and a
-  // workflow are the work, so they leave with the hidden tools.
+  // A Main Bot's own chat keeps coordination tools. The shell, a file read, a
+  // workflow and a tool the user attached to it are the work, so they leave with
+  // the hidden tools.
   assert.deepEqual(filtered.sections.map(section => section.name), ['bot-identity'])
   assert.deepEqual(filtered.tools.map(tool => tool.name), ['message_bot'])
   assert.deepEqual(filtered.contexts, [{ name: 'x' }])

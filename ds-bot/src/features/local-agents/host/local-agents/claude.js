@@ -54,9 +54,10 @@ export const readOnlyTools = (dirs = GATE_SCRIPT_DIRS) => [
   ...gateScriptTools(dirs),
 ]
 
-// What Claude may run without asking. A Main Bot coordinates, so its process is
-// not pre-approved for the read-only shell; a tool that still asks is refused
-// by the adapter. A professional Bot keeps the checkers.
+// What Claude may run without asking. A Main Bot that only coordinates gets the
+// team tools alone: its process is not pre-approved for the read-only shell, and a
+// tool that still asks is refused by the adapter. A Main Bot that works directly
+// (on by default, D-238) keeps the checkers, like a professional Bot.
 export const claudeAllowedTools = ({ mcp, coordinationOnly } = {}) => [
   ...(mcp === undefined ? [] : ['mcp__anbot']),
   ...(coordinationOnly === true ? [] : readOnlyTools()),
@@ -195,7 +196,8 @@ class ClaudeSession {
     // Anbot's own team tools need no approval, as for a model-backed Bot:
     // toolsFor() already narrowed what this Bot may call. A professional Bot is
     // also pre-approved for the read-only checkers, so a review never waits on
-    // those. A Main Bot is not: coordinationOnly leaves the shell out.
+    // those. A Main Bot is not while it only coordinates: coordinationOnly
+    // leaves the shell out.
     const allowed = claudeAllowedTools({ mcp, coordinationOnly })
     if (allowed.length > 0) args.push('--allowedTools', ...allowed)
     this.resumeId = resumeId
