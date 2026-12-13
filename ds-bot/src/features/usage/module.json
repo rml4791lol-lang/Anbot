@@ -9,7 +9,8 @@
   "zh": "用量/额度",
   "description": "The usage page.",
   "zhDescription": "用量页面。",
-  "category": "productivity",
+  "category": "control",
+  "pluginCategory": "productivity",
   "also": [],
   "off": [
     {

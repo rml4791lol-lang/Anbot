@@ -9,7 +9,8 @@
   "zh": "派活",
   "description": "Bots hand work to each other and answer it.",
   "zhDescription": "Bot 之间派活、回问、交回、取消。",
-  "category": "productivity",
+  "category": "orchestration",
+  "pluginCategory": "productivity",
   "perBot": true,
   "toolPrefixes": [
     "delegate_work",

@@ -4,6 +4,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Bot settings",
+  "zh": "Bot 设置",
+  "description": "The settings drawer that holds each Bot's cards.",
+  "zhDescription": "放着每个 Bot 设置卡的设置抽屉。",
+  "category": "ui",
+  "core": true,
   "also": [
     "anbot:skills"
   ],

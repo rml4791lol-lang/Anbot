@@ -9,7 +9,8 @@
   "zh": "记忆整理",
   "description": "Tidies memory in the background.",
   "zhDescription": "后台整理记忆。",
-  "category": "productivity",
+  "category": "memory",
+  "pluginCategory": "productivity",
   "also": [],
   "off": [
     {

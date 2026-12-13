@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Bot proposals",
+  "zh": "Bot 提案",
+  "description": "Drafts of a new Bot to agree to or drop.",
+  "zhDescription": "新 Bot 的草案，可以采纳或放弃。",
+  "category": "orchestration",
   "also": [],
   "off": []
 }

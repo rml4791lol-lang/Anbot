@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Account",
+  "zh": "账户",
+  "description": "Sign in to the Anbot account and keep it signed in.",
+  "zhDescription": "登录 Anbot 账户，并保持登录。",
+  "category": "control",
+  "core": true,
   "also": [],
   "off": []
 }

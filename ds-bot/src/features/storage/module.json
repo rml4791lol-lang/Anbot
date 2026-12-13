@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Storage",
+  "zh": "存储",
+  "description": "Where Anbot keeps its data, and how to clear it.",
+  "zhDescription": "Anbot 的数据放在哪，以及怎么清理。",
+  "category": "control",
+  "core": true,
   "also": [],
   "off": []
 }

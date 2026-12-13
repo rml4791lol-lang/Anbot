@@ -30,6 +30,8 @@ const ZH = {
   Interrupted: '已中断',
   // Workflow runs (workflow-run.js)
   'Workflow': '工作流',
+  'Orchestration': '编排',
+  'Interface': '界面',
   'Workflow running': '工作流运行中',
   'Workflow running {n}/{total}': '工作流运行中 {n}/{total}',
   'Workflow running in the background': '工作流在后台运行',

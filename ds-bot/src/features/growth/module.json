@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Bot dex",
+  "zh": "Bot 图鉴",
+  "description": "The dex of Bots, their grades and the evidence behind them.",
+  "zhDescription": "Bot 图鉴、品级，以及背后的证据。",
+  "category": "skills",
   "also": [],
   "off": []
 }

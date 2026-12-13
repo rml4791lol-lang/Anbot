@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Turn recovery",
+  "zh": "回合恢复",
+  "description": "Picks up a turn that was still running when the app closed.",
+  "zhDescription": "接着跑应用关闭前还没跑完的回合。",
+  "category": "orchestration",
+  "core": true,
   "also": [],
   "off": []
 }

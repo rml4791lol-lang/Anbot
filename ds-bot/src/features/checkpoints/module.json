@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Conversation checkpoints",
+  "zh": "对话检查点",
+  "description": "Conversation parts, changes and checkpoints a Bot can go back to.",
+  "zhDescription": "对话分段、改动和可回退的检查点。",
+  "category": "orchestration",
+  "core": true,
   "also": [],
   "off": []
 }

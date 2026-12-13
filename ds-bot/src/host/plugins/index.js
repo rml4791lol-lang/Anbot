@@ -19,6 +19,7 @@ import { defaultRegistryUrl } from './registry-url.js'
 import { registerStorageProvider } from '../storage/index.js'
 import { pluginsStorageProvider } from './storage-provider.js'
 import { defineBotPlugin, defineBrowserProvider, PLUGIN_CATEGORIES } from './sdk.js'
+import { MODULES as FEATURE_MODULES } from '../feature-registry.js'
 
 const MCP_CLIENT = '@deepseek-ai/dsh-mcp-client'
 const CUSTOM_ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/i
@@ -1277,6 +1278,7 @@ export function install(rt) {
         },
       },
       plugins: items,
+      modules: FEATURE_MODULES,
     }
   }
 

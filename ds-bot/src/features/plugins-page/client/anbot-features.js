@@ -1,15 +1,30 @@
 import { createElement as h, useEffect, useState } from 'react'
-import { t } from '../../../client/i18n.js'
+import { language, t } from '../../../client/i18n.js'
 import { Switch } from '../../ui-kit/client.widgets.js'
 import { localizedField } from './plugins-page.js'
 
-// Anbot's own page on DSH's Plugins page (#303): one section under the bundle, listing the
-// features that can be switched off without uninstalling the plugin. The switches write the
-// plugin store Anbot's own plugin page reads, so every surface shows the same state.
+// Anbot's own page on DSH's Plugins page (#303, #319): one section under the bundle listing
+// every Anbot module, grouped the way the module manifests group them. A module with a switch
+// can be turned off here; a core module is built in and says so. The switches write the plugin
+// store Anbot's own plugin page reads, so every surface shows the same state.
 
 const EMPTY = []
 const ANBOT_PACKAGE = 'ds-bot'
 const PREFIX = 'anbot:'
+
+const CATEGORY_ORDER = ['control', 'orchestration', 'workflow', 'memory', 'skills', 'ui']
+const CATEGORY_LABEL = {
+  control: 'Control',
+  orchestration: 'Orchestration',
+  workflow: 'Workflow',
+  memory: 'Memory',
+  skills: 'Skills',
+  ui: 'Interface',
+}
+
+const chinese = () => language().toLowerCase().startsWith('zh')
+const moduleName = module => (chinese() ? module.zh || module.name : module.name)
+const moduleDescription = module => (chinese() ? module.zhDescription || module.description : module.description)
 
 const featureName = item => localizedField(item, 'name')
 const featureDescription = item => localizedField(item, 'description')
@@ -23,14 +38,30 @@ function Section({ title, hint, children }) {
     children)
 }
 
-function FeatureRow({ feature, enabled, onToggle }) {
+function FeatureRow({ feature, enabled, onToggle, sub }) {
   const name = featureName(feature)
   const description = featureDescription(feature)
-  return h('div', { className: 'bt-anbot-feat-row' },
+  return h('div', { className: sub ? 'bt-anbot-feat-row bt-anbot-feat-subrow' : 'bt-anbot-feat-row' },
     h('span', { className: 'bt-anbot-feat-what' },
       h('span', { className: 'bt-anbot-feat-name' }, name),
       h('span', { className: 'bt-anbot-feat-hint' }, description || t('An Anbot feature.'))),
     h(Switch, { on: enabled, label: name, onChange: onToggle }))
+}
+
+// One module row: a switch when the module can be turned off, a built-in chip when it cannot.
+function ModuleRow({ module, feature, onToggle }) {
+  const name = moduleName(module)
+  const description = moduleDescription(module)
+  const control = module.core === true
+    ? h('span', { className: 'bt-anbot-feat-tag bt-anbot-feat-builtin' }, t('Built in'))
+    : module.switchable === true && feature
+      ? h(Switch, { on: feature.enabled !== false, label: name, onChange: on => onToggle(module.switch, on) })
+      : null
+  return h('div', { className: 'bt-anbot-feat-row' },
+    h('span', { className: 'bt-anbot-feat-what' },
+      h('span', { className: 'bt-anbot-feat-name' }, name),
+      description ? h('span', { className: 'bt-anbot-feat-hint' }, description) : null),
+    control)
 }
 
 // One row of a read-only list; the click goes to the page that owns the row.
@@ -63,31 +94,44 @@ function TeamRows({ useRoster, actions }) {
   main.includes(bot.id) ? h('span', { className: 'bt-anbot-feat-tag' }, t('Main Bot')) : null)))
 }
 
-// The features read the same host list Anbot's own plugin page reads, so the rows carry the
-// names, descriptions and locales the host already holds. The list reloads after a switch so
-// every row shows what the host answered, not what the click hoped.
+// The page reads the same host list Anbot's own plugin page reads: `modules` is every module,
+// `plugins` the rows that carry a switch. The list reloads after a switch so every row shows
+// what the host answered, not what the click hoped.
 function useFeatures(actions) {
-  const [features, setFeatures] = useState(null)
+  const [modules, setModules] = useState(null)
+  const [features, setFeatures] = useState(EMPTY)
   const [error, setError] = useState('')
   useEffect(() => {
     let live = true
     Promise.resolve(actions.pluginsList()).then(
-      view => { if (live) setFeatures(readFeatures(view)) },
-      () => { if (live) setFeatures(EMPTY) },
+      view => {
+        if (!live) return
+        setModules(readModules(view))
+        setFeatures(readFeatures(view))
+      },
+      () => { if (live) setModules(EMPTY) },
     )
     return () => { live = false }
   }, [])
   const setEnabled = (id, enabled) => {
     setError('')
-    setFeatures(rows => rows?.map(feature => (feature.id === id ? { ...feature, enabled } : feature)) ?? rows)
+    setFeatures(rows => rows.map(feature => (feature.id === id ? { ...feature, enabled } : feature)))
     Promise.resolve(actions.pluginsToggle(id, enabled))
       .then(() => actions.pluginsList())
-      .then(view => setFeatures(readFeatures(view)), () => {
-        setFeatures(rows => rows?.map(feature => (feature.id === id ? { ...feature, enabled: !enabled } : feature)) ?? rows)
+      .then(view => {
+        setModules(readModules(view))
+        setFeatures(readFeatures(view))
+      }, () => {
+        setFeatures(rows => rows.map(feature => (feature.id === id ? { ...feature, enabled: !enabled } : feature)))
         setError(t('Could not change this plugin.'))
       })
   }
-  return { features, error, setEnabled }
+  return { modules, features, error, setEnabled }
+}
+
+function readModules(view) {
+  const items = Array.isArray(view?.modules) ? view.modules : EMPTY
+  return items.filter(module => typeof module?.id === 'string')
 }
 
 function readFeatures(view) {
@@ -95,18 +139,45 @@ function readFeatures(view) {
   return items.filter(item => typeof item?.id === 'string' && item.id.startsWith(PREFIX) && item.kind === 'provider')
 }
 
+function groupModules(modules) {
+  const groups = new Map(CATEGORY_ORDER.map(category => [category, []]))
+  for (const module of modules) {
+    const category = groups.has(module.category) ? module.category : 'ui'
+    groups.get(category).push(module)
+  }
+  return [...groups].filter(([, rows]) => rows.length > 0)
+}
+
+function ModuleList({ modules, features, onToggle }) {
+  const byId = new Map(features.map(feature => [feature.id, feature]))
+  return groupModules(modules).map(([category, rows]) => h('div', { className: 'bt-anbot-feat-group', key: category },
+    h('h5', { className: 'bt-anbot-feat-subhead' }, t(CATEGORY_LABEL[category])),
+    h('div', { className: 'bt-anbot-feat-list' }, rows.flatMap(module => {
+      const rendered = [h(ModuleRow, { key: module.id, module, feature: byId.get(module.switch), onToggle })]
+      // A module may serve a second feature that has its own switch (session memory).
+      for (const id of Array.isArray(module.extraSwitches) ? module.extraSwitches : EMPTY) {
+        const extra = byId.get(id)
+        if (extra) {
+          rendered.push(h(FeatureRow, {
+            key: `${module.id}:${id}`,
+            feature: extra,
+            enabled: extra.enabled !== false,
+            onToggle: on => onToggle(id, on),
+            sub: true,
+          }))
+        }
+      }
+      return rendered
+    }))))
+}
+
 function AnbotFeatures({ actions, useRoster }) {
-  const { features, error, setEnabled } = useFeatures(actions)
-  const rows = features === null
+  const { modules, features, error, setEnabled } = useFeatures(actions)
+  const rows = modules === null
     ? h('p', { className: 'bt-anbot-feat-hint' }, t('Loading…'))
-    : features.length === 0
+    : modules.length === 0
       ? h('p', { className: 'bt-anbot-feat-hint' }, t('No features yet.'))
-      : h('div', { className: 'bt-anbot-feat-list' }, features.map(feature => h(FeatureRow, {
-        key: feature.id,
-        feature,
-        enabled: feature.enabled !== false,
-        onToggle: on => setEnabled(feature.id, on),
-      })))
+      : h(ModuleList, { modules, features, onToggle: setEnabled })
   return h('div', { className: 'bt-anbot-feat' },
     h(Section, { title: t('Features'), hint: t('Turn an Anbot module off without uninstalling the plugin.') }, rows),
     error ? h('p', { className: 'bt-anbot-feat-error', role: 'alert' }, error) : null,
@@ -138,8 +209,11 @@ export const ANBOT_FEATURES_CSS = [
   '.bt-anbot-feat{display:flex;flex-direction:column;gap:14px;padding:2px 0 4px}',
   '.bt-anbot-feat-section{display:flex;flex-direction:column;gap:2px}',
   '.bt-anbot-feat-head{margin:4px 0 0;font-size:12px;line-height:17px;font-weight:600;color:var(--bt-ink-3)}',
+  '.bt-anbot-feat-group{display:flex;flex-direction:column;gap:2px}',
+  '.bt-anbot-feat-subhead{margin:8px 0 0;font-size:11px;line-height:16px;font-weight:600;color:var(--bt-ink-3);text-transform:uppercase;letter-spacing:.04em}',
   '.bt-anbot-feat-list{display:flex;flex-direction:column}',
   '.bt-anbot-feat-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:8px 0;border:0;border-top:.5px solid var(--bt-line);background:none;color:inherit;font:inherit;text-align:left}',
+  '.bt-anbot-feat-subrow{padding-left:18px}',
   '.bt-anbot-feat-link{cursor:pointer;border-radius:6px}',
   '.bt-anbot-feat-link:hover{background:var(--bt-hover)}',
   '.bt-anbot-feat-link:hover .bt-anbot-feat-name{color:var(--bt-accent)}',
@@ -147,5 +221,6 @@ export const ANBOT_FEATURES_CSS = [
   '.bt-anbot-feat-name{font-size:13px;line-height:18px;font-weight:600;color:var(--bt-ink);overflow-wrap:anywhere}',
   '.bt-anbot-feat-hint{margin:0;font-size:12px;line-height:17px;color:var(--bt-ink-2)}',
   '.bt-anbot-feat-tag{flex:none;font-size:11px;line-height:16px;padding:1px 6px;border-radius:6px;background:var(--bt-accent-soft);color:var(--bt-accent)}',
+  '.bt-anbot-feat-builtin{background:var(--bt-line);color:var(--bt-ink-3)}',
   '.bt-anbot-feat-error{margin:0;font-size:12px;line-height:17px;color:var(--bt-danger)}',
 ].join('\n')

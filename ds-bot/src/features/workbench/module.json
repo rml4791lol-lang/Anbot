@@ -9,7 +9,8 @@
   "zh": "工作台模块",
   "description": "The workbench and its modules.",
   "zhDescription": "工作台和里面的模块。",
-  "category": "productivity",
+  "category": "memory",
+  "pluginCategory": "productivity",
   "also": [
     "anbot:insights",
     "anbot:files"

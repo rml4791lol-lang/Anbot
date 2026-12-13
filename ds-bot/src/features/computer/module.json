@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Computer use",
+  "zh": "电脑使用",
+  "description": "Let a Bot use this computer's screen, windows and input.",
+  "zhDescription": "让 Bot 使用这台电脑的屏幕、窗口和输入。",
+  "category": "ui",
   "also": [],
   "off": []
 }

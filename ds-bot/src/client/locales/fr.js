@@ -16,6 +16,8 @@ export const FR = {
   'Connector tools are in the Bot details\' Connectors, and capability tools in Capabilities below.': 'Les outils de connecteurs sont dans les Connecteurs du détail du Bot, et les outils de capacités dans Capacités ci-dessous.',
   Interrupted: 'Interrompu',
   'Workflow': 'Flux de travail',
+  'Orchestration': 'Orchestration',
+  'Interface': 'Interface',
   "Handed a task to {name}": "Tâche confiée à {name}",
   "Left a note for {name}": "Note laissée pour {name}",
   "Handing a task to {name}": "Envoi d'une tâche à {name}",

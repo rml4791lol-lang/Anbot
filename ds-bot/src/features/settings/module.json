@@ -4,6 +4,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Settings",
+  "zh": "设置",
+  "description": "The Settings shell and its navigation.",
+  "zhDescription": "设置外壳和它的导航。",
+  "category": "ui",
+  "core": true,
   "also": [
     "anbot:settings-tour-v1"
   ],
