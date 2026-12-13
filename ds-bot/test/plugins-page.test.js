@@ -528,3 +528,27 @@ test('PluginsPage allows disabling failed MCP plugins via desired state and disa
   assert.equal(submitBtn.props.disabled, true)
   resolveList(SAMPLE_VIEW)
 })
+
+// DSH's own plugin catalog is the one market this page cannot list itself; the entry
+// opens it through the same public action the shell's own menu uses.
+test('PluginsPage opens DSH\'s plugin catalog through the public navigation face', async () => {
+  let opened = 0
+  const { draw } = mountPluginsPage({
+    actions: { canBrowsePlugins: () => true, browsePlugins: () => { opened += 1; return true } },
+  })
+  draw()
+  await flush()
+  const browse = findAll(draw(), n => n.type === 'button' && textOf(n) === 'Browse more plugins')
+  assert.equal(browse.length, 1, 'the page offers the catalog entry')
+  browse[0].props.onClick()
+  assert.equal(opened, 1, 'clicking it opens the catalog')
+})
+
+// A profile that runs without DSH's plugin manager has nowhere to go, so the page
+// leaves the entry out rather than opening nothing.
+test('PluginsPage leaves the catalog entry out when DSH offers no navigation', async () => {
+  const { draw } = mountPluginsPage({ actions: { canBrowsePlugins: () => false } })
+  draw()
+  await flush()
+  assert.equal(findAll(draw(), n => n.type === 'button' && textOf(n) === 'Browse more plugins').length, 0)
+})

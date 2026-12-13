@@ -1143,6 +1143,15 @@ export function apply(ctx) {
   // Anbot's own Plugins panel works consistently in both the desktop app and plugin mode.
   actions.hasPlugins = () => true
   actions.openPlugins = (focus = null) => actions.openSettings('plugins', focus)
+  // DSH's public plugin catalog, the same action its 「更多」 menu opens. The app's profile may
+  // keep the plugin manager off, so the entry only shows while the service is there.
+  actions.canBrowsePlugins = () => ctx.get('pluginNavigation') !== undefined
+  actions.browsePlugins = () => {
+    const navigation = ctx.get('pluginNavigation')
+    if (navigation === undefined) return false
+    navigation.openList()
+    return true
+  }
   // The Voice Input plugin's speech Remote; absent while that plugin is off.
   actions.speech = () => ctx.get('remote.speech') ?? undefined
   // The Automation page's own list: the Host's task catalog, the source its

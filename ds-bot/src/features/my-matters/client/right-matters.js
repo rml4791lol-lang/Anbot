@@ -5,6 +5,7 @@ import { createElement as h } from 'react'
 import { useFeature, FeatureOff } from '../../../client/features.js'
 import { MattersView } from '../../matters/client.matters.js'
 import { t } from '../../../client/i18n.js'
+import { useLanguage } from '../../../client/use-language.js'
 
 export function isChiefSession(roster, sessionId) {
   if (!roster || typeof sessionId !== 'string' || sessionId === '') return false
@@ -42,6 +43,7 @@ function RightMattersInner({ sessionId, useRoster, actions }) {
 }
 
 export function RightMattersTitle() {
+  useLanguage()
   return h('span', { className: 'bt-right-title' }, t('My matters'))
 }
 
@@ -94,6 +96,8 @@ export const RIGHT_MATTERS_CSS = `
 // column's own 收起 control still folds the whole right side; reopening shows 我的事项.
 export function installMattersLock(doc = globalThis.document, reopen = null) {
   if (!doc || typeof MutationObserver !== 'function') return () => {}
+  // The tab's title follows the interface language, so the lock reads it the same way.
+  const mattersTitle = () => t('My matters')
   // When the right sidebar has been split into two guide panes, both show
   // 「我的事项」 (t220/t226). Collapse to one pane by closing every extra
   // guide tab, then keep the split button hidden so it cannot reopen.
@@ -106,7 +110,7 @@ export function installMattersLock(doc = globalThis.document, reopen = null) {
     for (const pane of panes.slice(1)) {
       const tab = pane.querySelector('[data-dockkit-tab]')
       const title = (tab?.querySelector('[data-dockkit-tab-title]')?.textContent ?? '').trim()
-      if (title !== '我的事项') continue
+      if (title !== mattersTitle()) continue
       const close = pane.querySelector('[data-dockkit-tab-close]')
       if (close) closes.push({ tab, close })
     }
@@ -125,7 +129,7 @@ export function installMattersLock(doc = globalThis.document, reopen = null) {
   let mark = () => {
     for (const tab of doc.querySelectorAll('[data-dockkit-tab]')) {
       const title = tab.querySelector('[data-dockkit-tab-title]')
-      const locked = (title?.textContent ?? '').trim() === '我的事项'
+      const locked = (title?.textContent ?? '').trim() === mattersTitle()
       if (locked) tab.setAttribute('data-bt-matters-locked', '')
       else tab.removeAttribute('data-bt-matters-locked')
     }

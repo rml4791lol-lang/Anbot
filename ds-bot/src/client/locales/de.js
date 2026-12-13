@@ -3021,6 +3021,7 @@ export const DE = {
   "Catalog sync failed: {details}": "Katalogsynchronisierung fehlgeschlagen: {details}",
   "Restart Anbot to finish applying plugin changes.": "Starte Anbot neu, um die Plugin-Änderungen abzuschließen.",
   "Engine plugins": "Engine-Plugins",
+  "Browse more plugins": "Weitere Plugins durchsuchen",
   "Back to Plugins": "Zurück zu Plugins",
   "{count} installed": "{count} installiert",
   "Browser control": "Browser-Steuerung",

@@ -381,13 +381,14 @@ function devtools(url, problems) {
 // broken window. The page is not in fullscreen here, so a rule's html:not([data-fullscreen])
 // is dropped before the look. DSH draws its session tree and its own window-drag rows only in
 // the classic Agent view, which the check does not open, so the rules gated on that surface or
-// on the tree are not looked for.
+// on the tree are not looked for. The title-bar reservations run on Windows only and this check
+// opens a macOS window, so they have no element to find here.
 const frameSheets = ['material.css', 'macos.css']
 function frameRules(file) {
   const css = readFileSync(join(root, 'src', file), 'utf8').replace(/\/\*[\s\S]*?\*\//gu, '')
   return [...css.matchAll(/([^{}]+)\{/gu)].map(([, selectors]) => selectors.split(',')
     .map(selector => selector.trim().replace(/::(?:before|after)$/u, '').replace(/^html(?::not\(\[data-fullscreen\]\))?\s*/u, ''))
-    .filter(selector => selector !== '' && selector !== 'body' && !selector.includes('_treeBody') && !selector.includes('_scrollRegion') && !selector.includes("[data-anbot-surface='agent']")))
+    .filter(selector => selector !== '' && selector !== 'body' && !selector.includes('_treeBody') && !selector.includes('_scrollRegion') && !selector.includes("[data-anbot-surface='agent']") && !selector.includes('[data-windows-titlebar]')))
     .filter(rule => rule.length > 0)
 }
 

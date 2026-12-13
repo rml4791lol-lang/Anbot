@@ -8,53 +8,7 @@ import { DSH_ES, HOST_ERRORS_ES } from '../src/client/locales/es.js'
 import { DSH_FR, HOST_ERRORS_FR } from '../src/client/locales/fr.js'
 import { DSH_DE, HOST_ERRORS_DE } from '../src/client/locales/de.js'
 import { PROPOSAL_PARTS } from '../src/features/proposals/host/proposals.js'
-
-function fakeLocale(initial = 'zh') {
-  let active = initial
-  const dicts = new Map()
-  const listeners = new Set()
-  const catalog = [{ id: 'zh', label: '中文', fallback: 'en' }, { id: 'en', label: 'English' }]
-  const publish = () => { for (const fn of listeners) fn() }
-  return {
-    dicts,
-    setActive: (next) => { active = next; publish() },
-    subscribe: (fn) => {
-      listeners.add(fn)
-      return () => listeners.delete(fn)
-    },
-    addLanguage: (def) => {
-      catalog.push(def)
-      publish()
-      return () => {
-        const idx = catalog.indexOf(def)
-        if (idx >= 0) catalog.splice(idx, 1)
-        publish()
-      }
-    },
-    register: (ns, localeOrMap, dict) => {
-      const pairs = typeof localeOrMap === 'string' ? [[localeOrMap, dict]] : Object.entries(localeOrMap ?? {})
-      if (!dicts.has(ns)) dicts.set(ns, new Map())
-      const map = dicts.get(ns)
-      for (const [loc] of pairs) {
-        if (map.has(loc.toLowerCase())) throw new Error(`locale namespace "${ns}" already has locale "${loc}"`)
-      }
-      for (const [loc, d] of pairs) {
-        map.set(loc.toLowerCase(), d)
-      }
-      publish()
-      return () => {
-        for (const [loc] of pairs) map.delete(loc.toLowerCase())
-        if (map.size === 0) dicts.delete(ns)
-        publish()
-      }
-    },
-    bind: ns => (key, params) => {
-      const text = (active !== 'en' ? dicts.get(ns)?.get(active.toLowerCase())?.[key] : undefined) ?? key
-      return params ? text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match)) : text
-    },
-    getLocale: () => ({ active, locales: catalog }),
-  }
-}
+import { fakeLocale } from './fake-locale.js'
 
 test('every literal the client translates has an entry in all supported locales', () => {
   const dir = new URL('../src/client/', import.meta.url)
