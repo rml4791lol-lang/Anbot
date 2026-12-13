@@ -20,7 +20,7 @@ const run = (script, ...args) => spawnSync(process.execPath, [script, ...args], 
 test('the registry is generated and up to date', () => {
   const result = run(generator, '--check')
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /feature registry: ok \(25 features, 34 tools\)/)
+  assert.match(result.stdout, /feature registry: ok \(26 features, 36 tools\)/)
 })
 
 test('feature-plugins installs the generated list', () => {

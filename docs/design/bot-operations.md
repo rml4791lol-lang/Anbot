@@ -4,7 +4,7 @@
 - 适用：所有 Bot 会话（私聊、群聊、分段）以及给 Bot 写 instructions 的人
 - 相关：`docs/plans/2026-10-10-bot-runtime.md`（预设/模型/档位/能力）、`ds-bot/src/host/prompt.js`（运行时规则）
 
-这份文档回答三个问题：Bot 怎么跑起来、60 个工具什么时候用、怎么写一个不跑偏的 Bot。
+这份文档回答三个问题：Bot 怎么跑起来、69 个工具什么时候用、怎么写一个不跑偏的 Bot。
 
 ## 1. 运行契约
 
@@ -32,7 +32,7 @@
 
 **团队看板 feed。** 写侧一人一文件：每个 Bot 用 `update_team_board` 整份覆盖 `<DSH_ATLAS_STATE_DIR 或 ~/Desktop/Atlas/任务标准规范规则/状态>/board/<bot名>.json`，只动自己那份，别人那份不碰。文件内容是数组（一人多行），单对象也接受（读侧 `Array.isArray ? flatten : [obj]`）；每条 8 键 `bot / kind / what / number / evidence / needs / default / deadline / at`，缺字段存 null，`kind` 只认 `delivery` / `decision` / `blocked`。读侧由宿主提供 `GET /api/bot/team-board.feed.json`（`ROUTE='/api/bot'`，`cache-control: no-store`）：扫目录、按 `at` 倒序、每个 Bot 最多 3 条；坏 JSON 与未知 `kind` 跳过并 `warn`，空目录返回空 feed。外壳成功 `{ ok: true, value: { lines: [...] } }`，失败 `{ ok: false, error }`。浏览器侧尚未消费这条 feed（`client.js` 里 0 处引用），接 UI 属于另一次待批的改动。
 
-## 2. 工具目录（60 个）
+## 2. 工具目录（69 个）
 
 ### 团队
 
@@ -78,6 +78,20 @@
 | `group_goal` | 群要跑一个带阶段与验收的目标 | 单个任务不要开 goal | 状态：drafting/active/paused/needs-review/complete/stopped；阶段或目标可带 typed `checks`（command/artifact/diff），pass 与 complete 要新鲜的匹配证据，证据失效会把已完成的 goal 打回 needs-review；空闲提醒上限 2 次；改变 Goal 时带 `request_id` 可安全重放 |
 | `group_task` | 群成员要登记、推进群里的活 | 不要拿它替代群聊或 `group_goal` 的阶段 | open/update/complete/cancel/show；只在群会话里可用，outside a group it refuses |
 | `lead_goal` | 负责人在自己的对话里管自己的 Goal：接目标、拆阶段、派活、盯进度、验收 | 专业 Bot、群会话和后台任务里不要找它 | draft/start/revise/task/pass/rework/complete/pause/resume/stop/show；规则同 `group_goal`；只在负责人自己的对话里可用 |
+
+### 事项（小安）
+
+| 工具 | 何时用 | 何时别用 | 边界 |
+|---|---|---|---|
+| `xiaoxian_method` | 第一次当管家，要按小安的方式接活、拆事项、派人、收尾 | 不要把它当任务清单或进度表 | 只读工作方法，不改任何状态 |
+| `xiaoxian_space_create` | 一件事要单独记账、单独维护现状 | 不要为同一件事反复建 | 名字必填；`goal` 一行，会写进 context.md 的 `<goal>`；返回 id 与 revision |
+| `xiaoxian_space_list` | 想看手上所有事项和它们的目标 | 不要用它读现状 | 只列 id、名字、目标、更新时间 |
+| `xiaoxian_space_get` | 要知道某个事项的 id、名字、目标和当前 revision | 不要用它读 context.md 正文 | 读正文用 `xiaoxian_space_context_read` |
+| `xiaoxian_space_update` | 事项改名或目标变了 | 不要用它写进展 | 目标改动会同步进 context.md，revision 随之变化 |
+| `xiaoxian_space_context_read` | 每次写之前先读，或要看这件事现在到哪了 | 不要凭记忆写现状 | 返回 revision、goal 和现状全文；写的时候把这个 revision 带上 |
+| `xiaoxian_space_context_write` | 要把进展、约定、待定问题写进事项 | 不要不带 revision 写，也不要整篇覆盖只改一节时 | revision 过期返回 `SPACE_CONTEXT_CONFLICT` 并带回当前现状；`summary`（整篇）与 `sections`（按标题合并）二选一；现状上限 32000 字符 |
+| `xiaoxian_space_model_list` | 想知道这件事用哪个模型跑 | 不要以为事项能单独配模型 | Anbot 里模型按 Bot 配，事项不分模型 |
+| `xiaoxian_space_model_set` | 有人要按 MiniMax 的习惯给事项换模型 | 不要指望它改到真实模型 | 同上，只回一句说明，不改任何设置 |
 
 ### 记忆
 

@@ -29,6 +29,7 @@ export const FEATURES = [
   { id: 'anbot:new-matter', name: 'New matter form', zh: '新建事项表单', description: 'The + button and form for a new matter.', zhDescription: '「+」按钮和新建事项表单。', category: 'productivity' },
   { id: 'anbot:subagents', name: 'Subagents and Agent Teams', zh: '子智能体与团队协作', description: 'Bots may start their own DSH subagents and Agent Teams teammates. A subagent ends with the conversation part that started it and cannot be watched or stopped from the sidebar; for long work use a workflow or hand it to another Bot. Takes effect for new conversations. Off by default.', zhDescription: 'Bot 可以自己开 DSH 子智能体和团队协作的同伴。子智能体会随发起它的那一段对话结束，侧栏看不到也停不了；长时间的活请用工作流，或派给别的 Bot。对新开的对话生效。默认关。', category: 'productivity', perBot: true, defaultEnabled: false },
   { id: 'anbot:lead-executes', name: 'Main Bot works directly', zh: '主 Bot 直接动手', description: 'The Main Bot may read and write files and run commands itself instead of only handing the work to professional Bots. Specialist work still goes to the Bot for that domain. Off by default.', zhDescription: '主 Bot 可以自己读写文件、跑命令，不再只把活派给专业 Bot；专家域的工作仍然交给对应的 Bot。默认关。', category: 'productivity', perBot: true, defaultEnabled: false },
+  { id: 'anbot:xiaoxian', name: 'Xiao An', zh: '小安', description: 'The steward: one task space per matter, each with a context.md that carries a revision, and the working method that runs the board.', zhDescription: '管家小安：一件事一个事项，每个事项一份带版本号的 context.md，加上统领全局的工作方法。', category: 'productivity', toolPrefixes: ['xiaoxian_method', 'xiaoxian_space_'] },
 ]
 
 export const TOOL_OWNERS = {
@@ -66,6 +67,8 @@ export const TOOL_OWNERS = {
   team_task_get: 'anbot:subagents',
   team_task_list: 'anbot:subagents',
   team_task_update: 'anbot:subagents',
+  xiaoxian_method: 'anbot:xiaoxian',
+  xiaoxian_space_: 'anbot:xiaoxian',
 }
 
 export const FEATURE_TOOLS = {
@@ -137,4 +140,5 @@ export const MODULES = [
   { id: 'voice', folder: 'voice', name: 'Voice', zh: '语音', description: 'Voice input, and reading replies aloud.', zhDescription: '语音输入，以及把回复读出来。', category: 'ui', core: false, switchable: false, switch: null, extraSwitches: [] },
   { id: 'workbench', folder: 'workbench', name: 'Workbench', zh: '工作台模块', description: 'The workbench and its modules.', zhDescription: '工作台和里面的模块。', category: 'memory', core: false, switchable: true, switch: 'anbot:workbench', extraSwitches: [] },
   { id: 'workflow', folder: 'workflow', name: 'Workflows', zh: '工作流', description: 'The workflow engine and its runs.', zhDescription: '工作流引擎和运行记录。', category: 'workflow', core: false, switchable: false, switch: null, extraSwitches: [] },
+  { id: 'xiaoxian', folder: 'xiaoxian', name: 'Xiao An', zh: '小安', description: 'The steward: one task space per matter, each with a context.md that carries a revision, and the working method that runs the board.', zhDescription: '管家小安：一件事一个事项，每个事项一份带版本号的 context.md，加上统领全局的工作方法。', category: 'orchestration', core: false, switchable: true, switch: 'anbot:xiaoxian', extraSwitches: [] },
 ]

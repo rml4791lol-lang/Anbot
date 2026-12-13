@@ -24,6 +24,7 @@ import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { plainToolSchema } from './tool-schema.js'
 import { PROFESSIONAL_ASK_REFUSAL, PROFESSIONAL_VIEW_REFUSAL, deliverToUserRefusal } from '../features/ownership/host.js'
 import { install as installLeadExecution, leadExecutionRefusal, leadToolAllowed } from '../features/lead/host.js'
+import { install as installXiaoxian } from '../features/xiaoxian/host.js'
 import { viewCardText } from '../features/checkpoints/host.js'
 import { checkShownView, showViewDescription, showViewParameters } from 'deep-view/core'
 import { BUILTIN_PACKS, install as installBuiltinPacks } from '../features/skills/host.js'
@@ -136,6 +137,7 @@ const SPEC_PARAM = {
 export function install(rt) {
   const { ctx, state } = rt
   installBuiltinPacks(rt)
+  installXiaoxian(rt)
 
   const callerBot = (exec) => rt.botOf(rt.selfOf(exec.agent?.id))
   const callerRoom = (exec) => {

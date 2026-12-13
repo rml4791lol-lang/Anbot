@@ -1,0 +1,15 @@
+{
+  "id": "xiaoxian",
+  "entry": {
+    "host": "host.js"
+  },
+  "switch": "anbot:xiaoxian",
+  "name": "Xiao An",
+  "zh": "小安",
+  "description": "The steward: one task space per matter, each with a context.md that carries a revision, and the working method that runs the board.",
+  "zhDescription": "管家小安：一件事一个事项，每个事项一份带版本号的 context.md，加上统领全局的工作方法。",
+  "category": "orchestration",
+  "pluginCategory": "productivity",
+  "toolPrefixes": ["xiaoxian_method", "xiaoxian_space_"],
+  "also": []
+}

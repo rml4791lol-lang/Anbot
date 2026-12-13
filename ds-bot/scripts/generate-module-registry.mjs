@@ -149,7 +149,7 @@ const BASE_ORDER = [
 ]
 
 // Manifests whose host entry is a library other modules import, not a module to install.
-export const HOST_LIBRARIES = ['context-compaction', 'details', 'matters', 'side-chat', 'skill-setup', 'team-board']
+export const HOST_LIBRARIES = ['context-compaction', 'details', 'matters', 'side-chat', 'skill-setup', 'team-board', 'xiaoxian']
 
 const EXPORTS_INSTALL = /export\s+(?:(?:async\s+)?function\s+install\b|(?:const|let|var)\s+install\b|\{[^}]*\binstall\b[^}]*\})/
 
