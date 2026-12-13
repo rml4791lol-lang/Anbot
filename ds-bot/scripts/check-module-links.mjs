@@ -9,6 +9,8 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, dirname, resolve } from 'node:path'
 const SRC = resolve(import.meta.dirname, '..', 'src'), FE = join(SRC, 'features')
+// The generated registry's job is to install feature modules from their internals.
+const REGISTRY = join(SRC, 'host', 'module-registry.js')
 const files = []
 const walk = d => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (/\.(m?js)$/.test(n)) files.push(p) } }
 walk(SRC)
@@ -21,7 +23,7 @@ const isPublic = p => {
 const ST = /^(import|export)\s+(?!\()([^;'"]*?)\s+from\s+(['"])(\.\.?\/[^'"]+)\3/gm
 const bad = []; let via = 0
 for (const F of files) {
-  if (isPublic(F)) continue
+  if (isPublic(F) || F === REGISTRY) continue
   const a = modOf(F), text = readFileSync(F, 'utf8')
   for (const m of text.matchAll(ST)) {
     let T = resolve(dirname(F), m[4]); if (!existsSync(T) && existsSync(T + '.js')) T += '.js'
