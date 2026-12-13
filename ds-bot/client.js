@@ -49524,6 +49524,7 @@ function installMattersLock(doc = globalThis.document, reopen = null) {
   doc.addEventListener("click", swallow, true);
   doc.addEventListener("pointerdown", swallow, true);
   return () => {
+    reopenButton?.remove();
     doc.removeEventListener("click", swallowColumn, true);
     doc.removeEventListener("pointerdown", swallowColumn, true);
     doc.removeEventListener("keydown", swallowKey, true);

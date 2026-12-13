@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
@@ -12,7 +14,7 @@ async function loadBundle() {
   const { outputFiles } = await build({
     stdin: {
       contents: `
-        export { installMattersTab, mattersTabDefinition, MATTERS_TAB_ID, MATTERS_TAB_KIND } from './src/features/my-matters/client/right-matters.js'
+        export { installMattersLock, installMattersTab, mattersTabDefinition, MATTERS_TAB_ID, MATTERS_TAB_KIND } from './src/features/my-matters/client/right-matters.js'
         export { installSettingsSections, SETTINGS_SECTIONS } from './src/features/settings/client/settings-sections.js'
       `,
       resolveDir: plugin,
@@ -40,14 +42,15 @@ const react = {
   useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}],
 }
 
-function runBundle(bundle, reactRuntime) {
+// `page` replaces the stand-ins a test needs real: a document, a MutationObserver.
+function runBundle(bundle, reactRuntime, page = {}) {
   const mod = { exports: {} }
   runInNewContext(bundle, {
     module: mod, exports: mod.exports, console: { log() {}, warn() {}, error() {} },
     document: { body: {}, createElement: () => ({ style: {} }) },
     window: { innerWidth: 1280, matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {} },
     localStorage: { getItem: () => null, setItem() {} },
-    requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout, clearTimeout, Promise,
+    requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout, clearTimeout, Promise, ...page,
     require: name => (name === 'react' ? reactRuntime : name === 'react-dom' ? { createPortal: node => node } : new Proxy({}, { get: (_, key) => key })),
   })
   return mod.exports
@@ -235,4 +238,23 @@ test('disposing the installer removes the sections and every fiber', () => {
   dispose()
   for (const entry of ctx.slots.of('settings.section')) assert.equal(entry.disposed, true)
   for (const fiber of ctx.fibers) assert.equal(fiber.disposed, true, 'the locale and config fibers are disposed')
+})
+
+// #321: while the right column is folded the lock shows a small capsule that brings
+// 「我的事项」 back. The shell group is put back whenever the sidebar switch flips or the
+// surface mode changes, and each time the old lock is stopped: its capsule has to go with it.
+test('the lock takes its folded-column capsule with it when it is stopped', () => {
+  const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(plugin, 'dev', 'harness'), 'package.json'))('jsdom')
+  const dom = new JSDOM('<!doctype html><body><div class="side_frame" data-rightbar-collapsed></div><div class="bt-head"></div></body>')
+  const doc = dom.window.document
+  const page = runBundle(bundle, react, { document: doc, MutationObserver: dom.window.MutationObserver })
+  const capsules = () => doc.querySelectorAll('.bt-reopen-matters').length
+  const stop = page.installMattersLock(doc, () => {})
+  assert.equal(capsules(), 1)
+  // The shell group is put back: the old lock is stopped and a new one starts.
+  stop()
+  const stopAgain = page.installMattersLock(doc, () => {})
+  assert.equal(capsules(), 1, 'the stopped lock leaves no capsule behind')
+  stopAgain()
+  assert.equal(capsules(), 0)
 })
