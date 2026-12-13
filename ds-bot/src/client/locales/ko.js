@@ -1163,7 +1163,6 @@ export const KO = {
   'Copied conversation': '대화 복사됨',
   'Share conversation': '대화 공유',
   'Copy conversation as Markdown': '대화를 Markdown으로 복사',
-  'This conversation is not part of your Bot team.': '이 대화는 현재 Bot 팀에 속해 있지 않습니다.',
   'Admin {name}': '관리자 {name}',
   'No admin': '관리자 없음',
   'Bot name': 'Bot 이름',

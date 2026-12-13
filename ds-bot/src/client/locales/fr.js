@@ -1158,7 +1158,6 @@ export const FR = {
   "Copied conversation": "Discussion copiée",
   "Share conversation": "Partager la discussion",
   "Copy conversation as Markdown": "Copier la discussion en Markdown",
-  "This conversation is not part of your Bot team.": "Cette discussion ne fait pas partie de votre équipe de Bots.",
   "Admin {name}": "Admin {name}",
   "No admin": "Aucun admin",
   "Bot name": "Nom du Bot",

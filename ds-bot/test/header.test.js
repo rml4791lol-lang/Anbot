@@ -337,3 +337,56 @@ test('a group chat header mounts the approval bar in the top island and answers 
   const taskCards = findAll(withBackground, node => node.props?.className === 'bt-task-focus-card')
   assert.ok(taskCards.every(card => !JSON.stringify(card).includes('ap-front')), 'the foreground request is not duplicated in the task deck')
 })
+
+// #314 (D-232): a conversation that is no Bot's and no group's has no details panel, so
+// the pill is its title, not a button that would do nothing. A Session that carries the
+// Bot keeps the panel.
+const plainPill = (ready, byId = {}, extra = {}) => HeaderPill({
+  sessionId: 'plain',
+  useRoster: hook({ ...roster, ready, ...extra }),
+  useSessions: hook({ byId }),
+  useSessionStatus: hook(new Map()),
+  useSession: hook({}),
+  useActivity: hook({}),
+  useMemoryNews: hook({}),
+  useTurnClock: hook({}),
+  useUi: hook({}),
+  useLive: hook({}),
+  actions: {},
+}).children[0]
+const hasGo = node => JSON.stringify(node).includes('bt-pill-go')
+
+test('a conversation that is no Bot\'s and no group\'s has a pill that is only its title', () => {
+  const pill = plainPill(true, { plain: { displayTitle: 'A plain conversation' } })
+  assert.equal(pill.type, 'span', 'not a button: there is nothing it could do')
+  assert.equal(pill.props['aria-label'], undefined)
+  assert.equal(hasGo(pill), false)
+  const name = pill.children.find(node => node?.props?.className === 'bt-pill-name')
+  assert.equal(name.children[0], 'A plain conversation')
+  // Until the roster has arrived the Bot's record may still be on its way.
+  assert.equal(plainPill(false).type, 'button')
+})
+
+test('a Session that carries the Bot keeps the details pill', () => {
+  const byId = { plain: { projectionValues: { anbotBot: { botId: 'a', name: 'Chief' } } } }
+  const pill = plainPill(true, byId)
+  assert.equal(pill.type, 'button')
+  assert.notEqual(pill.props.disabled, true)
+  assert.equal(hasGo(pill), true)
+})
+
+test('a Session whose Bot has left the roster has a pill that is only its title', () => {
+  // The mark outlives the Bot on purpose, so it can name the row; it opens nothing.
+  const byId = { plain: { projectionValues: { anbotBot: { botId: 'gone', name: 'Old Bot' } } } }
+  const pill = plainPill(true, byId)
+  assert.equal(pill.type, 'span')
+  assert.equal(pill.props['aria-label'], undefined)
+  assert.equal(hasGo(pill), false)
+})
+
+test('a group member\'s Session made before it carried the Bot keeps the details pill', () => {
+  const pill = plainPill(true, {}, { memberBotOf: { plain: 'a' } })
+  assert.equal(pill.type, 'button')
+  assert.notEqual(pill.props.disabled, true)
+  assert.equal(hasGo(pill), true)
+})

@@ -57,6 +57,11 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
   const away = useConversationViews?.(views => views.some(view => view.id === selectedView && view.id !== 'chat')) === true
     && typeof selectView === 'function'
   const title = useSessions(list => list.byId[sessionId]?.displayTitle ?? list.byId[sessionId]?.title ?? '')
+  // The Bot a Session carries when it is not the Bot's own chat: one marked since the
+  // Bot could be recorded on a Session, or a group member's Session its room lists. The
+  // mark outlives the Bot on purpose, so it counts only while the Bot is in the roster.
+  const markedBotId = useSessions(list => list.byId?.[sessionId]?.projectionValues?.anbotBot?.botId)
+  const carriedBot = roster.byId[sessionId] === undefined ? roster.byId[markedBotId ?? roster.memberBotOf?.[sessionId] ?? ''] : undefined
   const firstTurns = useSessions((list) => {
     const outline = list.projectionsBySession?.[sessionId]?.values?.turnOutline ?? list.byId[sessionId]?.projectionValues?.turnOutline
     return Array.isArray(outline) ? outline.slice(0, 8).map(entry => entry.turn).join(',') : ''
@@ -82,6 +87,10 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
   const liveRun = useWorkflow?.(list => (list ?? []).find(item => item.botId === bot?.id))
   const run = away ? undefined : liveRun
   const room = roster.roomsById[sessionId]
+  // A conversation that is no Bot's and no group's has no details panel (D-232): the
+  // pill is its title, not a button that would do nothing. Until the roster has arrived
+  // the Bot's record may still be on its way.
+  const noDetails = roster.ready === true && bot === undefined && room === undefined && carriedBot === undefined
   const goal = room?.goal
   // Goal panels are keyed by the group, never by its current Session: `composeGoal` and
   // `toggleGoal` store `room.id`, and a group's Session moves to a fresh part when its
@@ -111,7 +120,7 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
       : []
   const view = goal ? goalView(goal, { roster, roomWork }) : null
   const goalShown = room !== undefined && !away && goal !== undefined
-  const subjectId = bot?.id ?? room?.id ?? sessionId
+  const subjectId = bot?.id ?? room?.id ?? carriedBot?.id ?? sessionId
   const detailsOpen = useUi(state => Boolean(state.details) && (state.details === sessionId || (roster.byId[state.details]?.id ?? roster.roomsById[state.details]?.id ?? state.details) === subjectId))
   const name = bot?.name ?? room?.name ?? ''
   const useNews = useMemoryNews ?? noNews
@@ -170,23 +179,27 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
     else delete document.body.dataset.btGoal
     return () => { delete document.body.dataset.btGoal }
   }, [podRows])
-  const pill = h('button', {
-    type: 'button', className: 'bt-pill', 'aria-expanded': away ? undefined : detailsOpen, 'data-memory': memoryNotice ? 'updated' : undefined,
-    'aria-label': away ? t('Back to chat') : memoryNotice ? t('Memory updated. Open {name}\'s memory', { name: roster.byId[changed]?.name ?? name }) : t('View conversation details'),
-    title: away ? name : bot?.role ? `${name} · ${bot.role}` : undefined,
-    onClick: () => (away ? selectView('chat') : memoryNotice ? actions.openMemory(changed) : actions.toggleDetails(sessionId)),
-  },
-    bot ? h(BotAvatar, { bot, size: 24, state: botState(running, doing, roster.questions?.[currentPart(bot)] !== undefined), badge: false })
-      : room ? h(RoomAvatar, { room, roster, size: 24 }) : null,
-    goalShown
-      ? h('span', { className: 'bt-pill-swap' },
-        h('span', { className: 'bt-pill-goal' }, h('span', { className: 'bt-pill-ico', 'aria-hidden': true }, h(GoalIcon)), h('span', { className: 'bt-pill-title' }, view.title)),
-        h('span', { className: 'bt-pill-name' }, name))
-      : h('span', { className: 'bt-pill-name' }, away ? t('Back to chat') : bot?.name ?? room?.name ?? (title || t('New chat')), !away && bot?.engine ? h(AgentBadge, { engine: bot.engine }) : null),
-    !away && bot?.role ? h('span', { className: 'bt-pill-role' }, bot.role) : null,
-    goalShown && view?.number !== undefined ? h('span', { className: 'bt-pill-count' }, `${view.number}/${view.count}`) : null,
-    h(MemoryNotice, { shown: memoryNotice }),
-    h('span', { className: 'bt-pill-go', 'aria-hidden': true }, h(GoArrow)))
+  // A conversation that is no Bot's and no group's has only its title here: a plain
+  // pill, not a button that would do nothing.
+  const pill = !away && noDetails
+    ? h('span', { className: 'bt-pill bt-pill-static' }, h('span', { className: 'bt-pill-name' }, title || t('New chat')))
+    : h('button', {
+      type: 'button', className: 'bt-pill', 'aria-expanded': away ? undefined : detailsOpen, 'data-memory': memoryNotice ? 'updated' : undefined,
+      'aria-label': away ? t('Back to chat') : memoryNotice ? t('Memory updated. Open {name}\'s memory', { name: roster.byId[changed]?.name ?? name }) : t('View conversation details'),
+      title: away ? name : bot?.role ? `${name} · ${bot.role}` : undefined,
+      onClick: () => (away ? selectView('chat') : memoryNotice ? actions.openMemory(changed) : actions.toggleDetails(sessionId)),
+    },
+      bot ? h(BotAvatar, { bot, size: 24, state: botState(running, doing, roster.questions?.[currentPart(bot)] !== undefined), badge: false })
+        : room ? h(RoomAvatar, { room, roster, size: 24 }) : null,
+      goalShown
+        ? h('span', { className: 'bt-pill-swap' },
+          h('span', { className: 'bt-pill-goal' }, h('span', { className: 'bt-pill-ico', 'aria-hidden': true }, h(GoalIcon)), h('span', { className: 'bt-pill-title' }, view.title)),
+          h('span', { className: 'bt-pill-name' }, name))
+        : h('span', { className: 'bt-pill-name' }, away ? t('Back to chat') : bot?.name ?? room?.name ?? (title || t('New chat')), !away && bot?.engine ? h(AgentBadge, { engine: bot.engine }) : null),
+      !away && bot?.role ? h('span', { className: 'bt-pill-role' }, bot.role) : null,
+      goalShown && view?.number !== undefined ? h('span', { className: 'bt-pill-count' }, `${view.number}/${view.count}`) : null,
+      h(MemoryNotice, { shown: memoryNotice }),
+      h('span', { className: 'bt-pill-go', 'aria-hidden': true }, h(GoArrow)))
   const approvalPod = showApprovals ? h(ApprovalIslandPod, { approvals: standaloneApprovals, open: approvalOpen, room, targetId: approvalTargetId, actions }) : null
   const taskPod = showTasks ? h(TaskIslandPod, { bot, room, roster, tasks: chatTasks, approvals: taskApprovals, open: taskDeckOpen, focusTaskId: taskDeckState?.taskId ?? null, targetId: approvalTargetId, actions }) : null
   const taskWaiting = Math.max(activeTasks.filter(item => item.status === 'waiting_approval').length, taskApprovals.length)

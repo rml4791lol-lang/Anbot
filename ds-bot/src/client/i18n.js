@@ -1095,7 +1095,6 @@ const ZH = {
   'Copied conversation': '已复制对话',
   'Share conversation': '分享对话',
   'Copy conversation as Markdown': '把对话复制为 Markdown',
-  'This conversation is not part of your Bot team.': '这个对话不属于你的 Bot 团队。',
   'Admin {name}': '管理员 {name}',
   'No admin': '无管理员',
   'Bot name': 'Bot 名字',

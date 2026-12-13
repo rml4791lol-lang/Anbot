@@ -1156,7 +1156,6 @@ export const JA = {
   "Copied conversation": "会話をコピーしました",
   "Share conversation": "会話を共有",
   "Copy conversation as Markdown": "会話を Markdown としてコピー",
-  "This conversation is not part of your Bot team.": "この会話はあなたの Bot チームのものではありません。",
   "Admin {name}": "管理者 {name}",
   "No admin": "管理者なし",
   "Bot name": "Bot の名前",
