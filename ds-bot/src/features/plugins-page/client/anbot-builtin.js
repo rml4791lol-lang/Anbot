@@ -11,27 +11,30 @@ export function registerAnbotBuiltin(ctx) {
   }, props => (props.view === 'summary' ? desc : null))))
 }
 
-// The Plugins page puts every plugins.item card in one 「内置插件配置」 group.
-// Move Anbot's own cards into a group of their own titled 「Anbot 内置」.
+// The Plugins page puts every plugins.item card in one 「内置插件配置」 group. Move Anbot's
+// own cards — its features, the Bot team and the workflows (#303) — into a group titled
+// 「Anbot」, so the page reads DSH first and Anbot second.
+const ANBOT_CARD_PREFIX = 'anbot-'
+
 export function installBuiltinGroup(doc = globalThis.document) {
   if (!doc || typeof MutationObserver === 'undefined') return () => {}
   const regroup = () => {
     const group = doc.querySelector('[data-plugin-group="basic"]')
     if (!group) return
     const list = group.querySelector('ul')
-    const mine = [...(list ? list.children : [])].filter(li => (li.getAttribute('data-plugin-item') || '').startsWith('anbot-builtin-'))
+    const mine = [...(list ? list.children : [])].filter(li => (li.getAttribute('data-plugin-item') || '').startsWith(ANBOT_CARD_PREFIX))
     if (mine.length === 0) return
-    let own = group.parentElement ? group.parentElement.querySelector(':scope > [data-plugin-group="anbot-builtin"]') : null
+    let own = group.parentElement ? group.parentElement.querySelector(':scope > [data-plugin-group="anbot"]') : null
     if (!own) {
       own = doc.createElement('section')
       own.className = group.className
       own.setAttribute('data-plugin-scope', 'global')
-      own.setAttribute('data-plugin-group', 'anbot-builtin')
+      own.setAttribute('data-plugin-group', 'anbot')
       const head = group.querySelector('[class*="groupHead"]')
       const headClone = head ? head.cloneNode(false) : doc.createElement('div')
       const title = head ? head.querySelector('h3') : null
       const h3 = title ? title.cloneNode(false) : doc.createElement('h3')
-      h3.textContent = 'Anbot 内置'
+      h3.textContent = 'Anbot'
       headClone.appendChild(h3)
       own.appendChild(headClone)
       const ul = doc.createElement('ul')
