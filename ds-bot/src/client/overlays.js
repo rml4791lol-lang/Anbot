@@ -15,7 +15,6 @@ import { MemoryDialog } from '../features/memory/client.memory-panel.js'
 import { reducedMotion, useLinger } from './motion.js'
 import { OpeningCover, openingModel } from '../features/onboarding/client.opening.js'
 import { TeamOverviewPanel } from '../features/team-board/client.team-overview.js'
-import { TeamActivity } from '../features/team-board/client.team-activity.js'
 import { RunSaveDialog, RunSurface } from '../features/workflow/client.workflow-panel.js'
 import { OverlayBoundary } from './overlay-boundary.js'
 
@@ -73,7 +72,6 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
   const owner = memory ? memoryOwner(memory) : null
   const [menu, menuLeaving] = useLinger(ui.menu, MENU_EXIT_MS)
   const [teamOverview, teamOverviewLeaving] = useLinger(ui.teamOverview, DIALOG_EXIT_MS)
-  const [teamActivity, teamActivityLeaving] = useLinger(ui.teamActivity ? true : null, DIALOG_EXIT_MS)
   // A workflow run shown over the window: the monitor view or the run detail.
   const [runSurface, runSurfaceLeaving] = useLinger(ui.runSurface ?? null, DIALOG_EXIT_MS)
   const [workflowSave, workflowSaveLeaving] = useLinger(ui.workflowSave ?? null, DIALOG_EXIT_MS)
@@ -137,11 +135,6 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
       reset: owner.id,
       onDismiss: () => actions.closeMemory?.(), actions,
     }, createPortal(h(MemoryDialog, { key: owner.id, owner, actions, leaving: memoryLeaving }), document.body)) : null,
-    teamActivity ? h(OverlayBoundary, {
-      name: 'team-activity', active: !teamActivityLeaving, notify: !teamActivityLeaving,
-      reset: 'team-activity',
-      onDismiss: () => actions.closeTeamActivity?.(), actions,
-    }, createPortal(h(TeamActivity, { roster, onClose: actions.closeTeamActivity, leaving: teamActivityLeaving }), document.body)) : null,
     runSurface ? h(OverlayBoundary, {
       name: 'workflow-run', active: !runSurfaceLeaving, notify: !runSurfaceLeaving,
       reset: `${runSurface.surface}:${runSurface.runId}`,

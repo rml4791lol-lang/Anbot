@@ -460,7 +460,6 @@ const ZH = {
   'The Bot team could not start. The engine’s startup output — its console, or the app’s startup error box — has the cause.': 'Bot 团队启动失败。原因在引擎的启动输出里——它的控制台，或应用的启动错误框。',
   'The Bot team could not start. {error}. The engine’s startup output — its console, or the app’s startup error box — has the cause.': 'Bot 团队启动失败。{error}。原因在引擎的启动输出里——它的控制台，或应用的启动错误框。',
   'Automation tasks': '自动化任务',
-  'Team activity': '团队动态',
   "Real tasks, handoffs, and recent activity": "真实任务、交接和最近活动",
   "Live data": "实时数据",
   "Preview data (not live)": "预览数据（非实时）",

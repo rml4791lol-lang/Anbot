@@ -185,25 +185,14 @@ test('the account menu switches to classic Agent mode, and only where the surfac
   assert.equal(plain.item(plain.render(), 'Classic Agent mode'), undefined)
 })
 
-test('the account menu opens team activity only when the host provides it', () => {
-  const activity = []
-  const side = launcher({ actions: { openTeamActivity: () => activity.push('activity') } })
-  assert.ok(side.item(side.render(), 'Team activity') !== undefined)
-  side.item(side.render(), 'Team activity').props.onClick()
-  assert.deepEqual(activity, ['activity'])
-  const none = launcher()
-  assert.equal(none.item(none.render(), 'Team activity'), undefined)
-})
-
 test('the menu opens the usage and update pages and the real functions', () => {
   const opened = []
-  const side = launcher({ actions: { openSettings: page => opened.push(page), openTeamActivity: () => opened.push('activity'), setSurface: mode => opened.push(mode) } })
+  const side = launcher({ actions: { openSettings: page => opened.push(page), setSurface: mode => opened.push(mode) } })
   const menu = side.render()
   side.item(menu, 'Usage').props.onClick()
   side.item(menu, 'Updates').props.onClick()
-  side.item(menu, 'Team activity').props.onClick()
   side.item(menu, 'Classic Agent mode').props.onClick()
-  assert.deepEqual(opened, ['usage', 'about', 'activity', 'agent'])
+  assert.deepEqual(opened, ['usage', 'about', 'agent'])
 })
 
 test('the launcher keeps the shell seat and the same menu', () => {

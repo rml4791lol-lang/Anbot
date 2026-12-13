@@ -689,7 +689,6 @@ export const FR = {
   "The Bot team could not start. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "L’équipe de Bots n’a pas pu démarrer. La sortie de démarrage du moteur — sa console ou la boîte d’erreur de l’application — en indique la cause.",
   "The Bot team could not start. {error}. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "L’équipe de Bots n’a pas pu démarrer. {error}. La sortie de démarrage du moteur — sa console ou la boîte d’erreur de l’application — en indique la cause.",
   "Automation tasks": "Tâches d’automatisation",
-  "Team activity": "Activité de l’équipe",
   "Real tasks, handoffs, and recent activity": "Tâches, transferts et activité récente réels",
   "Live data": "Données en direct",
   "Preview data (not live)": "Données d’aperçu (pas en direct)",

@@ -88,7 +88,7 @@
 | 图标 | 自绘描边图标；`viewBox="0 0 20 20"`，`stroke="currentColor"` | `icons.js` 的导出 | `icons.js` |
 | 设置页结构 | 左侧导航 + 概览 + 分区卡片 + 设置行；行内放控件 | `SetSection`、`SetRow`、`Choice`；`.bt-set-card`、`.bt-set-row` | `settings.js`；`styles.js` |
 | 浮层防线 | 捕获浮层异常并安全关闭，避免拖垮主聊天页 | `OverlayBoundary` | `overlay-boundary.js` |
-| 对话框焦点 | 对话框打开时把焦点关在里面 | `trapDialogFocus` | `team-activity.js` |
+| 对话框焦点 | 对话框打开时把焦点关在里面 | `trapDialogFocus` | `overlay-hooks.js` |
 | 动效原语 | 滑块、重排、变形、退场、菜单键盘 | `useGlide`、`useFlip`、`useMorph`、`useLinger`、`stepMenuFocus` | `motion.js` |
 | 专业 Bot 的卡片 | 主区整页：页头、近况 / 设置页签、在做的事、证据、技能、它说的话、归档提示 | `.bt-bc-*`、`BotCard` | `ds-bot/src/features/ownership/client/bot-card.js` |
 
