@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": "anbot:skill-setup",
+  "name": "Skill setup between Bots",
+  "zh": "技能按需配置",
+  "description": "A Main Bot or manager sets the skills of another Bot.",
+  "zhDescription": "Chief 或负责人给别的 Bot 配技能。",
+  "category": "productivity",
   "also": [],
   "off": [
     {

@@ -81,7 +81,6 @@ const actions = {
   openPlugins: () => calls.push(['plugins']),
   selectPanel: id => calls.push(['panel', id]),
   toggleLeftHidden: () => calls.push(['hidden']),
-  openTeamActivity: () => calls.push(['activity']),
   setSurface: mode => calls.push(['surface', mode]),
   signInEntry: () => null,
   accountT: () => key => key,

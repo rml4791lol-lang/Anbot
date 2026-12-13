@@ -18,6 +18,7 @@ import { MATTERS_CSS } from '../features/matters/client.matters.js'
 import { installMattersTab, RIGHT_MATTERS_CSS, installMattersLock } from '../features/my-matters/client.right-matters.js'
 import { featureOn, setFeatures } from './features.js'
 import { registerAnbotBuiltin, installBuiltinGroup, ANBOT_BUILTIN_CSS } from '../features/plugins-page/client.anbot-builtin.js'
+import { registerAnbotFeatures, ANBOT_FEATURES_CSS } from '../features/plugins-page/client.anbot-features.js'
 import { KNOWLEDGE_CSS } from '../features/workbench/client.knowledge.js'
 import { FILES_CSS } from '../features/files/client.files-page.js'
 import { DESK_CSS } from '../features/workbench/client.desk-page.js'
@@ -29,7 +30,8 @@ import { installFrameWatch } from './frame-watch.js'
 import { HeaderPill } from './header.js'
 import { STAR_CSS, StarPage, sessionEventsPayload } from '../features/star-map/client.star-page.js'
 import { LEAD_CSS, LeadPage } from '../features/lead/client.lead-page.js'
-import { BOT_CARD_CSS, BotCard } from '../features/ownership/client.bot-card.js'
+import { BOT_CARD_CSS } from '../features/ownership/client.bot-card.js'
+import { BOT_CHAT_CSS, installBotPages } from '../features/ownership/client.bot-chat.js'
 import { watchAgentTerminals } from '../features/local-agents/client.agent-terminals.js'
 import { ComposerPlus, ComposerVoice, DraftKeeper, menuIcons } from '../features/composer/client.composer.js'
 import { CHATS_SOURCE, atSources } from '../features/composer/client.at-menu.js'
@@ -76,7 +78,6 @@ import { GROUP_SETTINGS_CSS } from '../features/team/client.group-settings.js'
 import { FOLDER_CSS } from '../features/files/client.folder-menu.js'
 import { USAGE_CSS } from '../features/usage/client.usage-page.js'
 import { SCHEDULE_CSS } from '../features/schedules/client.schedules.js'
-import { TEAM_ACTIVITY_CSS } from '../features/team-board/client.team-activity.js'
 import { STATUS_BAR_CSS } from '../features/reply-view/client.status-bar.js'
 import { STORAGE, migrateStorage } from './storage.js'
 import { noteLeft, setUnread, sharedMap, toggleReaction } from './shared-map.js'
@@ -143,7 +144,7 @@ export function apply(ctx) {
   // subject Bot's browser inside it. `run` is the workflow run the panel shows; `runSurface`
   // a run shown over the whole window (workflow-run.js).
   const starMap = createSource({ sessionId: null, title: '' })
-  const ui = createSource({ details: null, view: 'details', readOnlyPart: null, renaming: false, tab: null, side: null, task: null, taskDeck: null, run: null, runSurface: null, workflowSave: null, newChat: null, exchange: null, menu: null, voice: null, palette: null, quote: null, paste: {}, pendingOpen: null, settings: null, memory: null, teamOverview: false, teamActivity: false, teamBoardOpen: false, toast: null, signIn: null, renameAgent: null, unread: unreadStore.read(), reactions: reactionStore.read(), visits: {}, panelYield: false, leftDrawer: false, bootFailed: false, goalCompose: null, goalOpen: null, approvalOpen: null })
+  const ui = createSource({ details: null, view: 'details', readOnlyPart: null, renaming: false, tab: null, side: null, task: null, taskDeck: null, run: null, runSurface: null, workflowSave: null, newChat: null, exchange: null, menu: null, voice: null, palette: null, quote: null, paste: {}, pendingOpen: null, settings: null, memory: null, teamOverview: false, teamBoardOpen: false, toast: null, signIn: null, renameAgent: null, unread: unreadStore.read(), reactions: reactionStore.read(), visits: {}, panelYield: false, leftDrawer: false, bootFailed: false, goalCompose: null, goalOpen: null, approvalOpen: null })
   // The left column's kept preference, and the frame geometry the layout rules
   // in frame-layout.js read: the window and the shell's collapsed track come from
   // installFrameWatch, the open column's width is the user's own.
@@ -942,11 +943,12 @@ export function apply(ctx) {
       if (panelRegistered(ctx, `lead:${leadId}`)) ctx.layout.selectPanel(`lead:${leadId}`)
       else ctx.layout.selectPanel(null)
     },
-    // A professional Bot's card is a page of the main area; the column's row opens it, and
-    // opens its conversation until the card is registered.
+    // A Bot's card is a page of the main area behind its chat: the chat header and the
+    // old column's row menu open it. The card has its own key now that `bot:<id>` opens
+    // the chat; until the key is registered, the chat is the safe place to land.
     openBot: (botId) => {
       if (typeof botId !== 'string' || botId === '') return
-      if (panelRegistered(ctx, `bot:${botId}`)) ctx.layout.selectPanel(`bot:${botId}`)
+      if (panelRegistered(ctx, `botcard:${botId}`)) ctx.layout.selectPanel(`botcard:${botId}`)
       else actions.openSession(botId)
     },
     // From a Bot's card: its first manager's conversation, with a sentence about the
@@ -1669,7 +1671,6 @@ export function apply(ctx) {
     [GOAL_CSS, 'goal'],
     [RUN_CSS, 'workflow-run'],
     [RUN_PANEL_CSS, 'workflow-panel'],
-    [TEAM_ACTIVITY_CSS, 'team-activity'],
     [TASKS_CSS, 'tasks'],
     [WORK_ORDERS_CSS, 'work-orders'],
     [USER_MESSAGE_CSS, 'user-messages'],
@@ -1685,6 +1686,7 @@ export function apply(ctx) {
     [STAR_CSS, 'star-map'],
     [LEAD_CSS, 'lead-page'],
     [BOT_CARD_CSS, 'bot-card'],
+    [BOT_CHAT_CSS, 'bot-chat'],
     [BOT_PANELS_CSS, 'bot-panels'],
     [GREETING_CSS + ENTRANCE_CSS, 'greeting'],
   ]
@@ -1733,28 +1735,10 @@ export function apply(ctx) {
     sync()
     return () => { off(); for (const dispose of held.values()) dispose(); held.clear() }
   }
-  // Every Bot's card gets one main-panel key, `bot:<id>`, the same way a lead's page
-  // gets `lead:<id>`. A Main Bot keeps both keys: the old column's lead row opens
-  // `lead:<id>`, and a sidebar row opens `bot:<id>`. The roster decides which keys are
-  // live; a Bot that leaves the roster takes its key with it.
-  const installBotPanels = () => {
-    const held = new Map()
-    const sync = () => {
-      const snapshot = roster.getSnapshot()
-      const ids = (Array.isArray(snapshot?.bots) ? snapshot.bots : [])
-        .map(bot => bot?.id)
-        .filter(id => typeof id === 'string' && id !== '')
-      for (const [id, dispose] of held) if (!ids.includes(id)) { dispose(); held.delete(id) }
-      for (const id of ids) if (!held.has(id)) {
-        held.set(id, ctx.slots.inject('main', () => ctx.slots.register({
-          name: 'main', key: `bot:${id}`, inject: () => ({ ...face(), botId: id }),
-        }, BotCard)))
-      }
-    }
-    const off = roster.subscribe(sync)
-    sync()
-    return () => { off(); for (const dispose of held.values()) dispose(); held.clear() }
-  }
+  // Every Bot gets two main-panel keys: `bot:<id>` opens its chat, and `botcard:<id>`
+  // keeps the card one click away. A Main Bot keeps its `lead:<id>` page too. The roster
+  // decides which keys are live; a Bot that leaves the roster takes its keys with it.
+  const installBotPanels = () => installBotPages(ctx.slots, roster, face)
   // With the native-sidebar switch on, the Bots take DSH's own panel list and Session
   // rows and Anbot's left column stays out; with it off, the old column mounts and the
   // new rows and marks wait with it. The native rows also report the first state to the
@@ -1775,7 +1759,12 @@ export function apply(ctx) {
       () => installMattersLock(document, () => { const sidebar = ctx.get('sidebarRight'); if (sidebar && !sidebar.isExpanded()) { actions.closePanel(); sidebar.toggleExpanded() } }),
       () => installFrameSync(),
       () => installCompiledStyles(ANBOT_BUILTIN_CSS, 'anbot-builtin'),
-      () => { const offs = registerAnbotBuiltin(ctx); const stop = installBuiltinGroup(document); return () => { stop(); for (const off of offs) off?.() } },
+      () => installCompiledStyles(ANBOT_FEATURES_CSS, 'anbot-features'),
+      () => {
+        const offs = [...registerAnbotBuiltin(ctx), registerAnbotFeatures(ctx, { face, actions })]
+        const stop = installBuiltinGroup(document)
+        return () => { stop(); for (const off of offs) off?.() }
+      },
       () => installTheme(),
       () => (nativeSidebar ? () => {} : shadow('sidebar.workspaces', { priority: BOT_PRIORITY, inject: () => ({ actions, hooks: { ...face().hooks, botCompletions } }) }, TeamSidebar)),
       () => shadow('main', { key: 'star-map', inject: face }, StarPage),

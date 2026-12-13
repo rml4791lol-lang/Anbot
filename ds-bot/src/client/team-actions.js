@@ -105,7 +105,7 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     // Opening the conversation would move focus to its composer and blur the name field.
     renameBot: (id) => { ui.set(state => ({ ...state, details: id, view: 'details', renaming: true, tab: null, panelYield: yieldTo(state, 'details'), teamBoardOpen: false })) },
     openSettings,
-    openTeamOverview: () => { ui.set(state => ({ ...state, teamOverview: true, teamActivity: false, teamBoardOpen: false, details: null, view: 'details', renaming: false, tab: null, side: null, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, settings: null, memory: null })) },
+    openTeamOverview: () => { ui.set(state => ({ ...state, teamOverview: true, teamBoardOpen: false, details: null, view: 'details', renaming: false, tab: null, side: null, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, settings: null, memory: null })) },
     closeTeamOverview: () => { ui.set(state => (state.teamOverview ? { ...state, teamOverview: false } : state)) },
     teamOverviewInsights: fresh => call('team-overview-insights', { fresh: fresh === true }),
     // The workbench's modules; a write answers the whole list again.
@@ -126,9 +126,7 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     siteGroupDelete: id => call('site-group-delete', { id }),
     siteCheck: id => call('site-check', { id }),
     openMemoryFromOverview: id => { ui.set(state => ({ ...state, teamOverview: false, memory: id, menu: null, palette: null })) },
-    openTeamActivity: () => { ui.set(state => ({ ...state, teamActivity: true, teamOverview: false, teamBoardOpen: false, menu: null, palette: null, newChat: null })) },
-    closeTeamActivity: () => { ui.set(state => state.teamActivity ? { ...state, teamActivity: false } : state) },
-    openTeamBoard: () => { ui.set(state => ({ ...state, teamBoardOpen: true, teamOverview: false, teamActivity: false, details: null, view: 'details', renaming: false, tab: null, side: null, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, settings: null, memory: null })) },
+    openTeamBoard: () => { ui.set(state => ({ ...state, teamBoardOpen: true, teamOverview: false, details: null, view: 'details', renaming: false, tab: null, side: null, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, settings: null, memory: null })) },
     closeTeamBoard: () => { ui.set(state => state.teamBoardOpen ? { ...state, teamBoardOpen: false } : state) },
     // Anbot's own Models page: the providers DSH serves, their keys and models.
     openModels: () => openSettings('models'),

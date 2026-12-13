@@ -457,7 +457,6 @@ const ZH = {
   'The Bot team could not start. The engine’s startup output — its console, or the app’s startup error box — has the cause.': 'Bot 团队启动失败。原因在引擎的启动输出里——它的控制台，或应用的启动错误框。',
   'The Bot team could not start. {error}. The engine’s startup output — its console, or the app’s startup error box — has the cause.': 'Bot 团队启动失败。{error}。原因在引擎的启动输出里——它的控制台，或应用的启动错误框。',
   'Automation tasks': '自动化任务',
-  'Team activity': '团队动态',
   "Real tasks, handoffs, and recent activity": "真实任务、交接和最近活动",
   "Live data": "实时数据",
   "Preview data (not live)": "预览数据（非实时）",
@@ -3364,6 +3363,15 @@ const ZH = {
   'Show another Bot': '看另一个 Bot',
   'Clear the skill filter': '清除技能筛选',
   'Turns': '轮次',
+  // Anbot's section on DSH's own Plugins page (features/plugins-page/client/anbot-features.js)
+  'Bot team': 'Bot 团队',
+  'Workflows and schedules': '工作流与定时',
+  'No Bots yet.': '还没有 Bot。',
+  'An Anbot feature.': 'Anbot 的一个功能。',
+  'Could not change this plugin.': '没能改动这个插件。',
+  'Features': '功能',
+  'No features yet.': '还没有功能。',
+  'Turn an Anbot module off without uninstalling the plugin.': '可以把 Anbot 的某个模块关掉，不必卸载插件。',
 }
 
 // Host errors stay English, since Bots read them too; they are translated where the

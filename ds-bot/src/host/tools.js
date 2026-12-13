@@ -28,6 +28,7 @@ import { viewCardText } from '../features/checkpoints/host.js'
 import { checkShownView, showViewDescription, showViewParameters } from 'deep-view/core'
 import { BUILTIN_PACKS, install as installBuiltinPacks } from '../features/skills/host.js'
 import { skillSetupBlocked } from '../features/skill-setup/host.js'
+import { FEATURE_TOOLS } from './feature-registry.js'
 
 export { GROUP_REF, output }
 const BLOCKING_QUESTION_TOOL = 'ask_user_question'
@@ -37,7 +38,10 @@ const GOAL_TOOLS = ['create_goal', 'update_goal', 'get_goal']
 // end with the conversation part that started them; Bots hand work to other Bots.
 // Agent Teams' teammates are such children too (#973). A workflow is the exception: its
 // run is watched and stopped through workflow-runs.js, so it is left to that module's gate.
-const DELEGATION_TOOLS = ['subagent', 'subagent_fork', 'subagent_codex', 'subagent_claude_code', 'list_subagent_models', 'send_message', 'interrupt_agent', 'list_agents', 'ralph', 'spawn_teammate', 'wait_agent', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update']
+// The per-Bot switch that lets a Bot keep these tools (off by default); the subagents
+// module's manifest names the tools, so adding one there adds it to every list below.
+const SUBAGENTS_FEATURE = 'anbot:subagents'
+const DELEGATION_TOOLS = FEATURE_TOOLS[SUBAGENTS_FEATURE] ?? []
 // restrict() refuses a whole list when one name is registered in the Agent's own
 // scope, so each group is masked on its own.
 const QUESTION_TOOL_GROUP = [BLOCKING_QUESTION_TOOL, ...GOAL_TOOLS]
@@ -46,8 +50,6 @@ const HIDDEN_TOOLS = [...QUESTION_TOOL_GROUP, ...DELEGATION_TOOLS]
 // every root Session a Team Lead and tells it to spawn teammates in `team:policy`;
 // its `team:identity` context is required, so DSH puts it back after any filter.
 const HIDDEN_SECTIONS = new Set([...HIDDEN_TOOLS.map(name => `tool:${name}`), 'tool:goal', 'team:policy'])
-// The per-Bot switch that lets a Bot keep DSH's delegation tools (off by default).
-const SUBAGENTS_FEATURE = 'anbot:subagents'
 const GOAL_REFUSAL = 'Bot chats do not run /goal. To give a group a goal, use Set a goal in its + menu.'
 // DSH 0.2.2's schedule tools can deliver to a new Session, which is outside the team and
 // has no Bot; a Bot's tasks deliver to its own chat, which Anbot moves on with each part.

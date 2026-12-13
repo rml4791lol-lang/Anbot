@@ -48,7 +48,57 @@ test('needs may name another module', (t) => {
 test('an unknown category is rejected', (t) => {
   const result = scan(t, { alpha: { category: 'styling' } })
   assert.equal(result.status, 1)
-  assert.match(result.stdout, /FAIL alpha: category: "styling" is not one of control, orchestration, workflow, memory, skills, ui/)
+  assert.match(result.stdout, /FAIL alpha: category: "styling" is not one of control, orchestration, workflow, memory, skills, ui, browser, tools, productivity, dev, data, other/)
+})
+
+test('a feature states its plugin row in the manifest', (t) => {
+  const result = scan(t, {
+    alpha: {
+      switch: 'anbot:alpha',
+      name: 'Alpha', zh: '甲', description: 'A.', zhDescription: '甲。',
+      category: 'productivity', perBot: true, defaultEnabled: false,
+      toolPrefixes: ['alpha_'], tools: ['alpha_tool'],
+    },
+  })
+  // The temporary tree has no generated registry, so the declared id is unknown there.
+  assert.equal(result.status, 1)
+  assert.doesNotMatch(result.stdout, /WARN/, 'the new fields are known')
+  assert.match(result.stdout, /FAIL alpha: switch: anbot:alpha is not a feature id in host\/feature-registry\.js/)
+})
+
+test('a plugin field of the wrong type is rejected', (t) => {
+  const result = scan(t, {
+    alpha: { perBot: 'yes', defaultEnabled: 1, toolPrefixes: 'alpha_', tools: [7] },
+  })
+  assert.equal(result.status, 1)
+  assert.match(result.stdout, /FAIL alpha: perBot: must be a boolean/)
+  assert.match(result.stdout, /FAIL alpha: defaultEnabled: must be a boolean/)
+  assert.match(result.stdout, /FAIL alpha: toolPrefixes: must be an array of strings/)
+  assert.match(result.stdout, /FAIL alpha: tools\[0\]: must be a non-empty string/)
+})
+
+test('a declared feature without its display fields is rejected', (t) => {
+  const result = scan(t, { alpha: { switch: 'anbot:alpha', toolPrefixes: ['alpha_'] } })
+  assert.equal(result.status, 1)
+  assert.match(result.stdout, /FAIL alpha: name: a feature declares this; the plugin list shows it/)
+  assert.match(result.stdout, /FAIL alpha: zhDescription: a feature declares this; the plugin list shows it/)
+})
+
+test('a second switch of one module is validated', (t) => {
+  const wellFormed = scan(t, {
+    alpha: {
+      switch: null,
+      tools: ['alpha_tool'],
+      switches: [{ id: 'anbot:alpha-two', name: 'Alpha two', zh: '甲二', description: 'A2.', zhDescription: '甲二。' }],
+    },
+  })
+  assert.doesNotMatch(wellFormed.stdout, /WARN/, 'a well-formed second switch has no field warnings')
+  // --root has no generated registry, so the id it names is unknown there too.
+  assert.match(wellFormed.stdout, /anbot:alpha-two is not a feature id/)
+  const invalid = scan(t, { alpha: { switches: [{ id: 'nope', name: 'X' }] } })
+  assert.equal(invalid.status, 1)
+  assert.match(invalid.stdout, /FAIL alpha: switches\[0\]\.id: must be an anbot: feature id/)
+  assert.match(invalid.stdout, /FAIL alpha: switches\[0\]\.zh: a feature declares this/)
 })
 
 test('an unknown trust is rejected', (t) => {
