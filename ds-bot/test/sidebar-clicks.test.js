@@ -113,7 +113,7 @@ function team() {
   }
 }
 
-const ACTION_NAMES = ['openSession', 'openAgent', 'openAgentSession', 'newAgentSession', 'openMenu', 'clearUnread', 'toggleSidebar', 'setLeftDrawer', 'setPanelYield', 'reportError', 'seatAccount', 'landOn', 'openPalette', 'openBot', 'openLead', 'openSettings', 'openPlugins', 'selectPanel', 'toggleLeftHidden', 'openTeamActivity', 'setSurface', 'signInEntry', 'installUpdate', 'installDshUpdate']
+const ACTION_NAMES = ['openSession', 'openAgent', 'openAgentSession', 'newAgentSession', 'openMenu', 'clearUnread', 'toggleSidebar', 'setLeftDrawer', 'setPanelYield', 'reportError', 'seatAccount', 'landOn', 'openPalette', 'openBot', 'openLead', 'openSettings', 'openPlugins', 'selectPanel', 'toggleLeftHidden', 'setSurface', 'signInEntry', 'installUpdate', 'installDshUpdate']
 
 // The sessions of the main view: the one with the main view is the conversation on screen.
 const sessionsOf = id => ({ ids: [], byId: id === undefined ? {} : { [id]: { id, retainedBy: { mainView: 1 } } } })

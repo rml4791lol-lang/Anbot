@@ -815,7 +815,6 @@ var JA = {
   "The Bot team could not start. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "Bot チームを起動できませんでした。原因はエンジンの起動出力（コンソールまたはアプリの起動エラー画面）を確認してください。",
   "The Bot team could not start. {error}. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "Bot チームを起動できませんでした。{error}。原因はエンジンの起動出力（コンソールまたはアプリの起動エラー画面）を確認してください。",
   "Automation tasks": "自動化タスク",
-  "Team activity": "チームアクティビティ",
   "Real tasks, handoffs, and recent activity": "実際のタスク、引き継ぎ、最近のアクティビティ",
   "Live data": "ライブデータ",
   "Preview data (not live)": "プレビューデータ（ライブではありません）",
@@ -5450,7 +5449,6 @@ var KO = {
   "The Bot team could not start. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "Bot 팀을 시작할 수 없습니다. 엔진의 시작 출력(콘솔 또는 앱의 시작 오류 창)에서 원인을 확인할 수 있습니다.",
   "The Bot team could not start. {error}. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "Bot 팀을 시작할 수 없습니다. {error}. 엔진의 시작 출력(콘솔 또는 앱의 시작 오류 창)에서 원인을 확인할 수 있습니다.",
   "Automation tasks": "자동화 작업",
-  "Team activity": "팀 활동",
   "Real tasks, handoffs, and recent activity": "실제 작업, 핸드오프 및 최근 활동",
   "Live data": "실시간 데이터",
   "Preview data (not live)": "미리보기 데이터(실시간 아님)",
@@ -10132,7 +10130,6 @@ var ES = {
   "The Bot team could not start. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "El equipo de Bots no pudo iniciarse. La salida de inicio del motor —su consola o el cuadro de error de inicio de la aplicación— indica la causa.",
   "The Bot team could not start. {error}. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "El equipo de Bots no pudo iniciarse. {error}. La salida de inicio del motor —su consola o el cuadro de error de inicio de la aplicación— indica la causa.",
   "Automation tasks": "Tareas de automatización",
-  "Team activity": "Actividad del equipo",
   "Real tasks, handoffs, and recent activity": "Tareas, traspasos y actividad reciente reales",
   "Live data": "Datos en vivo",
   "Preview data (not live)": "Datos de vista previa (no en vivo)",
@@ -14820,7 +14817,6 @@ var FR = {
   "The Bot team could not start. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "L’équipe de Bots n’a pas pu démarrer. La sortie de démarrage du moteur — sa console ou la boîte d’erreur de l’application — en indique la cause.",
   "The Bot team could not start. {error}. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "L’équipe de Bots n’a pas pu démarrer. {error}. La sortie de démarrage du moteur — sa console ou la boîte d’erreur de l’application — en indique la cause.",
   "Automation tasks": "Tâches d’automatisation",
-  "Team activity": "Activité de l’équipe",
   "Real tasks, handoffs, and recent activity": "Tâches, transferts et activité récente réels",
   "Live data": "Données en direct",
   "Preview data (not live)": "Données d’aperçu (pas en direct)",
@@ -19454,7 +19450,6 @@ var DE = {
   "The Bot team could not start. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "Das Bot-Team konnte nicht starten. Die Ursache steht in der Startausgabe der Engine – in ihrer Konsole oder im Startfehlerfenster der App.",
   "The Bot team could not start. {error}. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "Das Bot-Team konnte nicht starten. {error}. Die Ursache steht in der Startausgabe der Engine – in ihrer Konsole oder im Startfehlerfenster der App.",
   "Automation tasks": "Automatisierungsaufgaben",
-  "Team activity": "Teamaktivität",
   "Real tasks, handoffs, and recent activity": "Reale Aufgaben, Übergaben und aktuelle Aktivität",
   "Live data": "Live-Daten",
   "Preview data (not live)": "Vorschaudaten (nicht live)",
@@ -23899,7 +23894,6 @@ var ZH = {
   "The Bot team could not start. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "Bot 团队启动失败。原因在引擎的启动输出里——它的控制台，或应用的启动错误框。",
   "The Bot team could not start. {error}. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "Bot 团队启动失败。{error}。原因在引擎的启动输出里——它的控制台，或应用的启动错误框。",
   "Automation tasks": "自动化任务",
-  "Team activity": "团队动态",
   "Real tasks, handoffs, and recent activity": "真实任务、交接和最近活动",
   "Live data": "实时数据",
   "Preview data (not live)": "预览数据（非实时）",
@@ -28069,8 +28063,8 @@ function bodyOf(def, paint3, flat = false) {
     return "";
   }
 }
-var eyeMarkup = ([cx, cy, w, h141, tilt]) => `<g transform="translate(${cx} ${cy}) rotate(${tilt})"><rect class="bt-eye" x="${-w / 2}" y="${-h141 / 2}" width="${w}" height="${h141}" rx="${w / 2}"/></g>`;
-var happyEyeMarkup = ([cx, cy, w, h141, tilt]) => `<g transform="translate(${cx} ${cy}) rotate(${tilt})"><path class="bt-eye-happy" opacity="0" d="M${-w * 0.62} ${h141 * 0.14}Q0 ${-h141 * 0.42} ${w * 0.62} ${h141 * 0.14}" fill="none" stroke="#000" stroke-width="${w * 0.5}" stroke-linecap="round"/></g>`;
+var eyeMarkup = ([cx, cy, w, h140, tilt]) => `<g transform="translate(${cx} ${cy}) rotate(${tilt})"><rect class="bt-eye" x="${-w / 2}" y="${-h140 / 2}" width="${w}" height="${h140}" rx="${w / 2}"/></g>`;
+var happyEyeMarkup = ([cx, cy, w, h140, tilt]) => `<g transform="translate(${cx} ${cy}) rotate(${tilt})"><path class="bt-eye-happy" opacity="0" d="M${-w * 0.62} ${h140 * 0.14}Q0 ${-h140 * 0.42} ${w * 0.62} ${h140 * 0.14}" fill="none" stroke="#000" stroke-width="${w * 0.5}" stroke-linecap="round"/></g>`;
 var maskBox = (size) => `maskUnits="userSpaceOnUse" x="${-size}" y="${-size}" width="${size * 3}" height="${size * 3}"`;
 var holes = (def, eyes) => `<rect x="${-def.size}" y="${-def.size}" width="${def.size * 3}" height="${def.size * 3}" fill="#fff"/>${eyes}`;
 var MASK_ID = "%MASK%";
@@ -28514,7 +28508,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     },
     openSettings,
     openTeamOverview: () => {
-      ui.set((state) => ({ ...state, teamOverview: true, teamActivity: false, teamBoardOpen: false, details: null, view: "details", renaming: false, tab: null, side: null, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, settings: null, memory: null }));
+      ui.set((state) => ({ ...state, teamOverview: true, teamBoardOpen: false, details: null, view: "details", renaming: false, tab: null, side: null, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, settings: null, memory: null }));
     },
     closeTeamOverview: () => {
       ui.set((state) => state.teamOverview ? { ...state, teamOverview: false } : state);
@@ -28540,14 +28534,8 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     openMemoryFromOverview: (id) => {
       ui.set((state) => ({ ...state, teamOverview: false, memory: id, menu: null, palette: null }));
     },
-    openTeamActivity: () => {
-      ui.set((state) => ({ ...state, teamActivity: true, teamOverview: false, teamBoardOpen: false, menu: null, palette: null, newChat: null }));
-    },
-    closeTeamActivity: () => {
-      ui.set((state) => state.teamActivity ? { ...state, teamActivity: false } : state);
-    },
     openTeamBoard: () => {
-      ui.set((state) => ({ ...state, teamBoardOpen: true, teamOverview: false, teamActivity: false, details: null, view: "details", renaming: false, tab: null, side: null, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, settings: null, memory: null }));
+      ui.set((state) => ({ ...state, teamBoardOpen: true, teamOverview: false, details: null, view: "details", renaming: false, tab: null, side: null, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, settings: null, memory: null }));
     },
     closeTeamBoard: () => {
       ui.set((state) => state.teamBoardOpen ? { ...state, teamBoardOpen: false } : state);
@@ -29838,12 +29826,12 @@ function liveSprings(apply2) {
     const dt = Math.min(0.5, Math.max(1e-3, (now - last) / 1e3));
     last = now;
     const steps = Math.ceil(dt * 240);
-    const h141 = dt / steps;
+    const h140 = dt / steps;
     let moving = false;
     for (const [key, value] of values) {
       for (let index = 0; index < steps; index += 1) {
-        value.v += (-value.k * (value.x - value.to) - value.c * value.v) * h141;
-        value.x += value.v * h141;
+        value.v += (-value.k * (value.x - value.to) - value.c * value.v) * h140;
+        value.x += value.v * h140;
       }
       if (Math.abs(value.x - value.to) < 0.05 && Math.abs(value.v) < 1) {
         value.x = value.to;
@@ -34625,8 +34613,8 @@ function capOrbAlpha(alpha, maximum = ORB_MAX_ALPHA) {
   return Math.min(maximum, Math.max(0, alpha));
 }
 function hashD(a, b) {
-  const h141 = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
-  return h141 - Math.floor(h141);
+  const h140 = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+  return h140 - Math.floor(h140);
 }
 function fibDir(i, n) {
   const golden = Math.PI * (3 - Math.sqrt(5));
@@ -40271,6 +40259,40 @@ var onEscapeKey = (event) => {
   if (event.defaultPrevented || event.key !== "Escape" || event.isComposing || event.keyCode === 229) return;
   topEscapeLayer()?.ref.current();
 };
+var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function trapDialogFocus(root) {
+  if (!root?.ownerDocument) return () => {
+  };
+  const document2 = root.ownerDocument;
+  const trigger = document2.activeElement;
+  const focusable = () => [...root.querySelectorAll(FOCUSABLE)].filter((element) => element.getAttribute("aria-hidden") !== "true" && element.closest("[inert]") === null);
+  const onKeyDown = (event) => {
+    if (event.key !== "Tab") return;
+    const items = focusable();
+    if (items.length === 0) {
+      event.preventDefault();
+      if (typeof root.focus === "function") root.focus();
+      return;
+    }
+    const first = items[0];
+    const last = items.at(-1);
+    const active = document2.activeElement;
+    if (event.shiftKey && (active === first || !root.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !root.contains(active))) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+  document2.addEventListener("keydown", onKeyDown);
+  const initial = focusable()[0] ?? root;
+  if (typeof initial.focus === "function") initial.focus();
+  return () => {
+    document2.removeEventListener("keydown", onKeyDown);
+    if (trigger && trigger.isConnected !== false && typeof trigger.focus === "function") trigger.focus();
+  };
+}
 function useEscape(onClose, active = true, { priority = 0 } = {}) {
   const ref = (0, import_react20.useRef)(onClose);
   ref.current = onClose;
@@ -41377,7 +41399,6 @@ function AccountMenu({ box: box2, actions, roster, onClose, anchorRef }) {
     ...[
       anbot?.signedIn ? (0, import_react26.createElement)("button", { key: "account-out", type: "button", role: "menuitem", onClick: () => run2(signOutAccount) }, (0, import_react26.createElement)(SignOutIcon), (0, import_react26.createElement)("span", { className: "bt-menu-label" }, t("Sign out of your account"))) : null,
       anbot && !anbot.signedIn && needsGreeting(anbot, roster?.byId?.[mainId], mainId) ? (0, import_react26.createElement)("button", { key: "account-in", type: "button", role: "menuitem", onClick: () => run2(() => actions.openSession(mainId)) }, (0, import_react26.createElement)(SignInIcon), (0, import_react26.createElement)("span", { className: "bt-menu-label" }, t("Sign in to your account"))) : null,
-      typeof actions.openTeamActivity === "function" ? (0, import_react26.createElement)("button", { key: "activity", type: "button", role: "menuitem", onClick: () => run2(() => actions.openTeamActivity()) }, (0, import_react26.createElement)(GaugeIcon), (0, import_react26.createElement)("span", { className: "bt-menu-label" }, t("Team activity"))) : null,
       typeof actions.setSurface === "function" ? (0, import_react26.createElement)("button", { key: "agent", type: "button", role: "menuitem", onClick: () => run2(() => actions.setSurface("agent")) }, (0, import_react26.createElement)(SwitchIcon), (0, import_react26.createElement)("span", { className: "bt-menu-label" }, t("Classic Agent mode"))) : null,
       session.signedIn ? (0, import_react26.createElement)("button", { key: "signout", type: "button", role: "menuitem", onClick: () => {
         void askSignOut();
@@ -52954,21 +52975,21 @@ function TaskRow({ task, actions, onView, showBot, roster, canPause }) {
 }
 var CLOCK = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/;
 var isoWeekday = (date) => (date.getDay() + 6) % 7 + 1;
-function firstRunAt(when6, now = Date.now()) {
-  if (when6 === null || typeof when6 !== "object") return null;
-  if (when6.kind === "at") {
-    const at = new Date(String(when6.at ?? ""));
+function firstRunAt(when5, now = Date.now()) {
+  if (when5 === null || typeof when5 !== "object") return null;
+  if (when5.kind === "at") {
+    const at = new Date(String(when5.at ?? ""));
     return Number.isFinite(at.getTime()) ? at.getTime() : null;
   }
-  if (when6.kind === "every") {
-    const minutes = Number(when6.minutes);
+  if (when5.kind === "every") {
+    const minutes = Number(when5.minutes);
     if (!Number.isFinite(minutes) || minutes < 1) return null;
     return now + Math.round(minutes) * 6e4;
   }
-  if (when6.kind !== "daily" && when6.kind !== "weekly") return null;
-  const clock5 = CLOCK.exec(String(when6.time ?? ""));
+  if (when5.kind !== "daily" && when5.kind !== "weekly") return null;
+  const clock5 = CLOCK.exec(String(when5.time ?? ""));
   if (clock5 === null) return null;
-  const days = when6.kind === "weekly" ? [...new Set((Array.isArray(when6.weekdays) ? when6.weekdays : []).map(Number))].filter((day) => Number.isInteger(day) && day >= 1 && day <= 7) : null;
+  const days = when5.kind === "weekly" ? [...new Set((Array.isArray(when5.weekdays) ? when5.weekdays : []).map(Number))].filter((day) => Number.isInteger(day) && day >= 1 && day <= 7) : null;
   if (days !== null && days.length === 0) return null;
   const start2 = new Date(now);
   for (let offset = 0; offset <= 7; offset += 1) {
@@ -53095,9 +53116,9 @@ function TaskForm({ roster, actions, start: start2, onDone, onCancel }) {
     }
     setBusy(true);
     setError("");
-    let when6;
+    let when5;
     try {
-      when6 = timing();
+      when5 = timing();
     } catch {
       setError(kind === "weekly" ? t("Pick at least one day") : t("Pick a date and time"));
       setBusy(false);
@@ -53121,7 +53142,7 @@ function TaskForm({ roster, actions, start: start2, onDone, onCancel }) {
         ...args === void 0 ? {} : { args }
       };
     }
-    void actions.scheduleCreate({ target, title, prompt, when: when6, ...workflow === void 0 ? {} : { workflow } }).then(onDone, (failure) => {
+    void actions.scheduleCreate({ target, title, prompt, when: when5, ...workflow === void 0 ? {} : { workflow } }).then(onDone, (failure) => {
       setError(hostText(failure?.message ?? String(failure)));
       setBusy(false);
     });
@@ -55009,8 +55030,8 @@ function HistoryRow({ row: row3, undo, now }) {
     const timer = setTimeout(() => setConfirming(false), 3e3);
     return () => clearTimeout(timer);
   }, [confirming]);
-  const when6 = ago2(Date.parse(row3.time), now) ?? t("just now");
-  const meta = [when6, row3.by === "user" ? t("by you") : t("by {name}", { name: row3.by })].join(" · ");
+  const when5 = ago2(Date.parse(row3.time), now) ?? t("just now");
+  const meta = [when5, row3.by === "user" ? t("by you") : t("by {name}", { name: row3.by })].join(" · ");
   const click = async () => {
     if (!confirming) {
       setConfirming(true);
@@ -55271,8 +55292,8 @@ function MemoryDialog({ owner, actions, leaving = false }) {
     inputRef.current?.focus();
   };
   const count3 = view?.entries.length ?? 0;
-  const when6 = view?.summary ? ago2(view.summary.at, now) : null;
-  const status = view === null ? "" : page === "entries" ? count3 === 1 ? t("1 entry") : t("{count} entries", { count: count3 }) : view.summarizing && view.summary ? t("Updating…") : view.summary && view.fresh ? when6 ? t("Updated {time}", { time: when6 }) : t("Updated just now") : "";
+  const when5 = view?.summary ? ago2(view.summary.at, now) : null;
+  const status = view === null ? "" : page === "entries" ? count3 === 1 ? t("1 entry") : t("{count} entries", { count: count3 }) : view.summarizing && view.summary ? t("Updating…") : view.summary && view.fresh ? when5 ? t("Updated {time}", { time: when5 }) : t("Updated just now") : "";
   const busy = answer?.pending === true;
   return (0, import_react63.createElement)(
     "div",
@@ -72847,7 +72868,7 @@ function BtwCardView({ card: card2, compact: compact2 = false, sessionId, action
   if (!card2) return null;
   const question = typeof card2.question === "string" ? card2.question : "";
   const answer = typeof card2.answer === "string" ? card2.answer : "";
-  const when6 = stampOf(card2);
+  const when5 = stampOf(card2);
   const answering = card2.status === "answering";
   const remove = async () => {
     if (deleting) return;
@@ -72884,7 +72905,7 @@ function BtwCardView({ card: card2, compact: compact2 = false, sessionId, action
         (0, import_react109.createElement)("span", { className: "bt-btw-chevron", "aria-hidden": true }),
         (0, import_react109.createElement)("span", { className: "bt-btw-q" }, question)
       ),
-      when6 !== void 0 ? (0, import_react109.createElement)("time", { className: "bt-btw-time", dateTime: new Date(when6).toISOString() }, messageClock(when6)) : null,
+      when5 !== void 0 ? (0, import_react109.createElement)("time", { className: "bt-btw-time", dateTime: new Date(when5).toISOString() }, messageClock(when5)) : null,
       answering ? (0, import_react109.createElement)("span", { className: "bt-shimmer" }, t("Answering…")) : null,
       card2.status === "cancelled" ? (0, import_react109.createElement)("span", { className: "bt-btw-status" }, t("Cancelled")) : null,
       (0, import_react109.createElement)("button", {
@@ -83114,747 +83135,15 @@ function DetailsDrawer(props) {
   return useFeature("anbot:details") ? (0, import_react138.createElement)(DetailsDrawerInner, props) : (0, import_react138.createElement)(FeatureOff, { name: "详情面板" });
 }
 
-// src/shared/data-mode.js
-var DATA_MODES = Object.freeze(["live", "preview", "demo"]);
-var VALID = new Set(DATA_MODES);
-function resolveDataMode(record2) {
-  if (record2 === null || typeof record2 !== "object") return "unknown";
-  const dataMode = record2.dataMode;
-  if (!VALID.has(dataMode)) return "unknown";
-  if (record2.mode !== void 0 && record2.mode !== dataMode) return "unknown";
-  return dataMode;
-}
-var isLiveDataMode = (mode) => mode === "live";
-
-// src/features/team-board/client/team-activity.js
-var import_react139 = require("react");
-var copyText2 = () => ({
-  title: t("Team activity"),
-  subtitle: t("Real tasks, handoffs, and recent activity"),
-  live: localText("Live data"),
-  preview: localText("Preview data (not live)"),
-  demo: localText("Demo data"),
-  dataUnavailable: localText("Activity data is unavailable"),
-  readOnly: localText("This activity view is read-only"),
-  readOnlyHost: localText("Read-only host"),
-  close: t("Close"),
-  active: t("Active"),
-  waiting: t("Waiting"),
-  attention: t("Needs attention"),
-  activity: t("Activity"),
-  empty: t("No team activity yet. Real records appear here once Bots start working."),
-  error: t("Team activity could not be read."),
-  loading: t("Loading team activity…"),
-  all: t("All"),
-  role: t("Role"),
-  source: t("Source"),
-  status: t("Status"),
-  waitingAttention: t("Waiting + attention"),
-  task: t("Task"),
-  recent: t("Recent activity"),
-  goal: t("Goal"),
-  goalTask: t("Goal task"),
-  handoff: t("Handoff"),
-  board: t("Team board"),
-  ledger: t("Task ledger"),
-  detail: t("Source and next step"),
-  parent: t("Parent"),
-  children: t("Children"),
-  room: t("Group chat"),
-  owner: t("Owner"),
-  acceptance: t("Acceptance"),
-  note: t("Note"),
-  evidence: t("Evidence"),
-  noDetail: t("Select a task to see its source and context."),
-  roster: t("Team roster"),
-  member: t("Member"),
-  mainBot: t("Main Bot"),
-  partial: t("Partial data"),
-  stale: t("Could not refresh. Showing the last good result."),
-  noMatch: t("No tasks match these filters."),
-  noCurrentTasks: t("No current tasks."),
-  sevenDay: t("Seven-day activity"),
-  activityOnly: t("Activity records, not task completion."),
-  sourceId: t("Source ID"),
-  stage: t("Stage"),
-  warning: t("Warning"),
-  noOwner: t("No owner"),
-  attempt: t("Attempt"),
-  handoffRoute: t("Handoff route"),
-  recovery: t("Recovery"),
-  latestCheckpoint: t("Latest checkpoint"),
-  nextAction: t("Next action"),
-  blockers: t("Blockers"),
-  artifacts: t("Artifacts"),
-  traceExplorer: t("Trace Explorer"),
-  timeline: t("Timeline"),
-  relationships: t("Relationships"),
-  records: t("Records"),
-  reported: t("Reported"),
-  executed: t("Executed"),
-  verified: t("Verified"),
-  requested: t("Requested"),
-  pending: t("Pending"),
-  taskRequest: t("Task request"),
-  botReport: t("Bot report"),
-  toolCall: t("Tool call"),
-  toolResult: t("Tool result"),
-  toolResultNamed: t("{name} result"),
-  artifactsPresented: t("Artifacts presented"),
-  completed: t("Completed"),
-  failed: t("Failed"),
-  session: t("Session"),
-  command: t("Command"),
-  exitCode: t("Exit code"),
-  diffDigest: t("Diff digest"),
-  staleEvidence: t("Stale"),
-  needsReview: t("Needs review"),
-  noBlockers: t("No known blockers."),
-  noEvidence: t("No evidence is attached yet."),
-  noArtifacts: t("No artifacts are attached yet."),
-  noTrace: t("No Session records are linked to this task yet."),
-  tracePartial: t("The trace may be incomplete."),
-  traceTruncated: t("Older Session records are not shown."),
-  none: t("None"),
-  detailLoading: t("Loading task detail…"),
-  detailStale: t("Could not refresh this task. Showing the last good detail."),
-  detailUnavailable: t("This task is no longer available."),
-  detailError: t("Task detail could not be read."),
-  detailModeMismatch: t("Task detail data mode does not match the team activity data."),
-  verification: t("Verification"),
-  acceptanceChecks: t("Acceptance checks"),
-  rework: t("Rework"),
-  reworkFeedback: t("Rework feedback")
-});
-var sourceLabel2 = (source, copy2) => source === "goal" ? copy2.goalTask : source === "handoff" ? copy2.handoff : source === "board" ? copy2.board : source === "ledger" ? copy2.ledger : source;
-var permissionOf = (role, copy2) => !role ? "" : role.main ? copy2.mainBot : copy2.member;
-function filterActivityModel(data, filters = {}) {
-  const role = filters.role ?? "all";
-  const source = filters.source ?? "all";
-  const status = filters.status ?? "all";
-  const attention2 = filters.attention === true;
-  const attentionStatuses = new Set(data?.filters?.attentionStatuses ?? []);
-  const tasks = (data?.tasks ?? []).filter((task) => (role === "all" || task.ownerId === role) && (source === "all" || task.source === source) && (status === "all" || task.sourceStatus === status) && (!attention2 || attentionStatuses.has(task.sourceStatus)));
-  return data ? { ...data, tasks } : { tasks };
-}
-var botFor = (roster, task, role) => ({
-  ...roster?.byId?.[task.ownerId],
-  id: task.ownerId,
-  name: task.ownerName || roster?.byId?.[task.ownerId]?.name || role?.name,
-  role: task.ownerRole || roster?.byId?.[task.ownerId]?.role || role?.role,
-  main: role?.main === true
-});
-var when5 = (at) => {
-  if (!Number.isFinite(at)) return "";
-  const date = new Date(at);
-  return `${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-};
-function OwnerMark({ task, roster, role, copy: copy2, size }) {
-  if (task.ownerKind !== "bot" || !task.ownerId) {
-    return (0, import_react139.createElement)("span", { className: "bt-activity-owner-mark", style: { width: size, height: size }, "aria-label": task.ownerName || copy2.noOwner }, task.ownerKind === "group" ? "G" : "?");
-  }
-  return (0, import_react139.createElement)(BotAvatar, { bot: botFor(roster, task, role), size, state: task.displayState ?? "idle", main: role?.main === true });
-}
-function DialogHead({ copy: copy2, onClose, dataMode, partial, roster }) {
-  const lockReason = typeof roster?.readOnly === "string" ? roster.readOnly.trim() : "";
-  const modeLabel = dataMode === "preview" ? copy2.preview : dataMode === "demo" ? copy2.demo : isLiveDataMode(dataMode) ? copy2.live : copy2.dataUnavailable;
-  return (0, import_react139.createElement)(
-    "header",
-    { className: "bt-activity-head" },
-    (0, import_react139.createElement)("div", null, (0, import_react139.createElement)("h2", null, copy2.title), (0, import_react139.createElement)("p", null, copy2.subtitle)),
-    (0, import_react139.createElement)(
-      "div",
-      { className: "bt-activity-head-meta" },
-      dataMode ? (0, import_react139.createElement)("span", { className: "bt-activity-mode", "data-mode": dataMode }, modeLabel) : null,
-      partial ? (0, import_react139.createElement)("span", { className: "bt-activity-mode", "data-partial": true }, copy2.partial) : null,
-      (0, import_react139.createElement)("span", { className: "bt-activity-mode", "data-host-locked": lockReason || void 0, title: lockReason ? hostText(lockReason) : void 0 }, lockReason ? copy2.readOnlyHost : copy2.readOnly),
-      (0, import_react139.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-activity-close", onClick: onClose }, copy2.close)
-    )
-  );
-}
-function Filter({ label: label2, value, options, allLabel, onChange }) {
-  return (0, import_react139.createElement)(
-    "label",
-    { className: "bt-activity-filter" },
-    (0, import_react139.createElement)("span", null, label2),
-    (0, import_react139.createElement)(
-      "select",
-      { className: "bt-select", value, onChange: (event) => onChange(event.target.value) },
-      (0, import_react139.createElement)("option", { value: "all" }, allLabel),
-      options.map((option2) => (0, import_react139.createElement)("option", { key: option2.value, value: option2.value }, option2.label))
-    )
-  );
-}
-function RoleStrip({ roles, copy: copy2 }) {
-  if (roles.length === 0) return null;
-  return (0, import_react139.createElement)(
-    "div",
-    { className: "bt-activity-roster-wrap" },
-    (0, import_react139.createElement)("div", { className: "bt-activity-section-head" }, (0, import_react139.createElement)("span", null, copy2.roster)),
-    (0, import_react139.createElement)(
-      "div",
-      { className: "bt-activity-roster", "aria-label": copy2.roster },
-      roles.map((role) => (0, import_react139.createElement)(
-        "div",
-        { key: role.id, className: "bt-activity-role", "data-main": role.main || void 0 },
-        (0, import_react139.createElement)(BotAvatar, { bot: role, size: 28, main: role.main }),
-        (0, import_react139.createElement)(
-          "span",
-          { className: "bt-activity-role-copy" },
-          (0, import_react139.createElement)("b", null, role.name),
-          (0, import_react139.createElement)("small", null, role.role || copy2.member)
-        ),
-        (0, import_react139.createElement)("em", null, permissionOf(role, copy2))
-      ))
-    )
-  );
-}
-function TaskRow4({ task, roster, role, selected, copy: copy2, onSelect }) {
-  const roleLabel = task.ownerRole || role?.role;
-  return (0, import_react139.createElement)(
-    "button",
-    { type: "button", className: "bt-activity-task", "data-task-id": task.id, "data-source": task.source, "data-status": task.sourceStatus, "data-owner-kind": task.ownerKind, "data-selected": selected || void 0, onClick: () => onSelect(task.id) },
-    (0, import_react139.createElement)(OwnerMark, { task, roster, role, copy: copy2, size: 30 }),
-    (0, import_react139.createElement)(
-      "span",
-      { className: "bt-activity-task-main" },
-      (0, import_react139.createElement)("span", { className: "bt-activity-task-title" }, task.title || task.sourceId),
-      (0, import_react139.createElement)("span", { className: "bt-activity-task-meta" }, `${sourceLabel2(task.source, copy2)} · ${task.ownerName || copy2.noOwner}${roleLabel ? ` · ${roleLabel}` : ""}`),
-      (0, import_react139.createElement)("span", { className: "bt-activity-task-state", "data-status": task.sourceStatus }, task.sourceStatus),
-      (0, import_react139.createElement)("span", { className: "bt-activity-task-evidence", "data-evidence-state": task.evidenceState ?? "pending" }, evidenceStateLabel(task.evidenceState, copy2))
-    ),
-    (0, import_react139.createElement)("time", { className: "bt-activity-task-time" }, when5(task.updatedAt))
-  );
-}
-var trustLabel = (trust, copy2) => trust === "verified" ? copy2.verified : trust === "executed" ? copy2.executed : trust === "requested" ? copy2.requested : trust === "reported" ? copy2.reported : copy2.pending;
-var evidenceStateLabel = (state, copy2) => state === "verified" ? copy2.verified : state === "executed" ? copy2.executed : state === "reported" ? copy2.reported : state === "stale" ? copy2.staleEvidence : state === "needs-review" ? copy2.needsReview : state === "rework" ? copy2.rework : copy2.pending;
-var traceTitle = (item, copy2) => {
-  if (item.titleKey === "trace.request") return copy2.taskRequest;
-  if (item.titleKey === "trace.report") return copy2.botReport;
-  if (item.titleKey === "trace.toolCall") return item.toolName || copy2.toolCall;
-  if (item.titleKey === "trace.toolResult") return item.toolName ? copy2.toolResultNamed.replace("{name}", item.toolName) : copy2.toolResult;
-  if (item.titleKey === "trace.artifacts") return copy2.artifactsPresented;
-  return item.title || item.type;
-};
-var traceResultLabel = (item, copy2) => item.resultKey === "trace.completed" ? copy2.completed : item.resultKey === "trace.failed" ? copy2.failed : "";
-var traceDetail = (item, copy2) => [item.requestDetail, traceResultLabel(item, copy2), item.detail].filter(Boolean).join(" · ");
-var relationLabel = (item, copy2) => item.labelKey === "trace.source" ? copy2.source : item.labelKey === "trace.session" ? copy2.session : item.labelKey === "trace.task" ? copy2.task : item.kind;
-var evidenceFacts = (item, copy2) => [
-  ...item.command ? [`${copy2.command}: ${item.command.text}${Number.isInteger(item.command.exitCode) ? ` · ${copy2.exitCode} ${item.command.exitCode}` : ""}`] : [],
-  ...item.diff ? [`${copy2.diffDigest}: ${item.diff.digest || copy2.none}${item.diff.paths?.length ? ` · ${item.diff.paths.join(", ")}` : ""}`] : [],
-  ...item.stale === true ? [copy2.staleEvidence] : []
-];
-function TraceRow({ item, copy: copy2, selected, onSelect }) {
-  return (0, import_react139.createElement)(
-    "button",
-    {
-      type: "button",
-      className: "bt-trace-record",
-      "data-trace-id": item.id,
-      "data-trust": item.trust,
-      "data-selected": selected || void 0,
-      onClick: () => onSelect(item)
-    },
-    (0, import_react139.createElement)(
-      "span",
-      { className: "bt-trace-record-main" },
-      (0, import_react139.createElement)("b", null, traceTitle(item, copy2)),
-      (0, import_react139.createElement)("span", null, traceDetail(item, copy2)),
-      ...evidenceFacts(item, copy2).map((fact, index) => (0, import_react139.createElement)("span", { key: `fact:${index}`, className: "bt-evidence-fact" }, fact)),
-      (0, import_react139.createElement)("small", null, [item.sessionId, item.seq === null || item.seq === void 0 ? "" : `#${item.seq}`].filter(Boolean).join(" · "))
-    ),
-    (0, import_react139.createElement)("span", { className: "bt-trace-trust", "data-trust": item.trust }, trustLabel(item.trust, copy2)),
-    (0, import_react139.createElement)("time", null, when5(item.at))
-  );
-}
-function TraceExplorer({ trace, copy: copy2, view: forcedView, onSelectEvidence = () => {
-} }) {
-  const [localView, setLocalView] = (0, import_react139.useState)("timeline");
-  const [selectedRecordId, setSelectedRecordId] = (0, import_react139.useState)(null);
-  const view = forcedView ?? localView;
-  const changeView = (next) => {
-    if (forcedView === void 0) setLocalView(next);
-  };
-  const selectRecord = (item) => {
-    setSelectedRecordId(item.id);
-    if (item.relatedEvidenceId) onSelectEvidence(item.relatedEvidenceId);
-  };
-  const records = Array.isArray(trace?.timeline) ? trace.timeline : [];
-  const relationships = Array.isArray(trace?.relationships) ? trace.relationships : [];
-  const recordRows = records.map((item) => (0, import_react139.createElement)(TraceRow, { key: item.id, item, copy: copy2, selected: selectedRecordId === item.id, onSelect: selectRecord }));
-  const tab = (id, label2) => (0, import_react139.createElement)("button", {
-    type: "button",
-    className: "bt-trace-tab",
-    "data-view": id,
-    "aria-pressed": view === id,
-    onClick: () => changeView(id)
-  }, label2);
-  return (0, import_react139.createElement)(
-    "section",
-    { className: "bt-trace-explorer", "aria-label": copy2.traceExplorer },
-    (0, import_react139.createElement)("div", { className: "bt-trace-head" }, (0, import_react139.createElement)("h4", null, copy2.traceExplorer), (0, import_react139.createElement)("small", { className: "bt-activity-id" }, trace?.sourceId || trace?.sourceTaskId || "")),
-    (0, import_react139.createElement)("div", { className: "bt-trace-tabs", role: "tablist" }, tab("timeline", copy2.timeline), tab("relationships", copy2.relationships), tab("records", copy2.records)),
-    trace?.status === "partial" ? (0, import_react139.createElement)("p", { className: "bt-trace-note", role: "status" }, copy2.tracePartial) : null,
-    view === "relationships" ? relationships.length > 0 ? (0, import_react139.createElement)("div", { className: "bt-trace-relations" }, relationships.map((item, index) => (0, import_react139.createElement)(
-      "div",
-      { key: `${item.kind}:${index}`, className: "bt-trace-relation", "data-kind": item.kind },
-      (0, import_react139.createElement)("b", null, relationLabel(item, copy2)),
-      (0, import_react139.createElement)("span", null, `${item.from} → ${item.to}`)
-    ))) : (0, import_react139.createElement)("p", { className: "bt-activity-detail-empty" }, copy2.noTrace) : records.length > 0 ? (0, import_react139.createElement)("div", { className: "bt-trace-list", role: view === "timeline" ? "list" : void 0 }, recordRows) : (0, import_react139.createElement)("p", { className: "bt-activity-detail-empty" }, copy2.noTrace),
-    trace?.truncated ? (0, import_react139.createElement)("p", { className: "bt-trace-note" }, copy2.traceTruncated) : null
-  );
-}
-function EvidenceList2({ evidence, selectedId, copy: copy2, onSelect }) {
-  if (evidence.length === 0) return (0, import_react139.createElement)("p", { className: "bt-activity-detail-empty" }, copy2.noEvidence);
-  return (0, import_react139.createElement)("div", { className: "bt-task-evidence-list" }, evidence.map((item) => (0, import_react139.createElement)(
-    "button",
-    {
-      key: item.id,
-      type: "button",
-      className: "bt-task-evidence",
-      "data-trust": item.trust,
-      "data-evidence-id": item.id,
-      "data-selected": selectedId === item.id || void 0,
-      onClick: () => onSelect(item.id)
-    },
-    (0, import_react139.createElement)(
-      "span",
-      null,
-      (0, import_react139.createElement)("b", null, traceTitle(item, copy2) || item.text || item.id),
-      (item.title || item.titleKey) && item.text ? (0, import_react139.createElement)("span", null, item.text) : null,
-      ...evidenceFacts(item, copy2).map((fact, index) => (0, import_react139.createElement)("span", { key: `fact:${index}`, className: "bt-evidence-fact" }, fact)),
-      (0, import_react139.createElement)("small", null, `${item.sourceId || ""}${item.at ? ` · ${when5(item.at)}` : ""}`)
-    ),
-    (0, import_react139.createElement)("em", null, trustLabel(item.trust, copy2))
-  )));
-}
-function Detail2({ task, detail: detail3, detailStatus, detailError, roster, rolesById, allTasks, copy: copy2 }) {
-  const [selectedEvidenceId, setSelectedEvidenceId] = (0, import_react139.useState)(null);
-  if (!task) return (0, import_react139.createElement)("aside", { className: "bt-activity-detail" }, (0, import_react139.createElement)("p", { className: "bt-activity-detail-empty" }, copy2.noDetail));
-  const shown = detail3?.task ?? task;
-  const role = rolesById.get(shown.ownerId);
-  const parent = shown.parentId ? allTasks.find((item) => item.id === shown.parentId) : void 0;
-  const children = allTasks.filter((item) => item.parentId === shown.id);
-  const linkedHandoffs = Array.isArray(detail3?.handoffs) ? detail3.handoffs : [];
-  const childRows = [
-    ...children,
-    ...linkedHandoffs.filter((item) => !children.some((child) => child.id === item.id))
-  ];
-  const parentText = parent?.title || (shown.source === "goal" && shown.subtitle ? `${copy2.goal}: ${shown.subtitle}` : shown.parentId);
-  const warnings = [
-    ...Array.isArray(shown.warnings) ? shown.warnings : [],
-    ...Array.isArray(detail3?.warnings) ? detail3.warnings.map((item) => item.message).filter(Boolean) : []
-  ];
-  const stageTitle = detail3?.location?.stageTitle || shown.stageTitle;
-  const blockers = Array.isArray(detail3?.blockers) ? detail3.blockers : [];
-  const attempt = detail3?.attempt;
-  const handoff = detail3?.handoff;
-  const recovery = detail3?.recovery;
-  const rework = detail3?.rework;
-  const checks = Array.isArray(detail3?.verification?.checks) ? detail3.verification.checks : [];
-  const evidence = Array.isArray(detail3?.evidence) ? detail3.evidence : [];
-  const artifacts = Array.isArray(detail3?.artifacts) ? detail3.artifacts : [];
-  const detailNotice = detailStatus === "loading" && detail3 === null ? (0, import_react139.createElement)("p", { className: "bt-task-detail-state", role: "status" }, copy2.detailLoading) : detail3?.empty === true ? (0, import_react139.createElement)("p", { className: "bt-task-detail-state", role: "status" }, copy2.detailUnavailable) : detailError ? (0, import_react139.createElement)("p", { className: "bt-task-detail-state", role: "alert" }, detail3 ? copy2.detailStale : detailError || copy2.detailError, detail3 ? (0, import_react139.createElement)("span", null, detailError) : null) : null;
-  return (0, import_react139.createElement)(
-    "aside",
-    { className: "bt-activity-detail", "aria-label": copy2.detail },
-    (0, import_react139.createElement)(
-      "div",
-      { className: "bt-activity-detail-head" },
-      (0, import_react139.createElement)(OwnerMark, { task: shown, roster, role, copy: copy2, size: 38 }),
-      (0, import_react139.createElement)(
-        "div",
-        null,
-        (0, import_react139.createElement)("b", null, shown.title || shown.sourceId),
-        (0, import_react139.createElement)("span", null, `${sourceLabel2(shown.source, copy2)} · ${shown.ownerName || copy2.noOwner}`),
-        (0, import_react139.createElement)("small", { "data-main": role?.main || void 0 }, shown.ownerKind === "group" ? copy2.room : role ? `${shown.ownerRole || role.role || copy2.member} · ${permissionOf(role, copy2)}` : copy2.noOwner)
-      )
-    ),
-    detailNotice,
-    (0, import_react139.createElement)(
-      "dl",
-      null,
-      (0, import_react139.createElement)("div", null, (0, import_react139.createElement)("dt", null, copy2.status), (0, import_react139.createElement)("dd", null, (0, import_react139.createElement)("span", { className: "bt-activity-status", "data-status": shown.sourceStatus }, shown.sourceStatus))),
-      (0, import_react139.createElement)("div", null, (0, import_react139.createElement)("dt", null, copy2.evidence), (0, import_react139.createElement)("dd", null, (0, import_react139.createElement)("span", { className: "bt-activity-task-evidence", "data-evidence-state": shown.evidenceState ?? "pending" }, evidenceStateLabel(shown.evidenceState, copy2)))),
-      (0, import_react139.createElement)("div", null, (0, import_react139.createElement)("dt", null, copy2.sourceId), (0, import_react139.createElement)("dd", { className: "bt-activity-id" }, shown.sourceId || shown.id)),
-      ...stageTitle ? [(0, import_react139.createElement)("div", { key: "stage" }, (0, import_react139.createElement)("dt", null, copy2.stage), (0, import_react139.createElement)("dd", null, stageTitle))] : [],
-      ...detail3 && attempt ? [(0, import_react139.createElement)("div", { key: "attempt" }, (0, import_react139.createElement)("dt", null, copy2.attempt), (0, import_react139.createElement)("dd", null, (0, import_react139.createElement)("span", { className: "bt-activity-id" }, `${attempt.id || copy2.none}${attempt.number ? ` · ${attempt.number}` : ""}${attempt.status ? ` · ${attempt.status}` : ""}`)))] : [],
-      ...detail3 && handoff ? [(0, import_react139.createElement)("div", { key: "handoff" }, (0, import_react139.createElement)("dt", null, copy2.handoffRoute), (0, import_react139.createElement)("dd", null, [handoff.from?.name || handoff.from?.id, handoff.to?.name || handoff.to?.id].filter(Boolean).join(" → ") || copy2.none, handoff.status ? ` · ${handoff.status}` : "", handoff.name ? ` · ${handoff.name}` : ""))] : [],
-      ...detail3 ? [(0, import_react139.createElement)("div", { key: "checkpoint" }, (0, import_react139.createElement)("dt", null, copy2.latestCheckpoint), (0, import_react139.createElement)("dd", null, detail3.checkpoint?.text || copy2.none))] : [],
-      ...detail3 && recovery ? [(0, import_react139.createElement)("div", { key: "recovery" }, (0, import_react139.createElement)("dt", null, copy2.recovery), (0, import_react139.createElement)("dd", null, recovery.records?.length > 0 ? recovery.records.map((item) => `${item.kind}: ${item.summary}`).join(" · ") : copy2.none))] : [],
-      ...detail3 && rework?.count > 0 ? [(0, import_react139.createElement)("div", { key: "rework" }, (0, import_react139.createElement)("dt", null, copy2.rework), (0, import_react139.createElement)("dd", null, `${rework.count}${rework.max !== null && rework.max !== void 0 ? `/${rework.max}` : ""}${rework.records?.at(-1)?.feedback ? ` · ${copy2.reworkFeedback}: ${rework.records.at(-1).feedback}` : ""}`))] : [],
-      ...detail3 ? [(0, import_react139.createElement)("div", { key: "next" }, (0, import_react139.createElement)("dt", null, copy2.nextAction), (0, import_react139.createElement)("dd", null, detail3.nextAction?.text || copy2.none))] : [],
-      ...detail3 ? [(0, import_react139.createElement)("div", { key: "blockers" }, (0, import_react139.createElement)("dt", null, copy2.blockers), (0, import_react139.createElement)("dd", null, blockers.length > 0 ? (0, import_react139.createElement)("ul", { className: "bt-task-blockers" }, blockers.map((item) => (0, import_react139.createElement)("li", { key: item.id, "data-kind": item.kind }, item.text))) : copy2.noBlockers))] : [],
-      ...parentText ? [(0, import_react139.createElement)("div", { key: "parent" }, (0, import_react139.createElement)("dt", null, copy2.parent), (0, import_react139.createElement)("dd", null, parentText))] : [],
-      ...childRows.length > 0 ? [(0, import_react139.createElement)("div", { key: "children" }, (0, import_react139.createElement)("dt", null, copy2.children), (0, import_react139.createElement)(
-        "dd",
-        null,
-        (0, import_react139.createElement)("ul", { className: "bt-activity-children" }, childRows.map((child) => (0, import_react139.createElement)("li", { key: child.id }, child.title || child.sourceId || child.id)))
-      ))] : [],
-      ...shown.roomName ? [(0, import_react139.createElement)("div", { key: "room" }, (0, import_react139.createElement)("dt", null, copy2.room), (0, import_react139.createElement)("dd", null, shown.roomName))] : [],
-      ...shown.acceptance ? [(0, import_react139.createElement)("div", { key: "acceptance" }, (0, import_react139.createElement)("dt", null, copy2.acceptance), (0, import_react139.createElement)("dd", null, shown.acceptance))] : [],
-      ...shown.note ? [(0, import_react139.createElement)("div", { key: "note" }, (0, import_react139.createElement)("dt", null, copy2.note), (0, import_react139.createElement)("dd", null, shown.note))] : [],
-      ...!detail3 && shown.evidence ? [(0, import_react139.createElement)("div", { key: "evidence" }, (0, import_react139.createElement)("dt", null, copy2.evidence), (0, import_react139.createElement)("dd", null, shown.evidence))] : [],
-      ...detail3 ? [(0, import_react139.createElement)("div", { key: "verification" }, (0, import_react139.createElement)("dt", null, copy2.verification), (0, import_react139.createElement)("dd", null, `${detail3.verification?.status || copy2.pending}${detail3.verification?.reason ? ` · ${detail3.verification.reason}` : ""}`))] : [],
-      ...warnings.length > 0 ? [(0, import_react139.createElement)("div", { key: "warning", className: "bt-activity-warning" }, (0, import_react139.createElement)("dt", null, copy2.warning), (0, import_react139.createElement)("dd", null, warnings.join(" · ")))] : []
-    ),
-    detail3 ? (0, import_react139.createElement)(
-      "section",
-      { className: "bt-task-section" },
-      (0, import_react139.createElement)("h4", null, copy2.evidence),
-      (0, import_react139.createElement)(EvidenceList2, { evidence, selectedId: selectedEvidenceId, copy: copy2, onSelect: setSelectedEvidenceId })
-    ) : null,
-    detail3 && checks.length > 0 ? (0, import_react139.createElement)(
-      "section",
-      { className: "bt-task-section" },
-      (0, import_react139.createElement)("h4", null, copy2.acceptanceChecks),
-      (0, import_react139.createElement)("ul", { className: "bt-task-checks" }, checks.map((check) => (0, import_react139.createElement)(
-        "li",
-        { key: check.id, "data-status": check.status },
-        (0, import_react139.createElement)("b", null, check.label || check.id),
-        (0, import_react139.createElement)("span", null, check.command || check.path || check.kind || ""),
-        (0, import_react139.createElement)("small", null, check.status)
-      )))
-    ) : null,
-    detail3 ? (0, import_react139.createElement)(
-      "section",
-      { className: "bt-task-section" },
-      (0, import_react139.createElement)("h4", null, copy2.artifacts),
-      artifacts.length > 0 ? (0, import_react139.createElement)("div", { className: "bt-task-artifacts" }, artifacts.map((item, index) => (0, import_react139.createElement)("div", {
-        key: `${item.path}:${item.digest ?? index}`,
-        className: "bt-task-artifact",
-        "data-trust": item.trust
-      }, (0, import_react139.createElement)("b", null, item.name || item.path), (0, import_react139.createElement)("span", { className: "bt-activity-id" }, item.path), (0, import_react139.createElement)("small", null, item.digest || "")))) : (0, import_react139.createElement)("p", { className: "bt-activity-detail-empty" }, copy2.noArtifacts)
-    ) : null,
-    detail3 && detail3.empty !== true ? (0, import_react139.createElement)(TraceExplorer, { trace: detail3.trace, copy: copy2, onSelectEvidence: setSelectedEvidenceId }) : null
-  );
-}
-function TeamActivityView({ data, roster, status = "ready", error = "", selectedId = null, filters = {}, detail: detail3 = null, detailStatus = "idle", detailError = "", onSelect = () => {
-}, onFilter = () => {
-}, onClose = () => {
-}, leaving = false }) {
-  const copy2 = copyText2();
-  const partialData = data;
-  const partialWarnings = Array.isArray(partialData?.warnings) ? partialData.warnings.map((item) => item.message).filter(Boolean) : [];
-  if (status === "error" && !data) {
-    return (0, import_react139.createElement)(
-      "section",
-      { className: "bt-team-activity", role: "dialog", "aria-modal": true, "aria-label": copy2.title, "aria-busy": false, "data-leaving": leaving || void 0 },
-      (0, import_react139.createElement)(DialogHead, { copy: copy2, onClose, roster }),
-      (0, import_react139.createElement)("p", { className: "bt-error bt-activity-error", role: "alert" }, error || copy2.error)
-    );
-  }
-  if (status === "loading" && !data) {
-    return (0, import_react139.createElement)(
-      "section",
-      { className: "bt-team-activity", role: "dialog", "aria-modal": true, "aria-label": copy2.title, "aria-busy": true, "data-leaving": leaving || void 0 },
-      (0, import_react139.createElement)(DialogHead, { copy: copy2, onClose, roster }),
-      (0, import_react139.createElement)("div", { className: "bt-activity-skeleton", role: "status", "aria-label": copy2.loading }, (0, import_react139.createElement)("span"), (0, import_react139.createElement)("span"), (0, import_react139.createElement)("span"))
-    );
-  }
-  const dataMode = resolveDataMode(data);
-  if (dataMode === "unknown") {
-    return (0, import_react139.createElement)(
-      "section",
-      { className: "bt-team-activity", role: "dialog", "aria-modal": true, "aria-label": copy2.title, "aria-busy": false, "data-leaving": leaving || void 0 },
-      (0, import_react139.createElement)(DialogHead, { copy: copy2, onClose, dataMode, roster }),
-      (0, import_react139.createElement)("p", { className: "bt-error bt-activity-error", role: "alert" }, copy2.dataUnavailable)
-    );
-  }
-  const view = filterActivityModel(data, filters);
-  const tasks = view.tasks ?? [];
-  const allTasks = data?.tasks ?? [];
-  const activity = data?.activity ?? [];
-  const roles = data?.roles ?? [];
-  const rolesById = new Map(roles.map((role) => [role.id, role]));
-  const selected = tasks.find((task) => task.id === selectedId) ?? tasks[0] ?? null;
-  const matchingDetail = detail3?.taskId === selected?.id || detail3?.task?.id === selected?.id ? detail3 : null;
-  const detailModeMismatch = matchingDetail !== null && resolveDataMode(matchingDetail) !== dataMode;
-  const selectedDetail = detailModeMismatch ? null : matchingDetail;
-  const selectedDetailError = detailModeMismatch ? copy2.detailModeMismatch : detailError;
-  const empty = allTasks.length === 0 && activity.length === 0;
-  const noMatch = allTasks.length > 0 && tasks.length === 0;
-  const noCurrentTasks = allTasks.length === 0;
-  const statuses = [...new Set(allTasks.map((task) => task.sourceStatus).filter(Boolean))].map((status2) => ({ value: status2, label: status2 }));
-  const sourceKeys = data?.filters?.sources ?? ["goal", "handoff"];
-  const warningMessages = partialWarnings.length > 0 ? partialWarnings : allTasks.flatMap((task) => task.warnings ?? []);
-  const partial = data?.partial === true || warningMessages.length > 0;
-  const lockReason = typeof roster?.readOnly === "string" ? roster.readOnly.trim() : "";
-  const heatmap = (data?.heatmap ?? []).map((cell2) => (0, import_react139.createElement)("span", {
-    key: cell2.day,
-    className: "bt-activity-heat-cell",
-    "data-day": cell2.day,
-    "data-count": cell2.count,
-    style: { "--bt-heat": Math.min(4, cell2.count) / 4 },
-    title: `${cell2.day} · ${cell2.count}`
-  }, (0, import_react139.createElement)("b", null, String(cell2.count)), (0, import_react139.createElement)("small", null, cell2.day.slice(5))));
-  const taskRows = tasks.map((task) => (0, import_react139.createElement)(TaskRow4, {
-    key: task.id,
-    task,
-    roster,
-    role: rolesById.get(task.ownerId),
-    selected: selected?.id === task.id,
-    copy: copy2,
-    onSelect
-  }));
-  const activityRows = activity.slice(0, 12).map((item) => (0, import_react139.createElement)(
-    "div",
-    {
-      key: item.id,
-      className: "bt-activity-record",
-      "data-source": item.source,
-      "data-kind": item.kind
-    },
-    (0, import_react139.createElement)("b", null, item.botName || "Anbot"),
-    (0, import_react139.createElement)("span", null, `${sourceLabel2(item.source, copy2)}${item.kind ? ` · ${item.kind}` : ""} · ${item.text}`),
-    (0, import_react139.createElement)("time", null, when5(item.at))
-  ));
-  const taskMessage = noMatch ? copy2.noMatch : noCurrentTasks ? copy2.noCurrentTasks : "";
-  const body = empty ? (0, import_react139.createElement)("div", { className: "bt-empty bt-activity-empty", role: "status" }, copy2.empty) : (0, import_react139.createElement)(
-    "div",
-    { className: "bt-activity-body" },
-    (0, import_react139.createElement)("div", { className: "bt-activity-list" }, taskMessage ? (0, import_react139.createElement)("p", { className: "bt-empty bt-activity-no-task" }, taskMessage) : taskRows),
-    (0, import_react139.createElement)(Detail2, { task: selected, detail: selectedDetail, detailStatus, detailError: selectedDetailError, roster, rolesById, allTasks, copy: copy2 }),
-    (0, import_react139.createElement)(
-      "div",
-      { className: "bt-activity-recent" },
-      (0, import_react139.createElement)("h3", null, copy2.recent),
-      activityRows.length > 0 ? activityRows : (0, import_react139.createElement)("p", { className: "bt-activity-detail-empty" }, copy2.empty)
-    )
-  );
-  return (0, import_react139.createElement)(
-    "section",
-    { className: "bt-team-activity", role: "dialog", "aria-modal": true, "aria-label": copy2.title, "data-leaving": leaving || void 0, "data-partial": partial || void 0 },
-    (0, import_react139.createElement)(DialogHead, { copy: copy2, onClose, dataMode, partial, roster }),
-    error ? (0, import_react139.createElement)("p", { className: "bt-activity-stale", role: "status" }, copy2.stale, (0, import_react139.createElement)("span", null, error)) : null,
-    lockReason ? (0, import_react139.createElement)("p", { className: "bt-activity-host-read-only", role: "status" }, copy2.readOnlyHost, (0, import_react139.createElement)("span", null, hostText(lockReason))) : null,
-    partial ? (0, import_react139.createElement)("p", { className: "bt-activity-partial-note", role: "status" }, `${copy2.partial}: ${warningMessages.join(" · ")}`) : null,
-    (0, import_react139.createElement)(
-      "div",
-      { className: "bt-activity-summary" },
-      (0, import_react139.createElement)("span", null, (0, import_react139.createElement)("b", null, String(data?.summary?.active ?? 0)), copy2.active),
-      (0, import_react139.createElement)("span", null, (0, import_react139.createElement)("b", null, String(data?.summary?.waiting ?? 0)), copy2.waiting),
-      (0, import_react139.createElement)("span", null, (0, import_react139.createElement)("b", null, String(data?.summary?.attention ?? 0)), copy2.attention),
-      (0, import_react139.createElement)("span", null, (0, import_react139.createElement)("b", null, String(data?.summary?.activity ?? 0)), copy2.activity)
-    ),
-    (0, import_react139.createElement)(RoleStrip, { roles, copy: copy2 }),
-    (0, import_react139.createElement)(
-      "div",
-      { className: "bt-activity-heat-wrap" },
-      (0, import_react139.createElement)("div", { className: "bt-activity-section-head" }, (0, import_react139.createElement)("span", null, copy2.sevenDay), (0, import_react139.createElement)("small", null, copy2.activityOnly)),
-      (0, import_react139.createElement)("div", { className: "bt-activity-heatmap", "aria-label": copy2.sevenDay }, heatmap)
-    ),
-    (0, import_react139.createElement)(
-      "div",
-      { className: "bt-activity-toolbar" },
-      (0, import_react139.createElement)(Filter, { label: copy2.role, value: filters.role ?? "all", allLabel: copy2.all, options: roles.map((role) => ({ value: role.id, label: role.role ? `${role.name} · ${role.role}` : role.name })), onChange: (value) => onFilter({ ...filters, role: value }) }),
-      (0, import_react139.createElement)(Filter, { label: copy2.source, value: filters.source ?? "all", allLabel: copy2.all, options: sourceKeys.map((source) => ({ value: source, label: sourceLabel2(source, copy2) })), onChange: (value) => onFilter({ ...filters, source: value }) }),
-      (0, import_react139.createElement)(Filter, { label: copy2.status, value: filters.status ?? "all", allLabel: copy2.all, options: statuses, onChange: (value) => onFilter({ ...filters, status: value }) }),
-      (0, import_react139.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-activity-attention", "aria-pressed": filters.attention === true, "data-active": filters.attention || void 0, onClick: () => onFilter({ ...filters, attention: !filters.attention }) }, copy2.waitingAttention)
-    ),
-    body
-  );
-}
-async function requestTaskDetail(callImpl, taskId) {
-  const value = await callImpl("task-detail", { taskId });
-  if (value?.taskId !== taskId) throw new Error("Task detail did not match the selected task");
-  if (resolveDataMode(value) === "unknown") throw new Error("Task detail data mode is missing or invalid");
-  return value;
-}
-var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-function trapDialogFocus(root) {
-  if (!root?.ownerDocument) return () => {
-  };
-  const document2 = root.ownerDocument;
-  const trigger = document2.activeElement;
-  const focusable = () => [...root.querySelectorAll(FOCUSABLE)].filter((element) => element.getAttribute("aria-hidden") !== "true" && element.closest("[inert]") === null);
-  const onKeyDown = (event) => {
-    if (event.key !== "Tab") return;
-    const items = focusable();
-    if (items.length === 0) {
-      event.preventDefault();
-      if (typeof root.focus === "function") root.focus();
-      return;
-    }
-    const first = items[0];
-    const last = items.at(-1);
-    const active = document2.activeElement;
-    if (event.shiftKey && (active === first || !root.contains(active))) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (active === last || !root.contains(active))) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-  document2.addEventListener("keydown", onKeyDown);
-  const initial = focusable()[0] ?? root;
-  if (typeof initial.focus === "function") initial.focus();
-  return () => {
-    document2.removeEventListener("keydown", onKeyDown);
-    if (trigger && trigger.isConnected !== false && typeof trigger.focus === "function") trigger.focus();
-  };
-}
-function TeamActivity({ roster, onClose = () => {
-}, callImpl = call, leaving = false }) {
-  const [data, setData] = (0, import_react139.useState)(null);
-  const [status, setStatus] = (0, import_react139.useState)("loading");
-  const [error, setError] = (0, import_react139.useState)("");
-  const [selectedId, setSelectedId] = (0, import_react139.useState)(null);
-  const [filters, setFilters] = (0, import_react139.useState)({ role: "all", source: "all", status: "all", attention: false });
-  const [detail3, setDetail] = (0, import_react139.useState)(null);
-  const [detailStatus, setDetailStatus] = (0, import_react139.useState)("idle");
-  const [detailError, setDetailError] = (0, import_react139.useState)("");
-  const detailRef = (0, import_react139.useRef)(null);
-  const layerRef = (0, import_react139.useRef)(null);
-  useEscape(onClose);
-  (0, import_react139.useEffect)(() => trapDialogFocus(layerRef.current), []);
-  (0, import_react139.useEffect)(() => {
-    let alive = true;
-    let loaded = false;
-    let inFlight = false;
-    const load = () => {
-      if (inFlight) return;
-      inFlight = true;
-      Promise.resolve().then(() => callImpl("team-activity")).then((value) => {
-        if (!alive) return;
-        if (resolveDataMode(value) === "unknown") throw new Error("Team activity data mode is missing or invalid");
-        loaded = true;
-        setData(value);
-        setStatus("ready");
-        setError("");
-      }).catch((failure) => {
-        if (!alive) return;
-        setError(String(failure?.message ?? failure));
-        if (!loaded) setStatus("error");
-      }).finally(() => {
-        inFlight = false;
-      });
-    };
-    load();
-    const timer = setInterval(load, 15e3);
-    window.addEventListener("focus", load);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-      window.removeEventListener("focus", load);
-    };
-  }, [callImpl]);
-  const visibleTasks = data === null ? [] : filterActivityModel(data, filters).tasks;
-  const selectedTask = visibleTasks.find((task) => task.id === selectedId) ?? visibleTasks[0];
-  const selectedTaskId = selectedTask?.id ?? null;
-  const selectedTaskVersion = selectedTask === void 0 ? "" : `${selectedTask.sourceStatus}:${selectedTask.evidenceState ?? ""}:${selectedTask.updatedAt ?? ""}`;
-  (0, import_react139.useEffect)(() => {
-    if (selectedTaskId === null) {
-      detailRef.current = null;
-      setDetail(null);
-      setDetailStatus("idle");
-      setDetailError("");
-      return void 0;
-    }
-    let alive = true;
-    setDetailStatus("loading");
-    setDetailError("");
-    Promise.resolve().then(() => requestTaskDetail(callImpl, selectedTaskId)).then((value) => {
-      if (!alive) return;
-      detailRef.current = value;
-      setDetail(value);
-      setDetailStatus("ready");
-    }).catch((failure) => {
-      if (!alive) return;
-      setDetailError(String(failure?.message ?? failure));
-      setDetailStatus(detailRef.current?.taskId === selectedTaskId ? "ready" : "error");
-    });
-    return () => {
-      alive = false;
-    };
-  }, [selectedTaskId, selectedTaskVersion, callImpl]);
-  return (0, import_react139.createElement)(
-    "div",
-    { ref: layerRef, className: "bt-activity-layer", "data-leaving": leaving || void 0 },
-    (0, import_react139.createElement)("div", { className: "bt-scrim", onMouseDown: onClose }),
-    (0, import_react139.createElement)(TeamActivityView, { data, roster, status, error, selectedId, filters, detail: detail3, detailStatus, detailError, onSelect: setSelectedId, onFilter: setFilters, onClose })
-  );
-}
-var TEAM_ACTIVITY_CSS = `
-.bt-activity-layer{position:fixed;inset:var(--dsh-frame-chrome-top,0px) 0 0;z-index:60;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;font-family:var(--bt-font)}
-.bt-activity-layer[data-leaving]{pointer-events:none}
-.bt-activity-layer[data-leaving] .bt-scrim{opacity:0;transition:opacity .16s ease-in}
-.bt-activity-layer[data-leaving]>[role=dialog]{animation:bt-dialog-sink .16s cubic-bezier(.4,0,1,1) forwards}
-.bt-team-activity{position:relative;display:flex;flex-direction:column;width:100%;height:100%;max-width:1600px;min-height:0;border:.5px solid var(--bt-line-2);border-radius:16px;background:var(--bt-main);color:var(--bt-ink);box-shadow:var(--bt-dialog-shadow);overflow:hidden;animation:bt-dialog-rise ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},bt-veil-in .22s ease-out}
-.bt-activity-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px 20px 12px;border-bottom:.5px solid var(--bt-line)}
-.bt-activity-head h2{margin:0;font-size:15px;line-height:20px;font-weight:600}.bt-activity-head p{margin:4px 0 0;color:var(--bt-ink-2);font-size:12px;line-height:16px}
-.bt-activity-head-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
-.bt-activity-mode{font-size:11px;line-height:16px;color:var(--bt-ink-2);border:1px solid var(--bt-line);border-radius:999px;padding:2px 8px;white-space:nowrap}
-.bt-activity-mode[data-mode=live]{border-color:color-mix(in srgb,var(--bt-green) 40%,var(--bt-line));color:var(--bt-green)}
-.bt-activity-mode[data-partial]{border-color:color-mix(in srgb,var(--bt-star) 40%,var(--bt-line));color:var(--bt-star)}
-.bt-activity-mode[data-host-locked]{border-color:color-mix(in srgb,var(--bt-danger) 40%,var(--bt-line));color:var(--bt-danger)}
-.bt-activity-close{flex:none}
-.bt-activity-stale,.bt-activity-partial-note,.bt-activity-host-read-only{display:flex;gap:8px;align-items:baseline;margin:0;padding:8px 20px;border-bottom:.5px solid var(--bt-line);font-size:12px;line-height:16px}
-.bt-activity-stale{background:var(--bt-danger-soft);color:var(--bt-danger)}.bt-activity-stale span{color:var(--bt-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-activity-partial-note,.bt-activity-host-read-only{background:var(--bt-tag-bg);color:var(--bt-ink-2)}.bt-activity-host-read-only{color:var(--bt-danger)}
-.bt-activity-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;padding:10px 20px;border-bottom:.5px solid var(--bt-line);background:var(--bt-card)}
-.bt-activity-summary span{display:flex;align-items:baseline;gap:5px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}.bt-activity-summary b{font-size:22px;line-height:28px;font-weight:600;color:var(--bt-ink);font-variant-numeric:tabular-nums}
-.bt-activity-roster-wrap,.bt-activity-heat-wrap{border-bottom:.5px solid var(--bt-line);padding:10px 20px}
-.bt-activity-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
-.bt-activity-section-head small{font-size:10px;line-height:12px;color:var(--bt-ink-3)}
-.bt-activity-roster{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
-.bt-activity-role{display:flex;flex:none;align-items:center;gap:8px;min-width:0;padding:4px 8px 4px 4px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card)}
-.bt-activity-role[data-main]{border-color:color-mix(in srgb,var(--bt-accent) 38%,var(--bt-line-2))}
-.bt-activity-role-copy{display:flex;min-width:0;flex-direction:column;gap:2px}.bt-activity-role-copy b{font-size:12px;line-height:16px;white-space:nowrap}.bt-activity-role-copy small{font-size:11px;line-height:16px;color:var(--bt-ink-3);white-space:nowrap}
-.bt-activity-role em{flex:none;font-style:normal;font-size:11px;line-height:16px;color:var(--bt-ink-3);border:1px solid var(--bt-line);border-radius:999px;padding:0 6px}.bt-activity-role[data-main] em{color:var(--bt-accent);border-color:color-mix(in srgb,var(--bt-accent) 38%,var(--bt-line))}
-.bt-activity-heatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.bt-activity-heat-cell{display:flex;flex-direction:column;gap:2px;align-items:center;min-width:0;padding:6px 2px;border-radius:6px;background:color-mix(in srgb,var(--bt-accent) calc(var(--bt-heat,0) * 12%),var(--bt-card));font-size:10px;line-height:12px;color:var(--bt-ink-2)}
-.bt-activity-heat-cell b{font-size:13px;line-height:18px;color:var(--bt-ink);font-variant-numeric:tabular-nums}
-.bt-activity-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:10px 20px;border-bottom:.5px solid var(--bt-line)}
-.bt-activity-filter{display:flex;flex-direction:column;gap:4px;font-size:11px;line-height:16px;color:var(--bt-ink-3)}
-.bt-activity-filter .bt-select{width:170px;min-width:170px;height:34px}
-.bt-activity-attention[data-active]{background:var(--bt-accent-soft);color:var(--bt-accent)}
-.bt-activity-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.8fr) minmax(190px,.65fr);min-height:0;flex:1;overflow:hidden;animation:bt-veil-in .22s ease-out}
-.bt-activity-list{padding:8px;border-right:.5px solid var(--bt-line);overflow:auto;min-width:0}
-.bt-activity-task{display:flex;width:100%;align-items:center;gap:8px;padding:8px;border:0;border-radius:8px;background:none;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
-.bt-activity-task:hover,.bt-activity-task[data-selected]{background:var(--bt-hover)}
-.bt-activity-task:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
-.bt-activity-task-main{display:flex;min-width:0;flex:1;flex-direction:column;gap:2px}
-.bt-activity-task-title{font-size:12px;line-height:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-activity-task-meta,.bt-activity-task-time{font-size:11px;line-height:16px;color:var(--bt-ink-3)}.bt-activity-task-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-activity-task-state{width:max-content;max-width:100%;font-size:11px;line-height:16px;color:var(--bt-ink-2);background:var(--bt-tag-bg);border-radius:999px;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt-activity-task-evidence{width:max-content;max-width:100%;font-size:11px;line-height:16px;color:var(--bt-ink-2);border:1px solid var(--bt-line);border-radius:999px;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt-activity-task-evidence[data-evidence-state=verified]{color:var(--bt-green);border-color:color-mix(in srgb,var(--bt-green) 42%,var(--bt-line))}.bt-activity-task-evidence[data-evidence-state=executed]{color:var(--bt-accent);border-color:color-mix(in srgb,var(--bt-accent) 42%,var(--bt-line))}.bt-activity-task-evidence[data-evidence-state=stale],.bt-activity-task-evidence[data-evidence-state=needs-review],.bt-activity-task-evidence[data-evidence-state=rework]{color:var(--bt-danger)}
-.bt-activity-task-state[data-status=waiting],.bt-activity-status[data-status=waiting]{color:var(--bt-star)}.bt-activity-task-state[data-status=reported],.bt-activity-task-state[data-status=blocked],.bt-activity-task-state[data-status=failed],.bt-activity-task-state[data-status=unknown],.bt-activity-status[data-status=reported],.bt-activity-status[data-status=blocked],.bt-activity-status[data-status=failed],.bt-activity-status[data-status=unknown]{color:var(--bt-danger)}
-.bt-activity-task-time{flex:none}
-.bt-activity-owner-mark{display:inline-flex;flex:none;align-items:center;justify-content:center;border-radius:999px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font-size:12px;font-weight:600}
-.bt-activity-detail{padding:16px;border-right:.5px solid var(--bt-line);overflow:auto;min-width:0}
-.bt-activity-detail-head{display:flex;gap:8px;align-items:center;margin-bottom:16px}.bt-activity-detail-head>div{display:flex;min-width:0;flex-direction:column;gap:2px}
-.bt-activity-detail-head b{font-size:13px;line-height:18px;overflow-wrap:anywhere}.bt-activity-detail-head span,.bt-activity-detail-head small{font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow-wrap:anywhere}.bt-activity-detail-head small[data-main]{color:var(--bt-accent)}
-.bt-activity-detail dl{display:flex;flex-direction:column;gap:10px;margin:0}.bt-activity-detail dl>div{display:flex;flex-direction:column;gap:2px}.bt-activity-detail dt{font-size:11px;line-height:16px;color:var(--bt-ink-3)}.bt-activity-detail dd{margin:0;font-size:12px;line-height:16px;color:var(--bt-ink-2);overflow-wrap:anywhere}
-.bt-task-detail-state{margin:0 0 12px;padding:8px 10px;border-radius:8px;background:var(--bt-tag-bg);font-size:11px;line-height:16px;color:var(--bt-ink-2);overflow-wrap:anywhere}.bt-task-detail-state[role=alert]{background:var(--bt-danger-soft);color:var(--bt-danger)}.bt-task-detail-state span{display:block;margin-top:2px;color:var(--bt-ink-2)}
-.bt-task-blockers{display:flex;flex-direction:column;gap:4px;margin:0;padding-left:16px}.bt-task-blockers li[data-kind=owner],.bt-task-blockers li[data-kind=failed-result],.bt-task-blockers li[data-kind=recovery]{color:var(--bt-danger)}
-.bt-task-section{margin-top:16px;padding-top:12px;border-top:.5px solid var(--bt-line)}.bt-task-section h4,.bt-trace-head h4{margin:0;font-size:12px;line-height:16px;font-weight:600}
-.bt-task-evidence-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}.bt-task-evidence{display:flex;width:100%;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card);color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}.bt-task-evidence:hover,.bt-task-evidence[data-selected]{background:var(--bt-hover)}.bt-task-evidence:focus-visible,.bt-trace-tab:focus-visible,.bt-trace-record:focus-visible,.bt-detail-control:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}.bt-task-evidence>span{display:flex;min-width:0;flex-direction:column;gap:2px}.bt-task-evidence b{font-size:12px;line-height:16px;overflow-wrap:anywhere}.bt-task-evidence span span,.bt-task-evidence small{font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow-wrap:anywhere}.bt-evidence-fact{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--bt-ink-2)!important}.bt-task-evidence em,.bt-trace-trust{flex:none;font-style:normal;font-size:11px;line-height:16px;color:var(--bt-ink-2);border:1px solid var(--bt-line);border-radius:999px;padding:0 6px}.bt-task-evidence[data-trust=verified] em,.bt-trace-trust[data-trust=verified]{color:var(--bt-green);border-color:color-mix(in srgb,var(--bt-green) 42%,var(--bt-line))}.bt-task-evidence[data-trust=executed] em,.bt-trace-trust[data-trust=executed]{color:var(--bt-accent);border-color:color-mix(in srgb,var(--bt-accent) 42%,var(--bt-line))}.bt-task-evidence[data-trust=reported] em,.bt-trace-trust[data-trust=reported]{color:var(--bt-star)}
-.bt-task-artifacts{display:flex;flex-direction:column;gap:6px;margin-top:8px}.bt-task-artifact{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:8px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card)}.bt-task-artifact b{font-size:12px;line-height:16px}.bt-task-artifact span{grid-column:1/-1}.bt-task-artifact small{grid-column:1/-1;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow-wrap:anywhere}
-.bt-task-checks{display:flex;flex-direction:column;gap:6px;margin:8px 0 0;padding:0;list-style:none}.bt-task-checks li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:8px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card)}.bt-task-checks b{font-size:12px;line-height:16px}.bt-task-checks span{grid-column:1/-1;font-size:11px;line-height:16px;color:var(--bt-ink-2);overflow-wrap:anywhere}.bt-task-checks small{grid-column:2;grid-row:1;font-size:11px;line-height:16px;color:var(--bt-ink-3)}.bt-task-checks li[data-status=verified] small{color:var(--bt-green)}.bt-task-checks li[data-status=pending] small{color:var(--bt-accent)}
-.bt-trace-explorer{margin-top:16px;padding-top:12px;border-top:.5px solid var(--bt-line)}.bt-trace-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.bt-trace-head small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt-trace-tabs{display:flex;gap:4px;margin-top:8px;padding:2px;border-radius:8px;background:var(--bt-tag-bg)}.bt-trace-tab{flex:1;border:0;border-radius:6px;padding:5px 7px;background:none;color:var(--bt-ink-2);font:inherit;font-size:11px;line-height:16px;cursor:pointer}.bt-trace-tab[aria-pressed=true]{background:var(--bt-card);color:var(--bt-ink);box-shadow:var(--bt-card-shadow)}
-.bt-trace-list,.bt-trace-relations{display:flex;flex-direction:column;gap:4px;margin-top:8px}.bt-trace-record{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:start;gap:4px 8px;width:100%;padding:7px 8px;border:0;border-radius:6px;background:var(--bt-card);color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}.bt-trace-record:hover,.bt-trace-record[data-selected]{background:var(--bt-hover)}.bt-trace-record-main{display:flex;min-width:0;flex-direction:column;gap:2px}.bt-trace-record-main b{font-size:12px;line-height:16px}.bt-trace-record-main span{color:var(--bt-ink-2);font-size:11px;line-height:16px;overflow-wrap:anywhere}.bt-trace-record-main small,.bt-trace-record time{font-size:11px;line-height:16px;color:var(--bt-ink-3)}.bt-trace-record time{white-space:nowrap}.bt-trace-relation{display:flex;gap:8px;padding:6px 8px;border-radius:6px;background:var(--bt-card);font-size:11px;line-height:16px}.bt-trace-relation b{flex:none;color:var(--bt-ink-3)}.bt-trace-relation span{min-width:0;overflow-wrap:anywhere}.bt-trace-note{margin:8px 0 0;font-size:11px;line-height:16px;color:var(--bt-ink-3)}
-.bt-activity-status{display:inline-block;font-size:11px;line-height:16px;color:var(--bt-ink-2);background:var(--bt-tag-bg);border-radius:999px;padding:0 6px}
-.bt-activity-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px!important;line-height:16px!important}
-.bt-activity-children{display:flex;flex-direction:column;gap:4px;margin:0;padding-left:16px}.bt-activity-warning dd{color:var(--bt-danger)}
-.bt-activity-recent{padding:16px;overflow:auto;min-width:0}.bt-activity-recent h3{margin:0 0 8px;font-size:13px;line-height:18px;font-weight:600}
-.bt-activity-record{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:8px 0;border-top:.5px solid var(--bt-line);font-size:12px;line-height:16px}.bt-activity-record b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt-activity-record span{grid-column:1/-1;color:var(--bt-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt-activity-record[data-kind=blocked] span,.bt-activity-record[data-kind=failed] span{color:var(--bt-danger)}.bt-activity-record time{color:var(--bt-ink-3);font-size:11px;line-height:16px}
-.bt-activity-skeleton{display:flex;flex-direction:column;gap:8px;padding:20px;animation:bt-veil-in .22s ease-out}.bt-activity-skeleton span{display:block;height:48px;border-radius:8px;background:var(--bt-tag-bg)}
-.bt-activity-empty,.bt-activity-no-task{padding:24px 20px}.bt-activity-detail-empty{padding:16px 12px;color:var(--bt-ink-3);font-size:12px;line-height:16px}.bt-activity-error{margin:0;padding:24px 20px}
-@media(max-width:760px){.bt-activity-layer{padding:0}.bt-team-activity{border-width:0;border-radius:0}.bt-activity-body{grid-template-columns:1fr;overflow:auto}.bt-activity-detail,.bt-activity-list{border-right:0;border-bottom:.5px solid var(--bt-line);overflow:visible}.bt-activity-recent{overflow:visible}.bt-activity-head,.bt-activity-roster-wrap,.bt-activity-heat-wrap,.bt-activity-toolbar,.bt-activity-stale,.bt-activity-partial-note,.bt-activity-host-read-only{padding-inline:14px}.bt-activity-head-meta{justify-content:flex-start}.bt-activity-head{gap:10px;flex-wrap:wrap}}
-@media(max-width:520px){.bt-activity-summary{grid-template-columns:repeat(2,1fr);gap:6px 1px}.bt-activity-heatmap{gap:4px}.bt-activity-heat-cell{padding:6px 1px}.bt-activity-section-head small{display:none}.bt-activity-filter{flex:1 1 42%}.bt-activity-filter .bt-select{width:100%;min-width:0}}
-@media(prefers-reduced-motion:reduce){.bt-team-activity,.bt-activity-layer .bt-scrim,.bt-activity-body,.bt-activity-skeleton{animation:bt-fade .12s ease-out!important}.bt-activity-layer[data-leaving]>[role=dialog],.bt-activity-layer[data-leaving] .bt-scrim{animation:bt-fade .12s ease-out reverse!important;transition:none!important}}
-`;
-
 // src/features/workflow/client/workflow-panel.js
-var import_react140 = require("react");
-var Dot3 = ({ tone }) => (0, import_react140.createElement)("i", { className: "bt-run-dot", "data-tone": tone || void 0, "aria-hidden": true });
-var Lamp = ({ state }) => (0, import_react140.createElement)("i", { className: "bt-rp-lamp", "data-s": state, "aria-hidden": true });
-var Mark = ({ member, bot, size = 20 }) => (0, import_react140.createElement)("span", { className: "bt-rp-mark" }, (0, import_react140.createElement)(BotMark, { look: memberLook(member.label, bot), size }));
+var import_react139 = require("react");
+var Dot3 = ({ tone }) => (0, import_react139.createElement)("i", { className: "bt-run-dot", "data-tone": tone || void 0, "aria-hidden": true });
+var Lamp = ({ state }) => (0, import_react139.createElement)("i", { className: "bt-rp-lamp", "data-s": state, "aria-hidden": true });
+var Mark = ({ member, bot, size = 20 }) => (0, import_react139.createElement)("span", { className: "bt-rp-mark" }, (0, import_react139.createElement)(BotMark, { look: memberLook(member.label, bot), size }));
 var countOf2 = (phase) => phase.members.length === 0 ? phaseLabel(phase.state) : `${phase.settled}/${phase.started}`;
 var rowState = (member) => member.state === "completed" ? "done" : member.state === "running" ? "live" : member.state;
 var fileLabel = (path3) => String(path3).split(/[\\/]/).pop() || String(path3);
-var copyText3 = async (text3) => {
+var copyText2 = async (text3) => {
   if (typeof navigator.clipboard?.writeText !== "function") return false;
   try {
     await navigator.clipboard.writeText(text3);
@@ -83885,26 +83174,26 @@ var runFacts = (run2) => {
     ...run2.tokens === void 0 ? [] : [t("{count} tokens", { count: fmtCount(run2.tokens) })]
   ].join(" · ");
 };
-var sect = (title, ...body) => (0, import_react140.createElement)("section", { className: "bt-rp-sect" }, (0, import_react140.createElement)("h3", { className: "bt-rp-sub" }, title), ...body);
+var sect = (title, ...body) => (0, import_react139.createElement)("section", { className: "bt-rp-sect" }, (0, import_react139.createElement)("h3", { className: "bt-rp-sub" }, title), ...body);
 function RunHead({ run: run2, controls, tools, actions }) {
   const files = run2.artifacts?.length ?? 0;
   const asking = run2.status === "running" && run2.asking !== void 0;
-  return (0, import_react140.createElement)(
+  return (0, import_react139.createElement)(
     "div",
     { className: "bt-rp-head" },
-    (0, import_react140.createElement)(
+    (0, import_react139.createElement)(
       "div",
       { className: "bt-rp-row" },
-      (0, import_react140.createElement)("span", { className: "bt-rp-status" }, (0, import_react140.createElement)(Dot3, { tone: runTone(run2) }), runLabel(run2)),
-      run2.ms > 0 ? (0, import_react140.createElement)("span", { className: "bt-rp-time" }, elapsedLabel(run2.ms)) : null
+      (0, import_react139.createElement)("span", { className: "bt-rp-status" }, (0, import_react139.createElement)(Dot3, { tone: runTone(run2) }), runLabel(run2)),
+      run2.ms > 0 ? (0, import_react139.createElement)("span", { className: "bt-rp-time" }, elapsedLabel(run2.ms)) : null
     ),
-    (0, import_react140.createElement)("h2", { className: "bt-rp-title", title: run2.name }, run2.name || t("Workflow")),
-    run2.description ? (0, import_react140.createElement)("p", { className: "bt-rp-desc" }, run2.description) : null,
-    resumeNote(run2) !== "" ? (0, import_react140.createElement)("p", { className: "bt-rp-resume" }, resumeNote(run2)) : null,
-    (0, import_react140.createElement)("p", { className: "bt-rp-meta" }, [runFacts(run2), files > 0 ? t("{count} files", { count: files }) : ""].filter(Boolean).join(" · ")),
-    (0, import_react140.createElement)(BudgetBar, { run: run2 }),
-    asking ? (0, import_react140.createElement)(BudgetQuestion, { run: run2, actions, className: "bt-rp-ask" }) : null,
-    controls || tools ? (0, import_react140.createElement)("div", { className: "bt-rp-actions" }, controls, tools ? (0, import_react140.createElement)("span", { className: "bt-rp-tools" }, tools) : null) : null
+    (0, import_react139.createElement)("h2", { className: "bt-rp-title", title: run2.name }, run2.name || t("Workflow")),
+    run2.description ? (0, import_react139.createElement)("p", { className: "bt-rp-desc" }, run2.description) : null,
+    resumeNote(run2) !== "" ? (0, import_react139.createElement)("p", { className: "bt-rp-resume" }, resumeNote(run2)) : null,
+    (0, import_react139.createElement)("p", { className: "bt-rp-meta" }, [runFacts(run2), files > 0 ? t("{count} files", { count: files }) : ""].filter(Boolean).join(" · ")),
+    (0, import_react139.createElement)(BudgetBar, { run: run2 }),
+    asking ? (0, import_react139.createElement)(BudgetQuestion, { run: run2, actions, className: "bt-rp-ask" }) : null,
+    controls || tools ? (0, import_react139.createElement)("div", { className: "bt-rp-actions" }, controls, tools ? (0, import_react139.createElement)("span", { className: "bt-rp-tools" }, tools) : null) : null
   );
 }
 function RunOutcome({ run: run2 }) {
@@ -83912,17 +83201,17 @@ function RunOutcome({ run: run2 }) {
     const wait = waitNote(run2);
     const lines3 = (run2.log ?? []).map((line) => line.text).filter(Boolean).slice(-3);
     if (wait === "" && lines3.length === 0) return null;
-    return (0, import_react140.createElement)(
-      import_react140.Fragment,
+    return (0, import_react139.createElement)(
+      import_react139.Fragment,
       null,
-      wait === "" ? null : sect(t("Waiting"), (0, import_react140.createElement)("p", { className: "bt-rp-text" }, wait)),
-      lines3.length === 0 ? null : sect(t("Progress"), ...lines3.map((line, index) => (0, import_react140.createElement)("p", { key: index, className: "bt-rp-text" }, line)))
+      wait === "" ? null : sect(t("Waiting"), (0, import_react139.createElement)("p", { className: "bt-rp-text" }, wait)),
+      lines3.length === 0 ? null : sect(t("Progress"), ...lines3.map((line, index) => (0, import_react139.createElement)("p", { key: index, className: "bt-rp-text" }, line)))
     );
   }
-  if (run2.status === "completed") return sect(t("Result"), (0, import_react140.createElement)("p", { className: "bt-rp-text" }, t("The run finished. Its result went back to the conversation.")));
+  if (run2.status === "completed") return sect(t("Result"), (0, import_react139.createElement)("p", { className: "bt-rp-text" }, t("The run finished. Its result went back to the conversation.")));
   if (run2.status === "failed") {
     const failed = (run2.phases ?? []).flatMap((phase) => phase.members.filter((member) => member.state === "failed").map((member) => member.label));
-    return sect(t("Needs a look"), (0, import_react140.createElement)(
+    return sect(t("Needs a look"), (0, import_react139.createElement)(
       "p",
       { className: "bt-rp-text bt-rp-bad" },
       failed.length > 0 ? `${t("{count} subagents failed", { count: failed.length })}: ${failed.join(", ")}` : t("The run stopped with an error.")
@@ -83930,7 +83219,7 @@ function RunOutcome({ run: run2 }) {
   }
   const brokeOff = (run2.phases ?? []).find((phase) => phase.state === "interrupted");
   const continued = typeof run2.resumedTo === "string" && run2.resumedTo !== "";
-  return sect(t("Where it broke off"), (0, import_react140.createElement)(
+  return sect(t("Where it broke off"), (0, import_react139.createElement)(
     "p",
     { className: "bt-rp-text" },
     [continued ? t("Continued as a new run") : "", brokeOff ? t("Interrupted in “{title}”", { title: brokeOff.title }) : "", reasonLabel(run2)].filter(Boolean).join(" · ")
@@ -83944,29 +83233,29 @@ function RunAsks({ run: run2 }) {
   if (holes2.length === 0 && questions.length === 0) return null;
   return sect(
     t("Questions and holes"),
-    holes2.map((hole) => (0, import_react140.createElement)(
+    holes2.map((hole) => (0, import_react139.createElement)(
       "div",
       { key: `h:${hole.name}`, className: "bt-rp-ask", "data-s": hole.state },
-      (0, import_react140.createElement)(
+      (0, import_react139.createElement)(
         "div",
         { className: "bt-rp-ask-h" },
-        (0, import_react140.createElement)("span", { className: "bt-rp-ask-k" }, t("Hole “{name}”", { name: hole.name })),
-        (0, import_react140.createElement)("span", { className: "bt-rp-ask-s" }, askWord(hole.state))
+        (0, import_react139.createElement)("span", { className: "bt-rp-ask-k" }, t("Hole “{name}”", { name: hole.name })),
+        (0, import_react139.createElement)("span", { className: "bt-rp-ask-s" }, askWord(hole.state))
       ),
-      hole.prompt ? (0, import_react140.createElement)("p", { className: "bt-rp-text" }, hole.prompt) : null
+      hole.prompt ? (0, import_react139.createElement)("p", { className: "bt-rp-text" }, hole.prompt) : null
     )),
-    questions.map((question) => (0, import_react140.createElement)(
+    questions.map((question) => (0, import_react139.createElement)(
       "div",
       { key: `q:${question.questionId}`, className: "bt-rp-ask", "data-s": question.state },
-      (0, import_react140.createElement)(
+      (0, import_react139.createElement)(
         "div",
         { className: "bt-rp-ask-h" },
-        (0, import_react140.createElement)("span", { className: "bt-rp-ask-k" }, question.label || t("Subagent")),
-        (0, import_react140.createElement)("span", { className: "bt-rp-ask-s" }, askWord(question.state))
+        (0, import_react139.createElement)("span", { className: "bt-rp-ask-k" }, question.label || t("Subagent")),
+        (0, import_react139.createElement)("span", { className: "bt-rp-ask-s" }, askWord(question.state))
       ),
-      (0, import_react140.createElement)("p", { className: "bt-rp-text" }, question.question),
-      question.evidence ? (0, import_react140.createElement)("p", { className: "bt-rp-text bt-rp-quiet" }, question.evidence) : null,
-      question.answer ? (0, import_react140.createElement)("p", { className: "bt-rp-text bt-rp-answer" }, question.answer) : null
+      (0, import_react139.createElement)("p", { className: "bt-rp-text" }, question.question),
+      question.evidence ? (0, import_react139.createElement)("p", { className: "bt-rp-text bt-rp-quiet" }, question.evidence) : null,
+      question.answer ? (0, import_react139.createElement)("p", { className: "bt-rp-text bt-rp-answer" }, question.answer) : null
     ))
   );
 }
@@ -83975,50 +83264,50 @@ var byUrgency2 = (members) => [...members].sort((a, b) => (URGENCY2[a.state] ?? 
 var needsEye = (state) => state === "active" || state === "failed" || state === "interrupted";
 function PhaseTimeline({ run: run2, bot }) {
   const phases = run2.phases ?? [];
-  const [open, setOpen] = (0, import_react140.useState)(() => new Set(phases.map((phase, index) => needsEye(phase.state) ? index : -1).filter((index) => index !== -1)));
+  const [open, setOpen] = (0, import_react139.useState)(() => new Set(phases.map((phase, index) => needsEye(phase.state) ? index : -1).filter((index) => index !== -1)));
   const toggle = (index) => setOpen((current2) => {
     const next = new Set(current2);
     if (next.has(index)) next.delete(index);
     else next.add(index);
     return next;
   });
-  return (0, import_react140.createElement)(
+  return (0, import_react139.createElement)(
     "div",
     { className: "bt-rp-timeline" },
-    phases.length === 0 ? (0, import_react140.createElement)("div", { className: "bt-rp-more" }, t("No phase yet")) : null,
+    phases.length === 0 ? (0, import_react139.createElement)("div", { className: "bt-rp-more" }, t("No phase yet")) : null,
     phases.map((phase, index) => {
       const shown = byUrgency2(phase.members).slice(0, 5);
       const rest = phase.members.length - shown.length;
       const isOpen = open.has(index);
-      return (0, import_react140.createElement)(
+      return (0, import_react139.createElement)(
         "div",
         { key: `${index}:${phase.title}`, className: "bt-rp-phase", "data-s": phase.state, "data-open": isOpen },
-        (0, import_react140.createElement)(
+        (0, import_react139.createElement)(
           "button",
           { type: "button", className: "bt-rp-phase-row", "aria-expanded": isOpen, onClick: () => toggle(index) },
-          (0, import_react140.createElement)(Lamp, { state: phase.state }),
-          (0, import_react140.createElement)("span", { className: "bt-rp-phase-title", title: phase.title }, phase.title || t("Workflow")),
-          (0, import_react140.createElement)(
+          (0, import_react139.createElement)(Lamp, { state: phase.state }),
+          (0, import_react139.createElement)("span", { className: "bt-rp-phase-title", title: phase.title }, phase.title || t("Workflow")),
+          (0, import_react139.createElement)(
             "span",
             { className: "bt-rp-phase-meta" },
-            phase.state === "done" && shown.length > 0 ? (0, import_react140.createElement)("span", { className: "bt-rp-stack" }, shown.slice(0, 3).map((member) => (0, import_react140.createElement)(Mark, { key: member.seq, member, bot, size: 16 }))) : null,
-            (0, import_react140.createElement)("span", { className: "bt-rp-phase-count", "data-tone": phase.failed > 0 ? "bad" : void 0 }, countOf2(phase)),
-            (0, import_react140.createElement)("span", { className: "bt-rp-chev" }, (0, import_react140.createElement)(ChevronDownIcon))
+            phase.state === "done" && shown.length > 0 ? (0, import_react139.createElement)("span", { className: "bt-rp-stack" }, shown.slice(0, 3).map((member) => (0, import_react139.createElement)(Mark, { key: member.seq, member, bot, size: 16 }))) : null,
+            (0, import_react139.createElement)("span", { className: "bt-rp-phase-count", "data-tone": phase.failed > 0 ? "bad" : void 0 }, countOf2(phase)),
+            (0, import_react139.createElement)("span", { className: "bt-rp-chev" }, (0, import_react139.createElement)(ChevronDownIcon))
           )
         ),
-        (0, import_react140.createElement)("div", { className: "bt-rp-members" }, (0, import_react140.createElement)(
+        (0, import_react139.createElement)("div", { className: "bt-rp-members" }, (0, import_react139.createElement)(
           "div",
           null,
-          phase.members.length === 0 ? (0, import_react140.createElement)("div", { className: "bt-rp-member bt-rp-member-empty" }, emptyPhase(phase)) : null,
-          shown.map((member) => (0, import_react140.createElement)(
+          phase.members.length === 0 ? (0, import_react139.createElement)("div", { className: "bt-rp-member bt-rp-member-empty" }, emptyPhase(phase)) : null,
+          shown.map((member) => (0, import_react139.createElement)(
             "div",
             { key: member.seq, className: "bt-rp-member", "data-s": rowState(member) },
-            (0, import_react140.createElement)(Mark, { member, bot }),
-            (0, import_react140.createElement)("span", { className: "bt-rp-member-name", title: member.label }, member.label || t("Subagent")),
-            (0, import_react140.createElement)("span", { className: "bt-rp-member-role" }, phase.detail ?? phase.title),
-            (0, import_react140.createElement)("span", { className: "bt-rp-member-state", "data-tone": member.state === "failed" ? "bad" : void 0 }, memberNote(member))
+            (0, import_react139.createElement)(Mark, { member, bot }),
+            (0, import_react139.createElement)("span", { className: "bt-rp-member-name", title: member.label }, member.label || t("Subagent")),
+            (0, import_react139.createElement)("span", { className: "bt-rp-member-role" }, phase.detail ?? phase.title),
+            (0, import_react139.createElement)("span", { className: "bt-rp-member-state", "data-tone": member.state === "failed" ? "bad" : void 0 }, memberNote(member))
           )),
-          rest > 0 ? (0, import_react140.createElement)("div", { className: "bt-rp-more" }, t("{count} more", { count: rest })) : null
+          rest > 0 ? (0, import_react139.createElement)("div", { className: "bt-rp-more" }, t("{count} more", { count: rest })) : null
         ))
       );
     })
@@ -84026,25 +83315,25 @@ function PhaseTimeline({ run: run2, bot }) {
 }
 function ArtifactChips({ run: run2 }) {
   const files = run2.artifacts ?? [];
-  if (files.length === 0) return (0, import_react140.createElement)("span", { className: "bt-run-empty" }, run2.status === "running" ? t("Files show once the run ends") : t("No files were produced"));
-  return files.map((path3) => (0, import_react140.createElement)("span", { key: path3, className: "bt-run-art", title: path3 }, (0, import_react140.createElement)(DiffIcon), (0, import_react140.createElement)("span", null, fileLabel(path3))));
+  if (files.length === 0) return (0, import_react139.createElement)("span", { className: "bt-run-empty" }, run2.status === "running" ? t("Files show once the run ends") : t("No files were produced"));
+  return files.map((path3) => (0, import_react139.createElement)("span", { key: path3, className: "bt-run-art", title: path3 }, (0, import_react139.createElement)(DiffIcon), (0, import_react139.createElement)("span", null, fileLabel(path3))));
 }
 function RunFiles({ run: run2 }) {
   const files = run2.artifacts ?? [];
-  if (files.length === 0) return (0, import_react140.createElement)("p", { className: "bt-rp-text" }, run2.status === "running" ? t("Files show once the run ends") : t("No files were produced"));
-  return (0, import_react140.createElement)("div", { className: "bt-rp-files" }, files.map((path3) => (0, import_react140.createElement)(
+  if (files.length === 0) return (0, import_react139.createElement)("p", { className: "bt-rp-text" }, run2.status === "running" ? t("Files show once the run ends") : t("No files were produced"));
+  return (0, import_react139.createElement)("div", { className: "bt-rp-files" }, files.map((path3) => (0, import_react139.createElement)(
     "div",
     { key: path3, className: "bt-rp-file", title: path3 },
-    (0, import_react140.createElement)("span", { className: "bt-rp-file-ico" }, (0, import_react140.createElement)(DiffIcon)),
-    (0, import_react140.createElement)("span", { className: "bt-rp-file-main" }, (0, import_react140.createElement)("span", { className: "bt-rp-file-name" }, fileLabel(path3)), (0, import_react140.createElement)("span", { className: "bt-rp-file-path" }, path3))
+    (0, import_react139.createElement)("span", { className: "bt-rp-file-ico" }, (0, import_react139.createElement)(DiffIcon)),
+    (0, import_react139.createElement)("span", { className: "bt-rp-file-main" }, (0, import_react139.createElement)("span", { className: "bt-rp-file-name" }, fileLabel(path3)), (0, import_react139.createElement)("span", { className: "bt-rp-file-path" }, path3))
   )));
 }
 var takesArguments = (def) => Object.entries(def?.params ?? {}).some(([, spec]) => spec?.required === true && !Object.hasOwn(spec ?? {}, "default"));
 function SavedWorkflows({ botId, actions }) {
-  const [list3, setList] = (0, import_react140.useState)([]);
-  const [armed, setArmed] = (0, import_react140.useState)(null);
+  const [list3, setList] = (0, import_react139.useState)([]);
+  const [armed, setArmed] = (0, import_react139.useState)(null);
   const keyOf3 = (def) => `${def.source}:${def.preset ?? ""}:${def.id}`;
-  (0, import_react140.useEffect)(() => {
+  (0, import_react139.useEffect)(() => {
     let active = true;
     const read = () => void call("workflow-definitions", { botId }).then((items) => {
       if (active && Array.isArray(items)) setList(items);
@@ -84057,7 +83346,7 @@ function SavedWorkflows({ botId, actions }) {
       definitionReaders.delete(read);
     };
   }, [botId]);
-  (0, import_react140.useEffect)(() => {
+  (0, import_react139.useEffect)(() => {
     if (armed === null) return void 0;
     const timer = setTimeout(() => setArmed(null), 3e3);
     return () => clearTimeout(timer);
@@ -84072,29 +83361,29 @@ function SavedWorkflows({ botId, actions }) {
       setArmed(null);
     }
   };
-  return sect(t("Saved workflows"), (0, import_react140.createElement)("div", { className: "bt-rp-saved" }, list3.map((def) => {
+  return sect(t("Saved workflows"), (0, import_react139.createElement)("div", { className: "bt-rp-saved" }, list3.map((def) => {
     const key = keyOf3(def);
-    return (0, import_react140.createElement)(
+    return (0, import_react139.createElement)(
       "div",
       { key, className: "bt-rp-saved-row" },
-      (0, import_react140.createElement)(
+      (0, import_react139.createElement)(
         "div",
         { className: "bt-rp-saved-main" },
-        (0, import_react140.createElement)("span", { className: "bt-rp-saved-name", title: `${def.id}.wf.js` }, def.name),
-        def.description ? (0, import_react140.createElement)("span", { className: "bt-rp-saved-desc" }, def.description) : null,
-        (0, import_react140.createElement)("span", { className: "bt-rp-saved-meta" }, sourceLabel(def.source), " · ", (0, import_react140.createElement)("span", { className: "bt-rp-saved-hash" }, hashPrefix(def.hash))),
-        def.phases?.length > 0 ? (0, import_react140.createElement)("span", { className: "bt-rp-saved-meta" }, t("{count} phases", { count: def.phases.length })) : null
+        (0, import_react139.createElement)("span", { className: "bt-rp-saved-name", title: `${def.id}.wf.js` }, def.name),
+        def.description ? (0, import_react139.createElement)("span", { className: "bt-rp-saved-desc" }, def.description) : null,
+        (0, import_react139.createElement)("span", { className: "bt-rp-saved-meta" }, sourceLabel(def.source), " · ", (0, import_react139.createElement)("span", { className: "bt-rp-saved-hash" }, hashPrefix(def.hash))),
+        def.phases?.length > 0 ? (0, import_react139.createElement)("span", { className: "bt-rp-saved-meta" }, t("{count} phases", { count: def.phases.length })) : null
       ),
-      (0, import_react140.createElement)(
+      (0, import_react139.createElement)(
         "div",
         { className: "bt-rp-saved-acts" },
-        actions.workflowRunDefinition === void 0 ? null : takesArguments(def) ? (0, import_react140.createElement)("span", { className: "bt-rp-saved-hint" }, t("Needs arguments; ask the Bot to run it.")) : (0, import_react140.createElement)("button", {
+        actions.workflowRunDefinition === void 0 ? null : takesArguments(def) ? (0, import_react139.createElement)("span", { className: "bt-rp-saved-hint" }, t("Needs arguments; ask the Bot to run it.")) : (0, import_react139.createElement)("button", {
           type: "button",
           className: "bt-soft bt-soft-sm",
           onClick: () => void actions.workflowRunDefinition(def.id, botId, def.source, def.preset)
         }, t("Run")),
         // A product recipe is read-only: the host refuses to remove it, so no button.
-        def.source === "product" ? null : (0, import_react140.createElement)("button", {
+        def.source === "product" ? null : (0, import_react139.createElement)("button", {
           type: "button",
           className: "bt-soft bt-soft-sm bt-run-danger",
           "data-armed": armed === key || void 0,
@@ -84111,7 +83400,7 @@ function SavedWorkflows({ botId, actions }) {
   })));
 }
 function RunDefinition({ run: run2, bot, actions }) {
-  const [copied, setCopied] = (0, import_react140.useState)(false);
+  const [copied, setCopied] = (0, import_react139.useState)(false);
   const phases = (run2.phases ?? []).map((phase) => phase.title);
   const source = run2.definitionSource !== void 0 ? [sourceLabel(run2.definitionSource), run2.definitionHash === void 0 ? "" : hashPrefix(run2.definitionHash)].filter(Boolean).join(" · ") : run2.definitionId ? `${t("Saved workflow")} (${run2.definitionId}.wf.js)` : t("This run");
   const args = run2.args !== null && typeof run2.args === "object" && !Array.isArray(run2.args) ? Object.entries(run2.args).map(([name, value]) => `${name}: ${argText(value)}`).join(", ") : void 0;
@@ -84124,99 +83413,99 @@ function RunDefinition({ run: run2, bot, actions }) {
     ...args === void 0 ? [] : [[t("Parameters"), args]]
   ];
   const copy2 = async () => {
-    setCopied(await copyText3(run2.script ?? ""));
+    setCopied(await copyText2(run2.script ?? ""));
     setTimeout(() => setCopied(false), 1500);
   };
-  return (0, import_react140.createElement)(
+  return (0, import_react139.createElement)(
     "div",
     { className: "bt-rp-def" },
-    facts2.map(([name, value]) => (0, import_react140.createElement)("dl", { key: name, className: "bt-rp-kv" }, (0, import_react140.createElement)("dt", null, name), (0, import_react140.createElement)("dd", { title: value }, value))),
+    facts2.map(([name, value]) => (0, import_react139.createElement)("dl", { key: name, className: "bt-rp-kv" }, (0, import_react139.createElement)("dt", null, name), (0, import_react139.createElement)("dd", { title: value }, value))),
     sect(
       t("Script"),
-      run2.script === void 0 ? (0, import_react140.createElement)("p", { className: "bt-rp-text" }, t("The script is no longer available")) : (0, import_react140.createElement)(
-        import_react140.Fragment,
+      run2.script === void 0 ? (0, import_react139.createElement)("p", { className: "bt-rp-text" }, t("The script is no longer available")) : (0, import_react139.createElement)(
+        import_react139.Fragment,
         null,
-        (0, import_react140.createElement)("pre", { className: "bt-rp-code", tabIndex: 0 }, run2.script),
-        (0, import_react140.createElement)(
+        (0, import_react139.createElement)("pre", { className: "bt-rp-code", tabIndex: 0 }, run2.script),
+        (0, import_react139.createElement)(
           "div",
           { className: "bt-rp-def-foot" },
-          (0, import_react140.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void copy2() }, (0, import_react140.createElement)(CopyIcon), copied ? t("Copied") : t("Copy script")),
-          actions.workflowSave === void 0 ? null : (0, import_react140.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowSave(run2.id, run2.sessionId) }, t("Save as workflow"))
+          (0, import_react139.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void copy2() }, (0, import_react139.createElement)(CopyIcon), copied ? t("Copied") : t("Copy script")),
+          actions.workflowSave === void 0 ? null : (0, import_react139.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowSave(run2.id, run2.sessionId) }, t("Save as workflow"))
         )
       )
     ),
-    (0, import_react140.createElement)(SavedWorkflows, { botId: bot?.id ?? run2.botId, actions })
+    (0, import_react139.createElement)(SavedWorkflows, { botId: bot?.id ?? run2.botId, actions })
   );
 }
 function RunPanelView({ runId, sessionId, bot, actions = {} }) {
-  const [tab, setTab] = (0, import_react140.useState)("run");
-  const [version, setVersion] = (0, import_react140.useState)(0);
+  const [tab, setTab] = (0, import_react139.useState)("run");
+  const [version, setVersion] = (0, import_react139.useState)(0);
   const run2 = useRun(runId, sessionId, { version });
-  (0, import_react140.useEffect)(() => {
+  (0, import_react139.useEffect)(() => {
     const reread = () => setVersion((current2) => current2 + 1);
     definitionReaders.add(reread);
     return () => definitionReaders.delete(reread);
   }, []);
   const own = rereadAfter(actions, () => setVersion((current2) => current2 + 1));
-  if (run2 === null) return (0, import_react140.createElement)("div", { className: "bt-rp bt-rp-empty" }, t("Loading"));
+  if (run2 === null) return (0, import_react139.createElement)("div", { className: "bt-rp bt-rp-empty" }, t("Loading"));
   const running = run2.status === "running";
   const files = run2.artifacts?.length ?? 0;
   const tabs = [["run", t("Run")], ["files", t("Artifacts")], ["definition", t("Definition")]];
-  return (0, import_react140.createElement)(
+  return (0, import_react139.createElement)(
     "div",
     { className: "bt-rp", role: "region", "aria-label": t("Workflow run") },
-    (0, import_react140.createElement)(
+    (0, import_react139.createElement)(
       "div",
       { className: "bt-rp-tabs", role: "tablist" },
-      tabs.map(([id, label2]) => (0, import_react140.createElement)("button", {
+      tabs.map(([id, label2]) => (0, import_react139.createElement)("button", {
         key: id,
         type: "button",
         role: "tab",
         "aria-selected": tab === id,
         className: "bt-rp-tab",
         onClick: () => setTab(id)
-      }, label2, id === "files" && files > 0 ? (0, import_react140.createElement)("span", { className: "bt-rp-tab-n" }, files) : null)),
-      actions.openRunMonitor === void 0 ? null : (0, import_react140.createElement)("button", {
+      }, label2, id === "files" && files > 0 ? (0, import_react139.createElement)("span", { className: "bt-rp-tab-n" }, files) : null)),
+      actions.openRunMonitor === void 0 ? null : (0, import_react139.createElement)("button", {
         type: "button",
         className: "bt-icon-btn",
         "aria-label": t("Monitor view"),
         title: t("Monitor view"),
         onClick: () => actions.openRunMonitor(run2.id, run2.sessionId ?? sessionId)
-      }, (0, import_react140.createElement)(MonitorIcon))
+      }, (0, import_react139.createElement)(MonitorIcon))
     ),
-    (0, import_react140.createElement)(
+    (0, import_react139.createElement)(
       "div",
       { className: "bt-rp-body" },
-      (0, import_react140.createElement)(RunHead, { run: run2, actions: own, controls: running ? (0, import_react140.createElement)(StopButton, { run: run2, actions: own }) : (0, import_react140.createElement)(RunActions, { run: run2, actions: own }) }),
-      tab === "run" ? (0, import_react140.createElement)(import_react140.Fragment, null, sect(t("Phases"), (0, import_react140.createElement)(PhaseTimeline, { run: run2, bot })), (0, import_react140.createElement)(RunOutcome, { run: run2 })) : null,
-      tab === "files" ? sect(t("Artifacts"), (0, import_react140.createElement)(RunFiles, { run: run2 })) : null,
-      tab === "definition" ? (0, import_react140.createElement)(RunDefinition, { run: run2, bot, actions: own }) : null
+      (0, import_react139.createElement)(RunHead, { run: run2, actions: own, controls: running ? (0, import_react139.createElement)(StopButton, { run: run2, actions: own }) : (0, import_react139.createElement)(RunActions, { run: run2, actions: own }) }),
+      tab === "run" ? (0, import_react139.createElement)(import_react139.Fragment, null, sect(t("Phases"), (0, import_react139.createElement)(PhaseTimeline, { run: run2, bot })), (0, import_react139.createElement)(RunOutcome, { run: run2 })) : null,
+      tab === "files" ? sect(t("Artifacts"), (0, import_react139.createElement)(RunFiles, { run: run2 })) : null,
+      tab === "definition" ? (0, import_react139.createElement)(RunDefinition, { run: run2, bot, actions: own }) : null
     )
   );
 }
 function PhaseColumns({ run: run2, bot }) {
   const phases = run2.phases ?? [];
   const columns2 = phases.map((phase, index) => {
-    const body = phase.members.length === 0 ? (0, import_react140.createElement)("div", { className: "bt-rm-wait" }, emptyPhase(phase)) : phase.members.map((member) => (0, import_react140.createElement)(
+    const body = phase.members.length === 0 ? (0, import_react139.createElement)("div", { className: "bt-rm-wait" }, emptyPhase(phase)) : phase.members.map((member) => (0, import_react139.createElement)(
       "div",
       { key: member.seq, className: "bt-rm-agent", "data-s": rowState(member), title: `${member.label} · ${memberNote(member)}` },
-      (0, import_react140.createElement)(Mark, { member, bot, size: 18 }),
-      (0, import_react140.createElement)("span", { className: "bt-rm-name" }, member.label || t("Subagent")),
-      (0, import_react140.createElement)(
+      (0, import_react139.createElement)(Mark, { member, bot, size: 18 }),
+      (0, import_react139.createElement)("span", { className: "bt-rm-name" }, member.label || t("Subagent")),
+      (0, import_react139.createElement)(
         "span",
         { className: "bt-rm-state", role: "img", "aria-label": memberNote(member) },
-        member.state === "completed" ? (0, import_react140.createElement)(CheckIcon) : member.state === "running" ? (0, import_react140.createElement)("i", { className: "bt-rm-live" }) : member.state === "failed" ? (0, import_react140.createElement)("i", { className: "bt-rm-fail" }) : null
+        member.state === "completed" ? (0, import_react139.createElement)(CheckIcon) : member.state === "running" ? (0, import_react139.createElement)("i", { className: "bt-rm-live" }) : member.state === "failed" ? (0, import_react139.createElement)("i", { className: "bt-rm-fail" }) : null
       )
     ));
-    return (0, import_react140.createElement)(
+    return (0, import_react139.createElement)(
       "div",
       { key: `${index}:${phase.title}`, className: "bt-rm-col", "data-s": phase.state },
-      (0, import_react140.createElement)("div", { className: "bt-rm-col-h" }, (0, import_react140.createElement)(Lamp, { state: phase.state }), (0, import_react140.createElement)("span", { className: "bt-rm-count" }, countOf2(phase))),
-      (0, import_react140.createElement)("div", { className: "bt-rm-col-t", title: phase.title }, phase.title || t("Workflow")),
-      (0, import_react140.createElement)("div", { className: "bt-rm-col-body" }, body)
+      (0, import_react139.createElement)("div", { className: "bt-rm-col-h" }, (0, import_react139.createElement)(Lamp, { state: phase.state }), (0, import_react139.createElement)("span", { className: "bt-rm-count" }, countOf2(phase))),
+      (0, import_react139.createElement)("div", { className: "bt-rm-col-t", title: phase.title }, phase.title || t("Workflow")),
+      (0, import_react139.createElement)("div", { className: "bt-rm-col-body" }, body)
     );
   });
-  return (0, import_react140.createElement)("div", { className: "bt-rm-grid", style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(128px,1fr))` } }, columns2);
+  return (0, import_react139.createElement)("div", { className: "bt-rm-grid", style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(128px,1fr))` } }, columns2);
 }
 var progressOf2 = (item) => {
   const number2 = item.number ?? (item.phase && item.phase.total > 0 ? item.phase.index + 1 : void 0);
@@ -84226,40 +83515,40 @@ var progressOf2 = (item) => {
 function RunMonitor({ run: run2, bot, runs, actions }) {
   const others = runs.filter((item) => item.id !== run2.id);
   const files = run2.artifacts?.length ?? 0;
-  return (0, import_react140.createElement)(
-    import_react140.Fragment,
+  return (0, import_react139.createElement)(
+    import_react139.Fragment,
     null,
-    (0, import_react140.createElement)(
+    (0, import_react139.createElement)(
       "div",
       { className: "bt-rm-head" },
-      (0, import_react140.createElement)(
+      (0, import_react139.createElement)(
         "div",
         { className: "bt-rm-title" },
-        (0, import_react140.createElement)(
+        (0, import_react139.createElement)(
           "div",
           { className: "bt-rp-row" },
-          (0, import_react140.createElement)("span", { className: "bt-rp-status" }, (0, import_react140.createElement)(Dot3, { tone: runTone(run2) }), runLabel(run2)),
-          run2.ms > 0 ? (0, import_react140.createElement)("span", { className: "bt-rp-time" }, elapsedLabel(run2.ms)) : null
+          (0, import_react139.createElement)("span", { className: "bt-rp-status" }, (0, import_react139.createElement)(Dot3, { tone: runTone(run2) }), runLabel(run2)),
+          run2.ms > 0 ? (0, import_react139.createElement)("span", { className: "bt-rp-time" }, elapsedLabel(run2.ms)) : null
         ),
-        (0, import_react140.createElement)("h2", { className: "bt-rp-title" }, run2.name || t("Workflow")),
-        (0, import_react140.createElement)("p", { className: "bt-rp-meta" }, [runFacts(run2), files > 0 ? t("{count} files", { count: files }) : ""].filter(Boolean).join(" · ")),
-        (0, import_react140.createElement)(BudgetBar, { run: run2 }),
-        run2.status === "running" && run2.asking !== void 0 ? (0, import_react140.createElement)(BudgetQuestion, { run: run2, actions, className: "bt-rp-ask" }) : null
+        (0, import_react139.createElement)("h2", { className: "bt-rp-title" }, run2.name || t("Workflow")),
+        (0, import_react139.createElement)("p", { className: "bt-rp-meta" }, [runFacts(run2), files > 0 ? t("{count} files", { count: files }) : ""].filter(Boolean).join(" · ")),
+        (0, import_react139.createElement)(BudgetBar, { run: run2 }),
+        run2.status === "running" && run2.asking !== void 0 ? (0, import_react139.createElement)(BudgetQuestion, { run: run2, actions, className: "bt-rp-ask" }) : null
       ),
-      (0, import_react140.createElement)(
+      (0, import_react139.createElement)(
         "div",
         { className: "bt-rm-acts" },
-        run2.status === "running" && actions.stopWorkflow !== void 0 ? (0, import_react140.createElement)(StopButton, { run: run2, actions }) : null,
-        actions.openRunDetail === void 0 ? null : (0, import_react140.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openRunDetail(run2.id, run2.sessionId) }, (0, import_react140.createElement)(ExpandIcon), t("Run detail")),
-        (0, import_react140.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Close"), title: t("Close"), onClick: () => actions.closeRunSurface?.() }, (0, import_react140.createElement)(CloseIcon))
+        run2.status === "running" && actions.stopWorkflow !== void 0 ? (0, import_react139.createElement)(StopButton, { run: run2, actions }) : null,
+        actions.openRunDetail === void 0 ? null : (0, import_react139.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openRunDetail(run2.id, run2.sessionId) }, (0, import_react139.createElement)(ExpandIcon), t("Run detail")),
+        (0, import_react139.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Close"), title: t("Close"), onClick: () => actions.closeRunSurface?.() }, (0, import_react139.createElement)(CloseIcon))
       )
     ),
-    others.length > 0 ? (0, import_react140.createElement)(
+    others.length > 0 ? (0, import_react139.createElement)(
       "div",
       { className: "bt-rm-runs", role: "group", "aria-label": t("Workflow runs") },
       [run2, ...others].map((item) => {
         const progress = progressOf2(item);
-        return (0, import_react140.createElement)("button", {
+        return (0, import_react139.createElement)("button", {
           key: item.id,
           type: "button",
           className: "bt-rm-run",
@@ -84267,23 +83556,23 @@ function RunMonitor({ run: run2, bot, runs, actions }) {
           onClick: () => {
             if (item.id !== run2.id) actions.openRunMonitor?.(item.id, item.sessionId);
           }
-        }, (0, import_react140.createElement)(Dot3, { tone: runTone(item) }), (0, import_react140.createElement)("span", null, item.name), progress ? (0, import_react140.createElement)("span", { className: "bt-rm-run-p" }, progress) : null);
+        }, (0, import_react139.createElement)(Dot3, { tone: runTone(item) }), (0, import_react139.createElement)("span", null, item.name), progress ? (0, import_react139.createElement)("span", { className: "bt-rm-run-p" }, progress) : null);
       })
     ) : null,
-    (0, import_react140.createElement)("div", { className: "bt-rm-cols" }, (0, import_react140.createElement)(PhaseColumns, { run: run2, bot })),
-    (0, import_react140.createElement)(RunAsks, { run: run2 }),
-    (0, import_react140.createElement)(
+    (0, import_react139.createElement)("div", { className: "bt-rm-cols" }, (0, import_react139.createElement)(PhaseColumns, { run: run2, bot })),
+    (0, import_react139.createElement)(RunAsks, { run: run2 }),
+    (0, import_react139.createElement)(
       "div",
       { className: "bt-rm-foot" },
-      (0, import_react140.createElement)("div", { className: "bt-swim-arts" }, (0, import_react140.createElement)(ArtifactChips, { run: run2 })),
-      (0, import_react140.createElement)("div", { className: "bt-rm-foot-acts" }, run2.status === "running" ? null : (0, import_react140.createElement)(RunActions, { run: run2, actions }))
+      (0, import_react139.createElement)("div", { className: "bt-swim-arts" }, (0, import_react139.createElement)(ArtifactChips, { run: run2 })),
+      (0, import_react139.createElement)("div", { className: "bt-rm-foot-acts" }, run2.status === "running" ? null : (0, import_react139.createElement)(RunActions, { run: run2, actions }))
     )
   );
 }
 function RunDetail({ run: run2, bot, actions }) {
   const phases = run2.phases ?? [];
-  const [open, setOpen] = (0, import_react140.useState)(() => new Set(phases.map((phase, index) => needsEye(phase.state) ? index : -1).filter((index) => index !== -1)));
-  const main = (0, import_react140.useRef)(null);
+  const [open, setOpen] = (0, import_react139.useState)(() => new Set(phases.map((phase, index) => needsEye(phase.state) ? index : -1).filter((index) => index !== -1)));
+  const main = (0, import_react139.useRef)(null);
   const jump = (index) => {
     setOpen((current2) => /* @__PURE__ */ new Set([...current2, index]));
     nextFrame(() => {
@@ -84298,72 +83587,72 @@ function RunDetail({ run: run2, bot, actions }) {
     [run2.tokens === void 0 ? "—" : fmtCount(run2.tokens), t("Tokens")],
     [run2.artifacts?.length ?? 0, t("Artifacts")]
   ];
-  return (0, import_react140.createElement)(
-    import_react140.Fragment,
+  return (0, import_react139.createElement)(
+    import_react139.Fragment,
     null,
-    (0, import_react140.createElement)(
+    (0, import_react139.createElement)(
       "div",
       { className: "bt-rd-bar" },
-      (0, import_react140.createElement)("span", { className: "bt-rp-status" }, (0, import_react140.createElement)(Dot3, { tone: runTone(run2) }), runLabel(run2)),
-      (0, import_react140.createElement)(
+      (0, import_react139.createElement)("span", { className: "bt-rp-status" }, (0, import_react139.createElement)(Dot3, { tone: runTone(run2) }), runLabel(run2)),
+      (0, import_react139.createElement)(
         "div",
         { className: "bt-rd-id" },
-        (0, import_react140.createElement)("div", { className: "bt-rd-title", title: run2.name }, run2.name || t("Workflow")),
-        resumeNote(run2) !== "" ? (0, import_react140.createElement)("div", { className: "bt-rp-resume" }, resumeNote(run2)) : null,
-        (0, import_react140.createElement)("div", { className: "bt-rd-meta" }, runFacts(run2))
+        (0, import_react139.createElement)("div", { className: "bt-rd-title", title: run2.name }, run2.name || t("Workflow")),
+        resumeNote(run2) !== "" ? (0, import_react139.createElement)("div", { className: "bt-rp-resume" }, resumeNote(run2)) : null,
+        (0, import_react139.createElement)("div", { className: "bt-rd-meta" }, runFacts(run2))
       ),
-      (0, import_react140.createElement)(
+      (0, import_react139.createElement)(
         "div",
         { className: "bt-rd-bar-acts" },
-        phases.length === 0 ? null : (0, import_react140.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => setOpen(all ? /* @__PURE__ */ new Set() : new Set(phases.map((_, index) => index))) }, all ? t("Collapse all") : t("Expand all")),
-        (0, import_react140.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Close"), title: t("Close"), onClick: () => actions.closeRunSurface?.() }, (0, import_react140.createElement)(CloseIcon))
+        phases.length === 0 ? null : (0, import_react139.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => setOpen(all ? /* @__PURE__ */ new Set() : new Set(phases.map((_, index) => index))) }, all ? t("Collapse all") : t("Expand all")),
+        (0, import_react139.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Close"), title: t("Close"), onClick: () => actions.closeRunSurface?.() }, (0, import_react139.createElement)(CloseIcon))
       )
     ),
-    (0, import_react140.createElement)(
+    (0, import_react139.createElement)(
       "div",
       { className: "bt-rd-body" },
-      (0, import_react140.createElement)(
+      (0, import_react139.createElement)(
         "nav",
         { className: "bt-rd-rail", "aria-label": t("Phases") },
-        (0, import_react140.createElement)("div", { className: "bt-rd-rail-h" }, t("Phases")),
-        phases.map((phase, index) => (0, import_react140.createElement)("button", {
+        (0, import_react139.createElement)("div", { className: "bt-rd-rail-h" }, t("Phases")),
+        phases.map((phase, index) => (0, import_react139.createElement)("button", {
           key: index,
           type: "button",
           className: "bt-rd-item",
           "data-s": phase.state,
           "aria-current": phase.state === "active" ? "step" : void 0,
           onClick: () => jump(index)
-        }, (0, import_react140.createElement)(Lamp, { state: phase.state }), (0, import_react140.createElement)("span", { className: "bt-rd-n" }, String(index + 1).padStart(2, "0")), (0, import_react140.createElement)("span", { className: "bt-rd-t" }, phase.title || t("Workflow")), (0, import_react140.createElement)("span", { className: "bt-rd-c" }, countOf2(phase))))
+        }, (0, import_react139.createElement)(Lamp, { state: phase.state }), (0, import_react139.createElement)("span", { className: "bt-rd-n" }, String(index + 1).padStart(2, "0")), (0, import_react139.createElement)("span", { className: "bt-rd-t" }, phase.title || t("Workflow")), (0, import_react139.createElement)("span", { className: "bt-rd-c" }, countOf2(phase))))
       ),
-      (0, import_react140.createElement)(
+      (0, import_react139.createElement)(
         "div",
         { className: "bt-rd-main", ref: main },
-        (0, import_react140.createElement)(
+        (0, import_react139.createElement)(
           "div",
           { className: "bt-rd-sum" },
-          (0, import_react140.createElement)("div", { className: "bt-rd-stats" }, stats.map(([value, label2]) => (0, import_react140.createElement)("div", { key: label2, className: "bt-rd-stat" }, (0, import_react140.createElement)("b", null, value), (0, import_react140.createElement)("span", null, label2)))),
-          (0, import_react140.createElement)(
+          (0, import_react139.createElement)("div", { className: "bt-rd-stats" }, stats.map(([value, label2]) => (0, import_react139.createElement)("div", { key: label2, className: "bt-rd-stat" }, (0, import_react139.createElement)("b", null, value), (0, import_react139.createElement)("span", null, label2)))),
+          (0, import_react139.createElement)(
             "div",
             { className: "bt-rd-hist", role: "img", "aria-label": t("Subagents per phase") },
-            phases.map((phase, index) => (0, import_react140.createElement)("i", { key: index, "data-s": phase.state, style: { height: `${4 + Math.round(phase.members.length / largest * 28)}px` }, title: `${phase.title} · ${phase.members.length}` }))
+            phases.map((phase, index) => (0, import_react139.createElement)("i", { key: index, "data-s": phase.state, style: { height: `${4 + Math.round(phase.members.length / largest * 28)}px` }, title: `${phase.title} · ${phase.members.length}` }))
           )
         ),
-        (0, import_react140.createElement)("div", { className: "bt-rd-budget" }, (0, import_react140.createElement)(BudgetBar, { run: run2 })),
-        (0, import_react140.createElement)(
+        (0, import_react139.createElement)("div", { className: "bt-rd-budget" }, (0, import_react139.createElement)(BudgetBar, { run: run2 })),
+        (0, import_react139.createElement)(
           "div",
           { className: "bt-rd-cards" },
-          phases.length === 0 ? (0, import_react140.createElement)("div", { className: "bt-rd-none" }, t("No phase yet")) : null,
+          phases.length === 0 ? (0, import_react139.createElement)("div", { className: "bt-rd-none" }, t("No phase yet")) : null,
           phases.map((phase, index) => {
             const isOpen = open.has(index);
-            const ticks = phase.members.slice(0, 60).map((member) => (0, import_react140.createElement)("i", {
+            const ticks = phase.members.slice(0, 60).map((member) => (0, import_react139.createElement)("i", {
               key: member.seq,
               className: "bt-rd-tick",
               "data-s": member.state === "completed" ? "done" : member.state === "running" ? "live" : member.state === "failed" ? "bad" : "wait"
             }));
-            return (0, import_react140.createElement)(
+            return (0, import_react139.createElement)(
               "section",
               { key: index, className: "bt-rd-card", "data-phase": index, "data-s": phase.state, "data-open": isOpen },
-              (0, import_react140.createElement)(
+              (0, import_react139.createElement)(
                 "button",
                 { type: "button", className: "bt-rd-card-h", "aria-expanded": isOpen, onClick: () => setOpen((current2) => {
                   const next = new Set(current2);
@@ -84371,79 +83660,79 @@ function RunDetail({ run: run2, bot, actions }) {
                   else next.add(index);
                   return next;
                 }) },
-                (0, import_react140.createElement)("span", { className: "bt-rd-num" }, String(index + 1).padStart(2, "0")),
-                (0, import_react140.createElement)("span", { className: "bt-rd-card-t" }, phase.title || t("Workflow")),
-                (0, import_react140.createElement)("span", { className: "bt-rd-card-s" }, (0, import_react140.createElement)(Lamp, { state: phase.state }), phaseLabel(phase.state)),
-                phase.members.length > 0 ? (0, import_react140.createElement)("span", { className: "bt-rd-card-m" }, countOf2(phase)) : null,
-                (0, import_react140.createElement)("span", { className: "bt-rp-chev" }, (0, import_react140.createElement)(ChevronDownIcon))
+                (0, import_react139.createElement)("span", { className: "bt-rd-num" }, String(index + 1).padStart(2, "0")),
+                (0, import_react139.createElement)("span", { className: "bt-rd-card-t" }, phase.title || t("Workflow")),
+                (0, import_react139.createElement)("span", { className: "bt-rd-card-s" }, (0, import_react139.createElement)(Lamp, { state: phase.state }), phaseLabel(phase.state)),
+                phase.members.length > 0 ? (0, import_react139.createElement)("span", { className: "bt-rd-card-m" }, countOf2(phase)) : null,
+                (0, import_react139.createElement)("span", { className: "bt-rp-chev" }, (0, import_react139.createElement)(ChevronDownIcon))
               ),
-              (0, import_react140.createElement)(
+              (0, import_react139.createElement)(
                 "div",
                 { className: "bt-rd-card-b" },
-                (0, import_react140.createElement)("div", { className: "bt-rd-ticks" }, ticks),
-                (0, import_react140.createElement)(
+                (0, import_react139.createElement)("div", { className: "bt-rd-ticks" }, ticks),
+                (0, import_react139.createElement)(
                   "div",
                   { className: "bt-rd-grid" },
-                  phase.members.length === 0 ? (0, import_react140.createElement)("div", { className: "bt-rd-none" }, emptyPhase(phase)) : null,
-                  phase.members.map((member) => (0, import_react140.createElement)(
+                  phase.members.length === 0 ? (0, import_react139.createElement)("div", { className: "bt-rd-none" }, emptyPhase(phase)) : null,
+                  phase.members.map((member) => (0, import_react139.createElement)(
                     "div",
                     { key: member.seq, className: "bt-rd-cell", "data-s": rowState(member) },
-                    (0, import_react140.createElement)(Mark, { member, bot }),
-                    (0, import_react140.createElement)("span", { className: "bt-rd-cell-main" }, (0, import_react140.createElement)("span", { className: "bt-rd-cell-name", title: member.label }, member.label || t("Subagent")), (0, import_react140.createElement)("span", { className: "bt-rd-cell-role" }, phase.detail ?? phase.title)),
-                    (0, import_react140.createElement)("span", { className: "bt-rd-cell-state", "data-tone": member.state === "failed" ? "bad" : void 0 }, memberNote(member))
+                    (0, import_react139.createElement)(Mark, { member, bot }),
+                    (0, import_react139.createElement)("span", { className: "bt-rd-cell-main" }, (0, import_react139.createElement)("span", { className: "bt-rd-cell-name", title: member.label }, member.label || t("Subagent")), (0, import_react139.createElement)("span", { className: "bt-rd-cell-role" }, phase.detail ?? phase.title)),
+                    (0, import_react139.createElement)("span", { className: "bt-rd-cell-state", "data-tone": member.state === "failed" ? "bad" : void 0 }, memberNote(member))
                   ))
                 )
               )
             );
           })
         ),
-        (0, import_react140.createElement)("div", { className: "bt-rd-outcome" }, (0, import_react140.createElement)(RunAsks, { run: run2 }), (0, import_react140.createElement)(RunOutcome, { run: run2 }))
+        (0, import_react139.createElement)("div", { className: "bt-rd-outcome" }, (0, import_react139.createElement)(RunAsks, { run: run2 }), (0, import_react139.createElement)(RunOutcome, { run: run2 }))
       )
     ),
-    (0, import_react140.createElement)(
+    (0, import_react139.createElement)(
       "div",
       { className: "bt-rd-foot" },
-      (0, import_react140.createElement)("div", { className: "bt-swim-arts" }, (0, import_react140.createElement)(ArtifactChips, { run: run2 })),
-      (0, import_react140.createElement)("div", { className: "bt-rm-foot-acts" }, run2.status === "running" ? (0, import_react140.createElement)(StopButton, { run: run2, actions }) : (0, import_react140.createElement)(RunActions, { run: run2, actions }))
+      (0, import_react139.createElement)("div", { className: "bt-swim-arts" }, (0, import_react139.createElement)(ArtifactChips, { run: run2 })),
+      (0, import_react139.createElement)("div", { className: "bt-rm-foot-acts" }, run2.status === "running" ? (0, import_react139.createElement)(StopButton, { run: run2, actions }) : (0, import_react139.createElement)(RunActions, { run: run2, actions }))
     )
   );
 }
 function RunSurface({ surface, runs = [], roster, leaving = false, actions = {} }) {
-  const ref = (0, import_react140.useRef)(null);
-  const [version, setVersion] = (0, import_react140.useState)(0);
+  const ref = (0, import_react139.useRef)(null);
+  const [version, setVersion] = (0, import_react139.useState)(0);
   const run2 = useRun(surface.runId, surface.sessionId, { version });
   const loaded = run2 !== null;
-  (0, import_react140.useEffect)(() => loaded ? trapDialogFocus(ref.current) : void 0, [surface.surface, surface.runId, loaded]);
+  (0, import_react139.useEffect)(() => loaded ? trapDialogFocus(ref.current) : void 0, [surface.surface, surface.runId, loaded]);
   const close = () => actions.closeRunSurface?.();
   useEscape(close, !leaving);
   const own = rereadAfter(actions, () => setVersion((current2) => current2 + 1));
   const bot = roster.byId?.[surface.botId] ?? roster.byId?.[run2?.botId] ?? roster.byId?.[surface.sessionId];
   const monitor = surface.surface === "monitor";
-  const dialog = run2 === null ? (0, import_react140.createElement)("div", { className: "bt-run-dialog bt-rm bt-rp-empty", role: "dialog", "aria-modal": true, "aria-label": t("Loading"), tabIndex: -1 }, t("Loading")) : (0, import_react140.createElement)(
+  const dialog = run2 === null ? (0, import_react139.createElement)("div", { className: "bt-run-dialog bt-rm bt-rp-empty", role: "dialog", "aria-modal": true, "aria-label": t("Loading"), tabIndex: -1 }, t("Loading")) : (0, import_react139.createElement)(
     "div",
     { className: `bt-run-dialog ${monitor ? "bt-rm" : "bt-rd"}`, role: "dialog", "aria-modal": true, "aria-label": monitor ? t("Monitor view") : t("Run detail") },
     // Keyed by the run: another run starts with its own open phases.
-    monitor ? (0, import_react140.createElement)(RunMonitor, { key: run2.id, run: run2, bot, runs, actions: own }) : (0, import_react140.createElement)(RunDetail, { key: run2.id, run: run2, bot, actions: own })
+    monitor ? (0, import_react139.createElement)(RunMonitor, { key: run2.id, run: run2, bot, runs, actions: own }) : (0, import_react139.createElement)(RunDetail, { key: run2.id, run: run2, bot, actions: own })
   );
-  return (0, import_react140.createElement)(
+  return (0, import_react139.createElement)(
     "div",
     { ref, className: "bt-run-layer", "data-leaving": leaving || void 0 },
-    (0, import_react140.createElement)("div", { className: "bt-scrim", onMouseDown: close }),
+    (0, import_react139.createElement)("div", { className: "bt-scrim", onMouseDown: close }),
     dialog
   );
 }
 function RunSaveDialog({ target, leaving = false, actions = {} }) {
-  const ref = (0, import_react140.useRef)(null);
-  const seeded = (0, import_react140.useRef)(null);
-  (0, import_react140.useEffect)(() => trapDialogFocus(ref.current), [target.runId]);
+  const ref = (0, import_react139.useRef)(null);
+  const seeded = (0, import_react139.useRef)(null);
+  (0, import_react139.useEffect)(() => trapDialogFocus(ref.current), [target.runId]);
   const run2 = useRun(target.runId, target.sessionId);
-  const [name, setName] = (0, import_react140.useState)("");
-  const [description, setDescription] = (0, import_react140.useState)("");
-  const [budget, setBudget] = (0, import_react140.useState)("");
-  const [overwrite, setOverwrite] = (0, import_react140.useState)(false);
-  const [saving, setSaving] = (0, import_react140.useState)(false);
-  const [error, setError] = (0, import_react140.useState)("");
-  (0, import_react140.useEffect)(() => {
+  const [name, setName] = (0, import_react139.useState)("");
+  const [description, setDescription] = (0, import_react139.useState)("");
+  const [budget, setBudget] = (0, import_react139.useState)("");
+  const [overwrite, setOverwrite] = (0, import_react139.useState)(false);
+  const [saving, setSaving] = (0, import_react139.useState)(false);
+  const [error, setError] = (0, import_react139.useState)("");
+  (0, import_react139.useEffect)(() => {
     if (run2 === null || seeded.current === run2.id) return;
     seeded.current = run2.id;
     setName(run2.name ?? "");
@@ -84498,28 +83787,28 @@ function RunSaveDialog({ target, leaving = false, actions = {} }) {
     }
   };
   const phases = (run2?.phases ?? []).map((phase) => phase.title);
-  return (0, import_react140.createElement)(
+  return (0, import_react139.createElement)(
     "div",
     { ref, className: "bt-run-layer", "data-leaving": leaving || void 0 },
-    (0, import_react140.createElement)("div", { className: "bt-scrim", onMouseDown: close }),
-    (0, import_react140.createElement)(
+    (0, import_react139.createElement)("div", { className: "bt-scrim", onMouseDown: close }),
+    (0, import_react139.createElement)(
       "div",
       { className: "bt-run-dialog bt-rs", role: "dialog", "aria-modal": true, "aria-label": t("Save workflow") },
-      (0, import_react140.createElement)(
+      (0, import_react139.createElement)(
         "div",
         { className: "bt-rs-head" },
-        (0, import_react140.createElement)("span", { className: "bt-rs-ico", "aria-hidden": true }, (0, import_react140.createElement)(WorkflowIcon)),
-        (0, import_react140.createElement)("h2", { className: "bt-rs-title" }, t("Save workflow")),
-        (0, import_react140.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Close"), title: t("Close"), onClick: close }, (0, import_react140.createElement)(CloseIcon))
+        (0, import_react139.createElement)("span", { className: "bt-rs-ico", "aria-hidden": true }, (0, import_react139.createElement)(WorkflowIcon)),
+        (0, import_react139.createElement)("h2", { className: "bt-rs-title" }, t("Save workflow")),
+        (0, import_react139.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Close"), title: t("Close"), onClick: close }, (0, import_react139.createElement)(CloseIcon))
       ),
-      run2 === null ? (0, import_react140.createElement)("div", { className: "bt-rp-empty" }, t("Loading")) : (0, import_react140.createElement)(
+      run2 === null ? (0, import_react139.createElement)("div", { className: "bt-rp-empty" }, t("Loading")) : (0, import_react139.createElement)(
         "form",
         { className: "bt-rs-body", onSubmit: (event) => void submit(event) },
-        (0, import_react140.createElement)(
+        (0, import_react139.createElement)(
           "label",
           { className: "bt-rs-field" },
-          (0, import_react140.createElement)("span", { className: "bt-rs-label" }, t("Name")),
-          (0, import_react140.createElement)("input", {
+          (0, import_react139.createElement)("span", { className: "bt-rs-label" }, t("Name")),
+          (0, import_react139.createElement)("input", {
             type: "text",
             className: "bt-rs-input",
             value: name,
@@ -84530,13 +83819,13 @@ function RunSaveDialog({ target, leaving = false, actions = {} }) {
               setError("");
             }
           }),
-          slug ? (0, import_react140.createElement)("span", { className: "bt-rs-hint" }, `workflows/${slug}.wf.js`) : null
+          slug ? (0, import_react139.createElement)("span", { className: "bt-rs-hint" }, `workflows/${slug}.wf.js`) : null
         ),
-        (0, import_react140.createElement)(
+        (0, import_react139.createElement)(
           "label",
           { className: "bt-rs-field" },
-          (0, import_react140.createElement)("span", { className: "bt-rs-label" }, t("Description")),
-          (0, import_react140.createElement)("textarea", {
+          (0, import_react139.createElement)("span", { className: "bt-rs-label" }, t("Description")),
+          (0, import_react139.createElement)("textarea", {
             className: "bt-rs-input bt-rs-area",
             rows: 2,
             value: description,
@@ -84546,15 +83835,15 @@ function RunSaveDialog({ target, leaving = false, actions = {} }) {
             }
           })
         ),
-        phases.length > 0 ? (0, import_react140.createElement)("div", { className: "bt-rs-phases" }, phases.join(" → ")) : null,
-        (0, import_react140.createElement)(
+        phases.length > 0 ? (0, import_react139.createElement)("div", { className: "bt-rs-phases" }, phases.join(" → ")) : null,
+        (0, import_react139.createElement)(
           "label",
           { className: "bt-rs-field" },
-          (0, import_react140.createElement)("span", { className: "bt-rs-label" }, t("Budget")),
-          (0, import_react140.createElement)(
+          (0, import_react139.createElement)("span", { className: "bt-rs-label" }, t("Budget")),
+          (0, import_react139.createElement)(
             "div",
             { className: "bt-wf-budget" },
-            (0, import_react140.createElement)("input", {
+            (0, import_react139.createElement)("input", {
               type: "text",
               inputMode: "numeric",
               className: "bt-rs-input",
@@ -84565,17 +83854,17 @@ function RunSaveDialog({ target, leaving = false, actions = {} }) {
                 setError("");
               }
             }),
-            (0, import_react140.createElement)("span", { className: "bt-wf-unit" }, t("Token"))
+            (0, import_react139.createElement)("span", { className: "bt-wf-unit" }, t("Token"))
           ),
-          (0, import_react140.createElement)("span", { className: "bt-rs-hint bt-rs-note" }, t("Leave empty for no limit."))
+          (0, import_react139.createElement)("span", { className: "bt-rs-hint bt-rs-note" }, t("Leave empty for no limit."))
         ),
-        run2.script === void 0 ? (0, import_react140.createElement)("p", { className: "bt-rs-err" }, t("The script is no longer available")) : null,
-        error ? (0, import_react140.createElement)("p", { className: "bt-rs-err", role: "alert" }, error) : null,
-        (0, import_react140.createElement)(
+        run2.script === void 0 ? (0, import_react139.createElement)("p", { className: "bt-rs-err" }, t("The script is no longer available")) : null,
+        error ? (0, import_react139.createElement)("p", { className: "bt-rs-err", role: "alert" }, error) : null,
+        (0, import_react139.createElement)(
           "div",
           { className: "bt-rs-foot" },
-          (0, import_react140.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: close, disabled: saving }, t("Cancel")),
-          (0, import_react140.createElement)("button", { type: "submit", className: "bt-soft bt-soft-sm bt-rs-primary", disabled: !canSave }, overwrite ? t("Overwrite") : t("Save"))
+          (0, import_react139.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: close, disabled: saving }, t("Cancel")),
+          (0, import_react139.createElement)("button", { type: "submit", className: "bt-soft bt-soft-sm bt-rs-primary", disabled: !canSave }, overwrite ? t("Overwrite") : t("Save"))
         )
       )
     )
@@ -84801,7 +84090,7 @@ function rectsOverlap(a, b) {
 }
 
 // src/features/browser/client/browser-pane.js
-var import_react141 = require("react");
+var import_react140 = require("react");
 var import_react_dom14 = require("react-dom");
 var PANEL_LINGER_MS = 300;
 var WIDTH_KEY = STORAGE.browserWidth;
@@ -84813,10 +84102,10 @@ var READ_FLASH_MS = 2400;
 var EMPTY_PAGE = { url: "", title: "", favicon: null, loading: false, canGoBack: false, canGoForward: false, error: null, excerpt: "" };
 var EMPTY_TABS2 = { ids: [], active: null };
 var icon2 = (paths) => function BrowserIcon() {
-  return (0, import_react141.createElement)(
+  return (0, import_react140.createElement)(
     "svg",
     { width: 16, height: 16, viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
-    paths.map((d, index) => (0, import_react141.createElement)("path", { key: index, d }))
+    paths.map((d, index) => (0, import_react140.createElement)("path", { key: index, d }))
   );
 };
 var BackIcon = icon2(["M12.5 4.5L7 10l5.5 5.5"]);
@@ -84832,11 +84121,11 @@ var WindowIcon = icon2(["M4 5h12v9.5H4z", "M4 7.5h12"]);
 var PasteIcon = icon2(["M7.5 4.5h5v2h-5z", "M6 5.5H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1"]);
 function siteMatchesHost(site, host) {
   const s = String(site ?? "").replace(/^\.+/, "").toLowerCase();
-  const h141 = String(host ?? "").replace(/^\.+/, "").toLowerCase();
-  if (!s || !h141) return false;
-  if (s === h141) return true;
-  if (s.includes(".") && h141.endsWith(`.${s}`)) return true;
-  if (h141.includes(".") && s.endsWith(`.${h141}`)) return true;
+  const h140 = String(host ?? "").replace(/^\.+/, "").toLowerCase();
+  if (!s || !h140) return false;
+  if (s === h140) return true;
+  if (s.includes(".") && h140.endsWith(`.${s}`)) return true;
+  if (h140.includes(".") && s.endsWith(`.${h140}`)) return true;
   return false;
 }
 var hostOfUrl = (url) => {
@@ -84882,12 +84171,12 @@ var tabLabel = (page) => page.title || shortAddress(page.url) || t("New tab");
 var sideTitle = (chat) => chat?.entries?.[0]?.question?.trim() || t("Side chat");
 function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side, task, run: run2, canBrowse, reading, onView, actions, useBrowserPages }) {
   const pages = useBrowserPages((map) => map);
-  const wrap = (0, import_react141.useRef)(null);
-  const ind = (0, import_react141.useRef)(null);
-  const spot = (0, import_react141.useRef)(null);
-  const under = (0, import_react141.useRef)(null);
-  const watcher = (0, import_react141.useRef)(null);
-  const observed = (0, import_react141.useRef)(/* @__PURE__ */ new Set());
+  const wrap = (0, import_react140.useRef)(null);
+  const ind = (0, import_react140.useRef)(null);
+  const spot = (0, import_react140.useRef)(null);
+  const under = (0, import_react140.useRef)(null);
+  const watcher = (0, import_react140.useRef)(null);
+  const observed = (0, import_react140.useRef)(/* @__PURE__ */ new Set());
   const stripKey = [
     bot?.name ?? roomSubject?.name ?? "",
     ids.map((tabId) => `${tabId}:${tabLabel(pages[tabId] ?? EMPTY_PAGE)}`).join("\0"),
@@ -84913,7 +84202,7 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
       }
     }
   };
-  (0, import_react141.useLayoutEffect)(() => {
+  (0, import_react140.useLayoutEffect)(() => {
     const box2 = wrap.current;
     const capsule = ind.current;
     if (!box2 || !capsule) return void 0;
@@ -84943,7 +84232,7 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
       trail.cancel();
     };
   }, [view, active, side, stripKey]);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     const box2 = wrap.current;
     if (!box2) return void 0;
     const observer = new ResizeObserver(() => {
@@ -84969,13 +84258,13 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
     canTerminal: actions.canOpenTerminal?.() === true,
     canFiles: actions.canOpenFiles?.() === true
   }).map((key) => menuItemFor(key, actions, subject));
-  return (0, import_react141.createElement)(
+  return (0, import_react140.createElement)(
     "div",
     { className: "bt-ptabs", role: "tablist", "data-window-drag": true, "aria-label": t("Panel tabs") },
-    (0, import_react141.createElement)(
+    (0, import_react140.createElement)(
       "div",
       { className: "bt-ptabs-in", ref: wrap },
-      (0, import_react141.createElement)(
+      (0, import_react140.createElement)(
         "button",
         {
           type: "button",
@@ -84985,13 +84274,13 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
           title: bot?.name ?? roomSubject?.name ?? t("Details"),
           onClick: () => onView("details")
         },
-        bot ? (0, import_react141.createElement)(BotMark, { bot, size: 20, state: reading ? "searching" : "idle" }) : null,
-        view === "details" || !bot ? (0, import_react141.createElement)("span", { className: "bt-ptab-name" }, bot?.name ?? roomSubject?.name ?? t("Details")) : null
+        bot ? (0, import_react140.createElement)(BotMark, { bot, size: 20, state: reading ? "searching" : "idle" }) : null,
+        view === "details" || !bot ? (0, import_react140.createElement)("span", { className: "bt-ptab-name" }, bot?.name ?? roomSubject?.name ?? t("Details")) : null
       ),
       ids.map((tabId) => {
         const page = pages[tabId] ?? EMPTY_PAGE;
         const on = view === "browser" && tabId === active;
-        return (0, import_react141.createElement)(
+        return (0, import_react140.createElement)(
           "div",
           {
             key: tabId,
@@ -85000,7 +84289,7 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
             "data-selected": on || void 0,
             className: "bt-ptab-wrap"
           },
-          (0, import_react141.createElement)(
+          (0, import_react140.createElement)(
             "button",
             {
               type: "button",
@@ -85019,10 +84308,10 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
                 }
               }
             },
-            (0, import_react141.createElement)(Favicon, { src: page.favicon, className: "bt-ptab-fav" }),
-            (0, import_react141.createElement)("span", { className: "bt-ptab-title" }, tabLabel(page))
+            (0, import_react140.createElement)(Favicon, { src: page.favicon, className: "bt-ptab-fav" }),
+            (0, import_react140.createElement)("span", { className: "bt-ptab-title" }, tabLabel(page))
           ),
-          (0, import_react141.createElement)("button", {
+          (0, import_react140.createElement)("button", {
             type: "button",
             className: "bt-ptab-x",
             "aria-label": t("Close tab"),
@@ -85035,7 +84324,7 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
       }),
       sides.map((chat) => {
         const on = view === "side" && chat.id === side;
-        return (0, import_react141.createElement)(
+        return (0, import_react140.createElement)(
           "div",
           {
             key: chat.id,
@@ -85044,7 +84333,7 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
             "data-selected": on || void 0,
             className: "bt-ptab-wrap bt-ptab-side"
           },
-          (0, import_react141.createElement)(
+          (0, import_react140.createElement)(
             "button",
             {
               type: "button",
@@ -85060,10 +84349,10 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
                 }
               }
             },
-            (0, import_react141.createElement)("span", { className: "bt-ptab-globe", "aria-hidden": true }, (0, import_react141.createElement)(SideIcon)),
-            (0, import_react141.createElement)("span", { className: "bt-ptab-title" }, sideTitle(chat))
+            (0, import_react140.createElement)("span", { className: "bt-ptab-globe", "aria-hidden": true }, (0, import_react140.createElement)(SideIcon)),
+            (0, import_react140.createElement)("span", { className: "bt-ptab-title" }, sideTitle(chat))
           ),
-          (0, import_react141.createElement)("button", {
+          (0, import_react140.createElement)("button", {
             type: "button",
             className: "bt-ptab-x",
             "aria-label": t("Close side chat"),
@@ -85074,7 +84363,7 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
           }, "×")
         );
       }),
-      task ? (0, import_react141.createElement)(
+      task ? (0, import_react140.createElement)(
         "div",
         {
           key: `task:${task.id}`,
@@ -85083,7 +84372,7 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
           "data-selected": view === "task" || void 0,
           className: "bt-ptab-wrap bt-ptab-side"
         },
-        (0, import_react141.createElement)(
+        (0, import_react140.createElement)(
           "button",
           {
             type: "button",
@@ -85099,10 +84388,10 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
               }
             }
           },
-          (0, import_react141.createElement)("span", { className: "bt-task-dot", "data-status": task.status, "aria-hidden": true }),
-          (0, import_react141.createElement)("span", { className: "bt-ptab-title" }, task.title)
+          (0, import_react140.createElement)("span", { className: "bt-task-dot", "data-status": task.status, "aria-hidden": true }),
+          (0, import_react140.createElement)("span", { className: "bt-ptab-title" }, task.title)
         ),
-        (0, import_react141.createElement)("button", {
+        (0, import_react140.createElement)("button", {
           type: "button",
           className: "bt-ptab-x",
           "aria-label": t("Close"),
@@ -85112,7 +84401,7 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
           }
         }, "×")
       ) : null,
-      run2 ? (0, import_react141.createElement)(
+      run2 ? (0, import_react140.createElement)(
         "div",
         {
           key: `run:${run2.runId}`,
@@ -85121,7 +84410,7 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
           "data-selected": view === "run" || void 0,
           className: "bt-ptab-wrap bt-ptab-side"
         },
-        (0, import_react141.createElement)(
+        (0, import_react140.createElement)(
           "button",
           {
             type: "button",
@@ -85137,10 +84426,10 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
               }
             }
           },
-          (0, import_react141.createElement)("span", { className: "bt-ptab-globe", "aria-hidden": true }, (0, import_react141.createElement)(WorkflowIcon)),
-          (0, import_react141.createElement)("span", { className: "bt-ptab-title" }, t("Workflow run"))
+          (0, import_react140.createElement)("span", { className: "bt-ptab-globe", "aria-hidden": true }, (0, import_react140.createElement)(WorkflowIcon)),
+          (0, import_react140.createElement)("span", { className: "bt-ptab-title" }, t("Workflow run"))
         ),
-        (0, import_react141.createElement)("button", {
+        (0, import_react140.createElement)("button", {
           type: "button",
           className: "bt-ptab-x",
           "aria-label": t("Close"),
@@ -85150,11 +84439,11 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
           }
         }, "×")
       ) : null,
-      (0, import_react141.createElement)("span", { ref: ind, className: "bt-ptab-ind", "aria-hidden": true })
+      (0, import_react140.createElement)("span", { ref: ind, className: "bt-ptab-ind", "aria-hidden": true })
     ),
     // The `···` and Close stay outside the scrolling tabs, so a narrow panel keeps both.
-    items.length > 0 ? (0, import_react141.createElement)(PanelMenu, { items, className: "bt-ptab-new", "aria-label": t("More") }) : null,
-    (0, import_react141.createElement)("button", { type: "button", className: "bt-icon-btn bt-ptab-close", "aria-label": t("Close panel"), title: t("Close panel. The browser keeps running."), onClick: () => actions.closePanel() }, (0, import_react141.createElement)(CloseIcon4))
+    items.length > 0 ? (0, import_react140.createElement)(PanelMenu, { items, className: "bt-ptab-new", "aria-label": t("More") }) : null,
+    (0, import_react140.createElement)("button", { type: "button", className: "bt-icon-btn bt-ptab-close", "aria-label": t("Close panel"), title: t("Close panel. The browser keeps running."), onClick: () => actions.closePanel() }, (0, import_react140.createElement)(CloseIcon4))
   );
 }
 var OVERLAY_SELECTOR = '[role="dialog"],[role="menu"],[role="listbox"]';
@@ -85182,18 +84471,18 @@ function shouldCheckBrowserCover(records) {
 }
 function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, hold }) {
   const page = useBrowserPages((pages) => pages[tabId ?? ""]) ?? EMPTY_PAGE;
-  const frame2 = (0, import_react141.useRef)(null);
-  const input = (0, import_react141.useRef)(null);
-  const [draft, setDraft] = (0, import_react141.useState)(null);
-  const [covered, setCovered] = (0, import_react141.useState)(false);
+  const frame2 = (0, import_react140.useRef)(null);
+  const input = (0, import_react140.useRef)(null);
+  const [draft, setDraft] = (0, import_react140.useState)(null);
+  const [covered, setCovered] = (0, import_react140.useState)(false);
   const imports = actions.browserImport;
-  const [flow, setFlow] = (0, import_react141.useState)(null);
-  const flowRef = (0, import_react141.useRef)(null);
-  const reqRef = (0, import_react141.useRef)(0);
-  const liveReqIdRef = (0, import_react141.useRef)(null);
-  const [sources, setSources] = (0, import_react141.useState)(null);
-  const [lastSourceId, setLastSourceId] = (0, import_react141.useState)(lastImportSource);
-  const [busy, setBusy] = (0, import_react141.useState)(false);
+  const [flow, setFlow] = (0, import_react140.useState)(null);
+  const flowRef = (0, import_react140.useRef)(null);
+  const reqRef = (0, import_react140.useRef)(0);
+  const liveReqIdRef = (0, import_react140.useRef)(null);
+  const [sources, setSources] = (0, import_react140.useState)(null);
+  const [lastSourceId, setLastSourceId] = (0, import_react140.useState)(lastImportSource);
+  const [busy, setBusy] = (0, import_react140.useState)(false);
   const setFlowTracked = (next) => {
     flowRef.current = typeof next === "function" ? next(flowRef.current) : next;
     setFlow(flowRef.current);
@@ -85208,7 +84497,7 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
     });
   };
   const showGuest = landed && !leaving && !covered && Boolean(page.url) && !page.error && flow === null;
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     let raf2 = 0;
     const update = () => {
       raf2 = 0;
@@ -85231,7 +84520,7 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
       window.removeEventListener("resize", schedule);
     };
   }, []);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     reqRef.current += 1;
     cancelPendingImport();
     setFlowTracked(null);
@@ -85240,7 +84529,7 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
       cancelPendingImport();
     };
   }, [tabId]);
-  const sourcesReqRef = (0, import_react141.useRef)(0);
+  const sourcesReqRef = (0, import_react140.useRef)(0);
   const refreshSources = () => {
     if (!imports) return;
     const req = ++sourcesReqRef.current;
@@ -85364,7 +84653,7 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
     cancelPendingImport();
     setFlowTracked(null);
   };
-  (0, import_react141.useLayoutEffect)(() => {
+  (0, import_react140.useLayoutEffect)(() => {
     const element = frame2.current;
     if (!element || leaving || !tabId) {
       void actions.browserShow(null);
@@ -85390,7 +84679,7 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
       window.removeEventListener("resize", schedule);
     };
   }, [tabId, showGuest, leaving]);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     setDraft(null);
     if (landed && !page.url) input.current?.focus();
   }, [tabId, landed]);
@@ -85410,38 +84699,38 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
     input.current?.blur();
   }, editing);
   const secure = /^https:/i.test(page.url);
-  return (0, import_react141.createElement)(
+  return (0, import_react140.createElement)(
     "div",
     { className: "bt-panel-view bt-panel-browser", "aria-label": t("{name}'s browser", { name: bot.name }) },
-    actions.browserTakeover ? (0, import_react141.createElement)(
+    actions.browserTakeover ? (0, import_react140.createElement)(
       "div",
       { className: "bt-browser-takeover", "data-held": hold?.by === "user" || void 0 },
-      (0, import_react141.createElement)("span", null, hold?.by === "user" ? t("You control this browser") : hold?.by === "bot" ? t("The Bot handed this browser to you: {reason}", { reason: hold.reason }) : t("The Bot controls this browser")),
-      hold?.by ? (0, import_react141.createElement)("button", { type: "button", onClick: () => void actions.browserGiveBack(bot.id) }, t("Give back")) : (0, import_react141.createElement)(
+      (0, import_react140.createElement)("span", null, hold?.by === "user" ? t("You control this browser") : hold?.by === "bot" ? t("The Bot handed this browser to you: {reason}", { reason: hold.reason }) : t("The Bot controls this browser")),
+      hold?.by ? (0, import_react140.createElement)("button", { type: "button", onClick: () => void actions.browserGiveBack(bot.id) }, t("Give back")) : (0, import_react140.createElement)(
         "span",
         { className: "bt-browser-takeover-actions" },
-        (0, import_react141.createElement)("button", { type: "button", onClick: () => void actions.browserTakeover(bot.id) }, t("Take over")),
-        (0, import_react141.createElement)("button", { type: "button", onClick: () => void actions.browserStop(bot.id) }, t("Stop the Bot’s control"))
+        (0, import_react140.createElement)("button", { type: "button", onClick: () => void actions.browserTakeover(bot.id) }, t("Take over")),
+        (0, import_react140.createElement)("button", { type: "button", onClick: () => void actions.browserStop(bot.id) }, t("Stop the Bot’s control"))
       )
     ) : null,
-    (0, import_react141.createElement)(
+    (0, import_react140.createElement)(
       "div",
       { className: "bt-browser-bar" },
-      (0, import_react141.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Back"), title: t("Back"), disabled: !page.canGoBack, onClick: () => actions.browserCommand(tabId, "back") }, (0, import_react141.createElement)(BackIcon)),
-      (0, import_react141.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Forward"), title: t("Forward"), disabled: !page.canGoForward, onClick: () => actions.browserCommand(tabId, "forward") }, (0, import_react141.createElement)(ForwardIcon)),
-      (0, import_react141.createElement)("button", {
+      (0, import_react140.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Back"), title: t("Back"), disabled: !page.canGoBack, onClick: () => actions.browserCommand(tabId, "back") }, (0, import_react140.createElement)(BackIcon)),
+      (0, import_react140.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Forward"), title: t("Forward"), disabled: !page.canGoForward, onClick: () => actions.browserCommand(tabId, "forward") }, (0, import_react140.createElement)(ForwardIcon)),
+      (0, import_react140.createElement)("button", {
         type: "button",
         className: "bt-icon-btn",
         disabled: !page.url,
         "aria-label": page.loading ? t("Stop") : t("Reload"),
         title: page.loading ? t("Stop") : t("Reload"),
         onClick: () => actions.browserCommand(tabId, page.loading ? "stop" : "reload")
-      }, (0, import_react141.createElement)(page.loading ? StopIcon2 : ReloadIcon)),
-      (0, import_react141.createElement)(
+      }, (0, import_react140.createElement)(page.loading ? StopIcon2 : ReloadIcon)),
+      (0, import_react140.createElement)(
         "form",
         { className: "bt-browser-address", onSubmit: go, "data-editing": editing || void 0 },
-        (0, import_react141.createElement)("span", { className: "bt-browser-scheme", "aria-hidden": true }, (0, import_react141.createElement)(secure && !editing ? LockIcon2 : GlobeIcon2)),
-        (0, import_react141.createElement)("input", {
+        (0, import_react140.createElement)("span", { className: "bt-browser-scheme", "aria-hidden": true }, (0, import_react140.createElement)(secure && !editing ? LockIcon2 : GlobeIcon2)),
+        (0, import_react140.createElement)("input", {
           ref: input,
           type: "text",
           spellCheck: false,
@@ -85467,14 +84756,14 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
           }
         })
       ),
-      (0, import_react141.createElement)("button", {
+      (0, import_react140.createElement)("button", {
         type: "button",
         className: "bt-icon-btn",
         "aria-label": t("New browser tab"),
         title: t("New browser tab"),
         onClick: () => actions.browserNewTab(bot.id)
-      }, (0, import_react141.createElement)(PlusTabIcon2)),
-      imports ? (0, import_react141.createElement)("button", {
+      }, (0, import_react140.createElement)(PlusTabIcon2)),
+      imports ? (0, import_react140.createElement)("button", {
         type: "button",
         className: "bt-icon-btn bt-import-btn",
         "aria-label": t("Import cookies"),
@@ -85485,8 +84774,8 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
           if (flow === "menu") setFlowTracked(null);
           else openImport();
         }
-      }, (0, import_react141.createElement)(ImportIcon)) : null,
-      (0, import_react141.createElement)("button", {
+      }, (0, import_react140.createElement)(ImportIcon)) : null,
+      (0, import_react140.createElement)("button", {
         type: "button",
         className: "bt-icon-btn",
         "aria-label": t("Close browser"),
@@ -85494,13 +84783,13 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
         onClick: () => {
           void actions.browserCloseAll?.(bot.id);
         }
-      }, (0, import_react141.createElement)(CloseIcon4)),
-      page.loading ? (0, import_react141.createElement)("span", { className: "bt-browser-progress", "aria-hidden": true }) : null
+      }, (0, import_react140.createElement)(CloseIcon4)),
+      page.loading ? (0, import_react140.createElement)("span", { className: "bt-browser-progress", "aria-hidden": true }) : null
     ),
-    (0, import_react141.createElement)(
+    (0, import_react140.createElement)(
       "div",
       { ref: frame2, className: "bt-browser-frame", "data-guest": showGuest || void 0 },
-      flow === "menu" ? (0, import_react141.createElement)(ImportMenu, {
+      flow === "menu" ? (0, import_react140.createElement)(ImportMenu, {
         sources: orderImportSources(sources, lastSourceId),
         lastSourceId,
         loading: sources === null,
@@ -85511,7 +84800,7 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
         onSource: pickSource,
         onClose: () => setFlowTracked(null)
       }) : null,
-      typeof flow === "object" && flow !== null ? (0, import_react141.createElement)(ImportCard, {
+      typeof flow === "object" && flow !== null ? (0, import_react140.createElement)(ImportCard, {
         flow,
         page,
         busy,
@@ -85533,22 +84822,22 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
         onDone: () => setFlowTracked(null),
         onReload: () => actions.browserCommand(tabId, "reload")
       }) : null,
-      flow === null && page.error ? (0, import_react141.createElement)(
+      flow === null && page.error ? (0, import_react140.createElement)(
         "div",
         { className: "bt-browser-empty" },
-        (0, import_react141.createElement)("div", { className: "bt-browser-empty-title" }, page.refused ? t("This address was refused") : t("This page didn’t load")),
-        (0, import_react141.createElement)("div", { className: "bt-browser-empty-text" }, t(page.error)),
+        (0, import_react140.createElement)("div", { className: "bt-browser-empty-title" }, page.refused ? t("This address was refused") : t("This page didn’t load")),
+        (0, import_react140.createElement)("div", { className: "bt-browser-empty-text" }, t(page.error)),
         // A refused address stays refused, and a page that is not an address cannot be asked for again.
-        !page.refused && /^https?:/i.test(page.url) ? (0, import_react141.createElement)("button", { type: "button", className: "bt-browser-retry", onClick: () => {
+        !page.refused && /^https?:/i.test(page.url) ? (0, import_react140.createElement)("button", { type: "button", className: "bt-browser-retry", onClick: () => {
           void actions.browserNavigate(tabId, page.url);
         } }, t("Try again")) : null
-      ) : flow === null && !page.url ? (0, import_react141.createElement)(
+      ) : flow === null && !page.url ? (0, import_react140.createElement)(
         "div",
         { className: "bt-browser-empty" },
-        (0, import_react141.createElement)(BotMark, { bot, size: 48, state: "idle", live: true }),
-        (0, import_react141.createElement)("div", { className: "bt-browser-empty-title" }, t("{name}'s browser", { name: bot.name })),
-        (0, import_react141.createElement)("div", { className: "bt-browser-empty-text" }, t("Open a page here and {name} can read it with you. Logins and cookies stay with {name}; other Bots never see them.", { name: bot.name })),
-        imports ? (0, import_react141.createElement)("button", { type: "button", className: "bt-browser-retry", onClick: openImport }, t("Import cookies")) : null
+        (0, import_react140.createElement)(BotMark, { bot, size: 48, state: "idle", live: true }),
+        (0, import_react140.createElement)("div", { className: "bt-browser-empty-title" }, t("{name}'s browser", { name: bot.name })),
+        (0, import_react140.createElement)("div", { className: "bt-browser-empty-text" }, t("Open a page here and {name} can read it with you. Logins and cookies stay with {name}; other Bots never see them.", { name: bot.name })),
+        imports ? (0, import_react140.createElement)("button", { type: "button", className: "bt-browser-retry", onClick: openImport }, t("Import cookies")) : null
       ) : null
     )
   );
@@ -85567,18 +84856,18 @@ function importError(error) {
 }
 function ImportMenu({ sources, lastSourceId, loading, busy, canPaste, onFile, onPaste, onSource, onClose }) {
   useEscape(onClose);
-  return (0, import_react141.createElement)(
+  return (0, import_react140.createElement)(
     "div",
     { className: "bt-import-menu", role: "menu", "aria-label": t("Import cookies") },
-    (0, import_react141.createElement)("div", { className: "bt-import-menu-title" }, t("Import from browser")),
-    loading ? (0, import_react141.createElement)("div", { className: "bt-import-menu-note" }, t("Loading…")) : sources.length === 0 ? (0, import_react141.createElement)("div", { className: "bt-import-menu-note" }, t("No browsers found")) : sources.map((source) => {
+    (0, import_react140.createElement)("div", { className: "bt-import-menu-title" }, t("Import from browser")),
+    loading ? (0, import_react140.createElement)("div", { className: "bt-import-menu-note" }, t("Loading…")) : sources.length === 0 ? (0, import_react140.createElement)("div", { className: "bt-import-menu-note" }, t("No browsers found")) : sources.map((source) => {
       const isLast = source.id === lastSourceId;
       const needsPerm = Boolean(source.needsPermission);
       const isReady = Boolean(source.liveDebugReady);
       const hasCount = typeof source.cookieCount === "number" && !needsPerm && !isReady;
       const showFallback = !isLast && !needsPerm && !isReady && !hasCount && !source.email;
       const hasMeta = isLast || needsPerm || isReady || hasCount || showFallback;
-      return (0, import_react141.createElement)(
+      return (0, import_react140.createElement)(
         "button",
         {
           key: source.id,
@@ -85589,48 +84878,48 @@ function ImportMenu({ sources, lastSourceId, loading, busy, canPaste, onFile, on
           title: source.email ? `${source.label} (${source.email})` : source.label,
           onClick: () => onSource(source)
         },
-        (0, import_react141.createElement)(WindowIcon, { className: "bt-import-item-icon" }),
-        (0, import_react141.createElement)(
+        (0, import_react140.createElement)(WindowIcon, { className: "bt-import-item-icon" }),
+        (0, import_react140.createElement)(
           "span",
           { className: "bt-import-item-main" },
-          (0, import_react141.createElement)("span", { className: "bt-import-item-name" }, source.label),
-          source.email ? (0, import_react141.createElement)("span", { className: "bt-import-item-email" }, source.email) : null
+          (0, import_react140.createElement)("span", { className: "bt-import-item-name" }, source.label),
+          source.email ? (0, import_react140.createElement)("span", { className: "bt-import-item-email" }, source.email) : null
         ),
-        hasMeta ? (0, import_react141.createElement)(
+        hasMeta ? (0, import_react140.createElement)(
           "span",
           { className: "bt-import-item-meta" },
-          isLast ? (0, import_react141.createElement)("span", { className: "bt-import-item-tag" }, t("Last used")) : null,
-          needsPerm ? (0, import_react141.createElement)("span", { className: "bt-import-item-sub", "data-warn": true }, t("Permission needed")) : null,
-          isReady ? (0, import_react141.createElement)("span", { className: "bt-import-item-sub", "data-ready": true }, t("Ready")) : null,
-          hasCount ? (0, import_react141.createElement)("span", { className: "bt-import-item-sub" }, t("{count} cookies", { count: source.cookieCount })) : null,
-          showFallback ? (0, import_react141.createElement)("span", { className: "bt-import-item-sub" }, t("Browser profile")) : null
+          isLast ? (0, import_react140.createElement)("span", { className: "bt-import-item-tag" }, t("Last used")) : null,
+          needsPerm ? (0, import_react140.createElement)("span", { className: "bt-import-item-sub", "data-warn": true }, t("Permission needed")) : null,
+          isReady ? (0, import_react140.createElement)("span", { className: "bt-import-item-sub", "data-ready": true }, t("Ready")) : null,
+          hasCount ? (0, import_react140.createElement)("span", { className: "bt-import-item-sub" }, t("{count} cookies", { count: source.cookieCount })) : null,
+          showFallback ? (0, import_react140.createElement)("span", { className: "bt-import-item-sub" }, t("Browser profile")) : null
         ) : null
       );
     }),
-    (0, import_react141.createElement)("div", { className: "bt-import-sep", role: "separator" }),
-    (0, import_react141.createElement)(
+    (0, import_react140.createElement)("div", { className: "bt-import-sep", role: "separator" }),
+    (0, import_react140.createElement)(
       "button",
       { type: "button", className: "bt-import-item", role: "menuitem", disabled: busy, onClick: onFile },
-      (0, import_react141.createElement)(FileIcon, { className: "bt-import-item-icon" }),
-      (0, import_react141.createElement)("span", { className: "bt-import-item-name" }, t("From a file…")),
-      (0, import_react141.createElement)("span", { className: "bt-import-item-sub" }, t("cookies.txt, JSON, storageState"))
+      (0, import_react140.createElement)(FileIcon, { className: "bt-import-item-icon" }),
+      (0, import_react140.createElement)("span", { className: "bt-import-item-name" }, t("From a file…")),
+      (0, import_react140.createElement)("span", { className: "bt-import-item-sub" }, t("cookies.txt, JSON, storageState"))
     ),
-    canPaste ? (0, import_react141.createElement)(
+    canPaste ? (0, import_react140.createElement)(
       "button",
       { type: "button", className: "bt-import-item", role: "menuitem", disabled: busy, onClick: onPaste },
-      (0, import_react141.createElement)(PasteIcon, { className: "bt-import-item-icon" }),
-      (0, import_react141.createElement)("span", { className: "bt-import-item-name" }, t("Paste cookies or cURL…")),
-      (0, import_react141.createElement)("span", { className: "bt-import-item-sub" }, t("JSON, cURL, header"))
+      (0, import_react140.createElement)(PasteIcon, { className: "bt-import-item-icon" }),
+      (0, import_react140.createElement)("span", { className: "bt-import-item-name" }, t("Paste cookies or cURL…")),
+      (0, import_react140.createElement)("span", { className: "bt-import-item-sub" }, t("JSON, cURL, header"))
     ) : null
   );
 }
 function SafariPermissionCard({ flow, busy, imports, onOpenPermission, onPermissionGranted, onRetrySource, onCancel }) {
   const { source } = flow;
-  const [granted, setGranted] = (0, import_react141.useState)(false);
-  const notifiedRef = (0, import_react141.useRef)(false);
-  const onGrantedRef = (0, import_react141.useRef)(onPermissionGranted);
+  const [granted, setGranted] = (0, import_react140.useState)(false);
+  const notifiedRef = (0, import_react140.useRef)(false);
+  const onGrantedRef = (0, import_react140.useRef)(onPermissionGranted);
   onGrantedRef.current = onPermissionGranted;
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     const canProbe = typeof imports?.probe === "function";
     if (!canProbe) return void 0;
     let active = true;
@@ -85660,33 +84949,33 @@ function SafariPermissionCard({ flow, busy, imports, onOpenPermission, onPermiss
       clearTimeout(timer);
     };
   }, [imports, source.id]);
-  return (0, import_react141.createElement)("div", { className: "bt-import-card" }, (0, import_react141.createElement)(
+  return (0, import_react140.createElement)("div", { className: "bt-import-card" }, (0, import_react140.createElement)(
     "div",
     { className: "bt-import-box" },
-    (0, import_react141.createElement)("div", { className: "bt-import-title" }, t("Allow Safari access")),
-    (0, import_react141.createElement)(
+    (0, import_react140.createElement)("div", { className: "bt-import-title" }, t("Allow Safari access")),
+    (0, import_react140.createElement)(
       "div",
       { className: "bt-import-text" },
       t("macOS protects Safari cookies with Full Disk Access. Enable Anbot once in System Settings to import from Safari.")
     ),
-    (0, import_react141.createElement)(
+    (0, import_react140.createElement)(
       "div",
       { className: "bt-import-steps" },
-      (0, import_react141.createElement)("div", { className: "bt-import-step" }, t("1. Open Full Disk Access in System Settings and turn on Anbot.")),
-      (0, import_react141.createElement)("div", { className: "bt-import-step" }, t("2. If macOS asks to quit and reopen Anbot, click Quit & Reopen, then try again."))
+      (0, import_react140.createElement)("div", { className: "bt-import-step" }, t("1. Open Full Disk Access in System Settings and turn on Anbot.")),
+      (0, import_react140.createElement)("div", { className: "bt-import-step" }, t("2. If macOS asks to quit and reopen Anbot, click Quit & Reopen, then try again."))
     ),
-    granted ? (0, import_react141.createElement)("div", { className: "bt-import-ready-note" }, t("Full Disk Access granted — ready to import.")) : null,
-    (0, import_react141.createElement)(
+    granted ? (0, import_react140.createElement)("div", { className: "bt-import-ready-note" }, t("Full Disk Access granted — ready to import.")) : null,
+    (0, import_react140.createElement)(
       "div",
       { className: "bt-import-actions" },
-      (0, import_react141.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onCancel }, t("Cancel")),
-      imports?.openPermission ? (0, import_react141.createElement)("button", {
+      (0, import_react140.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onCancel }, t("Cancel")),
+      imports?.openPermission ? (0, import_react140.createElement)("button", {
         type: "button",
         className: granted ? "bt-import-plain" : "bt-import-primary",
         disabled: busy,
         onClick: onOpenPermission
       }, t("Open System Settings")) : null,
-      (0, import_react141.createElement)("button", {
+      (0, import_react140.createElement)("button", {
         type: "button",
         className: granted || !imports?.openPermission ? "bt-import-primary" : "bt-import-plain",
         disabled: busy,
@@ -85699,18 +84988,18 @@ function RemoteDebugCard({ flow, busy, imports, onRetrySource, onLaunchSource, o
   const { source, info } = flow;
   const inspectUrl = info?.inspectUrl || "chrome://inspect/#remote-debugging";
   const browserName = info?.browserName || source.name;
-  const [copied, setCopied] = (0, import_react141.useState)(false);
-  const [detected, setDetected] = (0, import_react141.useState)(false);
-  const copyTimerRef = (0, import_react141.useRef)(null);
-  const mountedRef = (0, import_react141.useRef)(true);
-  (0, import_react141.useEffect)(() => {
+  const [copied, setCopied] = (0, import_react140.useState)(false);
+  const [detected, setDetected] = (0, import_react140.useState)(false);
+  const copyTimerRef = (0, import_react140.useRef)(null);
+  const mountedRef = (0, import_react140.useRef)(true);
+  (0, import_react140.useEffect)(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       clearTimeout(copyTimerRef.current);
     };
   }, []);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     const canProbe = typeof imports?.probe === "function";
     const canList = typeof imports?.sources === "function";
     if (!canProbe && !canList) return void 0;
@@ -85747,45 +85036,45 @@ function RemoteDebugCard({ flow, busy, imports, onRetrySource, onLaunchSource, o
     }, () => {
     });
   };
-  return (0, import_react141.createElement)("div", { className: "bt-import-card" }, (0, import_react141.createElement)(
+  return (0, import_react140.createElement)("div", { className: "bt-import-card" }, (0, import_react140.createElement)(
     "div",
     { className: "bt-import-box" },
-    (0, import_react141.createElement)("div", { className: "bt-import-title" }, t("Connect to {name}", { name: browserName })),
-    (0, import_react141.createElement)(
+    (0, import_react140.createElement)("div", { className: "bt-import-title" }, t("Connect to {name}", { name: browserName })),
+    (0, import_react140.createElement)(
       "div",
       { className: "bt-import-text" },
       t("{name} protects its cookies on Windows. Enable its built-in remote debugging switch once — no extension needed.", { name: browserName })
     ),
-    (0, import_react141.createElement)(
+    (0, import_react140.createElement)(
       "div",
       { className: "bt-import-steps" },
-      (0, import_react141.createElement)("div", { className: "bt-import-step" }, t("1. Open this address in {name}:", { name: browserName })),
-      (0, import_react141.createElement)(
+      (0, import_react140.createElement)("div", { className: "bt-import-step" }, t("1. Open this address in {name}:", { name: browserName })),
+      (0, import_react140.createElement)(
         "div",
         { className: "bt-import-copy-row" },
-        (0, import_react141.createElement)("code", { className: "bt-import-code" }, inspectUrl),
-        (0, import_react141.createElement)("button", { type: "button", className: "bt-import-mini", onClick: copyAddress }, copied ? t("Copied") : t("Copy"))
+        (0, import_react140.createElement)("code", { className: "bt-import-code" }, inspectUrl),
+        (0, import_react140.createElement)("button", { type: "button", className: "bt-import-mini", onClick: copyAddress }, copied ? t("Copied") : t("Copy"))
       ),
-      (0, import_react141.createElement)("div", { className: "bt-import-step" }, t("2. Turn on “Allow remote debugging for this browser instance”, then click Allow when {name} prompts.", { name: browserName }))
+      (0, import_react140.createElement)("div", { className: "bt-import-step" }, t("2. Turn on “Allow remote debugging for this browser instance”, then click Allow when {name} prompts.", { name: browserName }))
     ),
-    detected ? (0, import_react141.createElement)("div", { className: "bt-import-ready-note" }, t("Remote debugging detected — ready to import.")) : null,
-    (0, import_react141.createElement)(
+    detected ? (0, import_react140.createElement)("div", { className: "bt-import-ready-note" }, t("Remote debugging detected — ready to import.")) : null,
+    (0, import_react140.createElement)(
       "div",
       { className: "bt-import-actions" },
-      !info?.running && info?.hasExe ? (0, import_react141.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onLaunchSource }, t("Open {name}", { name: browserName })) : (0, import_react141.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onFile }, t("From a file…")),
-      (0, import_react141.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onCancel }, t("Cancel")),
-      (0, import_react141.createElement)("button", { type: "button", className: "bt-import-primary", disabled: busy, onClick: onRetrySource }, busy ? t("Connecting…") : t("Connect and import"))
+      !info?.running && info?.hasExe ? (0, import_react140.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onLaunchSource }, t("Open {name}", { name: browserName })) : (0, import_react140.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onFile }, t("From a file…")),
+      (0, import_react140.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onCancel }, t("Cancel")),
+      (0, import_react140.createElement)("button", { type: "button", className: "bt-import-primary", disabled: busy, onClick: onRetrySource }, busy ? t("Connecting…") : t("Connect and import"))
     )
   ));
 }
 function PasteCard2({ flow, busy, onSubmitPaste, onCancel }) {
-  const [text3, setText] = (0, import_react141.useState)("");
-  const [siteUrl, setSiteUrl] = (0, import_react141.useState)(flow.siteUrl || "");
-  return (0, import_react141.createElement)("div", { className: "bt-import-card" }, (0, import_react141.createElement)(
+  const [text3, setText] = (0, import_react140.useState)("");
+  const [siteUrl, setSiteUrl] = (0, import_react140.useState)(flow.siteUrl || "");
+  return (0, import_react140.createElement)("div", { className: "bt-import-card" }, (0, import_react140.createElement)(
     "div",
     { className: "bt-import-box" },
-    (0, import_react141.createElement)("div", { className: "bt-import-title" }, t("Paste cookies or cURL")),
-    (0, import_react141.createElement)("textarea", {
+    (0, import_react140.createElement)("div", { className: "bt-import-title" }, t("Paste cookies or cURL")),
+    (0, import_react140.createElement)("textarea", {
       className: "bt-import-textarea",
       rows: 5,
       spellCheck: false,
@@ -85793,7 +85082,7 @@ function PasteCard2({ flow, busy, onSubmitPaste, onCancel }) {
       value: text3,
       onChange: (event) => setText(event.target.value)
     }),
-    (0, import_react141.createElement)("input", {
+    (0, import_react140.createElement)("input", {
       type: "text",
       className: "bt-import-input",
       spellCheck: false,
@@ -85801,11 +85090,11 @@ function PasteCard2({ flow, busy, onSubmitPaste, onCancel }) {
       value: siteUrl,
       onChange: (event) => setSiteUrl(event.target.value)
     }),
-    (0, import_react141.createElement)(
+    (0, import_react140.createElement)(
       "div",
       { className: "bt-import-actions" },
-      (0, import_react141.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onCancel }, t("Cancel")),
-      (0, import_react141.createElement)("button", {
+      (0, import_react140.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onCancel }, t("Cancel")),
+      (0, import_react140.createElement)("button", {
         type: "button",
         className: "bt-import-primary",
         disabled: busy || !text3.trim(),
@@ -85819,9 +85108,9 @@ function PreviewCard({ flow, page, busy, onApply, onCancel }) {
   const sites = (preview.sites ?? []).filter((s) => (s.cookies ?? 0) > 0 || (s.localStorage ?? 0) > 0);
   const currentHost = hostOfUrl(page.url);
   const matchingCurrent = currentHost ? sites.filter((s) => siteMatchesHost(s.site, currentHost)).map((s) => s.site) : [];
-  const [selected, setSelected] = (0, import_react141.useState)(() => new Set(sites.map((s) => s.site)));
-  const [query, setQuery] = (0, import_react141.useState)("");
-  const [persistSession, setPersistSession] = (0, import_react141.useState)(true);
+  const [selected, setSelected] = (0, import_react140.useState)(() => new Set(sites.map((s) => s.site)));
+  const [query, setQuery] = (0, import_react140.useState)("");
+  const [persistSession, setPersistSession] = (0, import_react140.useState)(true);
   const hasSession = preview.notes.includes("session-cookies");
   const allSelected = selected.size === sites.length;
   const currentOnlySelected = matchingCurrent.length > 0 && selected.size === matchingCurrent.length && matchingCurrent.every((s) => selected.has(s));
@@ -85843,37 +85132,37 @@ function PreviewCard({ flow, page, busy, onApply, onCancel }) {
     const chosen = allSelected ? void 0 : [...selected];
     onApply({ sites: chosen, persistSession: hasSession ? persistSession : false });
   };
-  return (0, import_react141.createElement)("div", { className: "bt-import-card" }, (0, import_react141.createElement)(
+  return (0, import_react140.createElement)("div", { className: "bt-import-card" }, (0, import_react140.createElement)(
     "div",
     { className: "bt-import-box" },
-    (0, import_react141.createElement)("div", { className: "bt-import-title" }, t("Import {count} cookies", { count: selectedCookies })),
-    (0, import_react141.createElement)(
+    (0, import_react140.createElement)("div", { className: "bt-import-title" }, t("Import {count} cookies", { count: selectedCookies })),
+    (0, import_react140.createElement)(
       "div",
       { className: "bt-import-sub" },
       preview.source?.label ?? "",
       flow.restarted ? ` · ${t("the browser was restarted")}` : "",
       selectedStorage > 0 ? ` · ${t("{count} storage entries", { count: selectedStorage })}` : ""
     ),
-    matchingCurrent.length > 0 && sites.length > 1 ? (0, import_react141.createElement)(
+    matchingCurrent.length > 0 && sites.length > 1 ? (0, import_react140.createElement)(
       "div",
       { className: "bt-import-scope" },
-      (0, import_react141.createElement)("button", {
+      (0, import_react140.createElement)("button", {
         type: "button",
         className: "bt-import-pill",
         "aria-pressed": allSelected,
         onClick: selectAll
       }, t("All sites ({count})", { count: sites.length })),
-      (0, import_react141.createElement)("button", {
+      (0, import_react140.createElement)("button", {
         type: "button",
         className: "bt-import-pill",
         "aria-pressed": currentOnlySelected,
         onClick: selectCurrent
       }, t("This site ({host})", { host: currentHost }))
     ) : null,
-    sites.length > 6 ? (0, import_react141.createElement)(
+    sites.length > 6 ? (0, import_react140.createElement)(
       "div",
       { className: "bt-import-filter-row" },
-      (0, import_react141.createElement)("input", {
+      (0, import_react140.createElement)("input", {
         type: "text",
         className: "bt-import-input",
         spellCheck: false,
@@ -85881,25 +85170,25 @@ function PreviewCard({ flow, page, busy, onApply, onCancel }) {
         value: query,
         onChange: (event) => setQuery(event.target.value)
       }),
-      (0, import_react141.createElement)("button", {
+      (0, import_react140.createElement)("button", {
         type: "button",
         className: "bt-import-mini",
         onClick: allSelected ? clearAll : selectAll
       }, allSelected ? t("Clear") : t("All"))
     ) : null,
-    sites.length ? (0, import_react141.createElement)(
+    sites.length ? (0, import_react140.createElement)(
       "div",
       { className: "bt-import-list" },
-      visibleSites.map((site) => (0, import_react141.createElement)(
+      visibleSites.map((site) => (0, import_react140.createElement)(
         "label",
         { key: site.site, className: "bt-import-line bt-import-check-row" },
-        (0, import_react141.createElement)("input", {
+        (0, import_react140.createElement)("input", {
           type: "checkbox",
           checked: selected.has(site.site),
           onChange: () => toggleSite(site.site)
         }),
-        (0, import_react141.createElement)("span", { className: "bt-import-line-name" }, site.site),
-        (0, import_react141.createElement)(
+        (0, import_react140.createElement)("span", { className: "bt-import-line-name" }, site.site),
+        (0, import_react140.createElement)(
           "span",
           { className: "bt-import-line-count" },
           t("{count}", { count: site.cookies }),
@@ -85907,100 +85196,100 @@ function PreviewCard({ flow, page, busy, onApply, onCancel }) {
         )
       ))
     ) : null,
-    preview.skipped.length ? (0, import_react141.createElement)(
+    preview.skipped.length ? (0, import_react140.createElement)(
       "div",
       { className: "bt-import-list" },
-      (0, import_react141.createElement)("div", { className: "bt-import-note" }, t("{count} skipped", { count: preview.skipped.length })),
-      preview.skipped.slice(0, 5).map((item, index) => (0, import_react141.createElement)(
+      (0, import_react140.createElement)("div", { className: "bt-import-note" }, t("{count} skipped", { count: preview.skipped.length })),
+      preview.skipped.slice(0, 5).map((item, index) => (0, import_react140.createElement)(
         "div",
         { key: index, className: "bt-import-line" },
-        (0, import_react141.createElement)("span", { className: "bt-import-line-name" }, item.name ?? item.where),
-        (0, import_react141.createElement)("span", { className: "bt-import-line-reason" }, item.reason)
+        (0, import_react140.createElement)("span", { className: "bt-import-line-name" }, item.name ?? item.where),
+        (0, import_react140.createElement)("span", { className: "bt-import-line-reason" }, item.reason)
       )),
-      preview.skipped.length > 5 ? (0, import_react141.createElement)("div", { className: "bt-import-line" }, (0, import_react141.createElement)("span", { className: "bt-import-line-reason" }, t("and {count} more", { count: preview.skipped.length - 5 }))) : null
+      preview.skipped.length > 5 ? (0, import_react140.createElement)("div", { className: "bt-import-line" }, (0, import_react140.createElement)("span", { className: "bt-import-line-reason" }, t("and {count} more", { count: preview.skipped.length - 5 }))) : null
     ) : null,
-    preview.warnings.length ? (0, import_react141.createElement)(
+    preview.warnings.length ? (0, import_react140.createElement)(
       "details",
       { className: "bt-import-warns" },
-      (0, import_react141.createElement)("summary", null, t("{count} adjusted", { count: preview.warnings.reduce((n, w) => n + w.count, 0) })),
-      preview.warnings.map((w, index) => (0, import_react141.createElement)(
+      (0, import_react140.createElement)("summary", null, t("{count} adjusted", { count: preview.warnings.reduce((n, w) => n + w.count, 0) })),
+      preview.warnings.map((w, index) => (0, import_react140.createElement)(
         "div",
         { key: index, className: "bt-import-line" },
-        (0, import_react141.createElement)("span", { className: "bt-import-line-reason" }, `${w.count} × ${w.message}`)
+        (0, import_react140.createElement)("span", { className: "bt-import-line-reason" }, `${w.count} × ${w.message}`)
       ))
     ) : null,
-    hasSession ? (0, import_react141.createElement)(
+    hasSession ? (0, import_react140.createElement)(
       "label",
       { className: "bt-import-toggle" },
-      (0, import_react141.createElement)("input", { type: "checkbox", checked: persistSession, onChange: (event) => setPersistSession(event.target.checked) }),
-      (0, import_react141.createElement)("span", null, t("Keep session logins after app restart"))
+      (0, import_react140.createElement)("input", { type: "checkbox", checked: persistSession, onChange: (event) => setPersistSession(event.target.checked) }),
+      (0, import_react140.createElement)("span", null, t("Keep session logins after app restart"))
     ) : null,
-    preview.notes.includes("local-storage-left") ? (0, import_react141.createElement)("div", { className: "bt-import-note" }, t("Some sites also keep sign-in outside cookies; you may need to sign in again there.")) : null,
-    (0, import_react141.createElement)(
+    preview.notes.includes("local-storage-left") ? (0, import_react140.createElement)("div", { className: "bt-import-note" }, t("Some sites also keep sign-in outside cookies; you may need to sign in again there.")) : null,
+    (0, import_react140.createElement)(
       "div",
       { className: "bt-import-actions" },
-      (0, import_react141.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onCancel }, t("Cancel")),
-      (0, import_react141.createElement)("button", { type: "button", className: "bt-import-primary", disabled: busy || selectedCookies === 0 && selectedStorage === 0, onClick: submit }, busy ? t("Importing…") : t("Import"))
+      (0, import_react140.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onCancel }, t("Cancel")),
+      (0, import_react140.createElement)("button", { type: "button", className: "bt-import-primary", disabled: busy || selectedCookies === 0 && selectedStorage === 0, onClick: submit }, busy ? t("Importing…") : t("Import"))
     )
   ));
 }
 function ImportCard({ flow, page, busy, imports, onApply, onCancel, onCloseAndImport, onRetrySource, onLaunchSource, onOpenPermission, onPermissionGranted, onFile, onSubmitPaste, onDone, onReload }) {
   const { stage } = flow;
   if (stage === "connecting") {
-    return (0, import_react141.createElement)("div", { className: "bt-import-card" }, (0, import_react141.createElement)(
+    return (0, import_react140.createElement)("div", { className: "bt-import-card" }, (0, import_react140.createElement)(
       "div",
       { className: "bt-import-box" },
-      (0, import_react141.createElement)("div", { className: "bt-import-title" }, t("Reading {name}…", { name: flow.source.name })),
-      (0, import_react141.createElement)("div", { className: "bt-import-sub" }, flow.source.label),
-      (0, import_react141.createElement)("div", { className: "bt-import-text" }, t("If {name} or your system asks for permission, click Allow.", { name: flow.source.name })),
-      (0, import_react141.createElement)(
+      (0, import_react140.createElement)("div", { className: "bt-import-title" }, t("Reading {name}…", { name: flow.source.name })),
+      (0, import_react140.createElement)("div", { className: "bt-import-sub" }, flow.source.label),
+      (0, import_react140.createElement)("div", { className: "bt-import-text" }, t("If {name} or your system asks for permission, click Allow.", { name: flow.source.name })),
+      (0, import_react140.createElement)(
         "div",
         { className: "bt-import-actions" },
-        (0, import_react141.createElement)("button", { type: "button", className: "bt-import-plain", onClick: onCancel }, t("Cancel"))
+        (0, import_react140.createElement)("button", { type: "button", className: "bt-import-plain", onClick: onCancel }, t("Cancel"))
       )
     ));
   }
   if (stage === "safari-permission") {
-    return (0, import_react141.createElement)(SafariPermissionCard, { flow, busy, imports, onOpenPermission, onPermissionGranted, onRetrySource, onCancel });
+    return (0, import_react140.createElement)(SafariPermissionCard, { flow, busy, imports, onOpenPermission, onPermissionGranted, onRetrySource, onCancel });
   }
   if (stage === "remote-debug") {
-    return (0, import_react141.createElement)(RemoteDebugCard, { flow, busy, imports, onRetrySource, onLaunchSource, onFile, onCancel });
+    return (0, import_react140.createElement)(RemoteDebugCard, { flow, busy, imports, onRetrySource, onLaunchSource, onFile, onCancel });
   }
   if (stage === "paste") {
-    return (0, import_react141.createElement)(PasteCard2, { flow, busy, onSubmitPaste, onCancel });
+    return (0, import_react140.createElement)(PasteCard2, { flow, busy, onSubmitPaste, onCancel });
   }
   if (stage === "running") {
-    return (0, import_react141.createElement)("div", { className: "bt-import-card" }, (0, import_react141.createElement)(
+    return (0, import_react140.createElement)("div", { className: "bt-import-card" }, (0, import_react140.createElement)(
       "div",
       { className: "bt-import-box" },
-      (0, import_react141.createElement)("div", { className: "bt-import-title" }, t("{name} is running", { name: flow.source.name })),
-      (0, import_react141.createElement)("div", { className: "bt-import-text" }, t("It must close for a moment so its cookies can be copied. It will reopen with your tabs.")),
-      (0, import_react141.createElement)(
+      (0, import_react140.createElement)("div", { className: "bt-import-title" }, t("{name} is running", { name: flow.source.name })),
+      (0, import_react140.createElement)("div", { className: "bt-import-text" }, t("It must close for a moment so its cookies can be copied. It will reopen with your tabs.")),
+      (0, import_react140.createElement)(
         "div",
         { className: "bt-import-actions" },
-        (0, import_react141.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onCancel }, t("Cancel")),
-        (0, import_react141.createElement)("button", { type: "button", className: "bt-import-primary", disabled: busy, onClick: onCloseAndImport }, busy ? t("Closing…") : t("Close {name} and import", { name: flow.source.name }))
+        (0, import_react140.createElement)("button", { type: "button", className: "bt-import-plain", disabled: busy, onClick: onCancel }, t("Cancel")),
+        (0, import_react140.createElement)("button", { type: "button", className: "bt-import-primary", disabled: busy, onClick: onCloseAndImport }, busy ? t("Closing…") : t("Close {name} and import", { name: flow.source.name }))
       )
     ));
   }
   if (stage === "error") {
-    return (0, import_react141.createElement)("div", { className: "bt-import-card" }, (0, import_react141.createElement)(
+    return (0, import_react140.createElement)("div", { className: "bt-import-card" }, (0, import_react140.createElement)(
       "div",
       { className: "bt-import-box" },
-      (0, import_react141.createElement)("div", { className: "bt-import-title" }, t("Import failed")),
-      (0, import_react141.createElement)("div", { className: "bt-import-text" }, flow.message),
-      (0, import_react141.createElement)("div", { className: "bt-import-actions" }, (0, import_react141.createElement)("button", { type: "button", className: "bt-import-plain", onClick: onCancel }, t("Close")))
+      (0, import_react140.createElement)("div", { className: "bt-import-title" }, t("Import failed")),
+      (0, import_react140.createElement)("div", { className: "bt-import-text" }, flow.message),
+      (0, import_react140.createElement)("div", { className: "bt-import-actions" }, (0, import_react140.createElement)("button", { type: "button", className: "bt-import-plain", onClick: onCancel }, t("Close")))
     ));
   }
   if (stage === "result") {
     const { report } = flow;
     const problems = [...report.dropped ?? [], ...report.failed ?? []];
     const title = report.stored > 0 ? t("Imported {count} cookies", { count: report.stored }) : (report.originsStored ?? 0) > 0 ? t("Imported storage for {count} sites", { count: report.originsStored }) : t("No cookies were stored");
-    return (0, import_react141.createElement)("div", { className: "bt-import-card" }, (0, import_react141.createElement)(
+    return (0, import_react140.createElement)("div", { className: "bt-import-card" }, (0, import_react140.createElement)(
       "div",
       { className: "bt-import-box" },
-      (0, import_react141.createElement)("div", { className: "bt-import-title" }, title),
-      (0, import_react141.createElement)(
+      (0, import_react140.createElement)("div", { className: "bt-import-title" }, title),
+      (0, import_react140.createElement)(
         "div",
         { className: "bt-import-sub" },
         [
@@ -86009,26 +85298,26 @@ function ImportCard({ flow, page, busy, imports, onApply, onCancel, onCloseAndIm
           flow.reloaded ? t("page reloaded") : null
         ].filter(Boolean).join(" · ")
       ),
-      problems.length ? (0, import_react141.createElement)(
+      problems.length ? (0, import_react140.createElement)(
         "div",
         { className: "bt-import-list" },
-        problems.slice(0, 8).map((item, index) => (0, import_react141.createElement)(
+        problems.slice(0, 8).map((item, index) => (0, import_react140.createElement)(
           "div",
           { key: index, className: "bt-import-line" },
-          (0, import_react141.createElement)("span", { className: "bt-import-line-name" }, item.name ?? "—"),
-          (0, import_react141.createElement)("span", { className: "bt-import-line-reason" }, item.reason)
+          (0, import_react140.createElement)("span", { className: "bt-import-line-name" }, item.name ?? "—"),
+          (0, import_react140.createElement)("span", { className: "bt-import-line-reason" }, item.reason)
         )),
-        problems.length > 8 ? (0, import_react141.createElement)("div", { className: "bt-import-line" }, (0, import_react141.createElement)("span", { className: "bt-import-line-reason" }, t("and {count} more", { count: problems.length - 8 }))) : null
+        problems.length > 8 ? (0, import_react140.createElement)("div", { className: "bt-import-line" }, (0, import_react140.createElement)("span", { className: "bt-import-line-reason" }, t("and {count} more", { count: problems.length - 8 }))) : null
       ) : null,
-      (0, import_react141.createElement)(
+      (0, import_react140.createElement)(
         "div",
         { className: "bt-import-actions" },
-        page.url && !flow.reloaded ? (0, import_react141.createElement)("button", { type: "button", className: "bt-import-plain", onClick: onReload }, t("Reload the page")) : null,
-        (0, import_react141.createElement)("button", { type: "button", className: "bt-import-primary", onClick: onDone }, t("Done"))
+        page.url && !flow.reloaded ? (0, import_react140.createElement)("button", { type: "button", className: "bt-import-plain", onClick: onReload }, t("Reload the page")) : null,
+        (0, import_react140.createElement)("button", { type: "button", className: "bt-import-primary", onClick: onDone }, t("Done"))
       )
     ));
   }
-  return (0, import_react141.createElement)(PreviewCard, { key: flow.id, flow, page, busy, onApply, onCancel });
+  return (0, import_react140.createElement)(PreviewCard, { key: flow.id, flow, page, busy, onApply, onCancel });
 }
 function BotPanel({ pane, leaving, room: room2, overlay, roster, actions, useSessions, useSessionStatus, useActivity, useWork, useBrowserTabs, useBrowserPages, useBrowserHolds, useComputer }) {
   const bot = roster.byId[pane.id];
@@ -86045,45 +85334,45 @@ function BotPanel({ pane, leaving, room: room2, overlay, roster, actions, useSes
   const active = tabState.active;
   const page = useBrowserPages((pages) => (active ? pages[active] : null) ?? EMPTY_PAGE);
   const hold = useBrowserHolds?.((map) => bot ? map[bot.id] ?? null : null) ?? null;
-  const root = (0, import_react141.useRef)(null);
-  const [flight] = (0, import_react141.useState)(() => createFlight({ shape: SPRING_SHAPE }));
-  const intent = (0, import_react141.useRef)(null);
-  const [landed, setLanded] = (0, import_react141.useState)(false);
-  const [settling, setSettling] = (0, import_react141.useState)(false);
-  const [width, setWidth] = (0, import_react141.useState)(savedWidth);
-  const [dragging, setDragging] = (0, import_react141.useState)(false);
-  const [resizing, setResizing] = (0, import_react141.useState)(false);
+  const root = (0, import_react140.useRef)(null);
+  const [flight] = (0, import_react140.useState)(() => createFlight({ shape: SPRING_SHAPE }));
+  const intent = (0, import_react140.useRef)(null);
+  const [landed, setLanded] = (0, import_react140.useState)(false);
+  const [settling, setSettling] = (0, import_react140.useState)(false);
+  const [width, setWidth] = (0, import_react140.useState)(savedWidth);
+  const [dragging, setDragging] = (0, import_react140.useState)(false);
+  const [resizing, setResizing] = (0, import_react140.useState)(false);
   const instant = dragging || resizing;
-  const [reading, setReading] = (0, import_react141.useState)(false);
+  const [reading, setReading] = (0, import_react140.useState)(false);
   const panelWidth = fitWidth(width ?? (view === "browser" || view === "run" ? DEFAULT_WIDTH : DETAILS_WIDTH), widthRange(view, room2));
-  (0, import_react141.useLayoutEffect)(() => {
+  (0, import_react140.useLayoutEffect)(() => {
     if (view === "browser" && width === null) setWidth(DEFAULT_WIDTH);
   }, [view, width]);
-  (0, import_react141.useLayoutEffect)(() => {
+  (0, import_react140.useLayoutEffect)(() => {
     chatRoom.hold(instant);
   }, [instant]);
-  const [last, setLast] = (0, import_react141.useState)({ view, width: panelWidth });
+  const [last, setLast] = (0, import_react140.useState)({ view, width: panelWidth });
   if (last.view !== view || last.width !== panelWidth) {
     setLast({ view, width: panelWidth });
     if (last.view !== view) setSettling(last.width !== panelWidth && !instant && !overlay);
   }
-  const shownView = (0, import_react141.useRef)(view);
-  (0, import_react141.useLayoutEffect)(() => {
+  const shownView = (0, import_react140.useRef)(view);
+  (0, import_react140.useLayoutEffect)(() => {
     const switched = settling && shownView.current !== view;
     shownView.current = view;
     if (switched) chatRoom.hold(true);
     chatRoom.setRight(leaving || overlay ? null : panelWidth);
     if (switched) chatRoom.hold(false);
   }, [view, panelWidth, leaving, overlay]);
-  const dragCleanup = (0, import_react141.useRef)(null);
+  const dragCleanup = (0, import_react140.useRef)(null);
   useEscape(() => actions.closeOverlay(), !leaving, { priority: -1 });
-  (0, import_react141.useEffect)(() => () => {
+  (0, import_react140.useEffect)(() => () => {
     dragCleanup.current?.();
     chatRoom.setRight(null);
     chatRoom.hold(false);
   }, []);
-  const mounted = (0, import_react141.useRef)(false);
-  (0, import_react141.useEffect)(() => {
+  const mounted = (0, import_react140.useRef)(false);
+  (0, import_react140.useEffect)(() => {
     if (!mounted.current) {
       mounted.current = true;
       return void 0;
@@ -86092,37 +85381,37 @@ function BotPanel({ pane, leaving, room: room2, overlay, roster, actions, useSes
     const timer = setTimeout(() => setResizing(false), 160);
     return () => clearTimeout(timer);
   }, [room2]);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     if (!settling) return void 0;
     const timer = setTimeout(() => setSettling(false), SPRING_SHAPE.duration + 40);
     return () => clearTimeout(timer);
   }, [settling, view]);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     const timer = setTimeout(() => setLanded(true), 360);
     return () => clearTimeout(timer);
   }, []);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     if (canBrowse) actions.browserEnsure(bot.id);
   }, [bot?.id, canBrowse]);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     if (view === "browser" && (active === null || !tabState.ids.includes(active))) actions.setPanelView("details");
   }, [view, active, tabState.ids.length]);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     if (pane.view === "side" && sideChat === void 0) actions.setPanelView("details");
   }, [pane.view, sideChat]);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     if (pane.view === "task" && taskEntry === void 0) actions.closeTask?.();
   }, [pane.view, taskEntry]);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     if (pane.view === "run" && runShown === null) actions.setPanelView?.("details");
   }, [pane.view, runShown]);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     if (view !== "browser" || leaving) void actions.browserShow?.(null);
   }, [view, leaving]);
-  (0, import_react141.useEffect)(() => () => {
+  (0, import_react140.useEffect)(() => () => {
     void actions.browserShow?.(null);
   }, []);
-  (0, import_react141.useEffect)(() => {
+  (0, import_react140.useEffect)(() => {
     if (!page.readAt || Date.now() - page.readAt > READ_FLASH_MS) return void 0;
     setReading(true);
     const timer = setTimeout(() => setReading(false), READ_FLASH_MS);
@@ -86169,11 +85458,11 @@ function BotPanel({ pane, leaving, room: room2, overlay, roster, actions, useSes
     beginSwitch(next);
     actions.setPanelView(next);
   };
-  const viewRef = (0, import_react141.useRef)(view);
+  const viewRef = (0, import_react140.useRef)(view);
   viewRef.current = view;
-  const beginSwitchRef = (0, import_react141.useRef)(beginSwitch);
+  const beginSwitchRef = (0, import_react140.useRef)(beginSwitch);
   beginSwitchRef.current = beginSwitch;
-  const panelActions = (0, import_react141.useMemo)(() => {
+  const panelActions = (0, import_react140.useMemo)(() => {
     const next = { ...actions };
     for (const name of ["openBrowser", "browserNewTab", "browserPick"]) {
       if (actions[name]) next[name] = (...args) => {
@@ -86189,7 +85478,7 @@ function BotPanel({ pane, leaving, room: room2, overlay, roster, actions, useSes
     }
     return next;
   }, [actions]);
-  (0, import_react141.useLayoutEffect)(() => {
+  (0, import_react140.useLayoutEffect)(() => {
     const note = intent.current;
     intent.current = null;
     const current2 = note !== null && note.next === view && note.id === subjectId && performance.now() - note.at < INTENT_MS && !instant && !leaving && !reducedMotion();
@@ -86204,10 +85493,10 @@ function BotPanel({ pane, leaving, room: room2, overlay, roster, actions, useSes
     }
     flight.begin({ panel: root.current, end: note.end, node: note.node, from: note.from });
   }, [view, subjectId]);
-  (0, import_react141.useLayoutEffect)(() => {
+  (0, import_react140.useLayoutEffect)(() => {
     if (instant || leaving) flight.finish();
   }, [instant, leaving]);
-  (0, import_react141.useEffect)(() => flight.finish, []);
+  (0, import_react140.useEffect)(() => flight.finish, []);
   const startResize = (event) => {
     if (event.button !== 0 || leaving || overlay) return;
     event.preventDefault();
@@ -86257,7 +85546,7 @@ function BotPanel({ pane, leaving, room: room2, overlay, roster, actions, useSes
     for (const name of ends) grip.addEventListener(name, onEnd);
   };
   const hasStrip = panelHasStrip(canBrowse, tabState.ids.length, sideChats.length, taskEntry !== void 0, runShown !== null);
-  return (0, import_react141.createElement)(
+  return (0, import_react140.createElement)(
     "aside",
     {
       ref: root,
@@ -86275,15 +85564,15 @@ function BotPanel({ pane, leaving, room: room2, overlay, roster, actions, useSes
         if (event.target === event.currentTarget) setLanded(true);
       }
     },
-    leaving || overlay ? null : (0, import_react141.createElement)("div", { className: "bt-panel-grip", role: "separator", "aria-orientation": "vertical", "aria-label": t("Resize panel"), onPointerDown: startResize }),
+    leaving || overlay ? null : (0, import_react140.createElement)("div", { className: "bt-panel-grip", role: "separator", "aria-orientation": "vertical", "aria-label": t("Resize panel"), onPointerDown: startResize }),
     // Over the whole window while dragging: the cursor stays a resize cursor and the
     // pages underneath (the chat, the guest) see no pointer.
-    dragging ? (0, import_react_dom14.createPortal)((0, import_react141.createElement)("div", { className: "bt-drag-shield", "aria-hidden": true }), document.body) : null,
-    hasStrip ? (0, import_react141.createElement)(PanelStrip, { bot, roomSubject, subject: pane.id, view, ids: tabState.ids, active, sides: sideChats, side: pane.side, task: taskEntry, run: runShown, canBrowse, reading, onView: switchView, actions: panelActions, useBrowserPages }) : null,
-    view === "browser" && bot ? (0, import_react141.createElement)(BrowserView, { key: `browser:${active}`, bot, tabId: active, leaving, landed: landed && !settling, actions, useBrowserPages, hold }) : view === "side" && sideChat ? (0, import_react141.createElement)("div", { key: `side:${sideChat.id}`, className: "bt-panel-view" }, (0, import_react141.createElement)(SideChatView, { subject: pane.id, chat: sideChat, roster, actions: panelActions })) : view === "run" && runShown ? (0, import_react141.createElement)("div", { key: `run:${runShown.runId}`, className: "bt-panel-view" }, (0, import_react141.createElement)(RunPanelView, { runId: runShown.runId, sessionId: runShown.sessionId ?? pane.id, bot: roster.byId?.[runShown.botId] ?? bot, actions: panelActions })) : view === "task" && taskEntry && taskBot ? (0, import_react141.createElement)("div", { key: `task:${taskEntry.id}`, className: "bt-panel-view" }, (0, import_react141.createElement)(TaskReaderView, { bot: taskBot, task: taskEntry, actions: panelActions })) : (0, import_react141.createElement)(
+    dragging ? (0, import_react_dom14.createPortal)((0, import_react140.createElement)("div", { className: "bt-drag-shield", "aria-hidden": true }), document.body) : null,
+    hasStrip ? (0, import_react140.createElement)(PanelStrip, { bot, roomSubject, subject: pane.id, view, ids: tabState.ids, active, sides: sideChats, side: pane.side, task: taskEntry, run: runShown, canBrowse, reading, onView: switchView, actions: panelActions, useBrowserPages }) : null,
+    view === "browser" && bot ? (0, import_react140.createElement)(BrowserView, { key: `browser:${active}`, bot, tabId: active, leaving, landed: landed && !settling, actions, useBrowserPages, hold }) : view === "side" && sideChat ? (0, import_react140.createElement)("div", { key: `side:${sideChat.id}`, className: "bt-panel-view" }, (0, import_react140.createElement)(SideChatView, { subject: pane.id, chat: sideChat, roster, actions: panelActions })) : view === "run" && runShown ? (0, import_react140.createElement)("div", { key: `run:${runShown.runId}`, className: "bt-panel-view" }, (0, import_react140.createElement)(RunPanelView, { runId: runShown.runId, sessionId: runShown.sessionId ?? pane.id, bot: roster.byId?.[runShown.botId] ?? bot, actions: panelActions })) : view === "task" && taskEntry && taskBot ? (0, import_react140.createElement)("div", { key: `task:${taskEntry.id}`, className: "bt-panel-view" }, (0, import_react140.createElement)(TaskReaderView, { bot: taskBot, task: taskEntry, actions: panelActions })) : (0, import_react140.createElement)(
       "div",
       { key: `details:${subjectId}:${pane.renaming ? "rename" : ""}:${pane.tab ?? ""}`, className: "bt-panel-view" },
-      (0, import_react141.createElement)(DetailsDrawer, {
+      (0, import_react140.createElement)(DetailsDrawer, {
         sessionId: pane.id,
         startRenaming: pane.renaming,
         startTab: pane.tab,
@@ -86463,7 +85752,7 @@ var BROWSER_CSS = `
 `;
 
 // src/features/onboarding/client/opening.js
-var import_react142 = require("react");
+var import_react141 = require("react");
 var OPENING_WAIT_MS = 5e3;
 function openingPastWait(pending, target) {
   if (!pending || pending.target !== target || pending.slow === true) return pending ?? null;
@@ -86517,7 +85806,7 @@ function openingModel({ pending, current: current2, roster }) {
 }
 function OpeningCover({ model, column }) {
   if (model === null) return null;
-  return (0, import_react142.createElement)(
+  return (0, import_react141.createElement)(
     "div",
     {
       className: "bt-opening",
@@ -86525,12 +85814,12 @@ function OpeningCover({ model, column }) {
       role: "status",
       "aria-live": "polite"
     },
-    (0, import_react142.createElement)(
+    (0, import_react141.createElement)(
       "div",
       { className: "bt-opening-card" },
-      (0, import_react142.createElement)("span", { className: "bt-opening-mark" }, model.bot ? (0, import_react142.createElement)(BotMark, { bot: model.bot, size: 44 }) : (0, import_react142.createElement)(PeopleIcon)),
-      model.name ? (0, import_react142.createElement)("span", { className: "bt-opening-name" }, model.name) : null,
-      (0, import_react142.createElement)("span", { className: "bt-opening-note" }, t(model.slow ? "Still opening…" : "Opening…"))
+      (0, import_react141.createElement)("span", { className: "bt-opening-mark" }, model.bot ? (0, import_react141.createElement)(BotMark, { bot: model.bot, size: 44 }) : (0, import_react141.createElement)(PeopleIcon)),
+      model.name ? (0, import_react141.createElement)("span", { className: "bt-opening-name" }, model.name) : null,
+      (0, import_react141.createElement)("span", { className: "bt-opening-note" }, t(model.slow ? "Still opening…" : "Opening…"))
     )
   );
 }
@@ -87142,40 +86431,40 @@ function agentBoardModel(base, insights) {
 }
 
 // src/features/team-board/client/team-overview.js
-var import_react143 = require("react");
+var import_react142 = require("react");
 var stateText2 = (row3) => row3.alert ? t("Waiting for you") : row3.doing?.switching ? t("Moving to a fresh Session") : row3.running ? t("Working") : row3.waitsOn.length > 0 ? t("Waiting for {names}", { names: row3.waitsOn.join(t(" and ")) }) : row3.unread ? t("Unread activity") : t("Idle");
 var rowDetail = (row3) => row3.running ? `${stateText2(row3)} · ${workDetail(row3.doing) || t("Working")}` : stateText2(row3);
 var entryState = (entry2) => entry2.kind === "bot" ? entry2.row.state : entry2.row.approvals.length > 0 ? "alert" : entry2.row.running ? "working" : entry2.row.unread ? "unread" : "idle";
 function StateDot({ state }) {
-  return (0, import_react143.createElement)("span", { className: "bt-teamov-state-dot", "data-state": state, "aria-hidden": true });
+  return (0, import_react142.createElement)("span", { className: "bt-teamov-state-dot", "data-state": state, "aria-hidden": true });
 }
 function EmptyState() {
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-empty" },
-    (0, import_react143.createElement)(PeopleIcon),
-    (0, import_react143.createElement)("b", null, t("No team activity yet")),
-    (0, import_react143.createElement)("span", null, t("Bots, group chats and the work they hand to each other will appear here."))
+    (0, import_react142.createElement)(PeopleIcon),
+    (0, import_react142.createElement)("b", null, t("No team activity yet")),
+    (0, import_react142.createElement)("span", null, t("Bots, group chats and the work they hand to each other will appear here."))
   );
 }
 function Skeleton3() {
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-skeleton", "aria-busy": true, role: "status" },
-    (0, import_react143.createElement)("span", { className: "bt-sr" }, t("Loading team overview…")),
-    (0, import_react143.createElement)("i", { className: "bt-teamov-skel-title" }),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-skel-stats" }, (0, import_react143.createElement)("i"), (0, import_react143.createElement)("i"), (0, import_react143.createElement)("i")),
-    (0, import_react143.createElement)("i", { className: "bt-teamov-skel-line" }),
-    (0, import_react143.createElement)("i", { className: "bt-teamov-skel-line short" })
+    (0, import_react142.createElement)("span", { className: "bt-sr" }, t("Loading team overview…")),
+    (0, import_react142.createElement)("i", { className: "bt-teamov-skel-title" }),
+    (0, import_react142.createElement)("div", { className: "bt-teamov-skel-stats" }, (0, import_react142.createElement)("i"), (0, import_react142.createElement)("i"), (0, import_react142.createElement)("i")),
+    (0, import_react142.createElement)("i", { className: "bt-teamov-skel-line" }),
+    (0, import_react142.createElement)("i", { className: "bt-teamov-skel-line short" })
   );
 }
 function BootError() {
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-empty", role: "alert" },
-    (0, import_react143.createElement)(GaugeIcon),
-    (0, import_react143.createElement)("b", null, t("Team state is unavailable")),
-    (0, import_react143.createElement)("span", null, t("The team could not be read. Close this view and try again after the host reconnects."))
+    (0, import_react142.createElement)(GaugeIcon),
+    (0, import_react142.createElement)("b", null, t("Team state is unavailable")),
+    (0, import_react142.createElement)("span", null, t("The team could not be read. Close this view and try again after the host reconnects."))
   );
 }
 function Summary2({ counts: counts2 }) {
@@ -87207,19 +86496,19 @@ function Summary2({ counts: counts2 }) {
     [t("Unread"), pulse.unread],
     [t("Idle"), pulse.idle]
   ].map(([name, value]) => `${name}: ${value}`).join(", ");
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-summary" },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-ring", role: "img", "aria-label": label2, style: { "--bt-teamov-ring": stops.length > 0 ? `conic-gradient(${stops.join(",")})` : "conic-gradient(var(--bt-line-2) 0 100%)" } },
-      (0, import_react143.createElement)("span", null, (0, import_react143.createElement)("b", null, pulse.total), (0, import_react143.createElement)("small", null, t("Team")))
+      (0, import_react142.createElement)("span", null, (0, import_react142.createElement)("b", null, pulse.total), (0, import_react142.createElement)("small", null, t("Team")))
     ),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-stats" }, items.map(([value, label3, kind]) => (0, import_react143.createElement)(
+    (0, import_react142.createElement)("div", { className: "bt-teamov-stats" }, items.map(([value, label3, kind]) => (0, import_react142.createElement)(
       "span",
       { key: label3, className: "bt-teamov-stat", "data-kind": kind },
-      (0, import_react143.createElement)("b", null, value),
-      (0, import_react143.createElement)("small", null, label3)
+      (0, import_react142.createElement)("b", null, value),
+      (0, import_react142.createElement)("small", null, label3)
     )))
   );
 }
@@ -87236,131 +86525,131 @@ function Attention2({ model, openEntry }) {
     ...model.questions.map((entry2) => ({ key: `question:${entry2.question.id}`, kind: "question", entry: entry2, bot: entry2.owner, target: entry2.owner, at: entry2.at }))
   ].sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
   if (rows2.length === 0) return null;
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "section",
     { className: "bt-teamov-section" },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-head" },
-      (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Needs you")), (0, import_react143.createElement)("h3", null, t("Decisions waiting"))),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-count" }, rows2.length)
+      (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Needs you")), (0, import_react142.createElement)("h3", null, t("Decisions waiting"))),
+      (0, import_react142.createElement)("span", { className: "bt-teamov-count" }, rows2.length)
     ),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-list" }, rows2.map((row3) => (0, import_react143.createElement)(
+    (0, import_react142.createElement)("div", { className: "bt-teamov-list" }, rows2.map((row3) => (0, import_react142.createElement)(
       "button",
       { key: row3.key, type: "button", className: "bt-teamov-attention", onClick: () => openEntry(row3.target ?? row3.bot) },
-      row3.bot ? (0, import_react143.createElement)(BotAvatar, { bot: row3.bot, size: 30, state: "alert" }) : (0, import_react143.createElement)("span", { className: "bt-teamov-attention-icon" }, (0, import_react143.createElement)(ClockIcon)),
-      (0, import_react143.createElement)(
+      row3.bot ? (0, import_react142.createElement)(BotAvatar, { bot: row3.bot, size: 30, state: "alert" }) : (0, import_react142.createElement)("span", { className: "bt-teamov-attention-icon" }, (0, import_react142.createElement)(ClockIcon)),
+      (0, import_react142.createElement)(
         "span",
         { className: "bt-teamov-row-text" },
-        (0, import_react143.createElement)("b", null, row3.kind === "approval" ? row3.approval.tool || t("Approval") : row3.entry.question.question || t("Question")),
-        (0, import_react143.createElement)("small", null, row3.kind === "approval" ? row3.approval.reason || t("Waiting for your approval") : row3.entry.question.detail || t("Waiting for your answer"))
+        (0, import_react142.createElement)("b", null, row3.kind === "approval" ? row3.approval.tool || t("Approval") : row3.entry.question.question || t("Question")),
+        (0, import_react142.createElement)("small", null, row3.kind === "approval" ? row3.approval.reason || t("Waiting for your approval") : row3.entry.question.detail || t("Waiting for your answer"))
       ),
-      Number.isFinite(row3.at) ? (0, import_react143.createElement)(Elapsed, { at: row3.at, className: "bt-teamov-age" }) : null,
-      (0, import_react143.createElement)(ChevronRightIcon)
+      Number.isFinite(row3.at) ? (0, import_react142.createElement)(Elapsed, { at: row3.at, className: "bt-teamov-age" }) : null,
+      (0, import_react142.createElement)(ChevronRightIcon)
     )))
   );
 }
 function Activity({ model, openEntry }) {
   if (model.activities.length === 0) return null;
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "section",
     { className: "bt-teamov-section" },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-head" },
-      (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Live work")), (0, import_react143.createElement)("h3", null, t("Happening now"))),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-count" }, model.activities.length)
+      (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Live work")), (0, import_react142.createElement)("h3", null, t("Happening now"))),
+      (0, import_react142.createElement)("span", { className: "bt-teamov-count" }, model.activities.length)
     ),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-list" }, model.activities.map((entry2) => (0, import_react143.createElement)(
+    (0, import_react142.createElement)("div", { className: "bt-teamov-list" }, model.activities.map((entry2) => (0, import_react142.createElement)(
       "button",
       { key: entry2.key, type: "button", className: "bt-teamov-row bt-teamov-live-row", onClick: () => openEntry(entry2.kind === "room" ? entry2.room : entry2.bot) },
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "span",
         { className: "bt-teamov-activity-avatar", "data-state": entry2.row.state },
-        (0, import_react143.createElement)(BotAvatar, { bot: entry2.bot, size: 34, state: entry2.row.state })
+        (0, import_react142.createElement)(BotAvatar, { bot: entry2.bot, size: 34, state: entry2.row.state })
       ),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "span",
         { className: "bt-teamov-row-text" },
-        (0, import_react143.createElement)("b", null, entry2.bot.name, entry2.room ? (0, import_react143.createElement)("span", { className: "bt-teamov-context" }, ` · ${entry2.room.name}`) : null),
-        (0, import_react143.createElement)("small", null, entry2.doing?.switching ? t(entry2.doing.folder ? "Moving this chat to its new folder" : "Moving to a fresh Session") : workDetail(entry2.doing) || t("Working"))
+        (0, import_react142.createElement)("b", null, entry2.bot.name, entry2.room ? (0, import_react142.createElement)("span", { className: "bt-teamov-context" }, ` · ${entry2.room.name}`) : null),
+        (0, import_react142.createElement)("small", null, entry2.doing?.switching ? t(entry2.doing.folder ? "Moving this chat to its new folder" : "Moving to a fresh Session") : workDetail(entry2.doing) || t("Working"))
       ),
-      Number.isFinite(entry2.since) ? (0, import_react143.createElement)(Elapsed, { at: entry2.since, className: "bt-teamov-age" }) : null,
-      (0, import_react143.createElement)(ChevronRightIcon)
+      Number.isFinite(entry2.since) ? (0, import_react142.createElement)(Elapsed, { at: entry2.since, className: "bt-teamov-age" }) : null,
+      (0, import_react142.createElement)(ChevronRightIcon)
     )))
   );
 }
 function TeamSections({ model, openEntry }) {
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "section",
     { className: "bt-teamov-section" },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-head" },
-      (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Team")), (0, import_react143.createElement)("h3", null, t("Bots and groups"))),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-count" }, model.counts.bots + model.counts.groups)
+      (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Team")), (0, import_react142.createElement)("h3", null, t("Bots and groups"))),
+      (0, import_react142.createElement)("span", { className: "bt-teamov-count" }, model.counts.bots + model.counts.groups)
     ),
-    model.sections.map((section2) => (0, import_react143.createElement)(
+    model.sections.map((section2) => (0, import_react142.createElement)(
       "div",
       { key: section2.id, className: "bt-teamov-group" },
-      section2.name ? (0, import_react143.createElement)(
+      section2.name ? (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-group-head" },
-        (0, import_react143.createElement)("b", null, section2.name),
-        (0, import_react143.createElement)(
+        (0, import_react142.createElement)("b", null, section2.name),
+        (0, import_react142.createElement)(
           "span",
           { className: "bt-teamov-group-tail" },
-          (0, import_react143.createElement)("span", { className: "bt-teamov-mini-pulse", "aria-hidden": true }, section2.entries.slice(0, 10).map((entry2) => (0, import_react143.createElement)("i", { key: `${entry2.kind}:${entry2.id}`, "data-state": entryState(entry2) }))),
-          (0, import_react143.createElement)("span", { className: "bt-teamov-group-count" }, section2.entries.length)
+          (0, import_react142.createElement)("span", { className: "bt-teamov-mini-pulse", "aria-hidden": true }, section2.entries.slice(0, 10).map((entry2) => (0, import_react142.createElement)("i", { key: `${entry2.kind}:${entry2.id}`, "data-state": entryState(entry2) }))),
+          (0, import_react142.createElement)("span", { className: "bt-teamov-group-count" }, section2.entries.length)
         )
       ) : null,
-      section2.entries.map((entry2) => entry2.kind === "bot" ? (0, import_react143.createElement)(
+      section2.entries.map((entry2) => entry2.kind === "bot" ? (0, import_react142.createElement)(
         "button",
         { key: `bot:${entry2.id}`, type: "button", className: "bt-teamov-row", onClick: () => openEntry(entry2.row.bot) },
-        (0, import_react143.createElement)(BotAvatar, { bot: entry2.row.bot, size: 34, state: entry2.row.state }),
-        (0, import_react143.createElement)("span", { className: "bt-teamov-row-text" }, (0, import_react143.createElement)("b", null, entry2.row.bot.name, (0, import_react143.createElement)(StateDot, { state: entry2.row.state })), (0, import_react143.createElement)("small", null, rowDetail(entry2.row))),
-        (0, import_react143.createElement)(ChevronRightIcon)
-      ) : (0, import_react143.createElement)(
+        (0, import_react142.createElement)(BotAvatar, { bot: entry2.row.bot, size: 34, state: entry2.row.state }),
+        (0, import_react142.createElement)("span", { className: "bt-teamov-row-text" }, (0, import_react142.createElement)("b", null, entry2.row.bot.name, (0, import_react142.createElement)(StateDot, { state: entry2.row.state })), (0, import_react142.createElement)("small", null, rowDetail(entry2.row))),
+        (0, import_react142.createElement)(ChevronRightIcon)
+      ) : (0, import_react142.createElement)(
         "button",
         { key: `room:${entry2.id}`, type: "button", className: "bt-teamov-row", onClick: () => openEntry(entry2.row.room) },
-        (0, import_react143.createElement)(RoomAvatar, { room: entry2.row.room, roster: model.roster, size: 34 }),
-        (0, import_react143.createElement)("span", { className: "bt-teamov-row-text" }, (0, import_react143.createElement)("b", null, entry2.row.room.name), (0, import_react143.createElement)("small", null, entry2.row.running ? t("{count} members working", { count: entry2.row.members.length }) : t("{count} members", { count: entry2.row.room.members.length }))),
-        (0, import_react143.createElement)(ChevronRightIcon)
+        (0, import_react142.createElement)(RoomAvatar, { room: entry2.row.room, roster: model.roster, size: 34 }),
+        (0, import_react142.createElement)("span", { className: "bt-teamov-row-text" }, (0, import_react142.createElement)("b", null, entry2.row.room.name), (0, import_react142.createElement)("small", null, entry2.row.running ? t("{count} members working", { count: entry2.row.members.length }) : t("{count} members", { count: entry2.row.room.members.length }))),
+        (0, import_react142.createElement)(ChevronRightIcon)
       ))
     ))
   );
 }
 function Recent({ model, openEntry }) {
   if (model.recent.length === 0) return null;
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "section",
     { className: "bt-teamov-section" },
-    (0, import_react143.createElement)("div", { className: "bt-teamov-head" }, (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Recent records")), (0, import_react143.createElement)("h3", null, t("What changed")))),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-list" }, model.recent.slice(0, 8).map((entry2) => (0, import_react143.createElement)(
+    (0, import_react142.createElement)("div", { className: "bt-teamov-head" }, (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Recent records")), (0, import_react142.createElement)("h3", null, t("What changed")))),
+    (0, import_react142.createElement)("div", { className: "bt-teamov-list" }, model.recent.slice(0, 8).map((entry2) => (0, import_react142.createElement)(
       "button",
       { key: entry2.key, type: "button", className: "bt-teamov-record", onClick: () => openEntry(entry2.kind === "bot" ? entry2.row.bot : entry2.row.room) },
-      (0, import_react143.createElement)("i", { className: "bt-teamov-record-dot", "data-state": entry2.kind === "bot" ? entry2.row.state : roomState(entry2.row), "aria-hidden": true }),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-record-time" }, relativeShort(entry2.at)),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-row-text" }, (0, import_react143.createElement)("b", null, entry2.name), (0, import_react143.createElement)("small", null, entry2.preview || t("No message preview"))),
-      (0, import_react143.createElement)(ChevronRightIcon)
+      (0, import_react142.createElement)("i", { className: "bt-teamov-record-dot", "data-state": entry2.kind === "bot" ? entry2.row.state : roomState(entry2.row), "aria-hidden": true }),
+      (0, import_react142.createElement)("span", { className: "bt-teamov-record-time" }, relativeShort(entry2.at)),
+      (0, import_react142.createElement)("span", { className: "bt-teamov-row-text" }, (0, import_react142.createElement)("b", null, entry2.name), (0, import_react142.createElement)("small", null, entry2.preview || t("No message preview"))),
+      (0, import_react142.createElement)(ChevronRightIcon)
     )))
   );
 }
 function Learning({ model, openEntry }) {
   const rows2 = Object.entries(model.learning ?? {}).flatMap(([botId, proposals]) => (proposals ?? []).map((proposal) => ({ botId, proposal }))).slice(0, 3);
   if (rows2.length === 0) return null;
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "section",
     { className: "bt-teamov-section" },
-    (0, import_react143.createElement)("div", { className: "bt-teamov-head" }, (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Learning")), (0, import_react143.createElement)("h3", null, t("Proposals waiting")))),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-list" }, rows2.map(({ botId, proposal }) => {
+    (0, import_react142.createElement)("div", { className: "bt-teamov-head" }, (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Learning")), (0, import_react142.createElement)("h3", null, t("Proposals waiting")))),
+    (0, import_react142.createElement)("div", { className: "bt-teamov-list" }, rows2.map(({ botId, proposal }) => {
       const bot = model.botRows.get(botId)?.bot;
-      return (0, import_react143.createElement)(
+      return (0, import_react142.createElement)(
         "button",
         { key: proposal.id, type: "button", className: "bt-teamov-row", onClick: () => openEntry(bot) },
-        (0, import_react143.createElement)("span", { className: "bt-teamov-attention-icon" }, (0, import_react143.createElement)(MemoryIcon)),
-        (0, import_react143.createElement)("span", { className: "bt-teamov-row-text" }, (0, import_react143.createElement)("b", null, proposal.name || t("Bot improvement")), (0, import_react143.createElement)("small", null, proposal.description || proposal.kind || t("Awaiting approval"))),
-        (0, import_react143.createElement)(ChevronRightIcon)
+        (0, import_react142.createElement)("span", { className: "bt-teamov-attention-icon" }, (0, import_react142.createElement)(MemoryIcon)),
+        (0, import_react142.createElement)("span", { className: "bt-teamov-row-text" }, (0, import_react142.createElement)("b", null, proposal.name || t("Bot improvement")), (0, import_react142.createElement)("small", null, proposal.description || proposal.kind || t("Awaiting approval"))),
+        (0, import_react142.createElement)(ChevronRightIcon)
       );
     }))
   );
@@ -87380,17 +86669,17 @@ function ProjectSummary({ counts: counts2 }) {
     [counts2.work, t("Open work"), "work"],
     [counts2.standards, t("With rules"), "rules"]
   ];
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-portfolio" },
-    (0, import_react143.createElement)("div", { className: "bt-teamov-portfolio-mark" }, (0, import_react143.createElement)(FolderIcon)),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)("div", { className: "bt-teamov-portfolio-mark" }, (0, import_react142.createElement)(FolderIcon)),
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-portfolio-copy" },
-      (0, import_react143.createElement)("b", null, t("Project portfolio")),
-      (0, import_react143.createElement)("span", null, t("Live work, memory and captured standards"))
+      (0, import_react142.createElement)("b", null, t("Project portfolio")),
+      (0, import_react142.createElement)("span", null, t("Live work, memory and captured standards"))
     ),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-portfolio-stats" }, items.map(([value, label2, kind]) => (0, import_react143.createElement)("span", { key: label2, "data-kind": kind }, (0, import_react143.createElement)("b", null, value), (0, import_react143.createElement)("small", null, label2))))
+    (0, import_react142.createElement)("div", { className: "bt-teamov-portfolio-stats" }, items.map(([value, label2, kind]) => (0, import_react142.createElement)("span", { key: label2, "data-kind": kind }, (0, import_react142.createElement)("b", null, value), (0, import_react142.createElement)("small", null, label2))))
   );
 }
 function AgentSummary({ counts: counts2 }) {
@@ -87400,17 +86689,17 @@ function AgentSummary({ counts: counts2 }) {
     [counts2.needs, t("Need you"), "needs"],
     [counts2.improving, t("Learning queued"), "learning"]
   ];
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-portfolio" },
-    (0, import_react143.createElement)("div", { className: "bt-teamov-portfolio-mark" }, (0, import_react143.createElement)(GaugeIcon)),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)("div", { className: "bt-teamov-portfolio-mark" }, (0, import_react142.createElement)(GaugeIcon)),
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-portfolio-copy" },
-      (0, import_react143.createElement)("b", null, t("Agent health")),
-      (0, import_react143.createElement)("span", null, t("Runtime, learning and standards evidence"))
+      (0, import_react142.createElement)("b", null, t("Agent health")),
+      (0, import_react142.createElement)("span", null, t("Runtime, learning and standards evidence"))
     ),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-portfolio-stats" }, items.map(([value, label2, kind]) => (0, import_react143.createElement)("span", { key: label2, "data-kind": kind }, (0, import_react143.createElement)("b", null, value), (0, import_react143.createElement)("small", null, label2))))
+    (0, import_react142.createElement)("div", { className: "bt-teamov-portfolio-stats" }, items.map(([value, label2, kind]) => (0, import_react142.createElement)("span", { key: label2, "data-kind": kind }, (0, import_react142.createElement)("b", null, value), (0, import_react142.createElement)("small", null, label2))))
   );
 }
 function DataTabs({ tab, setTab, model, projectCount, agentCount, siteCount, busy, refresh }) {
@@ -87429,10 +86718,10 @@ function DataTabs({ tab, setTab, model, projectCount, agentCount, siteCount, bus
     setTab(tabs[next][0]);
     requestAnimationFrame(() => tablist.children?.[next]?.focus());
   };
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-databar" },
-    (0, import_react143.createElement)("div", { className: "bt-teamov-tabs", role: "tablist", "aria-label": t("Overview sections"), onKeyDown: onKey }, tabs.map(([id, label2, Icon, count3]) => (0, import_react143.createElement)("button", {
+    (0, import_react142.createElement)("div", { className: "bt-teamov-tabs", role: "tablist", "aria-label": t("Overview sections"), onKeyDown: onKey }, tabs.map(([id, label2, Icon, count3]) => (0, import_react142.createElement)("button", {
       key: id,
       type: "button",
       role: "tab",
@@ -87441,12 +86730,12 @@ function DataTabs({ tab, setTab, model, projectCount, agentCount, siteCount, bus
       "aria-selected": tab === id,
       "aria-controls": `bt-teamov-${id}`,
       onClick: () => setTab(id)
-    }, (0, import_react143.createElement)(Icon), (0, import_react143.createElement)("span", null, label2), count3 === null ? null : (0, import_react143.createElement)("i", null, count3)))),
-    tab === "team" ? null : (0, import_react143.createElement)(
+    }, (0, import_react142.createElement)(Icon), (0, import_react142.createElement)("span", null, label2), count3 === null ? null : (0, import_react142.createElement)("i", null, count3)))),
+    tab === "team" ? null : (0, import_react142.createElement)(
       "button",
       { type: "button", className: "bt-teamov-refresh", disabled: busy, "aria-label": busy ? t("Refreshing…") : t("Refresh"), title: busy ? t("Refreshing…") : t("Refresh"), onClick: refresh },
-      (0, import_react143.createElement)(RefreshIcon),
-      (0, import_react143.createElement)("span", null, busy ? t("Refreshing…") : t("Refresh"))
+      (0, import_react142.createElement)(RefreshIcon),
+      (0, import_react142.createElement)("span", null, busy ? t("Refreshing…") : t("Refresh"))
     )
   );
 }
@@ -87465,79 +86754,79 @@ function eventProgressText(event) {
 var profileWord = (id) => id === "miniprogram" ? t("Mini program") : id === "video" ? t("Video") : id === "web" ? t("Web") : id === "app" ? t("App") : id === "backend" ? t("Backend") : id === "mixed" ? t("Mixed") : t("Generic");
 var fileRoleWord = (role) => role === "rules" ? t("Project rules") : role === "description" ? t("Project document") : role === "commands" ? t("Commands") : role === "standards" ? t("Standard pack") : role === "results" ? t("Check results") : role === "integration" ? t("Task source") : role === "project" ? t("Project marker") : t("Required file");
 function KnowledgeGlyph({ kind }) {
-  return kind === "memory" ? (0, import_react143.createElement)(MemoryIcon) : kind === "rules" || kind === "document" ? (0, import_react143.createElement)(PencilIcon) : kind === "sources" || kind === "source" ? (0, import_react143.createElement)(InfoIcon) : kind === "skills" ? (0, import_react143.createElement)(GoalIcon) : (0, import_react143.createElement)(TerminalIcon);
+  return kind === "memory" ? (0, import_react142.createElement)(MemoryIcon) : kind === "rules" || kind === "document" ? (0, import_react142.createElement)(PencilIcon) : kind === "sources" || kind === "source" ? (0, import_react142.createElement)(InfoIcon) : kind === "skills" ? (0, import_react142.createElement)(GoalIcon) : (0, import_react142.createElement)(TerminalIcon);
 }
 function ProjectRail({ project: project3 }) {
   const goal = project3.goal;
   const work = [...project3.bots.map((row3) => row3.state), ...project3.rooms.map(roomState)];
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-project-rail" },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-rail-row", "data-kind": "plan" },
-      (0, import_react143.createElement)("span", null, (0, import_react143.createElement)(GoalIcon), t("Plan")),
-      goal.stages.length > 0 ? (0, import_react143.createElement)("div", { className: "bt-teamov-flow-dots" }, goal.stages.map((stage, index) => (0, import_react143.createElement)("i", {
+      (0, import_react142.createElement)("span", null, (0, import_react142.createElement)(GoalIcon), t("Plan")),
+      goal.stages.length > 0 ? (0, import_react142.createElement)("div", { className: "bt-teamov-flow-dots" }, goal.stages.map((stage, index) => (0, import_react142.createElement)("i", {
         key: index,
         "data-state": stage.status === "passed" ? "done" : stage.current ? "current" : "todo",
         title: stage.title
-      }))) : (0, import_react143.createElement)("small", null, t("Not defined")),
-      (0, import_react143.createElement)("b", null, goal.total > 0 ? `${goal.passed}/${goal.total}` : "—")
+      }))) : (0, import_react142.createElement)("small", null, t("Not defined")),
+      (0, import_react142.createElement)("b", null, goal.total > 0 ? `${goal.passed}/${goal.total}` : "—")
     ),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-rail-row", "data-kind": "work" },
-      (0, import_react143.createElement)("span", null, (0, import_react143.createElement)(PeopleIcon), t("Work")),
-      work.length > 0 ? (0, import_react143.createElement)("div", { className: "bt-teamov-flow-dots" }, work.map((state, index) => (0, import_react143.createElement)("i", { key: index, "data-state": state }))) : (0, import_react143.createElement)("small", null, t("Quiet")),
-      (0, import_react143.createElement)("b", null, project3.state.running > 0 ? project3.state.running : "—")
+      (0, import_react142.createElement)("span", null, (0, import_react142.createElement)(PeopleIcon), t("Work")),
+      work.length > 0 ? (0, import_react142.createElement)("div", { className: "bt-teamov-flow-dots" }, work.map((state, index) => (0, import_react142.createElement)("i", { key: index, "data-state": state }))) : (0, import_react142.createElement)("small", null, t("Quiet")),
+      (0, import_react142.createElement)("b", null, project3.state.running > 0 ? project3.state.running : "—")
     ),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-rail-row", "data-kind": "evidence" },
-      (0, import_react143.createElement)("span", null, (0, import_react143.createElement)(CheckIcon), t("Evidence")),
-      (0, import_react143.createElement)("div", { className: "bt-teamov-evidence-dots" }, project3.standards.evidence.map((on, index) => (0, import_react143.createElement)("i", { key: index, "data-on": on || void 0 }))),
-      (0, import_react143.createElement)("b", null, `${project3.standards.covered}/4`)
+      (0, import_react142.createElement)("span", null, (0, import_react142.createElement)(CheckIcon), t("Evidence")),
+      (0, import_react142.createElement)("div", { className: "bt-teamov-evidence-dots" }, project3.standards.evidence.map((on, index) => (0, import_react142.createElement)("i", { key: index, "data-on": on || void 0 }))),
+      (0, import_react142.createElement)("b", null, `${project3.standards.covered}/4`)
     )
   );
 }
 function MetricSignal({ label: label2, value, detail: detail3, tone }) {
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-signal", "data-tone": tone },
-    (0, import_react143.createElement)("span", null, label2),
-    (0, import_react143.createElement)("b", null, value),
-    (0, import_react143.createElement)("small", null, detail3)
+    (0, import_react142.createElement)("span", null, label2),
+    (0, import_react142.createElement)("b", null, value),
+    (0, import_react142.createElement)("small", null, detail3)
   );
 }
 function GoalFlow({ project: project3 }) {
   if (project3.goal.stages.length === 0) {
-    return (0, import_react143.createElement)(
+    return (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-no-plan" },
-      (0, import_react143.createElement)(GoalIcon),
-      (0, import_react143.createElement)("span", null, (0, import_react143.createElement)("b", null, t("No acceptance plan yet")), (0, import_react143.createElement)("small", null, t("Set a Goal in the project conversation to make progress measurable.")))
+      (0, import_react142.createElement)(GoalIcon),
+      (0, import_react142.createElement)("span", null, (0, import_react142.createElement)("b", null, t("No acceptance plan yet")), (0, import_react142.createElement)("small", null, t("Set a Goal in the project conversation to make progress measurable.")))
     );
   }
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-goal-flow", role: "list", "aria-label": t("Goal stages") },
-    project3.goal.stages.map((stage, index) => (0, import_react143.createElement)("div", {
+    project3.goal.stages.map((stage, index) => (0, import_react142.createElement)("div", {
       key: index,
       role: "listitem",
       className: "bt-teamov-goal-node",
       "data-state": stage.status === "passed" ? "done" : stage.current ? "current" : "todo"
-    }, (0, import_react143.createElement)("i", null, stage.status === "passed" ? (0, import_react143.createElement)(CheckIcon) : index + 1), (0, import_react143.createElement)("span", null, stage.title)))
+    }, (0, import_react142.createElement)("i", null, stage.status === "passed" ? (0, import_react142.createElement)(CheckIcon) : index + 1), (0, import_react142.createElement)("span", null, stage.title)))
   );
 }
 function CheckMatrix({ project: project3 }) {
   const rows2 = project3.completion.checks.rows;
-  if (rows2.length === 0) return (0, import_react143.createElement)("div", { className: "bt-teamov-quiet-block" }, (0, import_react143.createElement)(TerminalIcon), (0, import_react143.createElement)("span", null, t("No checks configured")));
-  return (0, import_react143.createElement)("div", { className: "bt-teamov-check-matrix" }, rows2.map((row3) => (0, import_react143.createElement)(
+  if (rows2.length === 0) return (0, import_react142.createElement)("div", { className: "bt-teamov-quiet-block" }, (0, import_react142.createElement)(TerminalIcon), (0, import_react142.createElement)("span", null, t("No checks configured")));
+  return (0, import_react142.createElement)("div", { className: "bt-teamov-check-matrix" }, rows2.map((row3) => (0, import_react142.createElement)(
     "div",
     { key: row3.name, "data-state": row3.status },
-    (0, import_react143.createElement)("i", { "aria-hidden": true }, row3.status === "passed" ? (0, import_react143.createElement)(CheckIcon) : row3.status === "failed" ? (0, import_react143.createElement)(CloseIcon) : (0, import_react143.createElement)(ClockIcon)),
-    (0, import_react143.createElement)("span", null, row3.name),
-    (0, import_react143.createElement)("small", null, row3.status === "passed" ? t("Passed") : row3.status === "failed" ? t("Failed") : row3.status === "unknown" ? t("Unverified") : t("Not recorded"))
+    (0, import_react142.createElement)("i", { "aria-hidden": true }, row3.status === "passed" ? (0, import_react142.createElement)(CheckIcon) : row3.status === "failed" ? (0, import_react142.createElement)(CloseIcon) : (0, import_react142.createElement)(ClockIcon)),
+    (0, import_react142.createElement)("span", null, row3.name),
+    (0, import_react142.createElement)("small", null, row3.status === "passed" ? t("Passed") : row3.status === "failed" ? t("Failed") : row3.status === "unknown" ? t("Unverified") : t("Not recorded"))
   )));
 }
 var workStateWord = (state) => state === "merged" ? t("Merged") : state === "closed" ? t("Closed") : state === "draft" ? t("Draft") : t("Open");
@@ -87545,26 +86834,26 @@ var checksWord = (checks) => checks?.status === "failed" ? t("Checks failed") : 
 var reviewWord = (decision) => decision === "approved" ? t("Review approved") : decision === "changes_requested" ? t("Changes requested") : "";
 function WorkItemsBoard({ project: project3, actions }) {
   const data = project3.workItems;
-  const [kind, setKind] = (0, import_react143.useState)("issues");
-  const [scope, setScope] = (0, import_react143.useState)("all");
+  const [kind, setKind] = (0, import_react142.useState)("issues");
+  const [scope, setScope] = (0, import_react142.useState)("all");
   if (data === void 0 || data.status === "not-linked" || data.status === "disabled") return null;
   if (data.status !== "ok" && data.status !== "stale") {
     const message = data.status === "needs-auth" ? t("GitHub sign-in needed") : data.status === "gh-missing" ? t("GitHub CLI or connector needed") : data.status === "not-found" ? t("Repository not found") : t("GitHub could not be read");
-    return (0, import_react143.createElement)(
+    return (0, import_react142.createElement)(
       "section",
       { className: "bt-teamov-workitems", "data-state": data.status },
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-board-head" },
-        (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker bt-teamov-work-kicker" }, (0, import_react143.createElement)(QueueIcon), t("GitHub")), (0, import_react143.createElement)("h4", null, t("Project work"))),
-        (0, import_react143.createElement)("span", { className: "bt-teamov-board-badge", "data-warning": true }, t("Needs setup"))
+        (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker bt-teamov-work-kicker" }, (0, import_react142.createElement)(QueueIcon), t("GitHub")), (0, import_react142.createElement)("h4", null, t("Project work"))),
+        (0, import_react142.createElement)("span", { className: "bt-teamov-board-badge", "data-warning": true }, t("Needs setup"))
       ),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-work-empty" },
-        (0, import_react143.createElement)(GitHubMark),
-        (0, import_react143.createElement)("span", null, (0, import_react143.createElement)("b", null, message), (0, import_react143.createElement)("small", null, data.error || t("Connect a source to see issues and pull requests."))),
-        (0, import_react143.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openConnectors() }, t("Open connectors"))
+        (0, import_react142.createElement)(GitHubMark),
+        (0, import_react142.createElement)("span", null, (0, import_react142.createElement)("b", null, message), (0, import_react142.createElement)("small", null, data.error || t("Connect a source to see issues and pull requests."))),
+        (0, import_react142.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openConnectors() }, t("Open connectors"))
       )
     );
   }
@@ -87576,47 +86865,47 @@ function WorkItemsBoard({ project: project3, actions }) {
   const viewAll = base ? `${base}/${kind === "issues" ? "issues" : "pulls"}` : null;
   const scopeItems = [["all", t("All")], ["mine", t("Mine")], ...kind === "prs" ? [["review", t("Review")]] : []];
   const detail3 = data.stale ? t("Stale") : data.repos.length > 1 ? t("{count} repositories", { count: data.repos.length }) : repo?.slug ?? "";
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "section",
     { className: "bt-teamov-workitems", "data-state": data.stale ? "stale" : data.status },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-board-head" },
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-work-title" },
-        (0, import_react143.createElement)("span", { className: "bt-teamov-kicker bt-teamov-work-kicker" }, (0, import_react143.createElement)(QueueIcon), t("GitHub")),
-        (0, import_react143.createElement)("h4", null, t("Project work"), detail3 ? (0, import_react143.createElement)("span", { className: "bt-teamov-profile-note" }, detail3) : null)
+        (0, import_react142.createElement)("span", { className: "bt-teamov-kicker bt-teamov-work-kicker" }, (0, import_react142.createElement)(QueueIcon), t("GitHub")),
+        (0, import_react142.createElement)("h4", null, t("Project work"), detail3 ? (0, import_react142.createElement)("span", { className: "bt-teamov-profile-note" }, detail3) : null)
       ),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-board-badge", "data-warning": data.stale || void 0 }, (0, import_react143.createElement)("i", null), `${t("Auto")} · ${data.refreshSeconds || 60}s`)
+      (0, import_react142.createElement)("span", { className: "bt-teamov-board-badge", "data-warning": data.stale || void 0 }, (0, import_react142.createElement)("i", null), `${t("Auto")} · ${data.refreshSeconds || 60}s`)
     ),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-work-toolbar" },
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-work-tabs", role: "tablist", "aria-label": t("Project work") },
-        (0, import_react143.createElement)("button", { type: "button", role: "tab", "aria-selected": kind === "issues", "data-active": kind === "issues" || void 0, onClick: () => {
+        (0, import_react142.createElement)("button", { type: "button", role: "tab", "aria-selected": kind === "issues", "data-active": kind === "issues" || void 0, onClick: () => {
           setKind("issues");
           setScope("all");
-        } }, t("Issues"), (0, import_react143.createElement)("i", null, data.counts.issues)),
-        (0, import_react143.createElement)("button", { type: "button", role: "tab", "aria-selected": kind === "prs", "data-active": kind === "prs" || void 0, onClick: () => {
+        } }, t("Issues"), (0, import_react142.createElement)("i", null, data.counts.issues)),
+        (0, import_react142.createElement)("button", { type: "button", role: "tab", "aria-selected": kind === "prs", "data-active": kind === "prs" || void 0, onClick: () => {
           setKind("prs");
           setScope("all");
-        } }, t("Pull requests"), (0, import_react143.createElement)("i", null, data.counts.pullRequests))
+        } }, t("Pull requests"), (0, import_react142.createElement)("i", null, data.counts.pullRequests))
       ),
-      (0, import_react143.createElement)("div", { className: "bt-teamov-work-filters" }, scopeItems.map(([id, label2]) => (0, import_react143.createElement)("button", { key: id, type: "button", "data-active": scope === id || void 0, onClick: () => setScope(id) }, label2)))
+      (0, import_react142.createElement)("div", { className: "bt-teamov-work-filters" }, scopeItems.map(([id, label2]) => (0, import_react142.createElement)("button", { key: id, type: "button", "data-active": scope === id || void 0, onClick: () => setScope(id) }, label2)))
     ),
-    shown.length === 0 ? (0, import_react143.createElement)("div", { className: "bt-teamov-work-empty compact" }, (0, import_react143.createElement)(GitHubMark), (0, import_react143.createElement)("span", null, t("No work items"))) : (0, import_react143.createElement)("div", { className: "bt-teamov-work-list" }, shown.map((item) => {
-      const row3 = (0, import_react143.createElement)(
-        import_react143.Fragment,
+    shown.length === 0 ? (0, import_react142.createElement)("div", { className: "bt-teamov-work-empty compact" }, (0, import_react142.createElement)(GitHubMark), (0, import_react142.createElement)("span", null, t("No work items"))) : (0, import_react142.createElement)("div", { className: "bt-teamov-work-list" }, shown.map((item) => {
+      const row3 = (0, import_react142.createElement)(
+        import_react142.Fragment,
         null,
-        (0, import_react143.createElement)("span", { className: "bt-teamov-work-number" }, (0, import_react143.createElement)("b", null, `#${item.number}`), (0, import_react143.createElement)("small", null, item.type === "pr" ? "PR" : "Issue")),
-        (0, import_react143.createElement)(
+        (0, import_react142.createElement)("span", { className: "bt-teamov-work-number" }, (0, import_react142.createElement)("b", null, `#${item.number}`), (0, import_react142.createElement)("small", null, item.type === "pr" ? "PR" : "Issue")),
+        (0, import_react142.createElement)(
           "span",
           { className: "bt-teamov-work-copy" },
-          (0, import_react143.createElement)("b", null, item.title),
-          (0, import_react143.createElement)(
+          (0, import_react142.createElement)("b", null, item.title),
+          (0, import_react142.createElement)(
             "small",
             null,
             item.author ? t("by {name}", { name: item.author }) : "",
@@ -87624,72 +86913,72 @@ function WorkItemsBoard({ project: project3, actions }) {
             item.reviewDecision ? ` · ${reviewWord(item.reviewDecision)}` : ""
           )
         ),
-        (0, import_react143.createElement)(
+        (0, import_react142.createElement)(
           "span",
           { className: "bt-teamov-work-signals" },
-          (0, import_react143.createElement)("i", { "data-state": item.draft ? "draft" : item.state }, workStateWord(item.draft ? "draft" : item.state)),
-          item.type === "pr" ? (0, import_react143.createElement)("i", { "data-check": item.checks?.status }, checksWord(item.checks)) : null
+          (0, import_react142.createElement)("i", { "data-state": item.draft ? "draft" : item.state }, workStateWord(item.draft ? "draft" : item.state)),
+          item.type === "pr" ? (0, import_react142.createElement)("i", { "data-check": item.checks?.status }, checksWord(item.checks)) : null
         ),
-        (0, import_react143.createElement)("time", null, relativeShort(item.updatedAt)),
-        (0, import_react143.createElement)(ChevronRightIcon)
+        (0, import_react142.createElement)("time", null, relativeShort(item.updatedAt)),
+        (0, import_react142.createElement)(ChevronRightIcon)
       );
-      return item.url ? (0, import_react143.createElement)("a", { key: `${item.repo?.slug}:${item.type}:${item.number}`, className: "bt-teamov-work-row", href: item.url, target: "_blank", rel: "noopener noreferrer" }, row3) : (0, import_react143.createElement)("div", { key: `${item.repo?.slug}:${item.type}:${item.number}`, className: "bt-teamov-work-row" }, row3);
+      return item.url ? (0, import_react142.createElement)("a", { key: `${item.repo?.slug}:${item.type}:${item.number}`, className: "bt-teamov-work-row", href: item.url, target: "_blank", rel: "noopener noreferrer" }, row3) : (0, import_react142.createElement)("div", { key: `${item.repo?.slug}:${item.type}:${item.number}`, className: "bt-teamov-work-row" }, row3);
     })),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-work-foot" },
-      (0, import_react143.createElement)("span", null, data.fetchedAt ? t("Updated {time}", { time: relativeShort(data.fetchedAt) }) : ""),
-      viewAll ? (0, import_react143.createElement)("a", { href: viewAll, target: "_blank", rel: "noopener noreferrer" }, t("View on GitHub"), (0, import_react143.createElement)(ChevronRightIcon)) : null
+      (0, import_react142.createElement)("span", null, data.fetchedAt ? t("Updated {time}", { time: relativeShort(data.fetchedAt) }) : ""),
+      viewAll ? (0, import_react142.createElement)("a", { href: viewAll, target: "_blank", rel: "noopener noreferrer" }, t("View on GitHub"), (0, import_react142.createElement)(ChevronRightIcon)) : null
     )
   );
 }
 function CompletionBoard({ project: project3 }) {
   const checks = project3.completion.checks;
   const recorded = project3.standards.quality;
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "section",
     { className: "bt-teamov-completion", "data-status": project3.completion.status },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-board-head" },
-      (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Completion model")), (0, import_react143.createElement)("h4", null, completionWord(project3.completion.status))),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-board-badge" }, (0, import_react143.createElement)("i", null), t("Auto"))
+      (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Completion model")), (0, import_react142.createElement)("h4", null, completionWord(project3.completion.status))),
+      (0, import_react142.createElement)("span", { className: "bt-teamov-board-badge" }, (0, import_react142.createElement)("i", null), t("Auto"))
     ),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-signal-grid" },
-      (0, import_react143.createElement)(MetricSignal, { label: t("Plan"), value: project3.goal.total > 0 ? `${project3.goal.passed}/${project3.goal.total}` : "—", detail: project3.goal.current || (project3.goal.total > 0 ? t("Stages passed") : t("No Goal")), tone: project3.goal.total > 0 ? "neutral" : "quiet" }),
-      (0, import_react143.createElement)(MetricSignal, { label: t("Recorded checks"), value: recorded ? `${checks.passed}/${checks.expected}` : "—", detail: recorded ? checks.failed > 0 ? t("{count} failing", { count: checks.failed }) : t("All recorded checks passed") : t("No result recorded"), tone: recorded ? checks.failed > 0 ? "danger" : "good" : "quiet" }),
-      (0, import_react143.createElement)(MetricSignal, { label: t("Evidence"), value: `${project3.standards.covered}/4`, detail: project3.completion.requirements.missing > 0 ? t("{count} required files missing", { count: project3.completion.requirements.missing }) : project3.completion.requirements.checksMissing > 0 ? t("{count} required checks unrecorded", { count: project3.completion.requirements.checksMissing }) : t("Folder · rules · sources · checks"), tone: project3.completion.requirements.missing > 0 || project3.completion.requirements.checksMissing > 0 ? "danger" : project3.standards.covered === 4 ? "good" : "neutral" })
+      (0, import_react142.createElement)(MetricSignal, { label: t("Plan"), value: project3.goal.total > 0 ? `${project3.goal.passed}/${project3.goal.total}` : "—", detail: project3.goal.current || (project3.goal.total > 0 ? t("Stages passed") : t("No Goal")), tone: project3.goal.total > 0 ? "neutral" : "quiet" }),
+      (0, import_react142.createElement)(MetricSignal, { label: t("Recorded checks"), value: recorded ? `${checks.passed}/${checks.expected}` : "—", detail: recorded ? checks.failed > 0 ? t("{count} failing", { count: checks.failed }) : t("All recorded checks passed") : t("No result recorded"), tone: recorded ? checks.failed > 0 ? "danger" : "good" : "quiet" }),
+      (0, import_react142.createElement)(MetricSignal, { label: t("Evidence"), value: `${project3.standards.covered}/4`, detail: project3.completion.requirements.missing > 0 ? t("{count} required files missing", { count: project3.completion.requirements.missing }) : project3.completion.requirements.checksMissing > 0 ? t("{count} required checks unrecorded", { count: project3.completion.requirements.checksMissing }) : t("Folder · rules · sources · checks"), tone: project3.completion.requirements.missing > 0 || project3.completion.requirements.checksMissing > 0 ? "danger" : project3.standards.covered === 4 ? "good" : "neutral" })
     ),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-completion-grid" },
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-board-block" },
-        (0, import_react143.createElement)("div", { className: "bt-teamov-block-title" }, (0, import_react143.createElement)(GoalIcon), (0, import_react143.createElement)("b", null, t("Acceptance flow")), (0, import_react143.createElement)("span", null, project3.goal.title || t("No Goal"))),
-        (0, import_react143.createElement)(GoalFlow, { project: project3 })
+        (0, import_react142.createElement)("div", { className: "bt-teamov-block-title" }, (0, import_react142.createElement)(GoalIcon), (0, import_react142.createElement)("b", null, t("Acceptance flow")), (0, import_react142.createElement)("span", null, project3.goal.title || t("No Goal"))),
+        (0, import_react142.createElement)(GoalFlow, { project: project3 })
       ),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-board-block" },
-        (0, import_react143.createElement)("div", { className: "bt-teamov-block-title" }, (0, import_react143.createElement)(TerminalIcon), (0, import_react143.createElement)("b", null, t("Check matrix")), (0, import_react143.createElement)("span", null, recorded ? t("Recorded {time}", { time: relativeShort(timestampOf2(recorded.checkedAt)) }) : t("Unverified"))),
-        (0, import_react143.createElement)(CheckMatrix, { project: project3 })
+        (0, import_react142.createElement)("div", { className: "bt-teamov-block-title" }, (0, import_react142.createElement)(TerminalIcon), (0, import_react142.createElement)("b", null, t("Check matrix")), (0, import_react142.createElement)("span", null, recorded ? t("Recorded {time}", { time: relativeShort(timestampOf2(recorded.checkedAt)) }) : t("Unverified"))),
+        (0, import_react142.createElement)(CheckMatrix, { project: project3 })
       )
     )
   );
 }
 function EvidenceStrip({ evidence, compact: compact2 = false }) {
   const labels2 = [t("Folder"), t("Rules"), t("Sources"), t("Checks")];
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: compact2 ? "bt-teamov-evidence compact" : "bt-teamov-evidence", role: "img", "aria-label": labels2.map((label2, index) => `${label2}: ${evidence[index] ? t("Found") : t("Missing")}`).join(", ") },
-    labels2.map((label2, index) => (0, import_react143.createElement)(
+    labels2.map((label2, index) => (0, import_react142.createElement)(
       "span",
       { key: label2, "data-on": evidence[index] || void 0 },
-      (0, import_react143.createElement)("i"),
-      compact2 ? null : (0, import_react143.createElement)("small", null, label2)
+      (0, import_react142.createElement)("i"),
+      compact2 ? null : (0, import_react142.createElement)("small", null, label2)
     ))
   );
 }
@@ -87704,12 +86993,12 @@ function StandardsDossier({ project: project3 }) {
     ...project3.memory.topics.map((text3) => ({ text: text3, source: t("Memory") })),
     ...project3.learning.settled.filter((entry2) => entry2.outcome === "approved").map((entry2) => ({ text: entry2.name || entry2.folder || t("Learned skill"), source: t("Learning") }))
   ].filter((entry2, index, all) => entry2.text && all.findIndex((other2) => other2.text === entry2.text && other2.source === entry2.source) === index).slice(0, 12);
-  const fileRows = files.map((file) => (0, import_react143.createElement)(
+  const fileRows = files.map((file) => (0, import_react142.createElement)(
     "div",
     { key: `${file.folder}:${file.path}:${file.role}`, "data-missing": !file.exists || void 0 },
-    (0, import_react143.createElement)("i", null, file.exists ? (0, import_react143.createElement)(CheckIcon) : (0, import_react143.createElement)(CloseIcon)),
-    (0, import_react143.createElement)("span", null, (0, import_react143.createElement)("b", null, file.path), (0, import_react143.createElement)("small", null, fileRoleWord(file.role))),
-    file.findings?.rules !== void 0 ? (0, import_react143.createElement)("em", null, `${file.findings.rules}`) : null
+    (0, import_react142.createElement)("i", null, file.exists ? (0, import_react142.createElement)(CheckIcon) : (0, import_react142.createElement)(CloseIcon)),
+    (0, import_react142.createElement)("span", null, (0, import_react142.createElement)("b", null, file.path), (0, import_react142.createElement)("small", null, fileRoleWord(file.role))),
+    file.findings?.rules !== void 0 ? (0, import_react142.createElement)("em", null, `${file.findings.rules}`) : null
   ));
   const sourceRows = sources.map((source) => {
     const checkedAt = timestampOf2(source.checkedAt);
@@ -87720,79 +87009,79 @@ function StandardsDossier({ project: project3 }) {
       checkedAt ? relativeShort(checkedAt) : t("Not reviewed"),
       stale ? t("Needs review") : null
     ].filter(Boolean).join(" · ") || t("Reference");
-    return (0, import_react143.createElement)(
+    return (0, import_react142.createElement)(
       "div",
       { key: source.url || source.name, "data-stale": stale || void 0 },
-      (0, import_react143.createElement)("span", null, (0, import_react143.createElement)("b", null, source.name), (0, import_react143.createElement)("small", null, detail3)),
-      source.url ? (0, import_react143.createElement)("a", { href: source.url, target: "_blank", rel: "noreferrer" }, t("Open")) : null
+      (0, import_react142.createElement)("span", null, (0, import_react142.createElement)("b", null, source.name), (0, import_react142.createElement)("small", null, detail3)),
+      source.url ? (0, import_react142.createElement)("a", { href: source.url, target: "_blank", rel: "noreferrer" }, t("Open")) : null
     );
   });
-  const experienceChips = experiences.map((entry2, index) => (0, import_react143.createElement)(
+  const experienceChips = experiences.map((entry2, index) => (0, import_react142.createElement)(
     "span",
     { key: `${entry2.text}:${index}`, title: entry2.source },
-    (0, import_react143.createElement)("b", null, entry2.text),
-    (0, import_react143.createElement)("small", null, entry2.source)
+    (0, import_react142.createElement)("b", null, entry2.text),
+    (0, import_react142.createElement)("small", null, entry2.source)
   ));
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "section",
     { className: "bt-teamov-standards-dossier" },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-board-head" },
-      (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Standards")), (0, import_react143.createElement)("h4", null, profileWord(standards.profile?.id), (0, import_react143.createElement)("span", { className: "bt-teamov-profile-note" }, standards.profile?.declared ? t("Declared pack") : t("Detected from files")))),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-board-badge", "data-warning": presentFiles < standards.adoptedFiles.length || void 0 }, t("{present} of {total} files", { present: presentFiles, total: standards.adoptedFiles.length }))
+      (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Standards")), (0, import_react142.createElement)("h4", null, profileWord(standards.profile?.id), (0, import_react142.createElement)("span", { className: "bt-teamov-profile-note" }, standards.profile?.declared ? t("Declared pack") : t("Detected from files")))),
+      (0, import_react142.createElement)("span", { className: "bt-teamov-board-badge", "data-warning": presentFiles < standards.adoptedFiles.length || void 0 }, t("{present} of {total} files", { present: presentFiles, total: standards.adoptedFiles.length }))
     ),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-standards-grid" },
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-standard-block" },
-        (0, import_react143.createElement)("div", { className: "bt-teamov-block-title" }, (0, import_react143.createElement)(PencilIcon), (0, import_react143.createElement)("b", null, t("Adopted files")), (0, import_react143.createElement)("span", null, t("What the rules come from"))),
-        (0, import_react143.createElement)("div", { className: "bt-teamov-file-list" }, files.length === 0 ? (0, import_react143.createElement)("small", null, t("No adopted files found")) : fileRows)
+        (0, import_react142.createElement)("div", { className: "bt-teamov-block-title" }, (0, import_react142.createElement)(PencilIcon), (0, import_react142.createElement)("b", null, t("Adopted files")), (0, import_react142.createElement)("span", null, t("What the rules come from"))),
+        (0, import_react142.createElement)("div", { className: "bt-teamov-file-list" }, files.length === 0 ? (0, import_react142.createElement)("small", null, t("No adopted files found")) : fileRows)
       ),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-standard-block" },
-        (0, import_react143.createElement)("div", { className: "bt-teamov-block-title" }, (0, import_react143.createElement)(InfoIcon), (0, import_react143.createElement)("b", null, t("Official sources")), (0, import_react143.createElement)("span", null, t("Declared references"))),
-        (0, import_react143.createElement)("div", { className: "bt-teamov-source-list" }, sources.length === 0 ? (0, import_react143.createElement)("small", null, t("No official sources declared")) : sourceRows)
+        (0, import_react142.createElement)("div", { className: "bt-teamov-block-title" }, (0, import_react142.createElement)(InfoIcon), (0, import_react142.createElement)("b", null, t("Official sources")), (0, import_react142.createElement)("span", null, t("Declared references"))),
+        (0, import_react142.createElement)("div", { className: "bt-teamov-source-list" }, sources.length === 0 ? (0, import_react142.createElement)("small", null, t("No official sources declared")) : sourceRows)
       ),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-standard-block" },
-        (0, import_react143.createElement)("div", { className: "bt-teamov-block-title" }, (0, import_react143.createElement)(MemoryIcon), (0, import_react143.createElement)("b", null, t("Experience captured")), (0, import_react143.createElement)("span", null, t("Rules and lessons"))),
-        (0, import_react143.createElement)("div", { className: "bt-teamov-experience-chips" }, experiences.length === 0 ? (0, import_react143.createElement)("small", null, t("No experience captured yet")) : experienceChips)
+        (0, import_react142.createElement)("div", { className: "bt-teamov-block-title" }, (0, import_react142.createElement)(MemoryIcon), (0, import_react142.createElement)("b", null, t("Experience captured")), (0, import_react142.createElement)("span", null, t("Rules and lessons"))),
+        (0, import_react142.createElement)("div", { className: "bt-teamov-experience-chips" }, experiences.length === 0 ? (0, import_react142.createElement)("small", null, t("No experience captured yet")) : experienceChips)
       )
     )
   );
 }
 function KnowledgeBoard({ project: project3 }) {
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "section",
     { className: "bt-teamov-knowledge" },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-board-head" },
-      (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Experience")), (0, import_react143.createElement)("h4", null, t("Knowledge captured"))),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-count" }, project3.experience.count)
+      (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Experience")), (0, import_react142.createElement)("h4", null, t("Knowledge captured"))),
+      (0, import_react142.createElement)("span", { className: "bt-teamov-count" }, project3.experience.count)
     ),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-knowledge-grid" }, project3.experience.knowledge.map((item) => (0, import_react143.createElement)(
+    (0, import_react142.createElement)("div", { className: "bt-teamov-knowledge-grid" }, project3.experience.knowledge.map((item) => (0, import_react142.createElement)(
       "div",
       { key: item.kind, className: "bt-teamov-knowledge-tile", "data-kind": item.kind },
-      (0, import_react143.createElement)("span", null, (0, import_react143.createElement)(KnowledgeGlyph, { kind: item.kind })),
-      (0, import_react143.createElement)("b", null, item.count),
-      (0, import_react143.createElement)("small", null, knowledgeWord(item.kind))
+      (0, import_react142.createElement)("span", null, (0, import_react142.createElement)(KnowledgeGlyph, { kind: item.kind })),
+      (0, import_react142.createElement)("b", null, item.count),
+      (0, import_react142.createElement)("small", null, knowledgeWord(item.kind))
     ))),
-    project3.standards.sources.length > 0 ? (0, import_react143.createElement)("div", { className: "bt-teamov-source-row" }, project3.standards.sources.slice(0, 3).map((source) => (0, import_react143.createElement)("a", { key: source, href: source, target: "_blank", rel: "noreferrer", title: source }, source.replace(/^https?:\/\//, "").split("/")[0]))) : null
+    project3.standards.sources.length > 0 ? (0, import_react142.createElement)("div", { className: "bt-teamov-source-row" }, project3.standards.sources.slice(0, 3).map((source) => (0, import_react142.createElement)("a", { key: source, href: source, target: "_blank", rel: "noreferrer", title: source }, source.replace(/^https?:\/\//, "").split("/")[0]))) : null
   );
 }
 function ExperienceTimeline({ project: project3 }) {
   if (project3.experience.events.length === 0) {
-    return (0, import_react143.createElement)(
+    return (0, import_react142.createElement)(
       "section",
       { className: "bt-teamov-experience" },
-      (0, import_react143.createElement)("div", { className: "bt-teamov-board-head" }, (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Timeline")), (0, import_react143.createElement)("h4", null, t("Project record")))),
-      (0, import_react143.createElement)("div", { className: "bt-teamov-quiet-block" }, (0, import_react143.createElement)(ClockIcon), (0, import_react143.createElement)("span", null, t("No project changes recorded yet")))
+      (0, import_react142.createElement)("div", { className: "bt-teamov-board-head" }, (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Timeline")), (0, import_react142.createElement)("h4", null, t("Project record")))),
+      (0, import_react142.createElement)("div", { className: "bt-teamov-quiet-block" }, (0, import_react142.createElement)(ClockIcon), (0, import_react142.createElement)("span", null, t("No project changes recorded yet")))
     );
   }
   const events = project3.experience.events.map((event, index) => {
@@ -87800,115 +87089,115 @@ function ExperienceTimeline({ project: project3 }) {
     const evidence = event.evidence && event.evidence !== event.text ? event.evidence : "";
     const progress = eventProgressText(event);
     const files = event.files?.length > 0 ? `${event.files.slice(0, 6).join(" · ")}${event.files.length > 6 ? ` · ${t("and {count} more", { count: event.files.length - 6 })}` : ""}` : "";
-    const detail3 = (0, import_react143.createElement)(
+    const detail3 = (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-timeline-detail" },
-      reason ? (0, import_react143.createElement)("p", null, (0, import_react143.createElement)("b", null, t("Reason")), reason) : null,
-      progress ? (0, import_react143.createElement)("p", null, (0, import_react143.createElement)("b", null, t("Progress")), progress) : null,
-      files ? (0, import_react143.createElement)("p", { className: "bt-teamov-timeline-files" }, (0, import_react143.createElement)("b", null, t("Files")), files) : null,
-      evidence ? (0, import_react143.createElement)("p", null, (0, import_react143.createElement)("b", null, t("Evidence")), evidence) : null,
-      event.text && event.text !== reason && event.text !== evidence ? (0, import_react143.createElement)("p", null, (0, import_react143.createElement)("b", null, t("Recorded")), event.text) : null,
-      (0, import_react143.createElement)("p", { className: "bt-teamov-timeline-source" }, (0, import_react143.createElement)("b", null, t("Source")), `${event.source || eventActionWord(event)} · ${eventOriginWord(event)}`)
+      reason ? (0, import_react142.createElement)("p", null, (0, import_react142.createElement)("b", null, t("Reason")), reason) : null,
+      progress ? (0, import_react142.createElement)("p", null, (0, import_react142.createElement)("b", null, t("Progress")), progress) : null,
+      files ? (0, import_react142.createElement)("p", { className: "bt-teamov-timeline-files" }, (0, import_react142.createElement)("b", null, t("Files")), files) : null,
+      evidence ? (0, import_react142.createElement)("p", null, (0, import_react142.createElement)("b", null, t("Evidence")), evidence) : null,
+      event.text && event.text !== reason && event.text !== evidence ? (0, import_react142.createElement)("p", null, (0, import_react142.createElement)("b", null, t("Recorded")), event.text) : null,
+      (0, import_react142.createElement)("p", { className: "bt-teamov-timeline-source" }, (0, import_react142.createElement)("b", null, t("Source")), `${event.source || eventActionWord(event)} · ${eventOriginWord(event)}`)
     );
-    return (0, import_react143.createElement)(
+    return (0, import_react142.createElement)(
       "details",
       { key: `${event.kind}:${event.at}:${index}`, className: "bt-teamov-timeline-event", "data-kind": event.kind, "data-action": event.action || void 0, "data-source": event.sourceKind || void 0 },
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "summary",
         null,
-        (0, import_react143.createElement)("i", { "aria-hidden": true }),
-        (0, import_react143.createElement)("time", null, relativeShort(event.at)),
-        (0, import_react143.createElement)("span", null, (0, import_react143.createElement)("b", null, eventActionWord(event)), eventTitle(event) ? (0, import_react143.createElement)("small", null, eventTitle(event)) : null)
+        (0, import_react142.createElement)("i", { "aria-hidden": true }),
+        (0, import_react142.createElement)("time", null, relativeShort(event.at)),
+        (0, import_react142.createElement)("span", null, (0, import_react142.createElement)("b", null, eventActionWord(event)), eventTitle(event) ? (0, import_react142.createElement)("small", null, eventTitle(event)) : null)
       ),
       detail3
     );
   });
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "section",
     { className: "bt-teamov-experience" },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-board-head" },
-      (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Timeline")), (0, import_react143.createElement)("h4", null, t("Project record"))),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-count" }, project3.changes.count)
+      (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Timeline")), (0, import_react142.createElement)("h4", null, t("Project record"))),
+      (0, import_react142.createElement)("span", { className: "bt-teamov-count" }, project3.changes.count)
     ),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-timeline" }, events)
+    (0, import_react142.createElement)("div", { className: "bt-teamov-timeline" }, events)
   );
 }
 function StandardsLibrary({ data }) {
   if (data.standardsLibrary.length === 0) return null;
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "section",
     { className: "bt-teamov-standards-library" },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-view-head" },
-      (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Standards library")), (0, import_react143.createElement)("h3", null, t("Rules accumulated by project type"))),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-count" }, data.standardsLibrary.length)
+      (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Standards library")), (0, import_react142.createElement)("h3", null, t("Rules accumulated by project type"))),
+      (0, import_react142.createElement)("span", { className: "bt-teamov-count" }, data.standardsLibrary.length)
     ),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-standards-library-grid" }, data.standardsLibrary.map((profile) => (0, import_react143.createElement)(
+    (0, import_react142.createElement)("div", { className: "bt-teamov-standards-library-grid" }, data.standardsLibrary.map((profile) => (0, import_react142.createElement)(
       "div",
       { key: profile.id, className: "bt-teamov-profile-card", "data-profile": profile.id },
-      (0, import_react143.createElement)("span", { className: "bt-teamov-profile-icon" }, (0, import_react143.createElement)(InfoIcon)),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-profile-copy" }, (0, import_react143.createElement)("b", null, profileWord(profile.id)), (0, import_react143.createElement)("small", null, t("{count} projects", { count: profile.projects }))),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)("span", { className: "bt-teamov-profile-icon" }, (0, import_react142.createElement)(InfoIcon)),
+      (0, import_react142.createElement)("span", { className: "bt-teamov-profile-copy" }, (0, import_react142.createElement)("b", null, profileWord(profile.id)), (0, import_react142.createElement)("small", null, t("{count} projects", { count: profile.projects }))),
+      (0, import_react142.createElement)(
         "span",
         { className: "bt-teamov-profile-stats" },
-        (0, import_react143.createElement)("span", null, (0, import_react143.createElement)("b", null, profile.files), (0, import_react143.createElement)("small", null, t("Adopted files"))),
-        (0, import_react143.createElement)("span", null, (0, import_react143.createElement)("b", null, profile.sources), (0, import_react143.createElement)("small", null, t("Sources"))),
-        (0, import_react143.createElement)("span", null, (0, import_react143.createElement)("b", null, profile.rules), (0, import_react143.createElement)("small", null, t("Rules"))),
-        (0, import_react143.createElement)("span", null, (0, import_react143.createElement)("b", null, profile.skills), (0, import_react143.createElement)("small", null, t("Skills")))
+        (0, import_react142.createElement)("span", null, (0, import_react142.createElement)("b", null, profile.files), (0, import_react142.createElement)("small", null, t("Adopted files"))),
+        (0, import_react142.createElement)("span", null, (0, import_react142.createElement)("b", null, profile.sources), (0, import_react142.createElement)("small", null, t("Sources"))),
+        (0, import_react142.createElement)("span", null, (0, import_react142.createElement)("b", null, profile.rules), (0, import_react142.createElement)("small", null, t("Rules"))),
+        (0, import_react142.createElement)("span", null, (0, import_react142.createElement)("b", null, profile.skills), (0, import_react142.createElement)("small", null, t("Skills")))
       )
     )))
   );
 }
 function ProjectCard({ project: project3, expanded, toggle, openEntry, actions }) {
   const status = project3.state;
-  const details = expanded ? (0, import_react143.createElement)(
+  const details = expanded ? (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-project-body" },
-    (0, import_react143.createElement)(CompletionBoard, { project: project3 }),
-    (0, import_react143.createElement)(WorkItemsBoard, { project: project3, actions }),
-    (0, import_react143.createElement)(StandardsDossier, { project: project3 }),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(CompletionBoard, { project: project3 }),
+    (0, import_react142.createElement)(WorkItemsBoard, { project: project3, actions }),
+    (0, import_react142.createElement)(StandardsDossier, { project: project3 }),
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-project-insights" },
-      (0, import_react143.createElement)(KnowledgeBoard, { project: project3 }),
-      (0, import_react143.createElement)(ExperienceTimeline, { project: project3 })
+      (0, import_react142.createElement)(KnowledgeBoard, { project: project3 }),
+      (0, import_react142.createElement)(ExperienceTimeline, { project: project3 })
     ),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-project-actions" },
-      project3.target ? (0, import_react143.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => openEntry(project3.target) }, t("Open project"), (0, import_react143.createElement)(ChevronRightIcon)) : null,
-      project3.target ? (0, import_react143.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openMemoryFromOverview(project3.target.id) }, (0, import_react143.createElement)(MemoryIcon), t("Open memory")) : null
+      project3.target ? (0, import_react142.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => openEntry(project3.target) }, t("Open project"), (0, import_react142.createElement)(ChevronRightIcon)) : null,
+      project3.target ? (0, import_react142.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openMemoryFromOverview(project3.target.id) }, (0, import_react142.createElement)(MemoryIcon), t("Open memory")) : null
     )
   ) : null;
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "article",
     { className: "bt-teamov-project", "data-state": status.state, "data-expanded": expanded || void 0 },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "button",
       { type: "button", className: "bt-teamov-project-head", "aria-expanded": expanded, onClick: toggle },
-      (0, import_react143.createElement)("span", { className: "bt-teamov-project-icon" }, (0, import_react143.createElement)(FolderIcon)),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)("span", { className: "bt-teamov-project-icon" }, (0, import_react142.createElement)(FolderIcon)),
+      (0, import_react142.createElement)(
         "span",
         { className: "bt-teamov-project-title" },
-        (0, import_react143.createElement)("b", null, projectName(project3), project3.color ? (0, import_react143.createElement)("i", { className: "bt-teamov-project-color", style: { background: project3.color } }) : null),
-        (0, import_react143.createElement)("small", null, `${profileWord(project3.standards.profile?.id)} · ${project3.folders.length > 0 ? project3.folders.map(shortPath2).join(t(", ")) : t("No working folder")}`)
+        (0, import_react142.createElement)("b", null, projectName(project3), project3.color ? (0, import_react142.createElement)("i", { className: "bt-teamov-project-color", style: { background: project3.color } }) : null),
+        (0, import_react142.createElement)("small", null, `${profileWord(project3.standards.profile?.id)} · ${project3.folders.length > 0 ? project3.folders.map(shortPath2).join(t(", ")) : t("No working folder")}`)
       ),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "span",
         { className: "bt-teamov-project-side" },
-        (0, import_react143.createElement)("span", { className: "bt-teamov-project-state" }, (0, import_react143.createElement)(StateDot, { state: status.state }), completionWord(project3.completion.status)),
-        (0, import_react143.createElement)(ChevronDownIcon)
+        (0, import_react142.createElement)("span", { className: "bt-teamov-project-state" }, (0, import_react142.createElement)(StateDot, { state: status.state }), completionWord(project3.completion.status)),
+        (0, import_react142.createElement)(ChevronDownIcon)
       )
     ),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-project-progress" }, (0, import_react143.createElement)(ProjectRail, { project: project3 })),
+    (0, import_react142.createElement)("div", { className: "bt-teamov-project-progress" }, (0, import_react142.createElement)(ProjectRail, { project: project3 })),
     details
   );
 }
 function ProjectView({ model, data, insights, busy, failed, openEntry, actions, adding, setAdding, expanded, setExpanded }) {
-  const [draft, setDraft] = (0, import_react143.useState)("");
+  const [draft, setDraft] = (0, import_react142.useState)("");
   const submit = async (event) => {
     event.preventDefault();
     const name = draft.trim();
@@ -87917,44 +87206,44 @@ function ProjectView({ model, data, insights, busy, failed, openEntry, actions, 
     setDraft("");
     setAdding(false);
   };
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-body", id: "bt-teamov-projects", role: "tabpanel" },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-view-head" },
-      (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Projects")), (0, import_react143.createElement)("h3", null, t("What the team is building"))),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Projects")), (0, import_react142.createElement)("h3", null, t("What the team is building"))),
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-view-actions" },
-        (0, import_react143.createElement)("span", { className: "bt-teamov-auto-note" }, (0, import_react143.createElement)("i"), t("Auto refresh 15s")),
-        adding ? null : (0, import_react143.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", onClick: () => setAdding(true) }, (0, import_react143.createElement)(PlusIcon), t("Add project"))
+        (0, import_react142.createElement)("span", { className: "bt-teamov-auto-note" }, (0, import_react142.createElement)("i"), t("Auto refresh 15s")),
+        adding ? null : (0, import_react142.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", onClick: () => setAdding(true) }, (0, import_react142.createElement)(PlusIcon), t("Add project"))
       )
     ),
-    adding ? (0, import_react143.createElement)(
+    adding ? (0, import_react142.createElement)(
       "form",
       { className: "bt-teamov-add-project", onSubmit: submit },
-      (0, import_react143.createElement)("input", { autoFocus: true, maxLength: 32, value: draft, placeholder: t("Project name"), "aria-label": t("Project name"), onChange: (event) => setDraft(event.target.value), onKeyDown: (event) => {
+      (0, import_react142.createElement)("input", { autoFocus: true, maxLength: 32, value: draft, placeholder: t("Project name"), "aria-label": t("Project name"), onChange: (event) => setDraft(event.target.value), onKeyDown: (event) => {
         if (event.key === "Escape") {
           event.preventDefault();
           setAdding(false);
         }
       } }),
-      (0, import_react143.createElement)("button", { type: "submit", className: "bt-soft bt-soft-sm", disabled: draft.trim() === "" }, t("Create")),
-      (0, import_react143.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => setAdding(false) }, t("Cancel"))
+      (0, import_react142.createElement)("button", { type: "submit", className: "bt-soft bt-soft-sm", disabled: draft.trim() === "" }, t("Create")),
+      (0, import_react142.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => setAdding(false) }, t("Cancel"))
     ) : null,
     insightErrorView(insights, busy, failed),
-    data.projects.length === 0 ? (0, import_react143.createElement)(ProjectEmpty) : (0, import_react143.createElement)("div", { className: "bt-teamov-projects" }, data.projects.map((project3) => (0, import_react143.createElement)(ProjectCard, { key: project3.id, project: project3, expanded: expanded === project3.id, toggle: () => setExpanded(expanded === project3.id ? null : project3.id), openEntry, actions }))),
-    (0, import_react143.createElement)(StandardsLibrary, { data }),
-    (0, import_react143.createElement)(MemoryLibrary, { insights, model, openMemory: actions.openMemoryFromOverview, openLibrary: () => {
+    data.projects.length === 0 ? (0, import_react142.createElement)(ProjectEmpty) : (0, import_react142.createElement)("div", { className: "bt-teamov-projects" }, data.projects.map((project3) => (0, import_react142.createElement)(ProjectCard, { key: project3.id, project: project3, expanded: expanded === project3.id, toggle: () => setExpanded(expanded === project3.id ? null : project3.id), openEntry, actions }))),
+    (0, import_react142.createElement)(StandardsLibrary, { data }),
+    (0, import_react142.createElement)(MemoryLibrary, { insights, model, openMemory: actions.openMemoryFromOverview, openLibrary: () => {
       actions.closeTeamOverview();
       actions.selectPanel?.("module:memory");
     } }),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-refreshed" }, (0, import_react143.createElement)(ClockIcon), insights?.at ? t("Updated {time}", { time: relativeShort(insights.at) }) : t("Waiting for a scan"))
+    (0, import_react142.createElement)("div", { className: "bt-teamov-refreshed" }, (0, import_react142.createElement)(ClockIcon), insights?.at ? t("Updated {time}", { time: relativeShort(insights.at) }) : t("Waiting for a scan"))
   );
 }
 function ProjectEmpty() {
-  return (0, import_react143.createElement)("div", { className: "bt-teamov-empty inline" }, (0, import_react143.createElement)(FolderIcon), (0, import_react143.createElement)("b", null, t("No projects yet")), (0, import_react143.createElement)("span", null, t("Add a project to group its Bots, conversations, memory and standards.")));
+  return (0, import_react142.createElement)("div", { className: "bt-teamov-empty inline" }, (0, import_react142.createElement)(FolderIcon), (0, import_react142.createElement)("b", null, t("No projects yet")), (0, import_react142.createElement)("span", null, t("Add a project to group its Bots, conversations, memory and standards.")));
 }
 function MemoryLibrary({ insights, model, openMemory, openLibrary }) {
   const memory = insights?.memory;
@@ -87965,29 +87254,29 @@ function MemoryLibrary({ insights, model, openMemory, openLibrary }) {
     ...(memory.team?.recent ?? []).map((entry2) => ({ ...entry2, id: mainBot?.id, owner: memory.team, team: true }))
   ].filter((entry2) => entry2.id).sort((a, b) => String(b.added ?? "").localeCompare(String(a.added ?? ""))).slice(0, 6);
   const topics = [.../* @__PURE__ */ new Set([...memory.team?.topics ?? [], ...Object.values(memory.owners ?? {}).flatMap((owner) => owner.topics ?? [])])].slice(0, 12);
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "section",
     { className: "bt-teamov-memory-library" },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-view-head" },
-      (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Memory library")), (0, import_react143.createElement)("h3", null, t("What the team has learned"))),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Memory library")), (0, import_react142.createElement)("h3", null, t("What the team has learned"))),
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-head-side" },
-        openLibrary ? (0, import_react143.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: openLibrary }, t("Open memory library")) : null,
-        (0, import_react143.createElement)("span", { className: "bt-teamov-count" }, memory.total)
+        openLibrary ? (0, import_react142.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: openLibrary }, t("Open memory library")) : null,
+        (0, import_react142.createElement)("span", { className: "bt-teamov-count" }, memory.total)
       )
     ),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-memory-topics" }, topics.length === 0 ? (0, import_react143.createElement)("span", { className: "bt-teamov-quiet" }, t("No topics yet")) : topics.map((topic) => (0, import_react143.createElement)("span", { key: topic }, topic))),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-list" }, recent.map((entry2, index) => {
+    (0, import_react142.createElement)("div", { className: "bt-teamov-memory-topics" }, topics.length === 0 ? (0, import_react142.createElement)("span", { className: "bt-teamov-quiet" }, t("No topics yet")) : topics.map((topic) => (0, import_react142.createElement)("span", { key: topic }, topic))),
+    (0, import_react142.createElement)("div", { className: "bt-teamov-list" }, recent.map((entry2, index) => {
       const owner = ownerOf(model, entry2.id);
-      return (0, import_react143.createElement)(
+      return (0, import_react142.createElement)(
         "button",
         { key: `${entry2.id}:${index}`, type: "button", className: "bt-teamov-memory-row", onClick: () => owner ? openMemory(entry2.id) : null },
-        (0, import_react143.createElement)("span", { className: "bt-teamov-memory-row-icon" }, (0, import_react143.createElement)(MemoryIcon)),
-        (0, import_react143.createElement)("span", { className: "bt-teamov-row-text" }, (0, import_react143.createElement)("b", null, entry2.team ? t("Team memory") : owner?.name ?? t("Memory")), (0, import_react143.createElement)("small", null, entry2.text)),
-        entry2.topic ? (0, import_react143.createElement)("span", { className: "bt-teamov-memory-topic" }, entry2.topic) : null
+        (0, import_react142.createElement)("span", { className: "bt-teamov-memory-row-icon" }, (0, import_react142.createElement)(MemoryIcon)),
+        (0, import_react142.createElement)("span", { className: "bt-teamov-row-text" }, (0, import_react142.createElement)("b", null, entry2.team ? t("Team memory") : owner?.name ?? t("Memory")), (0, import_react142.createElement)("small", null, entry2.text)),
+        entry2.topic ? (0, import_react142.createElement)("span", { className: "bt-teamov-memory-topic" }, entry2.topic) : null
       );
     }))
   );
@@ -88003,79 +87292,79 @@ function AgentCard({ row: row3, openEntry, openMemory }) {
   const reviewed = row3.learning.total;
   const approved = row3.learning.approved;
   const pending = row3.learning.pending;
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "article",
     { className: "bt-teamov-agent", "data-health": row3.health },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-agent-head" },
-      row3.kind === "dsh" ? (0, import_react143.createElement)("span", { className: "bt-teamov-agent-glyph" }, (0, import_react143.createElement)(GaugeIcon)) : (0, import_react143.createElement)(BotAvatar, { bot, size: 38, state: row3.health === "blocked" ? "alert" : row3.row.state }),
-      (0, import_react143.createElement)("span", { className: "bt-teamov-agent-title" }, (0, import_react143.createElement)("b", null, row3.name, (0, import_react143.createElement)(StateDot, { state: row3.health === "blocked" ? "alert" : row3.health })), (0, import_react143.createElement)("small", null, [row3.role, row3.engine ?? row3.model].filter(Boolean).join(" · ") || t("Agent"))),
-      (0, import_react143.createElement)("button", { type: "button", className: "bt-round bt-round-sm", disabled: row3.kind === "dsh" ? !row3.sessionId : false, "aria-label": t("Open {name}", { name: row3.name }), onClick: open }, (0, import_react143.createElement)(ChevronRightIcon))
+      row3.kind === "dsh" ? (0, import_react142.createElement)("span", { className: "bt-teamov-agent-glyph" }, (0, import_react142.createElement)(GaugeIcon)) : (0, import_react142.createElement)(BotAvatar, { bot, size: 38, state: row3.health === "blocked" ? "alert" : row3.row.state }),
+      (0, import_react142.createElement)("span", { className: "bt-teamov-agent-title" }, (0, import_react142.createElement)("b", null, row3.name, (0, import_react142.createElement)(StateDot, { state: row3.health === "blocked" ? "alert" : row3.health })), (0, import_react142.createElement)("small", null, [row3.role, row3.engine ?? row3.model].filter(Boolean).join(" · ") || t("Agent"))),
+      (0, import_react142.createElement)("button", { type: "button", className: "bt-round bt-round-sm", disabled: row3.kind === "dsh" ? !row3.sessionId : false, "aria-label": t("Open {name}", { name: row3.name }), onClick: open }, (0, import_react142.createElement)(ChevronRightIcon))
     ),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-agent-grid" },
-      (0, import_react143.createElement)("div", { className: "bt-teamov-agent-metric" }, (0, import_react143.createElement)("span", { className: "bt-teamov-mini-kicker" }, (0, import_react143.createElement)(GaugeIcon), t("Health")), (0, import_react143.createElement)("b", null, health), (0, import_react143.createElement)("small", null, row3.row.running ? t("Live work is running") : t("Current runtime state"))),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)("div", { className: "bt-teamov-agent-metric" }, (0, import_react142.createElement)("span", { className: "bt-teamov-mini-kicker" }, (0, import_react142.createElement)(GaugeIcon), t("Health")), (0, import_react142.createElement)("b", null, health), (0, import_react142.createElement)("small", null, row3.row.running ? t("Live work is running") : t("Current runtime state"))),
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-agent-metric" },
-        (0, import_react143.createElement)("span", { className: "bt-teamov-mini-kicker" }, (0, import_react143.createElement)(MemoryIcon), t("Self-improvement")),
-        (0, import_react143.createElement)(
+        (0, import_react142.createElement)("span", { className: "bt-teamov-mini-kicker" }, (0, import_react142.createElement)(MemoryIcon), t("Self-improvement")),
+        (0, import_react142.createElement)(
           "div",
           { className: "bt-teamov-learning-bar", role: "img", "aria-label": t("{approved} approved, {declined} declined, {pending} pending", { approved, declined: row3.learning.declined, pending }) },
-          (0, import_react143.createElement)("i", { className: "approved", style: { flex: approved } }),
-          (0, import_react143.createElement)("i", { className: "declined", style: { flex: row3.learning.declined } }),
-          (0, import_react143.createElement)("i", { className: "pending", style: { flex: pending } }),
-          reviewed + pending === 0 ? (0, import_react143.createElement)("i", { className: "empty" }) : null
+          (0, import_react142.createElement)("i", { className: "approved", style: { flex: approved } }),
+          (0, import_react142.createElement)("i", { className: "declined", style: { flex: row3.learning.declined } }),
+          (0, import_react142.createElement)("i", { className: "pending", style: { flex: pending } }),
+          reviewed + pending === 0 ? (0, import_react142.createElement)("i", { className: "empty" }) : null
         ),
-        (0, import_react143.createElement)("small", null, reviewed + pending === 0 ? t("No review history") : t("{approved} approved · {pending} pending", { approved, pending }))
+        (0, import_react142.createElement)("small", null, reviewed + pending === 0 ? t("No review history") : t("{approved} approved · {pending} pending", { approved, pending }))
       ),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-agent-metric wide" },
-        (0, import_react143.createElement)("span", { className: "bt-teamov-mini-kicker" }, (0, import_react143.createElement)(TerminalIcon), t("Standards evidence")),
-        (0, import_react143.createElement)(EvidenceStrip, { evidence: row3.evidence, compact: true }),
-        (0, import_react143.createElement)("small", null, t("{count} of 4 evidence points found", { count: row3.evidenceCount })),
-        (0, import_react143.createElement)("small", { "data-quality": row3.standards.quality ? "recorded" : "none" }, row3.standards.quality ? t("Recorded checks: {passed} of {expected} passed", { passed: row3.standards.quality.passed, expected: row3.standards.quality.expected }) : t("No recorded check run")),
-        (0, import_react143.createElement)("div", { className: "bt-teamov-check-row" }, row3.standards.checks.slice(0, 4).map((check) => (0, import_react143.createElement)("span", { key: check.name }, check.name)))
+        (0, import_react142.createElement)("span", { className: "bt-teamov-mini-kicker" }, (0, import_react142.createElement)(TerminalIcon), t("Standards evidence")),
+        (0, import_react142.createElement)(EvidenceStrip, { evidence: row3.evidence, compact: true }),
+        (0, import_react142.createElement)("small", null, t("{count} of 4 evidence points found", { count: row3.evidenceCount })),
+        (0, import_react142.createElement)("small", { "data-quality": row3.standards.quality ? "recorded" : "none" }, row3.standards.quality ? t("Recorded checks: {passed} of {expected} passed", { passed: row3.standards.quality.passed, expected: row3.standards.quality.expected }) : t("No recorded check run")),
+        (0, import_react142.createElement)("div", { className: "bt-teamov-check-row" }, row3.standards.checks.slice(0, 4).map((check) => (0, import_react142.createElement)("span", { key: check.name }, check.name)))
       )
     ),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-agent-foot" },
-      (0, import_react143.createElement)("span", null, (0, import_react143.createElement)(MemoryIcon), row3.memory.count > 0 ? t("{count} memories · {topics} topics", { count: row3.memory.count, topics: row3.memory.topics.length }) : t("No memories saved")),
-      row3.kind === "bot" ? (0, import_react143.createElement)("button", { type: "button", className: "bt-teamov-link", onClick: () => openMemory(row3.id) }, t("Memory")) : null,
-      row3.folder ? (0, import_react143.createElement)("span", { className: "bt-teamov-folder" }, `${profileWord(row3.standards.profile?.id)} · ${shortPath2(row3.folder)}`) : null
+      (0, import_react142.createElement)("span", null, (0, import_react142.createElement)(MemoryIcon), row3.memory.count > 0 ? t("{count} memories · {topics} topics", { count: row3.memory.count, topics: row3.memory.topics.length }) : t("No memories saved")),
+      row3.kind === "bot" ? (0, import_react142.createElement)("button", { type: "button", className: "bt-teamov-link", onClick: () => openMemory(row3.id) }, t("Memory")) : null,
+      row3.folder ? (0, import_react142.createElement)("span", { className: "bt-teamov-folder" }, `${profileWord(row3.standards.profile?.id)} · ${shortPath2(row3.folder)}`) : null
     )
   );
 }
 function AgentView({ data, openEntry, openMemory, insights, busy, failed }) {
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-body", id: "bt-teamov-agents", role: "tabpanel" },
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)(
       "div",
       { className: "bt-teamov-view-head" },
-      (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-kicker" }, t("Agents")), (0, import_react143.createElement)("h3", null, t("Health and self-improvement"))),
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-kicker" }, t("Agents")), (0, import_react142.createElement)("h3", null, t("Health and self-improvement"))),
+      (0, import_react142.createElement)(
         "div",
         { className: "bt-teamov-view-actions" },
-        (0, import_react143.createElement)("span", { className: "bt-teamov-auto-note" }, (0, import_react143.createElement)("i", { "data-live": data.counts.working > 0 || void 0 }), t("Auto refresh 15s")),
-        (0, import_react143.createElement)("span", { className: "bt-teamov-live-note" }, data.counts.working > 0 ? t("Live") : t("Quiet"))
+        (0, import_react142.createElement)("span", { className: "bt-teamov-auto-note" }, (0, import_react142.createElement)("i", { "data-live": data.counts.working > 0 || void 0 }), t("Auto refresh 15s")),
+        (0, import_react142.createElement)("span", { className: "bt-teamov-live-note" }, data.counts.working > 0 ? t("Live") : t("Quiet"))
       )
     ),
     insightErrorView(insights, busy, failed),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-agents" }, data.rows.map((row3) => (0, import_react143.createElement)(AgentCard, { key: `${row3.kind}:${row3.id}`, row: row3, openEntry, openMemory }))),
-    (0, import_react143.createElement)("div", { className: "bt-teamov-refreshed" }, (0, import_react143.createElement)(ClockIcon), insights?.at ? t("Updated {time}", { time: relativeShort(insights.at) }) : t("Waiting for a scan"))
+    (0, import_react142.createElement)("div", { className: "bt-teamov-agents" }, data.rows.map((row3) => (0, import_react142.createElement)(AgentCard, { key: `${row3.kind}:${row3.id}`, row: row3, openEntry, openMemory }))),
+    (0, import_react142.createElement)("div", { className: "bt-teamov-refreshed" }, (0, import_react142.createElement)(ClockIcon), insights?.at ? t("Updated {time}", { time: relativeShort(insights.at) }) : t("Waiting for a scan"))
   );
 }
 function insightErrorView(insights, busy, failed = false) {
   if (!failed && insights !== null) return null;
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-insight-state", role: failed ? "alert" : "status" },
-    (0, import_react143.createElement)("span", null, failed ? t("Could not read project evidence") : busy ? t("Reading memory and project files…") : t("Project evidence is unavailable"))
+    (0, import_react142.createElement)("span", null, failed ? t("Could not read project evidence") : busy ? t("Reading memory and project files…") : t("Project evidence is unavailable"))
   );
 }
 function TeamOverviewPanel({ useRoster, useWork, useSessionStatus, useUi, actions, leaving = false }) {
@@ -88083,23 +87372,23 @@ function TeamOverviewPanel({ useRoster, useWork, useSessionStatus, useUi, action
   const work = useWork((value) => value);
   const sessionStatus = useSessionStatus((value) => value);
   const bootFailed = useUi((value) => value.bootFailed === true);
-  const model = (0, import_react143.useMemo)(() => overviewModel(roster, work, sessionStatus), [roster, work, sessionStatus]);
-  const [tab, setTab] = (0, import_react143.useState)("team");
-  const [insights, setInsights] = (0, import_react143.useState)(null);
-  const [insightBusy, setInsightBusy] = (0, import_react143.useState)(false);
-  const [insightFailed, setInsightFailed] = (0, import_react143.useState)(false);
-  const [sites, setSites] = (0, import_react143.useState)(null);
-  const [siteBusy, setSiteBusy] = (0, import_react143.useState)(false);
-  const [siteFailed, setSiteFailed] = (0, import_react143.useState)(false);
-  const [addingProject, setAddingProject] = (0, import_react143.useState)(false);
-  const [expandedProject, setExpandedProject] = (0, import_react143.useState)(null);
-  const panel = (0, import_react143.useRef)(null);
-  const restoreFocus = (0, import_react143.useRef)(true);
-  const request = (0, import_react143.useRef)(0);
-  const siteRequest = (0, import_react143.useRef)(0);
-  const projects2 = (0, import_react143.useMemo)(() => projectModel(model, insights), [model, insights]);
-  const agents = (0, import_react143.useMemo)(() => agentBoardModel(model, insights), [model, insights]);
-  const loadInsights = (0, import_react143.useCallback)(async (fresh = false) => {
+  const model = (0, import_react142.useMemo)(() => overviewModel(roster, work, sessionStatus), [roster, work, sessionStatus]);
+  const [tab, setTab] = (0, import_react142.useState)("team");
+  const [insights, setInsights] = (0, import_react142.useState)(null);
+  const [insightBusy, setInsightBusy] = (0, import_react142.useState)(false);
+  const [insightFailed, setInsightFailed] = (0, import_react142.useState)(false);
+  const [sites, setSites] = (0, import_react142.useState)(null);
+  const [siteBusy, setSiteBusy] = (0, import_react142.useState)(false);
+  const [siteFailed, setSiteFailed] = (0, import_react142.useState)(false);
+  const [addingProject, setAddingProject] = (0, import_react142.useState)(false);
+  const [expandedProject, setExpandedProject] = (0, import_react142.useState)(null);
+  const panel = (0, import_react142.useRef)(null);
+  const restoreFocus = (0, import_react142.useRef)(true);
+  const request = (0, import_react142.useRef)(0);
+  const siteRequest = (0, import_react142.useRef)(0);
+  const projects2 = (0, import_react142.useMemo)(() => projectModel(model, insights), [model, insights]);
+  const agents = (0, import_react142.useMemo)(() => agentBoardModel(model, insights), [model, insights]);
+  const loadInsights = (0, import_react142.useCallback)(async (fresh = false) => {
     if (actions.teamOverviewInsights === void 0) return;
     const current2 = ++request.current;
     setInsightBusy(true);
@@ -88114,7 +87403,7 @@ function TeamOverviewPanel({ useRoster, useWork, useSessionStatus, useUi, action
       if (request.current === current2) setInsightBusy(false);
     }
   }, [actions]);
-  const loadSites = (0, import_react143.useCallback)(async () => {
+  const loadSites = (0, import_react142.useCallback)(async () => {
     if (actions.sites === void 0) return;
     const current2 = ++siteRequest.current;
     setSiteBusy(true);
@@ -88129,19 +87418,19 @@ function TeamOverviewPanel({ useRoster, useWork, useSessionStatus, useUi, action
       if (siteRequest.current === current2) setSiteBusy(false);
     }
   }, [actions]);
-  (0, import_react143.useEffect)(() => {
+  (0, import_react142.useEffect)(() => {
     if (!roster.ready) return void 0;
     void loadInsights(false);
     return void 0;
   }, [roster.ready, roster.revision, loadInsights]);
-  (0, import_react143.useEffect)(() => {
+  (0, import_react142.useEffect)(() => {
     if (!roster.ready || tab !== "projects" && tab !== "agents") return void 0;
     const timer = setInterval(() => {
       void loadInsights(false);
     }, 15e3);
     return () => clearInterval(timer);
   }, [roster.ready, tab, loadInsights]);
-  (0, import_react143.useEffect)(() => {
+  (0, import_react142.useEffect)(() => {
     if (!roster.ready || tab !== "sites") return void 0;
     void loadSites();
     const timer = setInterval(() => {
@@ -88149,7 +87438,7 @@ function TeamOverviewPanel({ useRoster, useWork, useSessionStatus, useUi, action
     }, 15e3);
     return () => clearInterval(timer);
   }, [roster.ready, tab, loadSites]);
-  (0, import_react143.useEffect)(() => {
+  (0, import_react142.useEffect)(() => {
     const previous = document.activeElement;
     const onKey = (event) => {
       if (event.key === "Escape") {
@@ -88189,33 +87478,33 @@ function TeamOverviewPanel({ useRoster, useWork, useSessionStatus, useUi, action
     restoreFocus.current = false;
     actions.openMemoryFromOverview(id);
   };
-  const teamBody = model.counts.bots === 0 && model.counts.groups === 0 ? (0, import_react143.createElement)(EmptyState) : (0, import_react143.createElement)(
+  const teamBody = model.counts.bots === 0 && model.counts.groups === 0 ? (0, import_react142.createElement)(EmptyState) : (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-body", id: "bt-teamov-team", role: "tabpanel" },
-    (0, import_react143.createElement)(Attention2, { model, openEntry }),
-    (0, import_react143.createElement)(Activity, { model, openEntry }),
-    (0, import_react143.createElement)(TeamSections, { model, openEntry }),
-    (0, import_react143.createElement)(Recent, { model, openEntry }),
-    (0, import_react143.createElement)(Learning, { model, openEntry })
+    (0, import_react142.createElement)(Attention2, { model, openEntry }),
+    (0, import_react142.createElement)(Activity, { model, openEntry }),
+    (0, import_react142.createElement)(TeamSections, { model, openEntry }),
+    (0, import_react142.createElement)(Recent, { model, openEntry }),
+    (0, import_react142.createElement)(Learning, { model, openEntry })
   );
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "div",
     { className: "bt-teamov-layer", "data-leaving": leaving || void 0 },
-    (0, import_react143.createElement)("div", { className: "bt-teamov-scrim", onMouseDown: actions.closeTeamOverview }),
-    (0, import_react143.createElement)(
+    (0, import_react142.createElement)("div", { className: "bt-teamov-scrim", onMouseDown: actions.closeTeamOverview }),
+    (0, import_react142.createElement)(
       "section",
       { ref: panel, className: "bt-teamov", role: "dialog", "aria-modal": true, "aria-labelledby": "bt-teamov-title", "data-leaving": leaving || void 0, onMouseDown: (event) => event.stopPropagation() },
-      (0, import_react143.createElement)(
+      (0, import_react142.createElement)(
         "header",
         { className: "bt-teamov-top" },
-        (0, import_react143.createElement)("div", null, (0, import_react143.createElement)("span", { className: "bt-teamov-eyebrow" }, t("Team workspace")), (0, import_react143.createElement)("h2", { id: "bt-teamov-title" }, t("Team overview"))),
-        (0, import_react143.createElement)("button", { type: "button", className: "bt-round", autoFocus: true, "aria-label": t("Close team overview"), title: t("Close"), onClick: actions.closeTeamOverview }, (0, import_react143.createElement)(CloseIcon))
+        (0, import_react142.createElement)("div", null, (0, import_react142.createElement)("span", { className: "bt-teamov-eyebrow" }, t("Team workspace")), (0, import_react142.createElement)("h2", { id: "bt-teamov-title" }, t("Team overview"))),
+        (0, import_react142.createElement)("button", { type: "button", className: "bt-round", autoFocus: true, "aria-label": t("Close team overview"), title: t("Close"), onClick: actions.closeTeamOverview }, (0, import_react142.createElement)(CloseIcon))
       ),
-      !roster.ready ? bootFailed ? (0, import_react143.createElement)(BootError) : (0, import_react143.createElement)(Skeleton3) : (0, import_react143.createElement)(
-        import_react143.Fragment,
+      !roster.ready ? bootFailed ? (0, import_react142.createElement)(BootError) : (0, import_react142.createElement)(Skeleton3) : (0, import_react142.createElement)(
+        import_react142.Fragment,
         null,
-        tab === "team" ? (0, import_react143.createElement)(Summary2, { counts: model.counts }) : tab === "projects" ? (0, import_react143.createElement)(ProjectSummary, { counts: projects2.counts }) : tab === "agents" ? (0, import_react143.createElement)(AgentSummary, { counts: agents.counts }) : (0, import_react143.createElement)(SiteSummary, { counts: (sites ?? EMPTY_SITE_DIRECTORY2).counts }),
-        (0, import_react143.createElement)(DataTabs, {
+        tab === "team" ? (0, import_react142.createElement)(Summary2, { counts: model.counts }) : tab === "projects" ? (0, import_react142.createElement)(ProjectSummary, { counts: projects2.counts }) : tab === "agents" ? (0, import_react142.createElement)(AgentSummary, { counts: agents.counts }) : (0, import_react142.createElement)(SiteSummary, { counts: (sites ?? EMPTY_SITE_DIRECTORY2).counts }),
+        (0, import_react142.createElement)(DataTabs, {
           tab,
           setTab,
           model,
@@ -88225,7 +87514,7 @@ function TeamOverviewPanel({ useRoster, useWork, useSessionStatus, useUi, action
           busy: tab === "sites" ? siteBusy : insightBusy,
           refresh: () => void (tab === "sites" ? loadSites() : loadInsights(true))
         }),
-        tab === "team" ? teamBody : tab === "projects" ? (0, import_react143.createElement)(ProjectView, {
+        tab === "team" ? teamBody : tab === "projects" ? (0, import_react142.createElement)(ProjectView, {
           model,
           data: projects2,
           insights,
@@ -88237,7 +87526,7 @@ function TeamOverviewPanel({ useRoster, useWork, useSessionStatus, useUi, action
           setAdding: setAddingProject,
           expanded: expandedProject,
           setExpanded: setExpandedProject
-        }) : tab === "agents" ? (0, import_react143.createElement)(AgentView, { data: agents, openEntry, openMemory, insights, busy: insightBusy, failed: insightFailed }) : (0, import_react143.createElement)(SitesView, {
+        }) : tab === "agents" ? (0, import_react142.createElement)(AgentView, { data: agents, openEntry, openMemory, insights, busy: insightBusy, failed: insightFailed }) : (0, import_react142.createElement)(SitesView, {
           data: sites ?? EMPTY_SITE_DIRECTORY2,
           loading: siteBusy,
           failed: siteFailed,
@@ -88255,11 +87544,11 @@ function TeamOverviewTab({ useUi, useSurface, actions }) {
   const mode = useSurface((value) => value.mode);
   const occupied = useUi((value) => value.details !== null || value.settings !== null || value.newChat !== null || value.exchange !== null || value.memory !== null);
   if (open || occupied || mode !== "bot") return null;
-  return (0, import_react143.createElement)(
+  return (0, import_react142.createElement)(
     "button",
     { type: "button", className: "bt-teamov-tab", title: t("Open team overview"), "aria-label": t("Open team overview"), onClick: actions.openTeamOverview },
-    (0, import_react143.createElement)(PeopleIcon),
-    (0, import_react143.createElement)("span", null, t("Team overview"))
+    (0, import_react142.createElement)(PeopleIcon),
+    (0, import_react142.createElement)("span", null, t("Team overview"))
   );
 }
 var TEAM_OVERVIEW_CSS = `
@@ -88673,8 +87962,8 @@ ${SITES_CSS}
 `;
 
 // src/client/overlay-boundary.js
-var import_react144 = require("react");
-var OverlayBoundary = class extends import_react144.Component {
+var import_react143 = require("react");
+var OverlayBoundary = class extends import_react143.Component {
   state = { failed: false, wasActive: this.props.active !== false, reset: this.props.reset };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -88715,7 +88004,7 @@ var OverlayBoundary = class extends import_react144.Component {
 };
 
 // src/client/overlays.js
-var import_react145 = require("react");
+var import_react144 = require("react");
 var import_react_dom15 = require("react-dom");
 var DIALOG_EXIT_MS = 160;
 var MENU_EXIT_MS3 = 120;
@@ -88731,8 +88020,8 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
   const frameSnap = useReadFrame((value) => value);
   const pref = useReadSidebarPref((value) => value);
   const current2 = useSessions((list3) => Object.values(list3.byId).find((session) => (session?.retainedBy?.mainView ?? 0) > 0)?.id ?? null);
-  const previous = (0, import_react145.useRef)(current2);
-  (0, import_react145.useEffect)(() => {
+  const previous = (0, import_react144.useRef)(current2);
+  (0, import_react144.useEffect)(() => {
     if (previous.current === current2) return;
     previous.current = current2;
     if (current2) actions.followPanel?.(current2);
@@ -88746,8 +88035,8 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
     panel: open ? { view: open.view, yielded: ui.panelYield === true } : null
   });
   const shown = open !== null && layout2.panel !== "folded" ? open : null;
-  const [kept, setKept] = (0, import_react145.useState)(shown);
-  (0, import_react145.useEffect)(() => {
+  const [kept, setKept] = (0, import_react144.useState)(shown);
+  (0, import_react144.useEffect)(() => {
     if (shown) {
       setKept(shown);
       return void 0;
@@ -88767,122 +88056,113 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
   const owner = memory ? memoryOwner(memory) : null;
   const [menu, menuLeaving] = useLinger(ui.menu, MENU_EXIT_MS3);
   const [teamOverview, teamOverviewLeaving] = useLinger(ui.teamOverview, DIALOG_EXIT_MS);
-  const [teamActivity, teamActivityLeaving] = useLinger(ui.teamActivity ? true : null, DIALOG_EXIT_MS);
   const [runSurface, runSurfaceLeaving] = useLinger(ui.runSurface ?? null, DIALOG_EXIT_MS);
   const [workflowSave, workflowSaveLeaving] = useLinger(ui.workflowSave ?? null, DIALOG_EXIT_MS);
   const runs = useWorkflow?.((list3) => list3 ?? EMPTY_RUNS) ?? EMPTY_RUNS;
   const opening = openingModel({ pending: ui.pendingOpen ?? null, current: current2, roster });
   const paletteToken = ui.palette?.token;
   const groupSearchToken = ui.groupSearch?.token;
-  return (0, import_react145.createElement)(
-    import_react145.Fragment,
+  return (0, import_react144.createElement)(
+    import_react144.Fragment,
     null,
     // The tab reads the surface mode; without that source (a bare overlay host) there is none.
     // D-199: the team overview and its edge tab are gone.
-    (0, import_react145.createElement)(
+    (0, import_react144.createElement)(
       OverlayBoundary,
       { key: "ds-bot:notifications", name: "notifications", notify: false },
-      (0, import_react145.createElement)(NotificationWatcher, { useSessions, useSessionStatus, useRoster, useWork, actions })
+      (0, import_react144.createElement)(NotificationWatcher, { useSessions, useSessionStatus, useRoster, useWork, actions })
     ),
-    opening ? (0, import_react145.createElement)(
+    opening ? (0, import_react144.createElement)(
       OverlayBoundary,
       { name: "opening", reset: opening.id, notify: false },
-      (0, import_react_dom15.createPortal)((0, import_react145.createElement)(OpeningCover, { model: opening, column: layout2.column }), document.body)
+      (0, import_react_dom15.createPortal)((0, import_react144.createElement)(OpeningCover, { model: opening, column: layout2.column }), document.body)
     ) : null,
-    teamOverview ? (0, import_react145.createElement)(OverlayBoundary, {
+    teamOverview ? (0, import_react144.createElement)(OverlayBoundary, {
       name: "team-overview",
       active: !teamOverviewLeaving,
       notify: !teamOverviewLeaving,
       reset: "team-overview",
       onDismiss: () => actions.closeTeamOverview?.(),
       actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(TeamOverviewPanel, { useRoster, useWork, useSessionStatus, useUi, actions, leaving: teamOverviewLeaving }), document.body)) : null,
-    pane ? (0, import_react145.createElement)(OverlayBoundary, {
+    }, (0, import_react_dom15.createPortal)((0, import_react144.createElement)(TeamOverviewPanel, { useRoster, useWork, useSessionStatus, useUi, actions, leaving: teamOverviewLeaving }), document.body)) : null,
+    pane ? (0, import_react144.createElement)(OverlayBoundary, {
       name: "panel",
       active: shown !== null,
       notify: shown !== null,
       reset: `${roster.byId[pane.id]?.id ?? roster.roomsById[pane.id]?.id ?? pane.id}:${pane.view}:${pane.tab ?? ""}:${pane.side ?? ""}:${pane.task?.botId ?? ""}:${pane.task?.taskId ?? ""}:${pane.run?.runId ?? ""}`,
       onDismiss: () => actions.closePanel?.(),
       actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(BotPanel, { pane, leaving: shown === null, room: layout2.room, overlay: layout2.panel === "overlay", roster, actions, useSessions, useSessionStatus, useActivity, useWork, useComputer, useBrowserTabs, useBrowserPages, useBrowserHolds }), document.body)) : null,
-    ui.newChat ? (0, import_react145.createElement)(OverlayBoundary, {
+    }, (0, import_react_dom15.createPortal)((0, import_react144.createElement)(BotPanel, { pane, leaving: shown === null, room: layout2.room, overlay: layout2.panel === "overlay", roster, actions, useSessions, useSessionStatus, useActivity, useWork, useComputer, useBrowserTabs, useBrowserPages, useBrowserHolds }), document.body)) : null,
+    ui.newChat ? (0, import_react144.createElement)(OverlayBoundary, {
       name: "new-chat",
       reset: `${ui.newChat}:${ui.newChatSection ?? ""}`,
       onDismiss: () => (actions.closeNewChat ?? actions.closeOverlay)?.(),
       actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(NewChat, { key: `${ui.newChat}:${ui.newChatSection ?? ""}`, mode: ui.newChat, sectionId: ui.newChatSection ?? null, paneLeft: layout2.column, roster, actions }), document.body)) : null,
-    ui.palette ? (0, import_react145.createElement)(OverlayBoundary, {
+    }, (0, import_react_dom15.createPortal)((0, import_react144.createElement)(NewChat, { key: `${ui.newChat}:${ui.newChatSection ?? ""}`, mode: ui.newChat, sectionId: ui.newChatSection ?? null, paneLeft: layout2.column, roster, actions }), document.body)) : null,
+    ui.palette ? (0, import_react144.createElement)(OverlayBoundary, {
       name: "palette",
       reset: paletteToken,
       onDismiss: () => actions.closePalette?.(paletteToken),
       actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(CommandPalette, { key: ui.palette.token, start: ui.palette.query, token: ui.palette.token, roster, actions, useSessions }), document.body)) : null,
-    ui.groupSearch && roster.roomsById[ui.groupSearch.roomId] ? (0, import_react145.createElement)(OverlayBoundary, {
+    }, (0, import_react_dom15.createPortal)((0, import_react144.createElement)(CommandPalette, { key: ui.palette.token, start: ui.palette.query, token: ui.palette.token, roster, actions, useSessions }), document.body)) : null,
+    ui.groupSearch && roster.roomsById[ui.groupSearch.roomId] ? (0, import_react144.createElement)(OverlayBoundary, {
       name: "group-search",
       reset: groupSearchToken,
       onDismiss: () => actions.closeGroupSearch?.(groupSearchToken),
       actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(GroupSearch, { key: ui.groupSearch.token, room: roster.roomsById[ui.groupSearch.roomId], roster, token: ui.groupSearch.token, actions }), document.body)) : null,
-    ui.exchange ? (0, import_react145.createElement)(OverlayBoundary, {
+    }, (0, import_react_dom15.createPortal)((0, import_react144.createElement)(GroupSearch, { key: ui.groupSearch.token, room: roster.roomsById[ui.groupSearch.roomId], roster, token: ui.groupSearch.token, actions }), document.body)) : null,
+    ui.exchange ? (0, import_react144.createElement)(OverlayBoundary, {
       name: "exchange",
       reset: Array.isArray(ui.exchange) ? ui.exchange.join(":") : String(ui.exchange),
       onDismiss: () => (actions.closeExchange ?? actions.closeOverlay)?.(),
       actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(ExchangeDialog, { pair: ui.exchange, paneLeft: layout2.column, roster, actions, useWork, Bubbles }), document.body)) : null,
-    ui.voice ? (0, import_react145.createElement)(OverlayBoundary, {
+    }, (0, import_react_dom15.createPortal)((0, import_react144.createElement)(ExchangeDialog, { pair: ui.exchange, paneLeft: layout2.column, roster, actions, useWork, Bubbles }), document.body)) : null,
+    ui.voice ? (0, import_react144.createElement)(OverlayBoundary, {
       name: "voice",
       reset: ui.voice,
       onDismiss: () => actions.closeVoice?.(),
       actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(VoiceMode, { key: ui.voice, sessionId: ui.voice, paneLeft: layout2.column, roster, actions, useSessions, useSessionStatus }), document.body)) : null,
-    menu ? (0, import_react145.createElement)(OverlayBoundary, {
+    }, (0, import_react_dom15.createPortal)((0, import_react144.createElement)(VoiceMode, { key: ui.voice, sessionId: ui.voice, paneLeft: layout2.column, roster, actions, useSessions, useSessionStatus }), document.body)) : null,
+    menu ? (0, import_react144.createElement)(OverlayBoundary, {
       name: "menu",
       active: !menuLeaving,
       notify: !menuLeaving,
       reset: `${menu.kind ?? ""}:${menu.id}:${menu.x}:${menu.y}`,
       onDismiss: () => actions.closeMenu?.(),
       actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(ContextMenu, { key: `${menu.kind ?? ""}:${menu.id}:${menu.x}:${menu.y}`, menu, roster, actions, useWork, leaving: menuLeaving }), document.body)) : null,
-    settings ? (0, import_react145.createElement)(OverlayBoundary, {
+    }, (0, import_react_dom15.createPortal)((0, import_react144.createElement)(ContextMenu, { key: `${menu.kind ?? ""}:${menu.id}:${menu.x}:${menu.y}`, menu, roster, actions, useWork, leaving: menuLeaving }), document.body)) : null,
+    settings ? (0, import_react144.createElement)(OverlayBoundary, {
       name: "settings",
       active: !settingsLeaving,
       notify: !settingsLeaving,
       reset: `${settings.page}:${settings.id ?? ""}`,
       onDismiss: () => actions.closeSettings?.(),
       actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(SettingsDialog, { page: settings.page, id: settings.id, roster, actions, useUpdate, leaving: settingsLeaving }), document.body)) : null,
-    owner ? (0, import_react145.createElement)(OverlayBoundary, {
+    }, (0, import_react_dom15.createPortal)((0, import_react144.createElement)(SettingsDialog, { page: settings.page, id: settings.id, roster, actions, useUpdate, leaving: settingsLeaving }), document.body)) : null,
+    owner ? (0, import_react144.createElement)(OverlayBoundary, {
       name: "memory",
       active: !memoryLeaving,
       notify: !memoryLeaving,
       reset: owner.id,
       onDismiss: () => actions.closeMemory?.(),
       actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(MemoryDialog, { key: owner.id, owner, actions, leaving: memoryLeaving }), document.body)) : null,
-    teamActivity ? (0, import_react145.createElement)(OverlayBoundary, {
-      name: "team-activity",
-      active: !teamActivityLeaving,
-      notify: !teamActivityLeaving,
-      reset: "team-activity",
-      onDismiss: () => actions.closeTeamActivity?.(),
-      actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(TeamActivity, { roster, onClose: actions.closeTeamActivity, leaving: teamActivityLeaving }), document.body)) : null,
-    runSurface ? (0, import_react145.createElement)(OverlayBoundary, {
+    }, (0, import_react_dom15.createPortal)((0, import_react144.createElement)(MemoryDialog, { key: owner.id, owner, actions, leaving: memoryLeaving }), document.body)) : null,
+    runSurface ? (0, import_react144.createElement)(OverlayBoundary, {
       name: "workflow-run",
       active: !runSurfaceLeaving,
       notify: !runSurfaceLeaving,
       reset: `${runSurface.surface}:${runSurface.runId}`,
       onDismiss: () => actions.closeRunSurface?.(),
       actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(RunSurface, { surface: runSurface, runs, roster, leaving: runSurfaceLeaving, actions }), document.body)) : null,
-    workflowSave ? (0, import_react145.createElement)(OverlayBoundary, {
+    }, (0, import_react_dom15.createPortal)((0, import_react144.createElement)(RunSurface, { surface: runSurface, runs, roster, leaving: runSurfaceLeaving, actions }), document.body)) : null,
+    workflowSave ? (0, import_react144.createElement)(OverlayBoundary, {
       name: "workflow-save",
       active: !workflowSaveLeaving,
       notify: !workflowSaveLeaving,
       reset: workflowSave.runId,
       onDismiss: () => actions.closeWorkflowSave?.(),
       actions
-    }, (0, import_react_dom15.createPortal)((0, import_react145.createElement)(RunSaveDialog, { target: workflowSave, leaving: workflowSaveLeaving, actions }), document.body)) : null
+    }, (0, import_react_dom15.createPortal)((0, import_react144.createElement)(RunSaveDialog, { target: workflowSave, leaving: workflowSaveLeaving, actions }), document.body)) : null
   );
 }
 
@@ -89946,7 +89226,7 @@ function serveBrowserReads({ browsers, post: post2, clientId = globalThis.crypto
 }
 
 // src/features/team-board/client/team-board.js
-var import_react146 = require("react");
+var import_react145 = require("react");
 var DEFAULT_CONFIG = Object.freeze({ defaultOpen: false, sort: "section", density: "two", showHistory: true });
 var CONFIG_URL = "./team-board.config.json";
 var SORTS = /* @__PURE__ */ new Set(["section", "role"]);
@@ -90053,33 +89333,33 @@ function Row6({ bot, doing, waiting, since, now, main }) {
   const running = doing !== void 0;
   const state = botState(running, running ? "working" : void 0, waiting);
   const line = running ? `${COPY.worked} ${durationOf3(now - since)}` : waiting ? `${COPY.waited} ${durationOf3(now - since)}` : COPY.idleFor;
-  return (0, import_react146.createElement)(
+  return (0, import_react145.createElement)(
     "article",
     { className: "tb-row", "data-running": running || void 0, "data-waiting": !running && waiting || void 0, "data-main": main || void 0 },
-    (0, import_react146.createElement)("div", { className: "tb-avatar" }, (0, import_react146.createElement)(BotAvatar, { bot, size: main ? 44 : 34, state, live: running, main })),
-    (0, import_react146.createElement)(
+    (0, import_react145.createElement)("div", { className: "tb-avatar" }, (0, import_react145.createElement)(BotAvatar, { bot, size: main ? 44 : 34, state, live: running, main })),
+    (0, import_react145.createElement)(
       "div",
       { className: "tb-body" },
-      (0, import_react146.createElement)(
+      (0, import_react145.createElement)(
         "div",
         { className: "tb-line" },
-        (0, import_react146.createElement)("span", { className: "tb-name" }, nameOf4(bot)),
-        roleOf(bot) === "" ? null : (0, import_react146.createElement)("span", { className: "tb-role" }, roleOf(bot)),
-        running ? (0, import_react146.createElement)("span", { className: "tb-pulse", "aria-hidden": true }) : null
+        (0, import_react145.createElement)("span", { className: "tb-name" }, nameOf4(bot)),
+        roleOf(bot) === "" ? null : (0, import_react145.createElement)("span", { className: "tb-role" }, roleOf(bot)),
+        running ? (0, import_react145.createElement)("span", { className: "tb-pulse", "aria-hidden": true }) : null
       ),
-      (0, import_react146.createElement)("div", { className: "tb-task" }, (0, import_react146.createElement)("span", { className: "tb-label" }, `${COPY.task}：`), (0, import_react146.createElement)("span", { className: "tb-phrase" }, running ? workPhrase(doing) : COPY.standby)),
-      (0, import_react146.createElement)("div", { className: "tb-who" }, `${COPY.who}：${nameOf4(bot)} · ${line}`)
+      (0, import_react145.createElement)("div", { className: "tb-task" }, (0, import_react145.createElement)("span", { className: "tb-label" }, `${COPY.task}：`), (0, import_react145.createElement)("span", { className: "tb-phrase" }, running ? workPhrase(doing) : COPY.standby)),
+      (0, import_react145.createElement)("div", { className: "tb-who" }, `${COPY.who}：${nameOf4(bot)} · ${line}`)
     )
   );
 }
 function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now = Date.now }) {
-  const [config, setConfig] = (0, import_react146.useState)(DEFAULT_CONFIG);
-  const [stamp, setStamp] = (0, import_react146.useState)(() => now());
-  const [tick, setTick] = (0, import_react146.useState)(0);
-  const [history, setHistory] = (0, import_react146.useState)({ status: "loading", rows: [] });
-  const [historyOpen, setHistoryOpen] = (0, import_react146.useState)(false);
-  const sinceRef = (0, import_react146.useRef)(/* @__PURE__ */ new Map());
-  (0, import_react146.useEffect)(() => {
+  const [config, setConfig] = (0, import_react145.useState)(DEFAULT_CONFIG);
+  const [stamp, setStamp] = (0, import_react145.useState)(() => now());
+  const [tick, setTick] = (0, import_react145.useState)(0);
+  const [history, setHistory] = (0, import_react145.useState)({ status: "loading", rows: [] });
+  const [historyOpen, setHistoryOpen] = (0, import_react145.useState)(false);
+  const sinceRef = (0, import_react145.useRef)(/* @__PURE__ */ new Map());
+  (0, import_react145.useEffect)(() => {
     let alive = true;
     const load = () => {
       readBoardConfig(configUrl).then((next) => {
@@ -90094,8 +89374,8 @@ function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now = Date.n
       window.removeEventListener("focus", onFocus);
     };
   }, [configUrl]);
-  const bots = (0, import_react146.useMemo)(() => visibleBots(roster), [roster]);
-  const doingById = (0, import_react146.useMemo)(() => {
+  const bots = (0, import_react145.useMemo)(() => visibleBots(roster), [roster]);
+  const doingById = (0, import_react145.useMemo)(() => {
     const map = /* @__PURE__ */ new Map();
     for (const bot of bots) {
       const doing = entryOf2(bot, work);
@@ -90103,7 +89383,7 @@ function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now = Date.n
     }
     return map;
   }, [bots, work]);
-  const waitingById = (0, import_react146.useMemo)(() => {
+  const waitingById = (0, import_react145.useMemo)(() => {
     const map = /* @__PURE__ */ new Set();
     for (const bot of bots) if (!doingById.has(bot.id) && isWaiting(roster, work, bot)) map.add(bot.id);
     return map;
@@ -90112,7 +89392,7 @@ function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now = Date.n
   const waitingCount = waitingById.size;
   const idleCount = Math.max(0, bots.length - runningCount - waitingCount);
   const runningKey = [...doingById.keys()].sort().join(",");
-  (0, import_react146.useEffect)(() => {
+  (0, import_react145.useEffect)(() => {
     const at2 = now();
     const since = sinceRef.current;
     for (const id of since.keys()) {
@@ -90121,14 +89401,14 @@ function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now = Date.n
     for (const id of doingById.keys()) if (!since.has(id)) since.set(id, at2);
     for (const id of waitingById.keys()) if (!since.has(id)) since.set(id, at2);
   }, [runningKey, waitingCount]);
-  (0, import_react146.useEffect)(() => setStamp(now()), [roster, work]);
-  (0, import_react146.useEffect)(() => {
+  (0, import_react145.useEffect)(() => setStamp(now()), [roster, work]);
+  (0, import_react145.useEffect)(() => {
     if (reducedMotion()) return void 0;
     if (runningCount === 0) return void 0;
     const timer = setTimeout(() => setTick((value) => value + 1), 1e3);
     return () => clearTimeout(timer);
   }, [tick, runningCount]);
-  (0, import_react146.useEffect)(() => {
+  (0, import_react145.useEffect)(() => {
     const api = globalThis.window?.anbot?.panelHistory;
     if (typeof api !== "function") {
       setHistory({ status: "absent", rows: [] });
@@ -90149,35 +89429,35 @@ function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now = Date.n
   const at = now();
   const groups = groupBots(bots, roster, config.sort);
   const showHistory = config.showHistory !== false && history.status !== "absent";
-  return (0, import_react146.createElement)(
+  return (0, import_react145.createElement)(
     "section",
     { className: "tb-board", "data-density": config.density, "aria-label": "团队看板" },
-    (0, import_react146.createElement)(
+    (0, import_react145.createElement)(
       "header",
       { className: "tb-head" },
-      (0, import_react146.createElement)(
+      (0, import_react145.createElement)(
         "div",
         { className: "tb-counts" },
-        (0, import_react146.createElement)("span", { className: "tb-count", "data-kind": "running" }, (0, import_react146.createElement)("b", null, String(runningCount)), COPY.running),
-        (0, import_react146.createElement)("span", { className: "tb-sep", "aria-hidden": true }, "/"),
-        (0, import_react146.createElement)("span", { className: "tb-count", "data-kind": "waiting" }, (0, import_react146.createElement)("b", null, String(waitingCount)), COPY.waiting),
-        (0, import_react146.createElement)("span", { className: "tb-sep", "aria-hidden": true }, "/"),
-        (0, import_react146.createElement)("span", { className: "tb-count", "data-kind": "idle" }, (0, import_react146.createElement)("b", null, String(idleCount)), COPY.idle)
+        (0, import_react145.createElement)("span", { className: "tb-count", "data-kind": "running" }, (0, import_react145.createElement)("b", null, String(runningCount)), COPY.running),
+        (0, import_react145.createElement)("span", { className: "tb-sep", "aria-hidden": true }, "/"),
+        (0, import_react145.createElement)("span", { className: "tb-count", "data-kind": "waiting" }, (0, import_react145.createElement)("b", null, String(waitingCount)), COPY.waiting),
+        (0, import_react145.createElement)("span", { className: "tb-sep", "aria-hidden": true }, "/"),
+        (0, import_react145.createElement)("span", { className: "tb-count", "data-kind": "idle" }, (0, import_react145.createElement)("b", null, String(idleCount)), COPY.idle)
       ),
-      (0, import_react146.createElement)("div", { className: "tb-stamp" }, `${COPY.updated} `, (0, import_react146.createElement)("time", { dateTime: new Date(stamp).toISOString() }, clockOf5(stamp))),
-      typeof onClose === "function" ? (0, import_react146.createElement)("button", { type: "button", className: "tb-close", "aria-label": COPY.close, title: COPY.close, onClick: onClose }, "×") : null
+      (0, import_react145.createElement)("div", { className: "tb-stamp" }, `${COPY.updated} `, (0, import_react145.createElement)("time", { dateTime: new Date(stamp).toISOString() }, clockOf5(stamp))),
+      typeof onClose === "function" ? (0, import_react145.createElement)("button", { type: "button", className: "tb-close", "aria-label": COPY.close, title: COPY.close, onClick: onClose }, "×") : null
     ),
-    bots.length === 0 ? (0, import_react146.createElement)("div", { className: "tb-empty", role: "status" }, COPY.empty) : (0, import_react146.createElement)(
+    bots.length === 0 ? (0, import_react145.createElement)("div", { className: "tb-empty", role: "status" }, COPY.empty) : (0, import_react145.createElement)(
       "div",
       { className: "tb-groups" },
-      groups.map((group) => (0, import_react146.createElement)(
+      groups.map((group) => (0, import_react145.createElement)(
         "div",
         { className: "tb-group", key: group.id },
-        group.name === "" ? null : (0, import_react146.createElement)("div", { className: "tb-group-name" }, (0, import_react146.createElement)("span", null, group.name), (0, import_react146.createElement)("span", { className: "tb-group-count" }, String(group.bots.length))),
-        (0, import_react146.createElement)(
+        group.name === "" ? null : (0, import_react145.createElement)("div", { className: "tb-group-name" }, (0, import_react145.createElement)("span", null, group.name), (0, import_react145.createElement)("span", { className: "tb-group-count" }, String(group.bots.length))),
+        (0, import_react145.createElement)(
           "div",
           { className: "tb-rows" },
-          group.bots.map((bot) => (0, import_react146.createElement)(Row6, {
+          group.bots.map((bot) => (0, import_react145.createElement)(Row6, {
             key: bot.id,
             bot,
             doing: doingById.get(bot.id),
@@ -90189,22 +89469,22 @@ function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now = Date.n
         )
       ))
     ),
-    showHistory ? (0, import_react146.createElement)(
+    showHistory ? (0, import_react145.createElement)(
       "footer",
       { className: "tb-history" },
-      (0, import_react146.createElement)("button", {
+      (0, import_react145.createElement)("button", {
         type: "button",
         className: "tb-history-toggle",
         "aria-expanded": historyOpen,
         onClick: () => setHistoryOpen((value) => !value)
-      }, (0, import_react146.createElement)("span", null, COPY.history), (0, import_react146.createElement)("span", { className: "tb-history-caret", "aria-hidden": true }, historyOpen ? "▾" : "▸")),
-      historyOpen ? history.status === "rows" ? (0, import_react146.createElement)("ul", { className: "tb-history-rows" }, history.rows.slice(0, 50).map((row3, index) => (0, import_react146.createElement)(
+      }, (0, import_react145.createElement)("span", null, COPY.history), (0, import_react145.createElement)("span", { className: "tb-history-caret", "aria-hidden": true }, historyOpen ? "▾" : "▸")),
+      historyOpen ? history.status === "rows" ? (0, import_react145.createElement)("ul", { className: "tb-history-rows" }, history.rows.slice(0, 50).map((row3, index) => (0, import_react145.createElement)(
         "li",
         { key: `${row3?.ts ?? index}:${row3?.bot ?? ""}` },
-        (0, import_react146.createElement)("span", { className: "tb-history-bot" }, String(row3?.bot ?? "")),
-        (0, import_react146.createElement)("span", { className: "tb-history-state" }, historyState(row3?.state)),
-        row3?.doing ? (0, import_react146.createElement)("span", { className: "tb-history-doing" }, String(row3.doing)) : null
-      ))) : (0, import_react146.createElement)("p", { className: "tb-history-note" }, COPY.historyPending) : null
+        (0, import_react145.createElement)("span", { className: "tb-history-bot" }, String(row3?.bot ?? "")),
+        (0, import_react145.createElement)("span", { className: "tb-history-state" }, historyState(row3?.state)),
+        row3?.doing ? (0, import_react145.createElement)("span", { className: "tb-history-doing" }, String(row3.doing)) : null
+      ))) : (0, import_react145.createElement)("p", { className: "tb-history-note" }, COPY.historyPending) : null
     ) : null
   );
 }
@@ -90258,7 +89538,7 @@ var TEAM_BOARD_CSS = `
 `;
 
 // src/features/team-board/client/team-board-host.js
-var import_react147 = require("react");
+var import_react146 = require("react");
 var TEAM_BOARD_CONFIG_URL = "/api/bot/team-board.config.json";
 var TEAM_BOARD_HOST_CSS = `
 /* At 521px and up the panel keeps a 204px column of the page beside it (100vw - 204px);
@@ -90277,9 +89557,9 @@ function TeamBoardHost({ useRoster, useWork, useUi = noUi, actions = {} }) {
   const roster = useRoster((value) => value);
   const work = useWork((value) => value);
   const ui = useUi((value) => value);
-  const uiNow = (0, import_react147.useRef)(ui);
+  const uiNow = (0, import_react146.useRef)(ui);
   uiNow.current = ui;
-  (0, import_react147.useEffect)(() => {
+  (0, import_react146.useEffect)(() => {
     let live = true;
     readBoardConfig(TEAM_BOARD_CONFIG_URL).then((config) => {
       if (live && config.defaultOpen && uiNow.current.details === null && uiNow.current.settings === null) actions.openTeamBoard?.();
@@ -90289,10 +89569,10 @@ function TeamBoardHost({ useRoster, useWork, useUi = noUi, actions = {} }) {
     };
   }, []);
   if (ui.teamBoardOpen !== true) return null;
-  return (0, import_react147.createElement)(
+  return (0, import_react146.createElement)(
     "aside",
     { className: "tbh", "aria-label": "Team board" },
-    (0, import_react147.createElement)(TeamBoard, { roster, work, onClose: () => actions.closeTeamBoard?.(), configUrl: TEAM_BOARD_CONFIG_URL })
+    (0, import_react146.createElement)(TeamBoard, { roster, work, onClose: () => actions.closeTeamBoard?.(), configUrl: TEAM_BOARD_CONFIG_URL })
   );
 }
 
@@ -90387,16 +89667,16 @@ function proposalCards({ proposals = [], settled = [], failures = {} }) {
 }
 
 // src/features/memory-tidy/client/learning-card-view.js
-var import_react148 = require("react");
+var import_react147 = require("react");
 function ProposalCard2({ proposal, initialError = "", onFailure = () => {
 }, onResolved = () => {
 }, actions, disabledReason = "" }) {
   const outcome = proposal.outcome;
-  const [busy, setBusy] = (0, import_react148.useState)(false);
-  const [error, setError] = (0, import_react148.useState)(initialError);
-  const [open, setOpen] = (0, import_react148.useState)(false);
-  const busyRef = (0, import_react148.useRef)(false);
-  const titleId = (0, import_react148.useId)();
+  const [busy, setBusy] = (0, import_react147.useState)(false);
+  const [error, setError] = (0, import_react147.useState)(initialError);
+  const [open, setOpen] = (0, import_react147.useState)(false);
+  const busyRef = (0, import_react147.useRef)(false);
+  const titleId = (0, import_react147.useId)();
   const answer = (approve) => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -90412,93 +89692,93 @@ function ProposalCard2({ proposal, initialError = "", onFailure = () => {
   };
   const update = proposal.action === "update";
   const agents = proposal.kind === "agents";
-  const rows2 = (0, import_react148.useMemo)(() => lineDiff(update ? proposal.previous?.content : "", proposal.content), [update, proposal.previous?.content, proposal.content]);
+  const rows2 = (0, import_react147.useMemo)(() => lineDiff(update ? proposal.previous?.content : "", proposal.content), [update, proposal.previous?.content, proposal.content]);
   const change2 = agents ? [
-    (0, import_react148.createElement)(FileBox, { key: "file", name: "AGENTS.md", path: proposal.folder, state: proposal.exists === false ? "Added" : "Modified", blocks: proposal.edits.map((edit) => [
+    (0, import_react147.createElement)(FileBox, { key: "file", name: "AGENTS.md", path: proposal.folder, state: proposal.exists === false ? "Added" : "Modified", blocks: proposal.edits.map((edit) => [
       ...(edit.op === "add" ? [] : editLines(edit.old)).map((line) => ({ kind: "removed", line })),
       ...(edit.op === "remove" ? [] : editLines(edit.text)).map((line) => ({ kind: "added", line }))
     ]) }),
-    ...proposal.edits.map((edit, index) => edit.why ? (0, import_react148.createElement)("p", { className: "bt-learning-why", key: `why-${index}` }, edit.why) : null)
+    ...proposal.edits.map((edit, index) => edit.why ? (0, import_react147.createElement)("p", { className: "bt-learning-why", key: `why-${index}` }, edit.why) : null)
   ] : [
-    (0, import_react148.createElement)(FileBox, { key: "file", name: "SKILL.md", path: `skills/${proposal.name}`, state: update ? "Updated" : "Added", blocks: [rows2] }),
-    proposal.why ? (0, import_react148.createElement)("p", { className: "bt-learning-why", key: "why" }, proposal.why) : null
+    (0, import_react147.createElement)(FileBox, { key: "file", name: "SKILL.md", path: `skills/${proposal.name}`, state: update ? "Updated" : "Added", blocks: [rows2] }),
+    proposal.why ? (0, import_react147.createElement)("p", { className: "bt-learning-why", key: "why" }, proposal.why) : null
   ];
   const kind = t(agents ? "AGENTS.md update" : update ? "Skill update" : "New skill");
   const reviewReason = proposal.requiresReview ? `${t("Review required")}: ${proposal.reviewReason}` : "";
   if (outcome) {
     const what = agents ? proposal.folder : proposal.name;
-    return (0, import_react148.createElement)(
+    return (0, import_react147.createElement)(
       "section",
       { className: "bt-q bt-q-settled bt-learning-card bt-learning-settled", role: "group", "aria-label": `${kind} · ${what}`, "data-outcome": outcome },
-      (0, import_react148.createElement)(
+      (0, import_react147.createElement)(
         "button",
         { type: "button", className: "bt-learning-fold", "aria-expanded": open, onClick: () => setOpen(!open) },
-        (0, import_react148.createElement)("span", { className: "bt-learning-icon", "aria-hidden": true }, (0, import_react148.createElement)(agents ? PencilIcon : MemoryIcon)),
-        (0, import_react148.createElement)("span", { className: "bt-learning-kind" }, kind),
-        (0, import_react148.createElement)("span", { className: "bt-learning-sum" }, `${t(outcome === "approved" ? "Approved" : "Declined")} · ${what}`)
+        (0, import_react147.createElement)("span", { className: "bt-learning-icon", "aria-hidden": true }, (0, import_react147.createElement)(agents ? PencilIcon : MemoryIcon)),
+        (0, import_react147.createElement)("span", { className: "bt-learning-kind" }, kind),
+        (0, import_react147.createElement)("span", { className: "bt-learning-sum" }, `${t(outcome === "approved" ? "Approved" : "Declined")} · ${what}`)
       ),
-      open ? [change2, proposal.improvement ? (0, import_react148.createElement)(ImprovementDetails, { key: "improvement", improvement: proposal.improvement, proposal }) : null] : null
+      open ? [change2, proposal.improvement ? (0, import_react147.createElement)(ImprovementDetails, { key: "improvement", improvement: proposal.improvement, proposal }) : null] : null
     );
   }
   const oldDetail = update && typeof proposal.previous?.description === "string" && proposal.previous.description !== proposal.description ? proposal.previous.description : void 0;
-  return (0, import_react148.createElement)(
+  return (0, import_react147.createElement)(
     "section",
     { className: "bt-q bt-learning-card", role: "group", "aria-labelledby": titleId, "aria-busy": busy },
-    agents ? (0, import_react148.createElement)(ProposalHead, { titleId, icon: PencilIcon, title: kind }) : (0, import_react148.createElement)(ProposalHead, { titleId, title: proposal.name, kind, detail: proposal.description, oldDetail }),
+    agents ? (0, import_react147.createElement)(ProposalHead, { titleId, icon: PencilIcon, title: kind }) : (0, import_react147.createElement)(ProposalHead, { titleId, title: proposal.name, kind, detail: proposal.description, oldDetail }),
     change2,
-    proposal.improvement ? (0, import_react148.createElement)(ImprovementDetails, { improvement: proposal.improvement, proposal }) : null,
-    error ? (0, import_react148.createElement)("div", { className: "bt-learning-error", role: "alert" }, error) : null,
-    (0, import_react148.createElement)(ProposalFoot, { busy, answer, disabledReason, approveDisabledReason: reviewReason })
+    proposal.improvement ? (0, import_react147.createElement)(ImprovementDetails, { improvement: proposal.improvement, proposal }) : null,
+    error ? (0, import_react147.createElement)("div", { className: "bt-learning-error", role: "alert" }, error) : null,
+    (0, import_react147.createElement)(ProposalFoot, { busy, answer, disabledReason, approveDisabledReason: reviewReason })
   );
 }
 function ImprovementDetails({ improvement, proposal }) {
   const evidence = [...improvement.evidenceIds ?? [], ...improvement.sourceIds ?? []].join(", ");
   const audit = proposal.audit;
-  return (0, import_react148.createElement)(
+  return (0, import_react147.createElement)(
     "section",
     { className: "bt-learning-improvement", "aria-label": t("Verified improvement") },
-    (0, import_react148.createElement)("p", { className: "bt-learning-improvement-title" }, t("Verified improvement")),
-    (0, import_react148.createElement)(
+    (0, import_react147.createElement)("p", { className: "bt-learning-improvement-title" }, t("Verified improvement")),
+    (0, import_react147.createElement)(
       "dl",
       null,
-      (0, import_react148.createElement)("div", null, (0, import_react148.createElement)("dt", null, t("Affects")), (0, import_react148.createElement)("dd", null, `${improvement.affectedBot.name} · ${improvement.scope.label}`)),
-      (0, import_react148.createElement)("div", null, (0, import_react148.createElement)("dt", null, t("Observed problem")), (0, import_react148.createElement)("dd", null, improvement.observedProblem)),
-      (0, import_react148.createElement)("div", null, (0, import_react148.createElement)("dt", null, t("Proposed change")), (0, import_react148.createElement)("dd", null, improvement.proposedChange)),
-      (0, import_react148.createElement)("div", null, (0, import_react148.createElement)("dt", null, t("Expected benefit")), (0, import_react148.createElement)("dd", null, improvement.expectedBenefit)),
-      (0, import_react148.createElement)("div", null, (0, import_react148.createElement)("dt", null, t("Rollback path")), (0, import_react148.createElement)("dd", null, improvement.rollbackPath)),
-      (0, import_react148.createElement)("div", null, (0, import_react148.createElement)("dt", null, t("Source")), (0, import_react148.createElement)("dd", null, (0, import_react148.createElement)("span", { className: "bt-activity-id" }, `${improvement.taskId} · ${evidence}`))),
-      audit ? (0, import_react148.createElement)("div", null, (0, import_react148.createElement)("dt", null, t("Audit")), (0, import_react148.createElement)("dd", null, `${t("Version {version}", { version: audit.version })} · ${audit.beforeHash} → ${audit.afterHash}`)) : null
+      (0, import_react147.createElement)("div", null, (0, import_react147.createElement)("dt", null, t("Affects")), (0, import_react147.createElement)("dd", null, `${improvement.affectedBot.name} · ${improvement.scope.label}`)),
+      (0, import_react147.createElement)("div", null, (0, import_react147.createElement)("dt", null, t("Observed problem")), (0, import_react147.createElement)("dd", null, improvement.observedProblem)),
+      (0, import_react147.createElement)("div", null, (0, import_react147.createElement)("dt", null, t("Proposed change")), (0, import_react147.createElement)("dd", null, improvement.proposedChange)),
+      (0, import_react147.createElement)("div", null, (0, import_react147.createElement)("dt", null, t("Expected benefit")), (0, import_react147.createElement)("dd", null, improvement.expectedBenefit)),
+      (0, import_react147.createElement)("div", null, (0, import_react147.createElement)("dt", null, t("Rollback path")), (0, import_react147.createElement)("dd", null, improvement.rollbackPath)),
+      (0, import_react147.createElement)("div", null, (0, import_react147.createElement)("dt", null, t("Source")), (0, import_react147.createElement)("dd", null, (0, import_react147.createElement)("span", { className: "bt-activity-id" }, `${improvement.taskId} · ${evidence}`))),
+      audit ? (0, import_react147.createElement)("div", null, (0, import_react147.createElement)("dt", null, t("Audit")), (0, import_react147.createElement)("dd", null, `${t("Version {version}", { version: audit.version })} · ${audit.beforeHash} → ${audit.afterHash}`)) : null
     ),
-    proposal.requiresReview ? (0, import_react148.createElement)("p", { className: "bt-learning-review", role: "alert" }, `${t("Review required")}: ${proposal.reviewReason}`) : null
+    proposal.requiresReview ? (0, import_react147.createElement)("p", { className: "bt-learning-review", role: "alert" }, `${t("Review required")}: ${proposal.reviewReason}`) : null
   );
 }
 function ProposalHead({ titleId, icon: icon3 = MemoryIcon, title, kind, detail: detail3, oldDetail }) {
-  return (0, import_react148.createElement)(
+  return (0, import_react147.createElement)(
     "div",
     { className: "bt-q-head" },
-    (0, import_react148.createElement)("span", { className: "bt-learning-icon", "aria-hidden": true }, (0, import_react148.createElement)(icon3)),
-    (0, import_react148.createElement)(
+    (0, import_react147.createElement)("span", { className: "bt-learning-icon", "aria-hidden": true }, (0, import_react147.createElement)(icon3)),
+    (0, import_react147.createElement)(
       "div",
       { className: "bt-q-text" },
-      (0, import_react148.createElement)("p", { className: "bt-q-title", id: titleId }, title),
-      kind ? (0, import_react148.createElement)("div", { className: "bt-q-detail" }, kind) : null,
-      oldDetail ? (0, import_react148.createElement)("p", { className: "bt-learning-description bt-learning-old" }, (0, import_react148.createElement)("del", null, oldDetail)) : null,
-      detail3 ? (0, import_react148.createElement)("p", { className: "bt-learning-description" }, detail3) : null
+      (0, import_react147.createElement)("p", { className: "bt-q-title", id: titleId }, title),
+      kind ? (0, import_react147.createElement)("div", { className: "bt-q-detail" }, kind) : null,
+      oldDetail ? (0, import_react147.createElement)("p", { className: "bt-learning-description bt-learning-old" }, (0, import_react147.createElement)("del", null, oldDetail)) : null,
+      detail3 ? (0, import_react147.createElement)("p", { className: "bt-learning-description" }, detail3) : null
     ),
-    (0, import_react148.createElement)("span", { className: "bt-q-badge bt-learning-status" }, (0, import_react148.createElement)("span", { className: "bt-learning-dot", "aria-hidden": true }), t("Awaiting approval"))
+    (0, import_react147.createElement)("span", { className: "bt-q-badge bt-learning-status" }, (0, import_react147.createElement)("span", { className: "bt-learning-dot", "aria-hidden": true }), t("Awaiting approval"))
   );
 }
 function ProposalFoot({ busy, answer, disabledReason, approveDisabledReason = "" }) {
   const declineDisabled = busy || Boolean(disabledReason);
   const approveDisabled = declineDisabled || Boolean(approveDisabledReason);
-  return (0, import_react148.createElement)(
+  return (0, import_react147.createElement)(
     "div",
     { className: "bt-q-foot bt-learning-foot" },
-    (0, import_react148.createElement)("button", { type: "button", className: "bt-learning-btn bt-learning-decline", disabled: declineDisabled, title: disabledReason || void 0, onClick: () => answer(false) }, t("Decline")),
-    (0, import_react148.createElement)(
+    (0, import_react147.createElement)("button", { type: "button", className: "bt-learning-btn bt-learning-decline", disabled: declineDisabled, title: disabledReason || void 0, onClick: () => answer(false) }, t("Decline")),
+    (0, import_react147.createElement)(
       "button",
       { type: "button", className: "bt-learning-btn bt-learning-approve", disabled: approveDisabled, title: approveDisabledReason || disabledReason || void 0, onClick: () => answer(true) },
-      (0, import_react148.createElement)(CheckIcon),
+      (0, import_react147.createElement)(CheckIcon),
       t("Approve")
     )
   );
@@ -90506,43 +89786,43 @@ function ProposalFoot({ busy, answer, disabledReason, approveDisabledReason = ""
 var COLLAPSE_ROWS = 8;
 var SIGNS = { added: "+", removed: "−", same: "" };
 function FileBox({ name, path: path3, state, blocks }) {
-  const [open, setOpen] = (0, import_react148.useState)(false);
+  const [open, setOpen] = (0, import_react147.useState)(false);
   const all = blocks.flat();
   const added = all.filter((row3) => row3.kind === "added").length;
   const removed = all.filter((row3) => row3.kind === "removed").length;
   const folds = all.length > COLLAPSE_ROWS;
   const shut = folds && !open;
-  return (0, import_react148.createElement)(
+  return (0, import_react147.createElement)(
     "div",
     { className: "bt-learning-file" },
-    (0, import_react148.createElement)(
+    (0, import_react147.createElement)(
       "div",
       { className: "bt-learning-filehead" },
-      (0, import_react148.createElement)("span", { className: "bt-learning-name" }, name),
-      path3 ? (0, import_react148.createElement)("span", { className: "bt-learning-path" }, path3) : null,
-      (0, import_react148.createElement)("span", { className: "bt-learning-spacer" }),
-      added > 0 ? (0, import_react148.createElement)("span", { className: "bt-learning-plus" }, `+${added}`) : null,
-      removed > 0 ? (0, import_react148.createElement)("span", { className: "bt-learning-minus" }, `−${removed}`) : null,
-      (0, import_react148.createElement)("span", { className: `bt-learning-state bt-learning-state-${state.toLowerCase()}` }, t(state))
+      (0, import_react147.createElement)("span", { className: "bt-learning-name" }, name),
+      path3 ? (0, import_react147.createElement)("span", { className: "bt-learning-path" }, path3) : null,
+      (0, import_react147.createElement)("span", { className: "bt-learning-spacer" }),
+      added > 0 ? (0, import_react147.createElement)("span", { className: "bt-learning-plus" }, `+${added}`) : null,
+      removed > 0 ? (0, import_react147.createElement)("span", { className: "bt-learning-minus" }, `−${removed}`) : null,
+      (0, import_react147.createElement)("span", { className: `bt-learning-state bt-learning-state-${state.toLowerCase()}` }, t(state))
     ),
-    (0, import_react148.createElement)(
+    (0, import_react147.createElement)(
       "div",
       { className: shut ? "bt-learning-code bt-learning-shut" : "bt-learning-code" },
       blocks.map((rows2, blockIndex) => [
-        blockIndex > 0 ? (0, import_react148.createElement)("div", { className: "bt-learning-gap", key: `gap-${blockIndex}` }) : null,
-        ...rows2.map((row3, rowIndex) => (0, import_react148.createElement)(
+        blockIndex > 0 ? (0, import_react147.createElement)("div", { className: "bt-learning-gap", key: `gap-${blockIndex}` }) : null,
+        ...rows2.map((row3, rowIndex) => (0, import_react147.createElement)(
           "div",
           { className: `bt-learning-row bt-learning-${row3.kind}`, key: `${blockIndex}-${rowIndex}` },
-          (0, import_react148.createElement)("span", { className: "bt-learning-num", "aria-hidden": true }, row3.number ?? ""),
-          (0, import_react148.createElement)("span", { className: "bt-learning-sign", "aria-hidden": true }, SIGNS[row3.kind]),
-          (0, import_react148.createElement)("span", { className: "bt-learning-text" }, row3.line || " ")
+          (0, import_react147.createElement)("span", { className: "bt-learning-num", "aria-hidden": true }, row3.number ?? ""),
+          (0, import_react147.createElement)("span", { className: "bt-learning-sign", "aria-hidden": true }, SIGNS[row3.kind]),
+          (0, import_react147.createElement)("span", { className: "bt-learning-text" }, row3.line || " ")
         ))
       ])
     ),
-    folds ? (0, import_react148.createElement)(
+    folds ? (0, import_react147.createElement)(
       "div",
       { className: shut ? "bt-learning-morebar bt-learning-morebar-shut" : "bt-learning-morebar" },
-      (0, import_react148.createElement)(
+      (0, import_react147.createElement)(
         "button",
         { type: "button", className: "bt-learning-more", "aria-expanded": open, onClick: () => setOpen(!open) },
         t(open ? "Show less" : "Show all {count} lines", { count: all.length })
@@ -90552,24 +89832,24 @@ function FileBox({ name, path: path3, state, blocks }) {
 }
 
 // src/features/memory-tidy/client/learning-card.js
-var import_react149 = require("react");
+var import_react148 = require("react");
 var failedAnswers = /* @__PURE__ */ new Map();
 function PendingLearning({ sessionId, useRoster, actions }) {
   const roster = useRoster((value) => value);
   const bot = roster.byId?.[sessionId];
   const proposals = bot && currentPart(bot) === sessionId ? roster.learning?.[bot.id] ?? [] : [];
   const settledIds = (bot === void 0 ? [] : roster.learningSettled?.[bot.id] ?? []).map((entry2) => entry2.id);
-  const [open, setOpen] = (0, import_react149.useState)(false);
-  const root = (0, import_react149.useRef)(null);
+  const [open, setOpen] = (0, import_react148.useState)(false);
+  const root = (0, import_react148.useRef)(null);
   const [shown, leaving] = useLinger(open, 120);
-  (0, import_react149.useEffect)(() => {
+  (0, import_react148.useEffect)(() => {
     setOpen(false);
   }, [sessionId, proposals.length === 0]);
-  (0, import_react149.useEffect)(() => {
+  (0, import_react148.useEffect)(() => {
     if (settledIds.length === 0) return;
     for (const id of settledIds) failedAnswers.delete(id);
   }, [settledIds.join("|")]);
-  (0, import_react149.useEffect)(() => {
+  (0, import_react148.useEffect)(() => {
     if (!open) return;
     const outside = (event) => {
       if (!root.current?.contains(event.target)) setOpen(false);
@@ -90585,16 +89865,16 @@ function PendingLearning({ sessionId, useRoster, actions }) {
   const onResolved = (id) => {
     failedAnswers.delete(id);
   };
-  return (0, import_react149.createElement)(
+  return (0, import_react148.createElement)(
     "div",
     { className: "bt-learning-pending", ref: root },
-    (0, import_react149.createElement)(
+    (0, import_react148.createElement)(
       "button",
       { type: "button", className: "bt-learning-pending-toggle", "aria-expanded": open, onClick: () => setOpen(!open) },
-      (0, import_react149.createElement)("span", { className: "bt-learning-dot", "aria-hidden": true }),
-      (0, import_react149.createElement)("span", { className: "bt-learning-pending-label" }, t("Awaiting approval"), ` · ${proposals.length}`)
+      (0, import_react148.createElement)("span", { className: "bt-learning-dot", "aria-hidden": true }),
+      (0, import_react148.createElement)("span", { className: "bt-learning-pending-label" }, t("Awaiting approval"), ` · ${proposals.length}`)
     ),
-    shown ? (0, import_react149.createElement)(PendingLearningPanel, { proposals, actions, onFailure, onResolved, leaving, close: () => {
+    shown ? (0, import_react148.createElement)(PendingLearningPanel, { proposals, actions, onFailure, onResolved, leaving, close: () => {
       setOpen(false);
       root.current?.querySelector("button")?.focus();
     } }) : null
@@ -90602,10 +89882,10 @@ function PendingLearning({ sessionId, useRoster, actions }) {
 }
 function PendingLearningPanel({ proposals, actions, onFailure, onResolved, close, leaving }) {
   useEscape(close);
-  return (0, import_react149.createElement)(
+  return (0, import_react148.createElement)(
     "div",
     { className: "bt-learning-pending-panel", "data-leaving": leaving || void 0, role: "region", "aria-label": t("Awaiting approval") },
-    proposals.map((proposal) => (0, import_react149.createElement)(ProposalCard2, {
+    proposals.map((proposal) => (0, import_react148.createElement)(ProposalCard2, {
       key: proposal.id,
       proposal,
       initialError: failedAnswers.get(proposal.id)?.error,
@@ -90618,10 +89898,10 @@ function PendingLearningPanel({ proposals, actions, onFailure, onResolved, close
 function LearningProposals({ turn, dock, sessionId, useRoster, actions }) {
   const roster = useRoster((value) => value);
   const facts2 = useTurnFacts(sessionId, actions);
-  const [failed, setFailed] = (0, import_react149.useState)({});
+  const [failed, setFailed] = (0, import_react148.useState)({});
   const bot = roster.byId?.[sessionId] ?? roster.bots?.find((entry2) => currentPart(entry2) === sessionId);
   const settledIds = (bot === void 0 ? [] : roster.learningSettled?.[bot.id] ?? []).map((entry2) => entry2.id);
-  (0, import_react149.useEffect)(() => {
+  (0, import_react148.useEffect)(() => {
     if (settledIds.length === 0) return;
     for (const id of settledIds) failedAnswers.delete(id);
     setFailed((current2) => settledIds.reduce((next, id) => withoutEntry(next, id), current2));
@@ -90645,10 +89925,10 @@ function LearningProposals({ turn, dock, sessionId, useRoster, actions }) {
     failedAnswers.delete(id);
     return withoutEntry(current2, id);
   });
-  return (0, import_react149.createElement)("div", { className: dock ? "bt-learning-stack bt-learning-dock" : "bt-learning-stack" }, cards.map((proposal) => (0, import_react149.createElement)(
+  return (0, import_react148.createElement)("div", { className: dock ? "bt-learning-stack bt-learning-dock" : "bt-learning-stack" }, cards.map((proposal) => (0, import_react148.createElement)(
     "div",
     { className: "bt-q-inline", key: proposal.id },
-    (0, import_react149.createElement)(ProposalCard2, {
+    (0, import_react148.createElement)(ProposalCard2, {
       proposal,
       initialError: failed[proposal.id]?.error ?? failedAnswers.get(proposal.id)?.error,
       onFailure,
@@ -90658,10 +89938,10 @@ function LearningProposals({ turn, dock, sessionId, useRoster, actions }) {
   )));
 }
 function LearningTurnTail(props) {
-  return (0, import_react149.createElement)(LearningProposals, { ...props, dock: false });
+  return (0, import_react148.createElement)(LearningProposals, { ...props, dock: false });
 }
 function LearningDock(props) {
-  return (0, import_react149.createElement)(LearningProposals, { ...props, dock: true });
+  return (0, import_react148.createElement)(LearningProposals, { ...props, dock: true });
 }
 var LEARNING_CSS = `
 .bt-learning-pending{pointer-events:auto;position:static;flex:0 1 auto;min-width:0;max-width:45%;margin-left:8px;-webkit-app-region:no-drag}
@@ -90748,7 +90028,7 @@ function opinionInChat(opinion, bot) {
 }
 
 // src/features/advisor/client/advisor-chat.js
-var import_react150 = require("react");
+var import_react149 = require("react");
 var num3 = (value) => typeof value === "number" && Number.isFinite(value) ? value : 0;
 var isRecord3 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 var opinionTime = (at) => clock2(at).slice(0, 5);
@@ -90758,17 +90038,17 @@ var adoptionOf = (roster, opinionId) => {
 };
 function AdvisorCardView({ opinion, sessionId, roster }) {
   const base = adoptionOf(roster, opinion.id);
-  const [adopted, setAdopted] = (0, import_react150.useState)(base);
-  const [busy, setBusy] = (0, import_react150.useState)(false);
-  const [error, setError] = (0, import_react150.useState)("");
+  const [adopted, setAdopted] = (0, import_react149.useState)(base);
+  const [busy, setBusy] = (0, import_react149.useState)(false);
+  const [error, setError] = (0, import_react149.useState)("");
   const key = base.join(",");
-  (0, import_react150.useEffect)(() => {
+  (0, import_react149.useEffect)(() => {
     setAdopted(base);
   }, [key]);
   const botId = opinion.botId ?? roster?.byId?.[sessionId]?.id;
   const target = opinion.advisor;
   const who = target === null || target === void 0 ? t("Advisor") : targetName(roster, target);
-  const mark2 = target?.kind === "bot" && roster?.byId?.[target.id] !== void 0 ? (0, import_react150.createElement)(BotMark, { bot: roster.byId[target.id], size: 18 }) : target === null || target === void 0 ? (0, import_react150.createElement)(EyeIcon) : null;
+  const mark2 = target?.kind === "bot" && roster?.byId?.[target.id] !== void 0 ? (0, import_react149.createElement)(BotMark, { bot: roster.byId[target.id], size: 18 }) : target === null || target === void 0 ? (0, import_react149.createElement)(EyeIcon) : null;
   const trigger = TRIGGER_LOOKED[opinion.trigger] ?? TRIGGER_LOOKED.manual;
   const items = Array.isArray(opinion.items) ? opinion.items : [];
   const adopt = async (indexes) => {
@@ -90788,47 +90068,47 @@ function AdvisorCardView({ opinion, sessionId, roster }) {
     }
   };
   const all = items.length > 0 && adopted.length >= items.length;
-  return (0, import_react150.createElement)(
+  return (0, import_react149.createElement)(
     "section",
     { className: "bt-adv", role: "region", "aria-label": `${t("Advisor")} · ${t(trigger)}` },
-    (0, import_react150.createElement)(
+    (0, import_react149.createElement)(
       "div",
       { className: "bt-adv-head" },
-      mark2 === null ? null : (0, import_react150.createElement)("span", { className: "bt-adv-mark", "aria-hidden": true }, mark2),
-      (0, import_react150.createElement)("span", { className: "bt-adv-who" }, who),
-      (0, import_react150.createElement)("span", { className: "bt-adv-when", title: opinion.detail ?? void 0 }, t("The advisor looked"), " · ", t(trigger)),
-      (0, import_react150.createElement)("time", { className: "bt-adv-time" }, opinionTime(opinion.at))
+      mark2 === null ? null : (0, import_react149.createElement)("span", { className: "bt-adv-mark", "aria-hidden": true }, mark2),
+      (0, import_react149.createElement)("span", { className: "bt-adv-who" }, who),
+      (0, import_react149.createElement)("span", { className: "bt-adv-when", title: opinion.detail ?? void 0 }, t("The advisor looked"), " · ", t(trigger)),
+      (0, import_react149.createElement)("time", { className: "bt-adv-time" }, opinionTime(opinion.at))
     ),
-    opinion.stopped ? (0, import_react150.createElement)("div", { className: "bt-adv-stop" }, (0, import_react150.createElement)("span", { className: "bt-adv-stop-mark", "aria-hidden": true }, (0, import_react150.createElement)(EyeIcon)), t("This turn stopped for you to decide.")) : null,
-    (0, import_react150.createElement)("ul", { className: "bt-adv-items" }, items.map((item, index) => {
+    opinion.stopped ? (0, import_react149.createElement)("div", { className: "bt-adv-stop" }, (0, import_react149.createElement)("span", { className: "bt-adv-stop-mark", "aria-hidden": true }, (0, import_react149.createElement)(EyeIcon)), t("This turn stopped for you to decide.")) : null,
+    (0, import_react149.createElement)("ul", { className: "bt-adv-items" }, items.map((item, index) => {
       const isAdopted = adopted.includes(index);
       const reason = opinion.unreadable === true ? t("The advisor’s answer could not be read.") : String(item.reason ?? "");
-      return (0, import_react150.createElement)(
+      return (0, import_react149.createElement)(
         "li",
         { key: index, className: "bt-adv-item", "data-level": item.level, "data-adopted": isAdopted || void 0 },
-        (0, import_react150.createElement)("span", { className: "bt-adv-lv", "data-level": item.level }, t(LEVEL_LABELS[item.level] ?? "Optional")),
-        (0, import_react150.createElement)(
+        (0, import_react149.createElement)("span", { className: "bt-adv-lv", "data-level": item.level }, t(LEVEL_LABELS[item.level] ?? "Optional")),
+        (0, import_react149.createElement)(
           "span",
           { className: "bt-adv-text" },
           reason,
-          item.where === void 0 || item.where === "" ? null : (0, import_react150.createElement)("span", { className: "bt-adv-where" }, String(item.where))
+          item.where === void 0 || item.where === "" ? null : (0, import_react149.createElement)("span", { className: "bt-adv-where" }, String(item.where))
         ),
-        (0, import_react150.createElement)("button", {
+        (0, import_react149.createElement)("button", {
           type: "button",
           className: "bt-adv-adopt",
           "aria-pressed": isAdopted,
           disabled: busy || isAdopted,
           "aria-label": `${isAdopted ? t("Adopted") : t("Adopt")}: ${reason}`,
           onClick: () => adopt([...adopted, index])
-        }, isAdopted ? (0, import_react150.createElement)("span", { className: "bt-adv-check", "aria-hidden": true }, (0, import_react150.createElement)(CheckIcon)) : null, isAdopted ? t("Adopted") : t("Adopt"))
+        }, isAdopted ? (0, import_react149.createElement)("span", { className: "bt-adv-check", "aria-hidden": true }, (0, import_react149.createElement)(CheckIcon)) : null, isAdopted ? t("Adopted") : t("Adopt"))
       );
     })),
-    error !== "" ? (0, import_react150.createElement)("div", { className: "bt-adv-error", role: "alert" }, error) : null,
-    items.length > 0 ? (0, import_react150.createElement)(
+    error !== "" ? (0, import_react149.createElement)("div", { className: "bt-adv-error", role: "alert" }, error) : null,
+    items.length > 0 ? (0, import_react149.createElement)(
       "div",
       { className: "bt-adv-foot" },
-      (0, import_react150.createElement)("span", { className: "bt-adv-count" }, all ? t("{count} notes · all adopted", { count: items.length }) : t("{count} notes · {adopted} adopted", { count: items.length, adopted: adopted.length })),
-      all ? null : (0, import_react150.createElement)("button", { type: "button", className: "bt-adv-more", disabled: busy, onClick: () => adopt(items.map((_, index) => index)) }, t("Adopt all"))
+      (0, import_react149.createElement)("span", { className: "bt-adv-count" }, all ? t("{count} notes · all adopted", { count: items.length }) : t("{count} notes · {adopted} adopted", { count: items.length, adopted: adopted.length })),
+      all ? null : (0, import_react149.createElement)("button", { type: "button", className: "bt-adv-more", disabled: busy, onClick: () => adopt(items.map((_, index) => index)) }, t("Adopt all"))
     ) : null
   );
 }
@@ -90843,15 +90123,15 @@ function closedTurn(turns, number2) {
 function AdvisorTurnTail({ turn: location2, sessionId, useRoster, actions }) {
   const opinions = useRoster((value) => value.advisor?.opinions);
   const roster = useRoster((value) => value);
-  const list3 = (0, import_react150.useMemo)(() => Object.values(isRecord3(opinions) ? opinions : {}).filter((opinion) => opinion?.sessionId === sessionId && opinion.turn === location2?.turn).filter((opinion) => opinionInChat(opinion, roster?.byId?.[sessionId])).sort((a, b) => num3(a.at) - num3(b.at)), [opinions, roster, sessionId, location2?.turn]);
+  const list3 = (0, import_react149.useMemo)(() => Object.values(isRecord3(opinions) ? opinions : {}).filter((opinion) => opinion?.sessionId === sessionId && opinion.turn === location2?.turn).filter((opinion) => opinionInChat(opinion, roster?.byId?.[sessionId])).sort((a, b) => num3(a.at) - num3(b.at)), [opinions, roster, sessionId, location2?.turn]);
   const facts2 = useTurnFacts(sessionId, actions, list3.length > 0);
   if (list3.length === 0 || closedTurn(facts2?.turns, location2?.turn) === void 0) return null;
-  return (0, import_react150.createElement)("div", { className: "bt-adv-stack" }, list3.map((opinion) => (0, import_react150.createElement)(AdvisorCardView, { key: opinion.id, opinion, sessionId, roster, actions })));
+  return (0, import_react149.createElement)("div", { className: "bt-adv-stack" }, list3.map((opinion) => (0, import_react149.createElement)(AdvisorCardView, { key: opinion.id, opinion, sessionId, roster, actions })));
 }
 function AdvisorDock({ sessionId, useRoster, actions }) {
   const opinions = useRoster((value) => value.advisor?.opinions);
   const roster = useRoster((value) => value);
-  const list3 = (0, import_react150.useMemo)(() => Object.values(isRecord3(opinions) ? opinions : {}).filter((opinion) => opinion?.sessionId === sessionId).sort((a, b) => num3(a.at) - num3(b.at)), [opinions, sessionId]);
+  const list3 = (0, import_react149.useMemo)(() => Object.values(isRecord3(opinions) ? opinions : {}).filter((opinion) => opinion?.sessionId === sessionId).sort((a, b) => num3(a.at) - num3(b.at)), [opinions, sessionId]);
   const facts2 = useTurnFacts(sessionId, actions, list3.length > 0);
   const bot = roster?.byId?.[sessionId];
   const docked = list3.filter((opinion) => opinionInChat(opinion, bot)).filter((opinion) => {
@@ -90859,7 +90139,7 @@ function AdvisorDock({ sessionId, useRoster, actions }) {
     return closedTurn(facts2?.turns, opinion.turn) === void 0;
   });
   if (docked.length === 0) return null;
-  return (0, import_react150.createElement)("div", { className: "bt-adv-stack bt-adv-dock" }, docked.map((opinion) => (0, import_react150.createElement)(AdvisorCardView, { key: opinion.id, opinion, sessionId, roster, actions })));
+  return (0, import_react149.createElement)("div", { className: "bt-adv-stack bt-adv-dock" }, docked.map((opinion) => (0, import_react149.createElement)(AdvisorCardView, { key: opinion.id, opinion, sessionId, roster, actions })));
 }
 
 // src/client/main-panel.js
@@ -90871,7 +90151,7 @@ function panelRegistered(ctx, key) {
 }
 
 // src/features/skills/client/skill-ledger.js
-var import_react151 = require("react");
+var import_react150 = require("react");
 var panelKey = (botId) => `skill-ledger:${botId}`;
 function turnStamp(ms2, now = Date.now()) {
   const date = new Date(ms2);
@@ -90910,9 +90190,9 @@ var outcomeWord = (outcome) => outcome === "pass" ? t("Passed") : outcome === "f
 var kindLabel2 = (kind, count3) => kind === "never" ? t("Never offered {count}", { count: count3 }) : kind === "offered" ? t("Offered, not loaded {count}", { count: count3 }) : t("Not known {count}", { count: count3 });
 var KINDS3 = [["never", "danger"], ["offered", "warn"], ["unknown", null]];
 function useLedger(botId, actions, revision) {
-  const [page, setPage] = (0, import_react151.useState)(null);
-  const [error, setError] = (0, import_react151.useState)("");
-  (0, import_react151.useEffect)(() => {
+  const [page, setPage] = (0, import_react150.useState)(null);
+  const [error, setError] = (0, import_react150.useState)("");
+  (0, import_react150.useEffect)(() => {
     setError("");
     if (typeof actions?.skillLedgerView !== "function") return void 0;
     let live = true;
@@ -90932,34 +90212,34 @@ function useLedger(botId, actions, revision) {
   }, [botId, actions, revision]);
   return { page, error };
 }
-var tag = ([name, state]) => (0, import_react151.createElement)("span", { className: "bt-sl-tag", key: name, ...state === "ok" ? null : { "data-state": state }, title: tagWhy(state) }, name);
+var tag = ([name, state]) => (0, import_react150.createElement)("span", { className: "bt-sl-tag", key: name, ...state === "ok" ? null : { "data-state": state }, title: tagWhy(state) }, name);
 var spaced = (nodes) => nodes.flatMap((node, index) => index === 0 ? [node] : [" ", node]);
-var chips3 = (names) => Array.isArray(names) && names.length > 0 ? spaced(names.map((name) => (0, import_react151.createElement)("span", { className: "bt-sl-tag", key: name }, name))) : t("Nothing");
+var chips3 = (names) => Array.isArray(names) && names.length > 0 ? spaced(names.map((name) => (0, import_react150.createElement)("span", { className: "bt-sl-tag", key: name }, name))) : t("Nothing");
 function detailOf3(row3) {
-  return (0, import_react151.createElement)(
+  return (0, import_react150.createElement)(
     "dl",
     null,
-    (0, import_react151.createElement)("dt", null, t("Turn ended")),
-    (0, import_react151.createElement)("dd", null, (0, import_react151.createElement)("time", { dateTime: row3.at }, clockLabel(Date.parse(row3.at)))),
-    (0, import_react151.createElement)("dt", null, t("Outcome")),
-    (0, import_react151.createElement)("dd", null, outcomeWord(row3.outcome), " · ", outcomeWhy(row3.outcome)),
-    (0, import_react151.createElement)("dt", null, t("Needed")),
-    (0, import_react151.createElement)("dd", null, row3.needed === "yes" ? [row3.expectSkills.join(", "), " — ", t("named by the Bot that handed out this work")] : t("No skill was named for this turn.")),
-    (0, import_react151.createElement)("dt", null, t("Loaded")),
-    (0, import_react151.createElement)("dd", null, chips3(row3.loaded)),
-    (0, import_react151.createElement)("dt", null, t("Given")),
-    (0, import_react151.createElement)("dd", null, Array.isArray(row3.offered) ? chips3(row3.offered) : t("Catalog not read for this turn"))
+    (0, import_react150.createElement)("dt", null, t("Turn ended")),
+    (0, import_react150.createElement)("dd", null, (0, import_react150.createElement)("time", { dateTime: row3.at }, clockLabel(Date.parse(row3.at)))),
+    (0, import_react150.createElement)("dt", null, t("Outcome")),
+    (0, import_react150.createElement)("dd", null, outcomeWord(row3.outcome), " · ", outcomeWhy(row3.outcome)),
+    (0, import_react150.createElement)("dt", null, t("Needed")),
+    (0, import_react150.createElement)("dd", null, row3.needed === "yes" ? [row3.expectSkills.join(", "), " — ", t("named by the Bot that handed out this work")] : t("No skill was named for this turn.")),
+    (0, import_react150.createElement)("dt", null, t("Loaded")),
+    (0, import_react150.createElement)("dd", null, chips3(row3.loaded)),
+    (0, import_react150.createElement)("dt", null, t("Given")),
+    (0, import_react150.createElement)("dd", null, Array.isArray(row3.offered) ? chips3(row3.offered) : t("Catalog not read for this turn"))
   );
 }
 function Ledger({ botId, actions, useRoster, useSidebarPref, useFrame, useUi }) {
   const roster = useRoster?.((value) => value) ?? null;
   const bot = roster?.byId?.[botId];
   const { page, error: readError } = useLedger(botId, actions, roster?.revision);
-  const [view, setView] = (0, import_react151.useState)("all");
-  const [kind, setKind] = (0, import_react151.useState)(null);
-  const [skill, setSkill] = (0, import_react151.useState)(null);
-  const [open, setOpen] = (0, import_react151.useState)(null);
-  const [rest, setRest] = (0, import_react151.useState)(false);
+  const [view, setView] = (0, import_react150.useState)("all");
+  const [kind, setKind] = (0, import_react150.useState)(null);
+  const [skill, setSkill] = (0, import_react150.useState)(null);
+  const [open, setOpen] = (0, import_react150.useState)(null);
+  const [rest, setRest] = (0, import_react150.useState)(false);
   const pref = useSidebarPref?.((value) => value);
   const frame2 = useFrame?.((value) => value);
   const drawer = useUi?.((value) => value.leftDrawer === true);
@@ -90992,7 +90272,7 @@ function Ledger({ botId, actions, useRoster, useSidebarPref, useFrame, useUi }) 
     since ? t("since {date}", { date: new Date(since).toLocaleDateString(dateLocale(), { month: "short", day: "numeric" }) }) : null
   ].filter(Boolean).join(" · ");
   const others = (Array.isArray(roster?.bots) ? roster.bots : []).filter((item) => typeof item?.id === "string" && typeof item.name === "string");
-  const state = (title, line) => (0, import_react151.createElement)("p", { className: "bt-sl-state" }, (0, import_react151.createElement)("b", null, title), line);
+  const state = (title, line) => (0, import_react150.createElement)("p", { className: "bt-sl-state" }, (0, import_react150.createElement)("b", null, title), line);
   let body;
   if (turns === 0) {
     body = state(t("No turn recorded yet."), t("A line is written each time this Bot finishes a turn."));
@@ -91001,15 +90281,15 @@ function Ledger({ botId, actions, useRoster, useSidebarPref, useFrame, useUi }) 
   } else {
     const foot = skill === null && kind === null ? view === "all" && turns > shown.length ? t("Showing the latest {count} of {total} turns.", { count: shown.length, total: turns }) : view === "missed" && missed > shown.length ? t("Showing the latest {count} of {total} missed turns.", { count: shown.length, total: missed }) : null : null;
     body = [
-      (0, import_react151.createElement)("ul", { className: "bt-sl-list", key: "list", onKeyDown: (event) => {
+      (0, import_react150.createElement)("ul", { className: "bt-sl-list", key: "list", onKeyDown: (event) => {
         if (event.key === "Escape") setOpen(null);
       } }, shown.map((row3) => {
         const shownOpen = isOpen(row3);
         const tags = tagsOf2(row3);
-        return (0, import_react151.createElement)(
+        return (0, import_react150.createElement)(
           "li",
           { className: "bt-sl-item", key: `${row3.sessionId}:${row3.turn}`, ...shownOpen ? { "data-open": "" } : null },
-          (0, import_react151.createElement)(
+          (0, import_react150.createElement)(
             "button",
             {
               type: "button",
@@ -91019,98 +90299,98 @@ function Ledger({ botId, actions, useRoster, useSidebarPref, useFrame, useUi }) 
               "data-session": row3.sessionId,
               onClick: () => setOpen(shownOpen ? null : { sessionId: row3.sessionId, turn: row3.turn })
             },
-            (0, import_react151.createElement)("time", { className: "bt-sl-time", dateTime: row3.at }, turnStamp(Date.parse(row3.at))),
-            (0, import_react151.createElement)("i", { className: "bt-sl-dot", "data-out": row3.outcome, "aria-hidden": true }),
-            (0, import_react151.createElement)("span", { className: "bt-sl-tags" }, tags.length ? tags.map(tag) : (0, import_react151.createElement)("span", { className: "bt-sl-quiet" }, t("No skill loaded"))),
-            (0, import_react151.createElement)("span", { className: "bt-sl-out", "data-out": row3.outcome }, outcomeWord(row3.outcome), row3.workRef ? [" ", (0, import_react151.createElement)("b", { key: "ref" }, row3.workRef)] : null)
+            (0, import_react150.createElement)("time", { className: "bt-sl-time", dateTime: row3.at }, turnStamp(Date.parse(row3.at))),
+            (0, import_react150.createElement)("i", { className: "bt-sl-dot", "data-out": row3.outcome, "aria-hidden": true }),
+            (0, import_react150.createElement)("span", { className: "bt-sl-tags" }, tags.length ? tags.map(tag) : (0, import_react150.createElement)("span", { className: "bt-sl-quiet" }, t("No skill loaded"))),
+            (0, import_react150.createElement)("span", { className: "bt-sl-out", "data-out": row3.outcome }, outcomeWord(row3.outcome), row3.workRef ? [" ", (0, import_react150.createElement)("b", { key: "ref" }, row3.workRef)] : null)
           ),
           // Closed, the detail is inert: neither read nor tabbed into while it is hidden.
-          (0, import_react151.createElement)("div", { className: "bt-sl-detail", inert: !shownOpen }, (0, import_react151.createElement)("div", null, detailOf3(row3)))
+          (0, import_react150.createElement)("div", { className: "bt-sl-detail", inert: !shownOpen }, (0, import_react150.createElement)("div", null, detailOf3(row3)))
         );
       })),
-      foot ? (0, import_react151.createElement)("p", { className: "bt-sl-foot", key: "foot" }, foot) : null
+      foot ? (0, import_react150.createElement)("p", { className: "bt-sl-foot", key: "foot" }, foot) : null
     ];
   }
-  return (0, import_react151.createElement)(
+  return (0, import_react150.createElement)(
     "main",
     {
       className: "bt-sl",
       "aria-label": t("Skill ledger"),
       "data-leading-clearance": column === "open" ? void 0 : ""
     },
-    (0, import_react151.createElement)(
+    (0, import_react150.createElement)(
       "header",
       { className: "bt-sl-head" },
-      (0, import_react151.createElement)("button", { type: "button", className: "bt-sl-back", "aria-label": t("Back to conversation"), title: t("Back to conversation"), onClick: () => actions.skillLedgerBack?.() }, (0, import_react151.createElement)(ChevronLeftIcon)),
-      (0, import_react151.createElement)(BotAvatar, { bot, size: 40, badge: false }),
-      (0, import_react151.createElement)("div", { className: "bt-sl-who" }, (0, import_react151.createElement)("h1", null, bot.name), (0, import_react151.createElement)("p", null, subtitle)),
-      (0, import_react151.createElement)(
+      (0, import_react150.createElement)("button", { type: "button", className: "bt-sl-back", "aria-label": t("Back to conversation"), title: t("Back to conversation"), onClick: () => actions.skillLedgerBack?.() }, (0, import_react150.createElement)(ChevronLeftIcon)),
+      (0, import_react150.createElement)(BotAvatar, { bot, size: 40, badge: false }),
+      (0, import_react150.createElement)("div", { className: "bt-sl-who" }, (0, import_react150.createElement)("h1", null, bot.name), (0, import_react150.createElement)("p", null, subtitle)),
+      (0, import_react150.createElement)(
         "div",
         { className: "bt-sl-pick" },
-        (0, import_react151.createElement)(
+        (0, import_react150.createElement)(
           "select",
           { className: "bt-select", "aria-label": t("Show another Bot"), value: botId, onChange: (event) => actions.openSkillLedger?.(event.target.value) },
-          others.map((other2) => (0, import_react151.createElement)("option", { key: other2.id, value: other2.id }, other2.name))
+          others.map((other2) => (0, import_react150.createElement)("option", { key: other2.id, value: other2.id }, other2.name))
         )
       )
     ),
-    (0, import_react151.createElement)(
+    (0, import_react150.createElement)(
       "div",
       { className: "bt-sl-body" },
-      (0, import_react151.createElement)(
+      (0, import_react150.createElement)(
         "nav",
         { className: "bt-sl-skills", "aria-label": t("Skills") },
         turns === 0 ? null : [
-          (0, import_react151.createElement)("h2", { className: "bt-sl-h2", key: "title" }, t("Skills"), (0, import_react151.createElement)("b", null, active.length), (0, import_react151.createElement)("span", { className: "bt-sl-hint" }, t("Proficiency"))),
-          (0, import_react151.createElement)("ul", { className: "bt-sl-list-skills", key: "skills" }, active.map((item) => {
+          (0, import_react150.createElement)("h2", { className: "bt-sl-h2", key: "title" }, t("Skills"), (0, import_react150.createElement)("b", null, active.length), (0, import_react150.createElement)("span", { className: "bt-sl-hint" }, t("Proficiency"))),
+          (0, import_react150.createElement)("ul", { className: "bt-sl-list-skills", key: "skills" }, active.map((item) => {
             const judge = judgeOf(item, min);
-            return (0, import_react151.createElement)(
+            return (0, import_react150.createElement)(
               "li",
               { key: item.name },
-              (0, import_react151.createElement)(
+              (0, import_react150.createElement)(
                 "button",
                 { type: "button", className: "bt-sl-skill", "data-skill": item.name, "aria-pressed": skill === item.name, title: judge.title, onClick: () => toggle(setSkill, item.name) },
-                (0, import_react151.createElement)("span", { className: "bt-sl-skill-name" }, item.name),
-                (0, import_react151.createElement)("span", { className: "bt-sl-skill-judge", ...judge.percent === null ? { "data-few": "" } : null }, judge.text),
-                (0, import_react151.createElement)(
+                (0, import_react150.createElement)("span", { className: "bt-sl-skill-name" }, item.name),
+                (0, import_react150.createElement)("span", { className: "bt-sl-skill-judge", ...judge.percent === null ? { "data-few": "" } : null }, judge.text),
+                (0, import_react150.createElement)(
                   "span",
                   { className: "bt-sl-skill-meta" },
                   t("Used {count} times", { count: item.used }),
-                  item.missed > 0 ? [" · ", (0, import_react151.createElement)("i", { key: "missed" }, t("missed {count}", { count: item.missed }))] : null,
-                  item.notOffered > 0 ? [" · ", (0, import_react151.createElement)("i", { key: "absent", "data-absent": "" }, t("never offered {count}", { count: item.notOffered }))] : null,
+                  item.missed > 0 ? [" · ", (0, import_react150.createElement)("i", { key: "missed" }, t("missed {count}", { count: item.missed }))] : null,
+                  item.notOffered > 0 ? [" · ", (0, import_react150.createElement)("i", { key: "absent", "data-absent": "" }, t("never offered {count}", { count: item.notOffered }))] : null,
                   item.samples > 0 && judge.percent === null ? [" · ", t("{count} of {min} judged", { count: item.samples, min })] : null
                 ),
-                (0, import_react151.createElement)("span", { className: "bt-sl-bar", "aria-hidden": true }, (0, import_react151.createElement)("i", { style: { width: `${Math.round(item.used / maxUsed * 100)}%` } }))
+                (0, import_react150.createElement)("span", { className: "bt-sl-bar", "aria-hidden": true }, (0, import_react150.createElement)("i", { style: { width: `${Math.round(item.used / maxUsed * 100)}%` } }))
               )
             );
           })),
           idle.length ? [
-            (0, import_react151.createElement)(
+            (0, import_react150.createElement)(
               "button",
               { type: "button", className: "bt-sl-rest", key: "rest", "aria-expanded": rest, onClick: () => setRest((value) => !value) },
               t("{count} more offered, never loaded", { count: idle.length })
             ),
-            rest ? (0, import_react151.createElement)("ul", { className: "bt-sl-rest-tags", key: "tags" }, idle.map((item) => (0, import_react151.createElement)("li", { key: item.name }, (0, import_react151.createElement)("span", null, item.name), item.offered > 0 ? [" ", (0, import_react151.createElement)("span", { className: "bt-sl-quiet" }, `×${item.offered}`)] : null))) : null
+            rest ? (0, import_react150.createElement)("ul", { className: "bt-sl-rest-tags", key: "tags" }, idle.map((item) => (0, import_react150.createElement)("li", { key: item.name }, (0, import_react150.createElement)("span", null, item.name), item.offered > 0 ? [" ", (0, import_react150.createElement)("span", { className: "bt-sl-quiet" }, `×${item.offered}`)] : null))) : null
           ] : null,
-          (0, import_react151.createElement)("p", { className: "bt-sl-note", key: "note" }, t("Proficiency is the share of judged uses that passed, read at its lower bound. It takes {min} judged uses before a number shows.", { min }))
+          (0, import_react150.createElement)("p", { className: "bt-sl-note", key: "note" }, t("Proficiency is the share of judged uses that passed, read at its lower bound. It takes {min} judged uses before a number shows.", { min }))
         ]
       ),
-      (0, import_react151.createElement)(
+      (0, import_react150.createElement)(
         "section",
         { className: "bt-sl-turns", "aria-label": t("Turns") },
-        (0, import_react151.createElement)(
+        (0, import_react150.createElement)(
           "div",
           { className: "bt-sl-tools" },
-          (0, import_react151.createElement)(
+          (0, import_react150.createElement)(
             Segmented,
             { label: t("What is shown"), value: view, className: "bt-sl-seg" },
-            (0, import_react151.createElement)("button", { type: "button", "aria-pressed": view === "all", "data-view": "all", onClick: () => chooseView("all") }, t("All {count}", { count: turns })),
-            (0, import_react151.createElement)("button", { type: "button", "aria-pressed": view === "missed", "data-view": "missed", onClick: () => chooseView("missed") }, needed === 0 ? t("Not judged yet") : t("Missed {count}", { count: missed }))
+            (0, import_react150.createElement)("button", { type: "button", "aria-pressed": view === "all", "data-view": "all", onClick: () => chooseView("all") }, t("All {count}", { count: turns })),
+            (0, import_react150.createElement)("button", { type: "button", "aria-pressed": view === "missed", "data-view": "missed", onClick: () => chooseView("missed") }, needed === 0 ? t("Not judged yet") : t("Missed {count}", { count: missed }))
           ),
           view === "missed" ? KINDS3.map(([name, tone]) => {
             const count3 = name === "never" ? never.length : name === "offered" ? offered.length : unknown.length;
             if (name === "unknown" && count3 === 0) return null;
-            return (0, import_react151.createElement)("button", {
+            return (0, import_react150.createElement)("button", {
               type: "button",
               key: name,
               className: "bt-sl-kind",
@@ -91121,17 +90401,17 @@ function Ledger({ botId, actions, useRoster, useSidebarPref, useFrame, useUi }) 
               onClick: () => toggle(setKind, name)
             }, kindLabel2(name, count3));
           }) : null,
-          skill !== null ? (0, import_react151.createElement)(
+          skill !== null ? (0, import_react150.createElement)(
             "span",
             { className: "bt-sl-filter" },
-            (0, import_react151.createElement)("span", null, skill),
-            (0, import_react151.createElement)("button", { type: "button", "aria-label": t("Clear the skill filter"), onClick: () => {
+            (0, import_react150.createElement)("span", null, skill),
+            (0, import_react150.createElement)("button", { type: "button", "aria-label": t("Clear the skill filter"), onClick: () => {
               setSkill(null);
               setOpen(null);
-            } }, (0, import_react151.createElement)(CloseIcon))
+            } }, (0, import_react150.createElement)(CloseIcon))
           ) : null
         ),
-        readError ? (0, import_react151.createElement)("div", { className: "bt-error", role: "alert" }, readError) : null,
+        readError ? (0, import_react150.createElement)("div", { className: "bt-error", role: "alert" }, readError) : null,
         page === null && !readError ? state(t("Loading…"), "") : null,
         page === null ? null : body
       )
@@ -91139,7 +90419,7 @@ function Ledger({ botId, actions, useRoster, useSidebarPref, useFrame, useUi }) 
   );
 }
 function SkillLedger(props) {
-  return (0, import_react151.createElement)(Ledger, { key: props.botId, ...props });
+  return (0, import_react150.createElement)(Ledger, { key: props.botId, ...props });
 }
 function installSkillLedgerPanels({ ctx, roster, face }) {
   const held = /* @__PURE__ */ new Map();
@@ -91550,7 +90830,7 @@ function installBotMentionRule(userText, roster) {
 }
 
 // src/features/composer/client/queue-dock.js
-var import_react152 = require("react");
+var import_react151 = require("react");
 var OWN_QUEUE_KINDS = /* @__PURE__ */ new Set(["user", "schedule", "user-question-reply"]);
 var EMPTY_QUEUE = [];
 var QUEUE_TEXT_FACTS = { collapseWhitespace: true, trimWhitespace: true };
@@ -91567,17 +90847,17 @@ function queueAttachments(content) {
 var fileSizeText2 = (bytes) => typeof bytes !== "number" || !Number.isFinite(bytes) ? "" : bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
 function QueueFile({ attachment, label: label2 }) {
   const size = fileSizeText2(attachment.bytes);
-  return (0, import_react152.createElement)(
+  return (0, import_react151.createElement)(
     "span",
     { className: "bt-queue-file", "aria-label": label2, title: attachment.name },
-    (0, import_react152.createElement)("span", { className: "bt-queue-fileicon", "aria-hidden": true }, (0, import_react152.createElement)(PaperclipIcon)),
-    (0, import_react152.createElement)("span", { className: "bt-queue-filename" }, attachment.name),
-    size !== "" ? (0, import_react152.createElement)("span", { className: "bt-queue-filesize" }, size) : null
+    (0, import_react151.createElement)("span", { className: "bt-queue-fileicon", "aria-hidden": true }, (0, import_react151.createElement)(PaperclipIcon)),
+    (0, import_react151.createElement)("span", { className: "bt-queue-filename" }, attachment.name),
+    size !== "" ? (0, import_react151.createElement)("span", { className: "bt-queue-filesize" }, size) : null
   );
 }
 function QueueThumb({ attachment, loadImage, label: label2 }) {
-  const [url, setUrl] = (0, import_react152.useState)(null);
-  (0, import_react152.useEffect)(() => {
+  const [url, setUrl] = (0, import_react151.useState)(null);
+  (0, import_react151.useEffect)(() => {
     let alive = true;
     loadImage(attachment).then((resolved) => {
       if (alive) setUrl(resolved);
@@ -91587,22 +90867,22 @@ function QueueThumb({ attachment, loadImage, label: label2 }) {
       alive = false;
     };
   }, [attachment, loadImage]);
-  return url === null ? (0, import_react152.createElement)("span", { className: "bt-queue-thumb", "aria-hidden": true }) : (0, import_react152.createElement)("img", { className: "bt-queue-thumb", src: url, alt: label2 });
+  return url === null ? (0, import_react151.createElement)("span", { className: "bt-queue-thumb", "aria-hidden": true }) : (0, import_react151.createElement)("img", { className: "bt-queue-thumb", src: url, alt: label2 });
 }
 function Preview({ text: text3, renderFactorySlot }) {
   const rendered = renderFactorySlot?.("conversation.user.text", { text: text3, facts: QUEUE_TEXT_FACTS, interactive: false, ellipsis: true });
-  return (0, import_react152.createElement)("span", { className: "bt-queue-preview" }, rendered ?? text3);
+  return (0, import_react151.createElement)("span", { className: "bt-queue-preview" }, rendered ?? text3);
 }
 function EditField({ text: text3, onChange, onSave, onCancel }) {
-  const field = (0, import_react152.useRef)(null);
-  (0, import_react152.useEffect)(() => {
+  const field = (0, import_react151.useRef)(null);
+  (0, import_react151.useEffect)(() => {
     const node = field.current;
     if (node === null) return;
     node.focus();
     node.style.height = "auto";
     node.style.height = `${node.scrollHeight}px`;
   }, [text3]);
-  return (0, import_react152.createElement)("textarea", {
+  return (0, import_react151.createElement)("textarea", {
     ref: field,
     className: "bt-queue-edit",
     value: text3,
@@ -91621,28 +90901,28 @@ function EditField({ text: text3, onChange, onSave, onCancel }) {
   });
 }
 function RowButton({ label: label2, title, disabled, onClick, children }) {
-  return (0, import_react152.createElement)("button", { type: "button", className: "bt-queue-action", "aria-label": label2, title: title ?? label2, disabled, onClick }, children);
+  return (0, import_react151.createElement)("button", { type: "button", className: "bt-queue-action", "aria-label": label2, title: title ?? label2, disabled, onClick }, children);
 }
 function QueueDock({ useSession, useProjection, updateQueue, loadImage, renderFactorySlot, actions }) {
   const inbox = useProjection?.("inbox");
   const pendingSubmissions = useSession?.((s) => s.pendingSubmissions) ?? EMPTY_QUEUE;
-  const queue = (0, import_react152.useMemo)(() => {
+  const queue = (0, import_react151.useMemo)(() => {
     const rows2 = (inbox?.["next-turn"] ?? EMPTY_QUEUE).filter((row3) => OWN_QUEUE_KINDS.has(row3.source?.kind));
     const inChat = new Set(pendingSubmissions.filter((item) => item.placement === "transcript").map((item) => item.requestId));
     return inChat.size === 0 ? rows2 : rows2.filter(({ source }) => source === null || typeof source !== "object" || !("rpcId" in source) || !inChat.has(source.rpcId));
   }, [inbox, pendingSubmissions]);
-  const pendingQueue = (0, import_react152.useMemo)(() => {
+  const pendingQueue = (0, import_react151.useMemo)(() => {
     const admitted = new Set(queue.flatMap(({ source }) => source !== null && typeof source === "object" && "rpcId" in source ? [source.rpcId] : []));
     return pendingSubmissions.filter((submission) => submission.placement === "queued" && !admitted.has(submission.requestId));
   }, [pendingSubmissions, queue]);
   const rowCount = queue.length + pendingQueue.length;
   const running = useSession?.((s) => s.running) === true;
   const queueMutable = useSession?.((s) => s.subagent === null || s.subagent === void 0 || s.subagent.address?.mode === "continuable") ?? true;
-  const [editing, setEditing] = (0, import_react152.useState)(null);
-  const [busy, setBusy] = (0, import_react152.useState)(null);
-  const [collapsed, setCollapsed] = (0, import_react152.useState)(true);
-  const listId = (0, import_react152.useId)();
-  (0, import_react152.useEffect)(() => {
+  const [editing, setEditing] = (0, import_react151.useState)(null);
+  const [busy, setBusy] = (0, import_react151.useState)(null);
+  const [collapsed, setCollapsed] = (0, import_react151.useState)(true);
+  const listId = (0, import_react151.useId)();
+  (0, import_react151.useEffect)(() => {
     if (rowCount === 0 && !collapsed) setCollapsed(true);
     if (editing !== null && (!queueMutable || !queue.some((row3) => row3.id === editing.id))) setEditing(null);
   }, [collapsed, editing, queue, queueMutable, rowCount]);
@@ -91670,77 +90950,77 @@ function QueueDock({ useSession, useProjection, updateQueue, loadImage, renderFa
     if (editing === null || editing.text.trim() === "") return;
     if (await applyAction(editing.id, { kind: "edit", content: [{ type: "text", text: editing.text }] }, t("Couldn’t edit the queued message — it may have started already."))) setEditing(null);
   };
-  return (0, import_react152.createElement)(
+  return (0, import_react151.createElement)(
     "div",
     { className: "bt-queue-dock", "data-queue-dock": "" },
-    (0, import_react152.createElement)(
+    (0, import_react151.createElement)(
       "div",
       { className: "bt-queue-panel" },
-      rowCount > 1 && (0, import_react152.createElement)(
+      rowCount > 1 && (0, import_react151.createElement)(
         "button",
         { type: "button", className: "bt-queue-head", "aria-controls": listId, "aria-expanded": expanded, disabled: interactionActive, onClick: () => setCollapsed((value) => !value) },
-        (0, import_react152.createElement)("span", { className: "bt-queue-lead", "aria-hidden": true }, (0, import_react152.createElement)(QueueIcon)),
-        (0, import_react152.createElement)("span", { className: "bt-queue-count" }, t("{n} queued messages", { n: rowCount })),
-        !listVisible && pendingQueue.length > 0 && (0, import_react152.createElement)("span", { className: "bt-queue-status", role: "status" }, t("Sending…")),
-        (0, import_react152.createElement)("span", { className: "bt-queue-chev", "aria-hidden": true }, expanded ? (0, import_react152.createElement)(ChevronDownIcon) : (0, import_react152.createElement)(ChevronUpIcon))
+        (0, import_react151.createElement)("span", { className: "bt-queue-lead", "aria-hidden": true }, (0, import_react151.createElement)(QueueIcon)),
+        (0, import_react151.createElement)("span", { className: "bt-queue-count" }, t("{n} queued messages", { n: rowCount })),
+        !listVisible && pendingQueue.length > 0 && (0, import_react151.createElement)("span", { className: "bt-queue-status", role: "status" }, t("Sending…")),
+        (0, import_react151.createElement)("span", { className: "bt-queue-chev", "aria-hidden": true }, expanded ? (0, import_react151.createElement)(ChevronDownIcon) : (0, import_react151.createElement)(ChevronUpIcon))
       ),
-      (0, import_react152.createElement)(
+      (0, import_react151.createElement)(
         "ul",
         { id: listId, className: "bt-queue-list", hidden: !listVisible },
         listVisible && queue.map((row3) => {
           const attachments = queueAttachments(row3.content);
           const text3 = textOf3(row3.content);
-          return (0, import_react152.createElement)(
+          return (0, import_react151.createElement)(
             "li",
             { key: row3.id, className: "bt-queue-row" },
-            rowCount === 1 && (0, import_react152.createElement)("span", { className: "bt-queue-lead", "aria-hidden": true }, (0, import_react152.createElement)(QueueIcon)),
-            editing?.id === row3.id ? (0, import_react152.createElement)(EditField, { text: editing.text, onChange: (text4) => setEditing({ id: row3.id, text: text4 }), onSave: saveEdit, onCancel: () => setEditing(null) }) : (0, import_react152.createElement)(
-              import_react152.Fragment,
+            rowCount === 1 && (0, import_react151.createElement)("span", { className: "bt-queue-lead", "aria-hidden": true }, (0, import_react151.createElement)(QueueIcon)),
+            editing?.id === row3.id ? (0, import_react151.createElement)(EditField, { text: editing.text, onChange: (text4) => setEditing({ id: row3.id, text: text4 }), onSave: saveEdit, onCancel: () => setEditing(null) }) : (0, import_react151.createElement)(
+              import_react151.Fragment,
               null,
-              attachments.length > 0 && (0, import_react152.createElement)(
+              attachments.length > 0 && (0, import_react151.createElement)(
                 "span",
                 { className: "bt-queue-attachments" },
-                attachments.map((item, index) => item.type === "image" ? (0, import_react152.createElement)(QueueThumb, { key: `${item.attachment.attachmentId}:${index}`, attachment: item.attachment, loadImage, label: t("Queued image") }) : (0, import_react152.createElement)(QueueFile, { key: `${item.attachment.attachmentId}:${item.attachment.name}:${index}`, attachment: item.attachment, label: t("Queued file {name}", { name: item.attachment.name }) }))
+                attachments.map((item, index) => item.type === "image" ? (0, import_react151.createElement)(QueueThumb, { key: `${item.attachment.attachmentId}:${index}`, attachment: item.attachment, loadImage, label: t("Queued image") }) : (0, import_react151.createElement)(QueueFile, { key: `${item.attachment.attachmentId}:${item.attachment.name}:${index}`, attachment: item.attachment, label: t("Queued file {name}", { name: item.attachment.name }) }))
               ),
-              (0, import_react152.createElement)(Preview, { text: row3.content.filter((block) => block.type === "text").map((block) => block.text).join(""), renderFactorySlot })
+              (0, import_react151.createElement)(Preview, { text: row3.content.filter((block) => block.type === "text").map((block) => block.text).join(""), renderFactorySlot })
             ),
-            queueMutable && (0, import_react152.createElement)(
+            queueMutable && (0, import_react151.createElement)(
               "div",
               { className: "bt-queue-actions" },
-              editing?.id === row3.id ? (0, import_react152.createElement)(
-                import_react152.Fragment,
+              editing?.id === row3.id ? (0, import_react151.createElement)(
+                import_react151.Fragment,
                 null,
-                (0, import_react152.createElement)(RowButton, { label: t("Save queued message"), disabled: busy !== null || editing.text.trim() === "", onClick: saveEdit }, (0, import_react152.createElement)(CheckIcon)),
-                (0, import_react152.createElement)(RowButton, { label: t("Cancel editing"), disabled: busy !== null, onClick: () => setEditing(null) }, (0, import_react152.createElement)(CloseIcon))
-              ) : (0, import_react152.createElement)(
-                import_react152.Fragment,
+                (0, import_react151.createElement)(RowButton, { label: t("Save queued message"), disabled: busy !== null || editing.text.trim() === "", onClick: saveEdit }, (0, import_react151.createElement)(CheckIcon)),
+                (0, import_react151.createElement)(RowButton, { label: t("Cancel editing"), disabled: busy !== null, onClick: () => setEditing(null) }, (0, import_react151.createElement)(CloseIcon))
+              ) : (0, import_react151.createElement)(
+                import_react151.Fragment,
                 null,
-                (0, import_react152.createElement)(RowButton, { label: t("Edit queued message"), title: text3 === null ? t("Contains non-text content, so editing is not supported yet") : void 0, disabled: busy !== null || text3 === null, onClick: () => {
+                (0, import_react151.createElement)(RowButton, { label: t("Edit queued message"), title: text3 === null ? t("Contains non-text content, so editing is not supported yet") : void 0, disabled: busy !== null || text3 === null, onClick: () => {
                   if (text3 !== null) setEditing({ id: row3.id, text: text3 });
-                } }, (0, import_react152.createElement)(PencilIcon)),
-                (0, import_react152.createElement)(RowButton, { label: t("Delete queued message"), disabled: busy !== null, onClick: () => applyAction(row3.id, { kind: "remove" }, t("Couldn’t delete the queued message — it may have started already.")) }, (0, import_react152.createElement)(TrashIcon)),
-                (0, import_react152.createElement)(RowButton, { label: t("Steer queued message"), title: running ? void 0 : t("Only while a turn is running"), disabled: busy !== null || !running, onClick: () => applyAction(row3.id, { kind: "steer" }, t("Couldn’t steer the queued message. Try again.")) }, (0, import_react152.createElement)(ArrowUpIcon))
+                } }, (0, import_react151.createElement)(PencilIcon)),
+                (0, import_react151.createElement)(RowButton, { label: t("Delete queued message"), disabled: busy !== null, onClick: () => applyAction(row3.id, { kind: "remove" }, t("Couldn’t delete the queued message — it may have started already.")) }, (0, import_react151.createElement)(TrashIcon)),
+                (0, import_react151.createElement)(RowButton, { label: t("Steer queued message"), title: running ? void 0 : t("Only while a turn is running"), disabled: busy !== null || !running, onClick: () => applyAction(row3.id, { kind: "steer" }, t("Couldn’t steer the queued message. Try again.")) }, (0, import_react151.createElement)(ArrowUpIcon))
               )
             )
           );
         }),
-        listVisible && pendingQueue.map((submission) => (0, import_react152.createElement)(
+        listVisible && pendingQueue.map((submission) => (0, import_react151.createElement)(
           "li",
           { key: submission.requestId, className: "bt-queue-row bt-queue-pending" },
-          rowCount === 1 && (0, import_react152.createElement)("span", { className: "bt-queue-lead", "aria-hidden": true }, (0, import_react152.createElement)(QueueIcon)),
-          submission.attachments.length > 0 && (0, import_react152.createElement)(
+          rowCount === 1 && (0, import_react151.createElement)("span", { className: "bt-queue-lead", "aria-hidden": true }, (0, import_react151.createElement)(QueueIcon)),
+          submission.attachments.length > 0 && (0, import_react151.createElement)(
             "span",
             { className: "bt-queue-attachments" },
-            submission.attachments.map((attachment, index) => attachment.type === "image" ? (0, import_react152.createElement)("img", { key: `${attachment.value.previewUrl}:${index}`, className: "bt-queue-thumb", src: attachment.value.previewUrl, alt: t("Queued image") }) : (0, import_react152.createElement)(QueueFile, { key: `${attachment.value.attachmentId}:${attachment.value.name}:${index}`, attachment: attachment.value, label: t("Queued file {name}", { name: attachment.value.name }) }))
+            submission.attachments.map((attachment, index) => attachment.type === "image" ? (0, import_react151.createElement)("img", { key: `${attachment.value.previewUrl}:${index}`, className: "bt-queue-thumb", src: attachment.value.previewUrl, alt: t("Queued image") }) : (0, import_react151.createElement)(QueueFile, { key: `${attachment.value.attachmentId}:${attachment.value.name}:${index}`, attachment: attachment.value, label: t("Queued file {name}", { name: attachment.value.name }) }))
           ),
-          (0, import_react152.createElement)(Preview, { text: submission.text, renderFactorySlot }),
-          (0, import_react152.createElement)("span", { className: "bt-queue-status", role: "status" }, t("Sending…")),
-          queueMutable && (0, import_react152.createElement)(
+          (0, import_react151.createElement)(Preview, { text: submission.text, renderFactorySlot }),
+          (0, import_react151.createElement)("span", { className: "bt-queue-status", role: "status" }, t("Sending…")),
+          queueMutable && (0, import_react151.createElement)(
             "div",
             { className: "bt-queue-actions" },
-            (0, import_react152.createElement)(RowButton, { label: t("Edit queued message"), title: t("Sending…"), disabled: true }, (0, import_react152.createElement)(PencilIcon)),
-            (0, import_react152.createElement)(RowButton, { label: t("Delete queued message"), title: t("Sending…"), disabled: true }, (0, import_react152.createElement)(TrashIcon)),
-            (0, import_react152.createElement)(RowButton, { label: t("Steer queued message"), title: t("Sending…"), disabled: true }, (0, import_react152.createElement)(ArrowUpIcon))
+            (0, import_react151.createElement)(RowButton, { label: t("Edit queued message"), title: t("Sending…"), disabled: true }, (0, import_react151.createElement)(PencilIcon)),
+            (0, import_react151.createElement)(RowButton, { label: t("Delete queued message"), title: t("Sending…"), disabled: true }, (0, import_react151.createElement)(TrashIcon)),
+            (0, import_react151.createElement)(RowButton, { label: t("Steer queued message"), title: t("Sending…"), disabled: true }, (0, import_react151.createElement)(ArrowUpIcon))
           )
         ))
       )
@@ -92077,7 +91357,7 @@ function singleFlight(map, key, run2) {
 }
 
 // src/features/reply-view/client/text-annotation.js
-var import_react153 = require("react");
+var import_react152 = require("react");
 var quoteMarkdown = (text3) => text3.replace(/\r\n?/gu, "\n").split("\n").map((line) => `> ${line}`).join("\n");
 var withAnnotation = (text3, annotation) => annotation.trim() ? `${text3}
 
@@ -92090,23 +91370,23 @@ function insertAnnotation(inputActions, text3, annotation) {
 function TextSelectionAction({ sessionId, dismiss, readText, clearSelection, inputActions, useSession, useRoster, actions, t: hostT }) {
   const enabled = useSession((state) => !state.removed && (state.subagent === null || state.subagent.address.mode === "continuable" && state.subagent.parentAvailable === true));
   const team = useRoster((state) => state.byId[sessionId] !== void 0 || state.roomsById[sessionId] !== void 0);
-  const [editing, setEditing] = (0, import_react153.useState)(false);
-  const [excerpt, setExcerpt] = (0, import_react153.useState)(null);
-  const [annotation, setAnnotation] = (0, import_react153.useState)("");
-  const [sending, setSending] = (0, import_react153.useState)(false);
-  const [closing, setClosing] = (0, import_react153.useState)(false);
-  const field = (0, import_react153.useRef)(null);
-  const pending = (0, import_react153.useRef)(false);
-  const closeTimer = (0, import_react153.useRef)(null);
-  (0, import_react153.useEffect)(() => {
+  const [editing, setEditing] = (0, import_react152.useState)(false);
+  const [excerpt, setExcerpt] = (0, import_react152.useState)(null);
+  const [annotation, setAnnotation] = (0, import_react152.useState)("");
+  const [sending, setSending] = (0, import_react152.useState)(false);
+  const [closing, setClosing] = (0, import_react152.useState)(false);
+  const field = (0, import_react152.useRef)(null);
+  const pending = (0, import_react152.useRef)(false);
+  const closeTimer = (0, import_react152.useRef)(null);
+  (0, import_react152.useEffect)(() => {
     if (!enabled) dismiss();
   }, [enabled, dismiss]);
-  (0, import_react153.useEffect)(() => {
+  (0, import_react152.useEffect)(() => {
     if (!team || !enabled || !editing) return;
     field.current?.focus();
     if (typeof window !== "undefined") window.dispatchEvent(new Event("resize"));
   }, [team, enabled, editing]);
-  (0, import_react153.useEffect)(() => () => clearTimeout(closeTimer.current), []);
+  (0, import_react152.useEffect)(() => () => clearTimeout(closeTimer.current), []);
   if (!enabled) return null;
   const close = () => {
     clearSelection();
@@ -92179,7 +91459,7 @@ function TextSelectionAction({ sessionId, dismiss, readText, clearSelection, inp
     else void send();
   };
   if (!team) {
-    return (0, import_react153.createElement)("button", {
+    return (0, import_react152.createElement)("button", {
       type: "button",
       className: "bt-quote-plain",
       "aria-label": hostT("quote.add"),
@@ -92188,17 +91468,17 @@ function TextSelectionAction({ sessionId, dismiss, readText, clearSelection, inp
     }, hostT("quote.add"));
   }
   if (!editing) {
-    return (0, import_react153.createElement)(
+    return (0, import_react152.createElement)(
       "div",
       { className: "bt-selection-actions" },
-      (0, import_react153.createElement)("button", {
+      (0, import_react152.createElement)("button", {
         type: "button",
         className: "bt-selection-action",
         "aria-label": hostT("quote.add"),
         onPointerDown: (event) => event.preventDefault(),
         onClick: quoteOnly
       }, hostT("quote.add")),
-      (0, import_react153.createElement)("button", {
+      (0, import_react152.createElement)("button", {
         type: "button",
         className: "bt-selection-action bt-quote-annotate",
         "aria-label": t("Annotate"),
@@ -92207,7 +91487,7 @@ function TextSelectionAction({ sessionId, dismiss, readText, clearSelection, inp
       }, t("Annotate"))
     );
   }
-  return (0, import_react153.createElement)(
+  return (0, import_react152.createElement)(
     "section",
     {
       className: "bt-annotation",
@@ -92222,9 +91502,9 @@ function TextSelectionAction({ sessionId, dismiss, readText, clearSelection, inp
         }
       }
     },
-    (0, import_react153.createElement)("label", { className: "bt-annotation-label", htmlFor: "bt-annotation-field" }, t("Annotation")),
-    (0, import_react153.createElement)("blockquote", { className: "bt-annotation-quote" }, quoteText()),
-    (0, import_react153.createElement)("textarea", {
+    (0, import_react152.createElement)("label", { className: "bt-annotation-label", htmlFor: "bt-annotation-field" }, t("Annotation")),
+    (0, import_react152.createElement)("blockquote", { className: "bt-annotation-quote" }, quoteText()),
+    (0, import_react152.createElement)("textarea", {
       id: "bt-annotation-field",
       ref: field,
       value: annotation,
@@ -92235,11 +91515,11 @@ function TextSelectionAction({ sessionId, dismiss, readText, clearSelection, inp
       onChange: (event) => setAnnotation(event.target.value),
       onKeyDown
     }),
-    (0, import_react153.createElement)(
+    (0, import_react152.createElement)(
       "div",
       { className: "bt-annotation-actions" },
-      (0, import_react153.createElement)("button", { type: "button", className: "bt-annotation-add", disabled: sending || closing, onClick: add, title: t("Add quote and annotation to the composer · Enter") }, t("Add")),
-      (0, import_react153.createElement)("button", { type: "button", className: "bt-annotation-send", disabled: sending || closing, onClick: () => void send(), title: (() => {
+      (0, import_react152.createElement)("button", { type: "button", className: "bt-annotation-add", disabled: sending || closing, onClick: add, title: t("Add quote and annotation to the composer · Enter") }, t("Add")),
+      (0, import_react152.createElement)("button", { type: "button", className: "bt-annotation-send", disabled: sending || closing, onClick: () => void send(), title: (() => {
         const label2 = t("Send quote and annotation · Ctrl+Enter");
         return typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "") ? label2.replace("Ctrl+Enter", "⌘↵") : label2;
       })() }, sending ? t("Sending…") : t("Send"))
@@ -92640,7 +91920,7 @@ function apply(ctx) {
   const seenStore = sharedMap(STORAGE.seen);
   let seenAt = seenStore.read();
   const starMap = createSource({ sessionId: null, title: "" });
-  const ui = createSource({ details: null, view: "details", readOnlyPart: null, renaming: false, tab: null, side: null, task: null, taskDeck: null, run: null, runSurface: null, workflowSave: null, newChat: null, exchange: null, menu: null, voice: null, palette: null, quote: null, paste: {}, pendingOpen: null, settings: null, memory: null, teamOverview: false, teamActivity: false, teamBoardOpen: false, toast: null, signIn: null, renameAgent: null, unread: unreadStore.read(), reactions: reactionStore.read(), visits: {}, panelYield: false, leftDrawer: false, bootFailed: false, goalCompose: null, goalOpen: null, approvalOpen: null });
+  const ui = createSource({ details: null, view: "details", readOnlyPart: null, renaming: false, tab: null, side: null, task: null, taskDeck: null, run: null, runSurface: null, workflowSave: null, newChat: null, exchange: null, menu: null, voice: null, palette: null, quote: null, paste: {}, pendingOpen: null, settings: null, memory: null, teamOverview: false, teamBoardOpen: false, toast: null, signIn: null, renameAgent: null, unread: unreadStore.read(), reactions: reactionStore.read(), visits: {}, panelYield: false, leftDrawer: false, bootFailed: false, goalCompose: null, goalOpen: null, approvalOpen: null });
   let sidebarSaved = readSidebar();
   const sidebarPref = createSource(sidebarSaved.pref);
   const frame2 = createSource({ viewport: typeof window === "undefined" ? 0 : window.innerWidth, sidebarWidth: sidebarSaved.width, collapsedWidth: 0, collapsed: false });
@@ -94131,7 +93411,6 @@ function apply(ctx) {
     [GOAL_CSS, "goal"],
     [RUN_CSS, "workflow-run"],
     [RUN_PANEL_CSS, "workflow-panel"],
-    [TEAM_ACTIVITY_CSS, "team-activity"],
     [TASKS_CSS, "tasks"],
     [WORK_ORDERS_CSS, "work-orders"],
     [USER_MESSAGE_CSS, "user-messages"],

@@ -76,7 +76,6 @@ import { GROUP_SETTINGS_CSS } from '../features/team/client.group-settings.js'
 import { FOLDER_CSS } from '../features/files/client.folder-menu.js'
 import { USAGE_CSS } from '../features/usage/client.usage-page.js'
 import { SCHEDULE_CSS } from '../features/schedules/client.schedules.js'
-import { TEAM_ACTIVITY_CSS } from '../features/team-board/client.team-activity.js'
 import { STATUS_BAR_CSS } from '../features/reply-view/client.status-bar.js'
 import { STORAGE, migrateStorage } from './storage.js'
 import { noteLeft, setUnread, sharedMap, toggleReaction } from './shared-map.js'
@@ -143,7 +142,7 @@ export function apply(ctx) {
   // subject Bot's browser inside it. `run` is the workflow run the panel shows; `runSurface`
   // a run shown over the whole window (workflow-run.js).
   const starMap = createSource({ sessionId: null, title: '' })
-  const ui = createSource({ details: null, view: 'details', readOnlyPart: null, renaming: false, tab: null, side: null, task: null, taskDeck: null, run: null, runSurface: null, workflowSave: null, newChat: null, exchange: null, menu: null, voice: null, palette: null, quote: null, paste: {}, pendingOpen: null, settings: null, memory: null, teamOverview: false, teamActivity: false, teamBoardOpen: false, toast: null, signIn: null, renameAgent: null, unread: unreadStore.read(), reactions: reactionStore.read(), visits: {}, panelYield: false, leftDrawer: false, bootFailed: false, goalCompose: null, goalOpen: null, approvalOpen: null })
+  const ui = createSource({ details: null, view: 'details', readOnlyPart: null, renaming: false, tab: null, side: null, task: null, taskDeck: null, run: null, runSurface: null, workflowSave: null, newChat: null, exchange: null, menu: null, voice: null, palette: null, quote: null, paste: {}, pendingOpen: null, settings: null, memory: null, teamOverview: false, teamBoardOpen: false, toast: null, signIn: null, renameAgent: null, unread: unreadStore.read(), reactions: reactionStore.read(), visits: {}, panelYield: false, leftDrawer: false, bootFailed: false, goalCompose: null, goalOpen: null, approvalOpen: null })
   // The left column's kept preference, and the frame geometry the layout rules
   // in frame-layout.js read: the window and the shell's collapsed track come from
   // installFrameWatch, the open column's width is the user's own.
@@ -1661,7 +1660,6 @@ export function apply(ctx) {
     [GOAL_CSS, 'goal'],
     [RUN_CSS, 'workflow-run'],
     [RUN_PANEL_CSS, 'workflow-panel'],
-    [TEAM_ACTIVITY_CSS, 'team-activity'],
     [TASKS_CSS, 'tasks'],
     [WORK_ORDERS_CSS, 'work-orders'],
     [USER_MESSAGE_CSS, 'user-messages'],

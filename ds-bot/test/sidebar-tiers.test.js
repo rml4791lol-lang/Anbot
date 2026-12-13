@@ -124,7 +124,7 @@ function props(storage, roster = team()) {
   const noop = () => {}
   return {
     storage,
-    actions: Object.fromEntries(['openSession', 'openAgent', 'openAgentSession', 'newAgentSession', 'openMenu', 'clearUnread', 'toggleSidebar', 'setLeftDrawer', 'setPanelYield', 'reportError', 'seatAccount', 'landOn', 'openPalette', 'openBot', 'openLead', 'openSettings', 'openPlugins', 'selectPanel', 'toggleLeftHidden', 'openTeamActivity', 'setSurface', 'signInEntry', 'installUpdate', 'installDshUpdate'].map(name => [name, noop])),
+    actions: Object.fromEntries(['openSession', 'openAgent', 'openAgentSession', 'newAgentSession', 'openMenu', 'clearUnread', 'toggleSidebar', 'setLeftDrawer', 'setPanelYield', 'reportError', 'seatAccount', 'landOn', 'openPalette', 'openBot', 'openLead', 'openSettings', 'openPlugins', 'selectPanel', 'toggleLeftHidden', 'setSurface', 'signInEntry', 'installUpdate', 'installDshUpdate'].map(name => [name, noop])),
     useSidebarPref: pick => pick('open'),
     usePanelInfo: pick => pick(null),
     useRoster: pick => pick(roster),

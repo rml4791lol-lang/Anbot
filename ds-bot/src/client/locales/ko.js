@@ -686,7 +686,6 @@ export const KO = {
   'The Bot team could not start. The engine’s startup output — its console, or the app’s startup error box — has the cause.': 'Bot 팀을 시작할 수 없습니다. 엔진의 시작 출력(콘솔 또는 앱의 시작 오류 창)에서 원인을 확인할 수 있습니다.',
   'The Bot team could not start. {error}. The engine’s startup output — its console, or the app’s startup error box — has the cause.': 'Bot 팀을 시작할 수 없습니다. {error}. 엔진의 시작 출력(콘솔 또는 앱의 시작 오류 창)에서 원인을 확인할 수 있습니다.',
   'Automation tasks': '자동화 작업',
-  'Team activity': '팀 활동',
   "Real tasks, handoffs, and recent activity": "실제 작업, 핸드오프 및 최근 활동",
   "Live data": "실시간 데이터",
   "Preview data (not live)": "미리보기 데이터(실시간 아님)",
