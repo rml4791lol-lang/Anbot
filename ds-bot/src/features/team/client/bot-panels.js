@@ -28,14 +28,14 @@ nav button:has(>span:first-child .bt-bot-face-panel:is([data-tier=professional],
 const BOT_PREFIX = 'bot:'
 // The left column's pyramid (D-080) in the shell's flat list (#334). Each Main
 // Bot's professional Bots follow its row: under the first of the Bot's managers
-// that is a lead, the lead its card names, or under the first Main Bot for a Bot
-// that no lead manages. The list has no room for a group title, so that Bot sits
-// under the Main Bot it belongs to instead of after the last lead, where it would
-// read as that lead's. A row addresses one panel, so a Bot that two leads share
-// has one row. An archived Bot leaves the pyramid, as in Anbot's own column, and
-// keeps the place its row had: after the shell's own rows. 「新建会话」 is the
-// shell's fixed row above the list and stays there, and every other Bot row stays
-// above the shell's own rows (its 「插件」 launcher sits at 0).
+// that is a lead, or under the first Main Bot for a Bot that no lead manages. The
+// list has no room for a group title, so that Bot sits under the Main Bot it
+// belongs to instead of after the last lead, where it would read as that lead's.
+// A row addresses one panel, so a Bot that two leads share has one row. An
+// archived Bot leaves the pyramid, as in Anbot's own column, and keeps the place
+// its row had: after the shell's own rows. 「新建会话」 is the shell's fixed row
+// above the list and stays there, and every other Bot row stays above the shell's
+// own rows (its 「插件」 launcher sits at 0).
 const BLOCK = 1000
 const TOP = -1000000
 const ARCHIVED_ORDER = 50
