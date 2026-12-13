@@ -19,7 +19,7 @@ import { normalizePlan } from '../features/plan/host.js'
 import { ensureLeadSkill } from '../features/skills/host.js'
 import { normalizeAdvisor } from '../features/advisor/host.js'
 import { readSkillShortlist, SKILL_SHORTLIST_MAX } from '../features/skills/host.js'
-import { CAPABILITIES, capabilityFor, presetForCapability } from '../features/team/host/capability.js'
+import { CAPABILITIES, capabilityFor, presetForCapability } from '../features/team/host.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
 // outside (a request body, a tool argument, a name a model gives) go through this, so
