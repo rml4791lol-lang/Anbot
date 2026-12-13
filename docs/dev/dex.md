@@ -86,8 +86,10 @@ A change to `index.js` or `src/host/` also runs the smoke bench from AGENTS.md.
   prediction, reference). A dimension with no applicable samples says `Nothing applied`.
 - Remark: posts `dex-remark` on blur or Enter, shows the new text at once, and rolls back with
   a note when the call fails (including `bot/read-only`).
-- Sourced blocks: the identity carries the role, tier, origin and status (a native Bot's
-  `avatar.persona` is sent but the persona asset is not drawn yet); tags are split into
+- Sourced blocks: the identity carries the role, tier, origin and status, and its portrait
+  is an uploaded photo, else a shape the owner chose, else the persona a native engine
+  declares, else the roster's mark (the host leaves the engine's default badge and the
+  default mark it covers out of the avatar); tags are split into
   fixed, earned (the host template filled with its count) and remark; loadout; form (the
   current form's face and the `Figure` line says `Not yet`); lineage (the builder and the
   Bots it built come from the roster's `createdBy`, the first form says it has not evolved);
@@ -131,8 +133,9 @@ A read-only window serves the three reads and refuses `dex-remark` with `bot/rea
   a read-only window, working status, dexNo on create/delete, hidden and archived listing,
   category search, run-only and no-check hand-offs, the state grade payload, the unchanged-poll
   grade refresh without a save, the entry template, the newest answer as the quote (also
-  when a user line follows it), the Chinese full stop without a space, and fenced, tilde
-  and indented code first lines giving no quote.
+  when a user line follows it), the Chinese full stop without a space, fenced, tilde
+  and indented code first lines giving no quote, and the avatar: a native Bot's engine
+  badge left out, an uploaded photo kept.
 - `test/dex-detail.test.js` — origin, the earned-tag run and its breaks, the base form and
   lineage, quote extraction (first sentence, clipping, a user line after the answer, the
   Chinese full stop, fenced/tilde/indented code first lines, and a user line with no answer
@@ -142,7 +145,9 @@ A read-only window serves the three reads and refuses `dex-remark` with `bot/rea
 - `test/dex-view.test.js` — a fixed host through a stubbed `fetch`; cards, filters, search
   payloads, detail, zero-sample F, evidence pages (0-based), remark write and rollback, roster
   sort, the detail blocks and their order (tags, loadout, form, lineage, quotes, entry,
-  evolution), and the no-selection-frame assertions on `DEX_CSS`.
+  evolution), the detail portrait drawing the persona when there is no photo or chosen
+  shape, a chosen shape keeping the mark, an uploaded photo coming first, and the
+  no-selection-frame assertions on `DEX_CSS`.
 - `test/sidebar-pyramid.test.js` — the entry sits between Automation and Plugins, opens the `dex`
   panel and is current while it is open.
 

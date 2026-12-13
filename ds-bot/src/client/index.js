@@ -71,7 +71,7 @@ import { BOT_CONTRACT_CSS } from '../features/details/client.bot-contract-editor
 import { BOT_MODELS_CSS } from '../features/models/client.bot-models-page.js'
 import { AGENT_CARDS_CSS } from '../features/local-agents/client.agent-cards.js'
 import { AVATAR_LIBRARY_CSS } from '../features/avatars/client.avatar-library.js'
-import { BOT_PANELS_CSS, installAnbotPageRows, installBotPanelRows, installBotSessionMarks } from '../features/team/client.bot-panels.js'
+import { BOT_PANELS_CSS, installAnbotPageRows, installBotPanelRows, installBotSessionMarks, installNativeReady } from '../features/team/client.bot-panels.js'
 import { GROUP_SETTINGS_CSS } from '../features/team/client.group-settings.js'
 import { FOLDER_CSS } from '../features/files/client.folder-menu.js'
 import { USAGE_CSS } from '../features/usage/client.usage-page.js'
@@ -1749,7 +1749,8 @@ export function apply(ctx) {
   }
   // With the native-sidebar switch on, the Bots take DSH's own panel list and Session
   // rows and Anbot's left column stays out; with it off, the old column mounts and the
-  // new rows and marks wait with it.
+  // new rows and marks wait with it. The native rows also report the first state to the
+  // desktop app, which the column's own hook would otherwise do.
   const installShell = () => {
     const nativeSidebar = featureOn('anbot:native-sidebar')
     return [
@@ -1775,6 +1776,7 @@ export function apply(ctx) {
       () => (nativeSidebar ? installBotPanelRows(ctx.slots, roster) : () => {}),
       () => (nativeSidebar ? installAnbotPageRows(ctx.slots) : () => {}),
       () => (nativeSidebar ? installBotSessionMarks(ctx.slots, roster) : () => {}),
+      () => (nativeSidebar ? installNativeReady(roster) : () => {}),
       () => installSkillLedgerPanels({ ctx, roster, face }),
       // 「我的事项」 is a tab type of DSH's own right column (t212): the guide page stays DSH's,
       // and the panel opens as a tab beside the files it references.

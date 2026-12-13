@@ -6,12 +6,15 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
+import { agentAvatar } from '../src/shared/agent-routes.js'
 import { ROUTE } from '../src/host/constants.js'
 
 const NOW = Date.now()
 const DAY_MS = 86_400_000
 const model = 'deepseek/chat'
 const nativeModel = 'local-claude-code/sonnet'
+// What the create-Bot payload stores as a native Bot's default look.
+const nativeBadge = agentAvatar('local-claude-code').image
 
 const TEAM = {
   version: 1,
@@ -23,7 +26,7 @@ const TEAM = {
       id: 'pro', name: 'Painter', role: 'Paint', sessionId: 'sp', createdAt: 3,
       category: 'research', managers: ['lead'], model: nativeModel,
       skillShortlist: [{ name: 'painting', purpose: 'paint' }], packs: ['pack-a'], capabilities: ['cap-x'],
-      avatar: { shape: 'painter' },
+      avatar: { shape: 'painter', image: nativeBadge },
     },
     reset: {
       id: 'reset', name: 'Reset', role: 'Test', sessionId: 'sr', createdAt: 4,
@@ -133,13 +136,26 @@ test('dex-list is the roster in dexNo order: sourced fields are filled, unsource
   assert.equal(pro.grade.start, 'B')
   assert.equal(pro.grade.letter, 'B')
   assert.deepEqual(pro.tags, [{ kind: 'fixed', text: 'research' }])
-  assert.deepEqual(pro.avatar, { shape: 'painter', persona: 'claude' })
+  // The engine badge stands in for a default look the owner did not choose, so neither
+  // the badge nor the mark it covers is shown: the persona is the Bot's face.
+  assert.deepEqual(pro.avatar, { persona: 'claude' })
   assert.equal(pro.origin, 'native')
   assert.deepEqual(pro.form, { id: 'base:pro', kind: 'base', name: 'Painter' })
   assert.equal(entries[1].tier, 'main')
   assert.equal(entries[1].grade.start, 'F')
   assert.equal(entries[1].origin, 'custom')
   assert.equal('persona' in entries[1].avatar, false)
+})
+
+test('a native Bot keeps an uploaded photo over its persona', async (t) => {
+  const photo = 'data:image/webp;base64,AAAA'
+  const team = { ...TEAM, bots: { ...TEAM.bots, pro: { ...TEAM.bots.pro, avatar: { shape: 'painter', image: photo } } } }
+  const { call } = await start(t, team)
+  const answer = await call('dex-list', {})
+  assert.equal(answer.ok, true)
+  // The engine badge is the default mark and gives way to the persona; a photo the
+  // owner uploaded is their choice and stays first.
+  assert.deepEqual(answer.value[2].avatar, { shape: 'painter', image: photo, persona: 'claude' })
 })
 
 test('an earned tag counts only the evidence the grade counts: this model, since the change, inside the window', async (t) => {

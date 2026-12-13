@@ -343,9 +343,9 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 | `role` | `string` | `buildBot` 的 `role` | 已有（`roster.js`） |
 | `status` | `'working' \| 'idle'` | 从 `botState`（`ds-bot/src/client/mark.js`）和 `activity`（`ds-bot/src/client/index.js` 的 source）推；设计说明 §6 | 已有（`growth-dex.js` 读 `activityView` / `workView`）（#93） |
 | `tags` | `{ kind: 'fixed' \| 'earned' \| 'remark', text: string }[]` | 设计说明 §6；名册现在只有 `sectionId` | 已有固定分类（`category`）、备注和挣来的标签（`dex-detail.js` 的 `earnedTagsOf`：连续一次过满 3 个）（#93、#157） |
-| `avatar.shape` | `string?` | `avatar.shape`（`roster.js`） | 已有（`roster.js`） |
-| `avatar.image` | `string?` | `avatar.image`（`roster.js`） | 已有（`roster.js`） |
-| `avatar.persona` | `string?` | 设计说明 §7；`avatar.persona` 还没接进运行时 | 已有（`dex-detail.js` 读 `rt.enginePersona`，适配器在 `local-agents/engines.js` 声明）；客户端还不能按它画 |
+| `avatar.shape` | `string?` | `avatar.shape`（`roster.js`） | 已有（`roster.js`）；原生引擎的默认徽标 Bot 不带上默认外形（`growth-dex.js` 的 `avatarOf`），选定的外形照常 |
+| `avatar.image` | `string?` | `avatar.image`（`roster.js`） | 已有（`roster.js`）；原生引擎的默认徽标不算照片，读模型不带上（`growth-dex.js` 的 `avatarOf`） |
+| `avatar.persona` | `string?` | 设计说明 §7 | 已有（`dex-detail.js` 读 `rt.enginePersona`，适配器在 `local-agents/engines.js` 声明）；客户端按它画头像（`dex-parts.js` 的 `Face`，在既没有照片也没有选定的外形时） |
 | `figure` | `object?` | 设计说明 §6、§7；`{ frames, sizes, layers, model, paletteSeed }` | 还没接；读模型返回 `null` |
 | `grade` | `Grade` | 本文件的 Grade | 已有（`growth-dex.js`）（#93） |
 | `dims` | `object[]` | `{ key: 'completion' \| 'fit', lower, upper, samples, passed }[]`；设计说明 §6 | 已有（`growth-dex.js`）（#93） |
