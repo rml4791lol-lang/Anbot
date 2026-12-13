@@ -190,7 +190,10 @@ export function installMattersLock(doc = globalThis.document, reopen = null) {
   observer.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-label"] })
   doc.addEventListener('click', swallow, true)
   doc.addEventListener('pointerdown', swallow, true)
-  return () => { doc.removeEventListener('click', swallowColumn, true); doc.removeEventListener('pointerdown', swallowColumn, true); doc.removeEventListener('keydown', swallowKey, true);  observer.disconnect(); doc.removeEventListener('click', swallow, true); doc.removeEventListener('pointerdown', swallow, true) }
+  // The capsule is this lock's own. The shell group is put back whenever the sidebar
+  // switch flips or the surface mode changes, and a capsule left behind would stay in
+  // the page under the new one (#321).
+  return () => { reopenButton?.remove(); doc.removeEventListener('click', swallowColumn, true); doc.removeEventListener('pointerdown', swallowColumn, true); doc.removeEventListener('keydown', swallowKey, true);  observer.disconnect(); doc.removeEventListener('click', swallow, true); doc.removeEventListener('pointerdown', swallow, true) }
 }
 
 // Feature plugin anbot:my-matters (t232): switched off, it shows a short note instead.
