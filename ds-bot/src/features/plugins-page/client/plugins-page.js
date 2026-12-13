@@ -964,7 +964,15 @@ export function PluginsPage({ roster, actions, Section, Row, initialFilter = nul
         type: 'button',
         className: 'bt-plg-engine-link',
         onClick: openEnginePlugins,
-      }, t('Engine plugins'), h(ChevronRightIcon)) : null),
+      }, t('Engine plugins'), h(ChevronRightIcon)) : null,
+      // DSH's own plugin catalog, for the bundles this page does not list. It is the same
+      // public action DSH's 「更多」 menu opens; without that service there is nowhere to go.
+      typeof actions.canBrowsePlugins === 'function' && actions.canBrowsePlugins()
+        ? h('button', {
+          type: 'button',
+          className: 'bt-plg-engine-link',
+          onClick: () => actions.browsePlugins?.(),
+        }, t('Browse more plugins'), h(ChevronRightIcon)) : null),
     loading && !view
       ? h('p', { className: 'bt-plg-empty' }, t('Loading…'))
       : [

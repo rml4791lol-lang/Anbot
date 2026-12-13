@@ -3023,6 +3023,7 @@ export const KO = {
   "Catalog sync failed: {details}": "카탈로그 동기화 실패: {details}",
   "Restart Anbot to finish applying plugin changes.": "플러그인 변경 사항을 적용하려면 Anbot을 다시 시작하세요.",
   "Engine plugins": "엔진 플러그인",
+  "Browse more plugins": "플러그인 더 찾아보기",
   "Back to Plugins": "플러그인으로 돌아가기",
   "{count} installed": "{count}개 설치됨",
   "Browser control": "브라우저 제어",

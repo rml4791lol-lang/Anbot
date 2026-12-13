@@ -2994,6 +2994,7 @@ export const FR = {
   "Catalog sync failed: {details}": "Échec de la synchronisation du catalogue : {details}",
   "Restart Anbot to finish applying plugin changes.": "Redémarrez Anbot pour terminer d’appliquer les changements d’extensions.",
   "Engine plugins": "Extensions du moteur",
+  "Browse more plugins": "Parcourir plus de plugins",
   "Back to Plugins": "Retour aux extensions",
   "{count} installed": "{count} installées",
   "Browser control": "Contrôle du navigateur",

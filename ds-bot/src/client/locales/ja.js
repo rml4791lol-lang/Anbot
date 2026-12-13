@@ -2993,6 +2993,7 @@ export const JA = {
   "Catalog sync failed: {details}": "カタログの同期に失敗しました: {details}",
   "Restart Anbot to finish applying plugin changes.": "プラグインの変更を反映するには Anbot を再起動してください。",
   "Engine plugins": "エンジンプラグイン",
+  "Browse more plugins": "プラグインをさらに探す",
   "Back to Plugins": "プラグインに戻る",
   "{count} installed": "{count}件インストール済み",
   "Browser control": "ブラウザ操作",
