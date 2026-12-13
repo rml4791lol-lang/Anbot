@@ -4,6 +4,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Plugins page",
+  "zh": "插件页",
+  "description": "The Plugins page, including Anbot's own section.",
+  "zhDescription": "插件页面，包括 Anbot 自己的那一块。",
+  "category": "skills",
+  "core": true,
   "also": [],
   "off": []
 }

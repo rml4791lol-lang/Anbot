@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Search",
+  "zh": "搜索",
+  "description": "Search across group chats and conversations.",
+  "zhDescription": "在群聊和对话里搜索。",
+  "category": "memory",
   "also": [],
   "off": []
 }

@@ -6,6 +6,11 @@
     "shared": "shared.js"
   },
   "switch": null,
+  "name": "Local agents",
+  "zh": "本地 Agent",
+  "description": "Run a Bot on a local agent CLI instead of the model service.",
+  "zhDescription": "让 Bot 走本机的 agent CLI，而不是模型服务。",
+  "category": "orchestration",
   "also": [
     "anbot:lead-executes"
   ],

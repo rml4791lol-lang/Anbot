@@ -9,7 +9,8 @@
   "zh": "事项",
   "description": "Lists hand-offs as matters with their state.",
   "zhDescription": "把派出的活整理成事项和进度。",
-  "category": "productivity",
+  "category": "orchestration",
+  "pluginCategory": "productivity",
   "also": [
     "anbot:new-matter"
   ],

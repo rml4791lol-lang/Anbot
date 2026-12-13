@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Advisor",
+  "zh": "顾问",
+  "description": "A second look at a Bot's answer before you act on it.",
+  "zhDescription": "采纳 Bot 的回答前，先让顾问看一遍。",
+  "category": "orchestration",
   "also": [],
   "off": []
 }

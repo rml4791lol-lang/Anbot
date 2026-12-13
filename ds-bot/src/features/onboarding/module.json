@@ -4,6 +4,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Welcome",
+  "zh": "欢迎页",
+  "description": "The entrance, greeting and opening a new team sees.",
+  "zhDescription": "新团队看到的入口、问候和开场。",
+  "category": "ui",
   "also": [],
   "off": []
 }

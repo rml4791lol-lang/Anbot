@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Plan",
+  "zh": "套餐",
+  "description": "The plan the team is on, read-only.",
+  "zhDescription": "团队当前套餐，只读。",
+  "category": "control",
   "also": [],
   "off": []
 }

@@ -4,6 +4,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Questions",
+  "zh": "提问",
+  "description": "Question cards a Bot asks during a turn.",
+  "zhDescription": "Bot 在回合里向你提问的卡片。",
+  "category": "orchestration",
   "also": [],
   "off": []
 }

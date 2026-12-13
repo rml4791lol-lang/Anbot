@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Bot ownership",
+  "zh": "Bot 归属",
+  "description": "Who may change which Bot, and the words a Bot uses when it refuses.",
+  "zhDescription": "谁能改哪个 Bot，以及 Bot 拒绝时说的话。",
+  "category": "control",
+  "core": true,
   "also": [],
   "off": []
 }

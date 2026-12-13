@@ -1,36 +1,65 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
 const checker = resolve(import.meta.dirname, '..', 'scripts', 'check-module-manifests.mjs')
+const generator = resolve(import.meta.dirname, '..', 'scripts', 'generate-feature-registry.mjs')
 
-const run = (...args) => spawnSync(process.execPath, [checker, ...args], { encoding: 'utf8' })
+const run = (script, ...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' })
 
-// A module.json tree in a temporary directory; --root points the checker at it.
-const scan = (t, modules) => {
+// A module.json tree in a temporary directory; --root points the checker at it. The defaults
+// are the fields every manifest now states, so a test names only what it is about.
+const tree = (t, modules) => {
   const root = mkdtempSync(join(tmpdir(), 'anbot-module-manifests-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
+  mkdirSync(join(root, 'host'), { recursive: true })
   for (const [id, fields] of Object.entries(modules)) {
     const dir = join(root, 'features', id)
     mkdirSync(dir, { recursive: true })
-    writeFileSync(join(dir, 'module.json'), JSON.stringify({ id, entry: {}, switch: null, off: [], ...fields }))
+    writeFileSync(join(dir, 'module.json'), JSON.stringify({
+      id, entry: {}, switch: null, off: [],
+      name: 'Alpha', zh: '甲', description: 'A.', category: 'ui',
+      ...fields,
+    }))
   }
-  return run('--root', root)
+  return root
 }
+const scan = (t, modules) => run(checker, '--root', tree(t, modules))
 
 test('the current tree still passes', () => {
-  const result = run()
+  const result = run(checker)
   assert.equal(result.status, 0)
   assert.match(result.stdout, /module manifests: \d+ modules/)
   assert.doesNotMatch(result.stdout, /WARN/)
 })
 
-test('a module that predates the plugin fields is valid', (t) => {
-  const result = scan(t, { alpha: {} })
+test('a module states its name, description and category', (t) => {
+  const result = scan(t, { alpha: { name: undefined, zh: undefined, description: undefined, category: undefined } })
+  assert.equal(result.status, 1)
+  assert.match(result.stdout, /FAIL alpha: name: is required; the plugin list shows it/)
+  assert.match(result.stdout, /FAIL alpha: zh: is required; the plugin list shows it/)
+  assert.match(result.stdout, /FAIL alpha: description: is required; the plugin list shows it/)
+  assert.match(result.stdout, /FAIL alpha: category: is required/)
+})
+
+test('a core module is valid and needs no switch', (t) => {
+  const result = scan(t, { alpha: { core: true } })
   assert.equal(result.status, 0)
+})
+
+test('a new manifest becomes a module without editing a shared list', (t) => {
+  const root = tree(t, { alpha: { name: 'Alpha', zh: '甲', description: 'A.', category: 'ui' } })
+  const generated = run(generator, '--root', root)
+  assert.equal(generated.status, 0, generated.stderr)
+  const registry = readFileSync(join(root, 'host', 'feature-registry.js'), 'utf8')
+  assert.match(registry, /export const MODULES = \[/)
+  assert.match(registry, /id: 'alpha'.*category: 'ui', core: false, switchable: false, switch: null/)
+  const checked = run(checker, '--root', root)
+  assert.equal(checked.status, 0, checked.stdout)
+  assert.match(checked.stdout, /module manifests: 1 module/)
 })
 
 test('a module with every plugin field is valid', (t) => {
@@ -48,7 +77,7 @@ test('needs may name another module', (t) => {
 test('an unknown category is rejected', (t) => {
   const result = scan(t, { alpha: { category: 'styling' } })
   assert.equal(result.status, 1)
-  assert.match(result.stdout, /FAIL alpha: category: "styling" is not one of control, orchestration, workflow, memory, skills, ui, browser, tools, productivity, dev, data, other/)
+  assert.match(result.stdout, /FAIL alpha: category: "styling" is not one of control, orchestration, workflow, memory, skills, ui/)
 })
 
 test('a feature states its plugin row in the manifest', (t) => {
@@ -56,7 +85,7 @@ test('a feature states its plugin row in the manifest', (t) => {
     alpha: {
       switch: 'anbot:alpha',
       name: 'Alpha', zh: '甲', description: 'A.', zhDescription: '甲。',
-      category: 'productivity', perBot: true, defaultEnabled: false,
+      category: 'ui', pluginCategory: 'productivity', perBot: true, defaultEnabled: false,
       toolPrefixes: ['alpha_'], tools: ['alpha_tool'],
     },
   })
@@ -78,7 +107,7 @@ test('a plugin field of the wrong type is rejected', (t) => {
 })
 
 test('a declared feature without its display fields is rejected', (t) => {
-  const result = scan(t, { alpha: { switch: 'anbot:alpha', toolPrefixes: ['alpha_'] } })
+  const result = scan(t, { alpha: { switch: 'anbot:alpha', toolPrefixes: ['alpha_'], name: undefined, zh: undefined, description: undefined } })
   assert.equal(result.status, 1)
   assert.match(result.stdout, /FAIL alpha: name: a feature declares this; the plugin list shows it/)
   assert.match(result.stdout, /FAIL alpha: zhDescription: a feature declares this; the plugin list shows it/)

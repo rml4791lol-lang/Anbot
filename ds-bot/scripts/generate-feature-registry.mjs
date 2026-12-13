@@ -17,6 +17,11 @@
 // FEATURE_ORDER is display order only, not a list of what exists: it is the order the
 // hand-written feature array had, and the plugin list keeps it so the page does not reorder.
 // A feature id it does not name follows, in id order.
+//
+// MODULES is a second view of the same manifests for the Anbot page: every module under
+// src/features, whether it has a switch or not. A module with no switch is still a plugin row;
+// it shows as built in. MODULES is not registered anywhere and is not a plugin category: the
+// module category (control, orchestration, workflow, memory, skills, ui) groups the rows.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -55,6 +60,7 @@ const FEATURE_ORDER = [
 
 const DISPLAY = ['name', 'zh', 'description', 'zhDescription']
 const ROW_FIELDS = ['category', 'toolPrefixes', 'perBot', 'defaultEnabled', 'tools']
+const MODULE_CATEGORIES = ['control', 'orchestration', 'workflow', 'memory', 'skills', 'ui']
 
 const fail = message => {
   throw new Error(message)
@@ -74,6 +80,12 @@ const rowOf = (manifest, id, fields, where) => {
     row[name] = fields[name]
   }
   for (const name of ROW_FIELDS) if (fields[name] !== undefined) row[name] = fields[name]
+  // A module's category groups it on the Anbot page; pluginCategory keeps its plugin row in the
+  // plugin taxonomy it had before the module category was added.
+  if (fields.pluginCategory !== undefined) {
+    if (!nonEmpty(fields.pluginCategory)) fail(`${where} pluginCategory must be a string`)
+    row.category = fields.pluginCategory
+  }
   if (row.category !== undefined && !nonEmpty(row.category)) fail(`${where} category must be a string`)
   for (const name of ['perBot', 'defaultEnabled']) {
     if (row[name] !== undefined && typeof row[name] !== 'boolean') fail(`${where} ${name} must be a boolean`)
@@ -81,6 +93,37 @@ const rowOf = (manifest, id, fields, where) => {
   if (row.toolPrefixes !== undefined) row.toolPrefixes = listOf(row.toolPrefixes, `${where} toolPrefixes`)
   if (row.tools !== undefined) row.tools = listOf(row.tools, `${where} tools`)
   return row
+}
+
+// One row of MODULES: every feature module, switch or not.
+const moduleRowOf = (manifest, folder, where) => {
+  for (const name of ['name', 'zh', 'description']) {
+    if (!nonEmpty(manifest[name])) fail(`${where} needs ${name}; the plugin list shows it`)
+  }
+  if (!nonEmpty(manifest.category)) fail(`${where} needs category; the Anbot page groups by it`)
+  if (!MODULE_CATEGORIES.includes(manifest.category)) {
+    fail(`${where} category ${JSON.stringify(manifest.category)} is not one of ${MODULE_CATEGORIES.join(', ')}`)
+  }
+  if (manifest.zhDescription !== undefined && typeof manifest.zhDescription !== 'string') {
+    fail(`${where} zhDescription must be a string`)
+  }
+  if (manifest.core !== undefined && typeof manifest.core !== 'boolean') fail(`${where} core must be a boolean`)
+  const switchable = typeof manifest.switch === 'string'
+  return {
+    id: manifest.id,
+    folder,
+    name: manifest.name,
+    zh: manifest.zh,
+    description: manifest.description,
+    zhDescription: nonEmpty(manifest.zhDescription) ? manifest.zhDescription : '',
+    category: manifest.category,
+    core: manifest.core === true,
+    switchable,
+    switch: switchable ? manifest.switch : null,
+    extraSwitches: Array.isArray(manifest.switches)
+      ? manifest.switches.map(entry => entry?.id).filter(id => nonEmpty(id))
+      : [],
+  }
 }
 
 const readManifest = (dir, id) => {
@@ -95,8 +138,7 @@ const readManifest = (dir, id) => {
 }
 
 // Every feature a manifest declares, in the manifest's own voice.
-const rowsOfModule = (dir, id) => {
-  const manifest = readManifest(dir, id)
+const rowsOfModule = (manifest, id) => {
   const where = `src/features/${id}/module.json`
   const rows = []
   if (typeof manifest.switch === 'string') rows.push(rowOf(manifest, manifest.switch, manifest, where))
@@ -133,16 +175,40 @@ const renderRow = row => {
   return `  { ${parts.join(', ')} },`
 }
 
+const renderModuleRow = row => {
+  const parts = [
+    `id: ${quote(row.id)}`,
+    `folder: ${quote(row.folder)}`,
+    `name: ${quote(row.name)}`,
+    `zh: ${quote(row.zh)}`,
+    `description: ${quote(row.description)}`,
+    `zhDescription: ${quote(row.zhDescription)}`,
+    `category: ${quote(row.category)}`,
+    `core: ${row.core}`,
+    `switchable: ${row.switchable}`,
+    `switch: ${row.switch === null ? 'null' : quote(row.switch)}`,
+    `extraSwitches: [${row.extraSwitches.map(quote).join(', ')}]`,
+  ]
+  return `  { ${parts.join(', ')} },`
+}
+
 // The registry text, from the manifests under one src tree.
 export function render(src = SRC) {
   const featuresDir = join(src, 'features')
   if (!existsSync(featuresDir)) fail(`${relative(PLUGIN, featuresDir)}: no features directory`)
   const rows = []
+  const modules = []
   for (const id of readdirSync(featuresDir).sort()) {
     const dir = join(featuresDir, id)
     if (!existsSync(join(dir, 'module.json'))) continue
-    rows.push(...rowsOfModule(dir, id))
+    const where = `src/features/${id}/module.json`
+    const manifest = readManifest(dir, id)
+    if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest)) fail(`${where}: must be an object`)
+    if (manifest.id !== id) fail(`${where} id is ${JSON.stringify(manifest.id)}, want ${JSON.stringify(id)}`)
+    rows.push(...rowsOfModule(manifest, id))
+    modules.push(moduleRowOf(manifest, id, where))
   }
+  modules.sort((a, b) => a.id.localeCompare(b.id))
   const ordered = orderRows(rows)
   const seen = new Map()
   for (const row of ordered) {
@@ -176,8 +242,14 @@ export function render(src = SRC) {
     ...ordered.filter(row => row.tools !== undefined).map(row => `  ${quote(row.id)}: [${row.tools.map(quote).join(', ')}],`),
     '}',
     '',
+    '// Every feature module for the Anbot page, in id order. A core module cannot be switched',
+    '// off; a module with a switch keeps its row in FEATURES.',
+    'export const MODULES = [',
+    ...modules.map(renderModuleRow),
+    ']',
+    '',
   ]
-  return { text: lines.join('\n'), features: ordered.length, tools: owners.size }
+  return { text: lines.join('\n'), features: ordered.length, tools: owners.size, modules: modules.length }
 }
 
 function main(argv) {

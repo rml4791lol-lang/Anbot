@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Privacy and telemetry",
+  "zh": "隐私与遥测",
+  "description": "Anonymous usage and the privacy controls.",
+  "zhDescription": "匿名用量和隐私控制。",
+  "category": "control",
   "also": [],
   "off": []
 }

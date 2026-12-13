@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Exchange ledger",
+  "zh": "交办账本",
+  "description": "The record of what Bots handed to each other.",
+  "zhDescription": "Bot 之间交办的记录。",
+  "category": "control",
+  "core": true,
   "also": [],
   "off": []
 }

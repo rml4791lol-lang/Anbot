@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Message box",
+  "zh": "输入框",
+  "description": "The message box, @mentions and queued messages.",
+  "zhDescription": "输入框、@ 提及和排队发送的消息。",
+  "category": "orchestration",
+  "core": true,
   "also": [],
   "off": []
 }
