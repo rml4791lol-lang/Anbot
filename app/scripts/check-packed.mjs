@@ -416,7 +416,14 @@ async function chat(cdp) {
   }
   await dismissNotice()
   const main = await evaluate("fetch('api/bot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: 'state', payload: {} }) }).then(r => r.json()).then(r => r.value.mainBotId)")
-  await evaluate(`document.querySelector(${JSON.stringify(`[data-bot-id="${main}"]`)}).click()`)
+  // The app opens the Main Bot's chat by itself; the Bot's header chip also carries the id and
+  // opens its details page, so click the panel or team row only when the chat is not there yet.
+  if (!(await evaluate(`Boolean(${box})`))) {
+    await evaluate(`(() => {
+      const node = document.querySelector('.bt-bot-face-panel[data-bot-id="${main}"], .bt-row[data-bot-id="${main}"], .bt-tile[data-bot-id="${main}"]')
+      ;(node?.closest('button, a') ?? node)?.click()
+    })()`)
+  }
   // The first Main Bot takes a model by itself and sends no hello: its chat opens on the
   // composer, and the check writes there.
   await until(`Boolean(${box})`, 'the composer')
