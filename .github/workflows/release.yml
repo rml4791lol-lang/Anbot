@@ -118,6 +118,7 @@ jobs:
         run: |
           node scripts/build-client.mjs --check
           node scripts/generate-module-registry.mjs --check
+          node scripts/generate-feature-registry.mjs --check
       - run: npm run lint
 
       - name: Pack the plugin without publishing to npm

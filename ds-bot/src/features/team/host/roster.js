@@ -13,6 +13,7 @@ import { fitSkillShortlist, readSkillShortlist, SKILL_SHORTLIST_MAX } from '../.
 import { normalizeSpec, normalizeSpecPatch, orderedSpec } from '../../bot-spec/host.js'
 import { cleanBudget } from '../../workflow/host.js'
 import { ownedPresetId } from '../../bot-spec/host.js'
+import { CAPABILITIES, capabilityFor, presetForCapability } from './capability.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from '../../files/host.js'
 import { nameProblem } from '../../../shared/mentions.js'
 import { BOT_CATEGORIES, DIRECT_CAP, directCountOf, directStateOfBot } from '../../../shared/left-column.js'
@@ -142,6 +143,9 @@ export function install(rt) {
 
   async function botPreset(requested) {
     if (requested !== undefined && (typeof requested !== 'string' || requested === '')) throw userError('Choose a DSH Agent preset')
+    // A Host without the preset registry cannot validate one; the Session still
+    // names it, and a DSH that does serve presets resolves it or refuses to start.
+    if (requested !== undefined && ctx.get?.('agentPresets') === undefined) return { agentPreset: requested }
     const choices = await agentPresetChoices()
     if (requested !== undefined && !choices.some(preset => preset.id === requested)) {
       throw userError(`The DSH Agent preset ${requested} is unavailable`)
@@ -156,12 +160,16 @@ export function install(rt) {
   // `bot` is the Bot this Session works for. It is recorded on the Session so a
   // native Session row can name its Bot without the roster; an unowned Session
   // (a room's own) passes none.
-  async function createSession(title, { dir, agentPreset, presetBinding, sessionId, cwdOnly = false, bot } = {}) {
+  async function createSession(title, { dir, agentPreset, capability, sessionId, cwdOnly = false, bot } = {}) {
     // A Bot's tools run here too; while another dsh holds the team, a new Session would
     // belong to no saved Bot.
     const readOnly = rt.readOnly()
     if (readOnly !== undefined) throw userError(readOnly)
-    const preset = presetBinding === undefined ? await botPreset(agentPreset) : { agentPreset: await rt.ensureBotPreset(presetBinding) }
+    // A Bot's Sessions always name the shared preset for its capability. The clone
+    // path is gone: an old Bot still carries `presetBinding` for its running
+    // Sessions, but a new Session never opens one of those ids.
+    const requested = agentPreset ?? bot?.agentPreset ?? presetForCapability(capability ?? bot?.capability)
+    const preset = await botPreset(requested)
     const usable = dir !== undefined && await rt.isFolder(dir)
     if (dir !== undefined && !usable) rt.warn('anbot: the working folder %s is gone; %s starts in the team workspace', dir, title)
     const isolated = usable && (cwdOnly || isBotProjectWorkspaceDir(rt, dir))
@@ -331,7 +339,7 @@ export function install(rt) {
     return holdName('bot', cleanName, () => buildBot(cleanName, options, actorId))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, createdVia, main = false, avatar, model, effort, workDir, extraDirs, copyOf, greet = true, section, sectionId, skillShortlist, agentPreset, preset, autoWorkspace = true, spec, category, managers }, actorId) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, createdVia, main = false, avatar, model, effort, workDir, extraDirs, copyOf, greet = true, section, sectionId, skillShortlist, capability, agentPreset, preset, autoWorkspace = true, spec, category, managers }, actorId) {
     // Read before the Session exists, so a malformed shortlist leaves no half-made Bot.
     let skills = skillShortlist === null ? undefined : readSkillShortlist(skillShortlist)
     // A malformed contract is refused before any Session is made, like the shortlist.
@@ -411,9 +419,15 @@ export function install(rt) {
     // five is fitted in instead of refused; the Bot's diagnostics name what went.
     if (skills !== undefined) skills = await settleSkillShortlist(rt, skills, { cwd: dir, label: cleanName })
     if (!main && (section !== undefined || sectionId !== undefined)) resolveSectionInput({ section, sectionId }, { allowCreate: false })
-    if (agentPreset !== undefined) await botPreset(agentPreset)
+    if (capability !== undefined && !CAPABILITIES.includes(capability)) throw userError('Choose lead, bot, or lite for the Bot')
+    if (capability === 'lead' && !main) throw userError('Only a Main Bot has the lead capability')
     const original = rt.botOf(copyOf)
-    const presetBinding = agentPreset === undefined ? undefined : await rt.createBotPreset(agentPreset, original?.presetBinding)
+    // A caller may still name the DSH preset it saw in an older picker: its boundary
+    // decides the capability, and the Session opens the shared preset instead.
+    if (agentPreset !== undefined) await botPreset(agentPreset)
+    const capabilityValue = capabilityFor({ requested: capability, agentPreset, base: original?.presetBinding?.base, main })
+    const sharedPreset = presetForCapability(capabilityValue)
+    await botPreset(sharedPreset)
     let id
     let projectReservation
     try {
@@ -426,8 +440,7 @@ export function install(rt) {
       }
       id = await createSession(cleanName, {
         dir: projectReservation?.workingDir ?? dir,
-        agentPreset,
-        presetBinding,
+        agentPreset: sharedPreset,
         sessionId: projectReservation?.sessionId,
         cwdOnly: projectReservation !== undefined,
       })
@@ -460,8 +473,8 @@ export function install(rt) {
         // Where the Bot came from: a draft the user agreed to keeps that fact (#98).
         ...(createdVia === 'proposal' ? { createdVia } : {}),
         capabilities: [],
-        ...(agentPreset === undefined ? {} : { agentPreset }),
-        ...(presetBinding === undefined ? {} : { presetBinding }),
+        capability: capabilityValue,
+        agentPreset: sharedPreset,
         ...(skills === undefined ? {} : { skillShortlist: skills }),
         ...(contract === undefined ? {} : { spec: orderedSpec(contract) }),
         packs: [],
@@ -530,8 +543,6 @@ export function install(rt) {
       return bot
     } catch (error) {
       if (projectReservation !== undefined && id !== undefined) releaseBotProjectWorkspace(rt, projectReservation, id)
-      await rt.dropBotPreset(presetBinding)
-        .catch(cleanup => rt.warn('anbot: preset cleanup for %s failed: %s', cleanName, cleanup.message))
       if (id === undefined) throw error
       // The Bot's Session was already made: archive it instead of leaving an orphan.
       delete state.bots[id]
@@ -710,7 +721,8 @@ export function install(rt) {
       effort: served ? (bot.effort ?? null) : undefined,
       workDir,
       autoWorkspace,
-      agentPreset: bot.agentPreset,
+      // A copy of a Main Bot is a professional Bot, never another lead.
+      capability: bot.capability === 'lead' ? 'bot' : bot.capability,
       extraDirs,
       sectionId: bot.sectionId,
       ...(copiedCategory === undefined ? {} : { category: copiedCategory }),
@@ -1605,6 +1617,15 @@ export function install(rt) {
       if (rt.botOf(other)?.kickoff?.main) delete rt.botOf(other).kickoff
     }
     state.mainBotIds = next
+    // A new Main Bot leads; a demoted one goes back to the professional boundary, unless
+    // it was created lite. Sessions already running keep the preset they started on.
+    for (const other of Object.values(state.bots)) {
+      const capability = rt.isMain(other.id) ? 'lead' : (other.capability === 'lead' ? 'bot' : other.capability)
+      const agentPreset = presetForCapability(capability)
+      if (other.capability === capability && other.agentPreset === agentPreset) continue
+      other.capability = capability
+      other.agentPreset = agentPreset
+    }
     for (const other of Object.values(state.bots)) rt.ensureLeadSkill?.(other)
     if (next[0] && state.bots[next[0]]) delete state.bots[next[0]].sectionId
     await rt.save()

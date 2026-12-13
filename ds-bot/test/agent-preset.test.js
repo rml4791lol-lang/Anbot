@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { removeHome } from './tmp-home.mjs'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -124,16 +124,22 @@ test('without a usable standard preset a Bot Session keeps DSH\'s default', asyn
   }
 })
 
-test('a Bot binds the requested native preset without changing the relay default', async (t) => {
-  const { rt, created, stop } = start({ presets: [{ id: 'standard' }, { id: 'minimal', name: 'Minimal' }] })
+test('each Bot runs on the shared preset for its capability', async (t) => {
+  const { rt, created, stop } = start({ presets: [{ id: 'standard' }, { id: 'anbot-lead' }, { id: 'anbot-bot' }, { id: 'anbot-lite' }] })
   t.after(stop)
   await rt.load()
-  const bot = await rt.createBot({ name: 'Reviewer', agentPreset: 'minimal' })
-  assert.equal(bot.agentPreset, 'minimal')
-  assert.equal(rt.state.bots[bot.id].agentPreset, 'minimal')
-  await rt.createSession('Reviewer · fresh', { agentPreset: bot.agentPreset })
+  const lead = await rt.createBot({ name: 'Lead', main: true })
+  const pro = await rt.createBot({ name: 'Reviewer' })
+  const lite = await rt.createBot({ name: 'Lookout', capability: 'lite' })
+  assert.equal(lead.capability, 'lead')
+  assert.equal(lead.agentPreset, 'anbot-lead')
+  assert.equal(pro.capability, 'bot')
+  assert.equal(pro.agentPreset, 'anbot-bot')
+  assert.equal(lite.capability, 'lite')
+  assert.equal(lite.agentPreset, 'anbot-lite')
+  await rt.createSession('Reviewer · fresh', { bot: pro })
   await rt.createSession('Group relay')
-  assert.deepEqual(created.map(request => request.agentPreset), ['minimal', 'minimal', 'standard'])
+  assert.deepEqual(created.map(request => request.agentPreset), ['anbot-lead', 'anbot-bot', 'anbot-lite', 'anbot-bot', 'standard'])
 })
 
 test('an explicit missing or broken preset refuses to create a Session', async (t) => {
@@ -147,10 +153,10 @@ test('an explicit missing or broken preset refuses to create a Session', async (
   assert.equal(Object.values(rt.state.bots).some(bot => bot.name === 'Reviewer'), false)
 })
 
-test('a failed Agent startup archives its new Session and releases its preset', async (t) => {
+test('a failed Agent startup archives its new Session', async (t) => {
   const active = new Set()
   const registry = {
-    list: async () => ['standard', 'ptc', ...active].map(id => ({ id })),
+    list: async () => ['standard', 'anbot-lead', 'anbot-bot', 'anbot-lite', ...active].map(id => ({ id })),
     readDocument: async () => ({ content: '[]' }),
     register: async ({ id }) => {
       active.add(id)
@@ -160,54 +166,67 @@ test('a failed Agent startup archives its new Session and releases its preset', 
   const { rt, created, archived, stop } = start({ registry, failSession: true })
   t.after(stop)
   await rt.load()
-  await assert.rejects(rt.createBot({ name: 'Reviewer', agentPreset: 'ptc' }), /Agent startup failed/u)
+  await assert.rejects(rt.createBot({ name: 'Reviewer' }), /Agent startup failed/u)
   assert.equal(created.length, 1)
+  assert.equal(created[0].agentPreset, 'anbot-bot')
   assert.deepEqual(archived, ['new1'])
   assert.equal(active.size, 0)
   assert.equal(Object.keys(rt.state.bots).length, 1)
 })
 
-test('an owned preset is recreated on restart without persisting its plugin configuration', async (t) => {
-  const content = '- name: fixture-plugin\n  config: { localValue: fixture-only }'
-  const registry = (source = content) => {
-    const active = new Map()
-    return {
-      active,
-      list: async () => [{ id: 'standard' }, { id: 'ptc' }, ...active.values()],
-      readDocument: async () => ({ content: source }),
-      register: async definition => {
-        active.set(definition.id, definition)
-        return () => active.delete(definition.id)
-      },
-    }
+test('a new Bot records the shared preset and writes no preset copy', async (t) => {
+  const active = new Map()
+  const registry = {
+    active,
+    list: async () => ['standard', 'anbot-lead', 'anbot-bot', 'anbot-lite'].map(id => ({ id })),
+    readDocument: async () => ({ content: '[]' }),
+    register: async definition => {
+      active.set(definition.id, definition)
+      return () => active.delete(definition.id)
+    },
   }
-  const first = registry()
-  const home = mkdtempSync(join(tmpdir(), 'anbot-agent-preset-'))
-  // Every runtime restores the same value, whatever order the after hooks run in.
-  const originalDshHome = process.env.DSH_HOME
-  t.after(() => removeHome(home))
-  const one = start({ registry: first, home, restoreDshHome: originalDshHome })
-  t.after(one.stop)
-  await one.rt.load()
-  const bot = await one.rt.createBot({ name: 'Reviewer', agentPreset: 'ptc' })
-  assert.equal(bot.agentPreset, 'ptc')
-  assert.match(bot.presetBinding.id, /^anbot-preset-/u)
-  assert.equal(one.created[0].agentPreset, bot.presetBinding.id)
-  const raw = readFileSync(join(one.home, 'state.json'), 'utf8')
-  assert.doesNotMatch(raw, /fixture-only/u)
-  const saved = JSON.parse(raw)
-  const second = registry()
-  const two = start({ registry: second, saved, home, restoreDshHome: originalDshHome })
-  t.after(two.stop)
-  await two.rt.load()
-  assert.equal(second.active.get(bot.presetBinding.id)?.plugins[0].name, 'fixture-plugin')
-  const third = registry('- name: changed-plugin')
-  const three = start({ registry: third, saved, home, restoreDshHome: originalDshHome })
-  t.after(three.stop)
-  await three.rt.load()
-  // The copy opens with what it remembers, not the changed baseline.
-  assert.equal(third.active.get(bot.presetBinding.id)?.plugins[0].name, 'fixture-plugin')
-  assert.equal(three.rt.botPresetNotice(bot.presetBinding.id)?.state, 'changed')
+  const { rt, created, home, stop } = start({ registry })
+  t.after(stop)
+  await rt.load()
+  const bot = await rt.createBot({ name: 'Reviewer' })
+  assert.equal(bot.capability, 'bot')
+  assert.equal(bot.agentPreset, 'anbot-bot')
+  assert.equal(rt.state.bots[bot.id].presetBinding, undefined)
+  assert.equal(existsSync(join(home, 'preset-copies')), false)
+  assert.equal(created[0].agentPreset, 'anbot-bot')
+  await rt.createSession('Reviewer · fresh', { bot })
+  assert.equal(created.at(-1).agentPreset, 'anbot-bot')
+})
+
+test('an old team keeps each Bot on the boundary of the preset it was cloned from', async (t) => {
+  const saved = {
+    ...TEAM,
+    mainBotIds: ['chief', 'old-main'],
+    bots: {
+      chief: TEAM.bots.chief,
+      'old-main': {
+        id: 'old-main', sessionId: 'old-main', name: 'Old Main', role: '', instructions: '', createdAt: 2,
+        presetBinding: { id: 'anbot-preset-a', base: 'standard' },
+      },
+      reviewer: {
+        id: 'reviewer', sessionId: 'reviewer', name: 'Reviewer', role: '', instructions: '', createdAt: 3,
+        presetBinding: { id: 'anbot-preset-b', base: 'minimal' },
+      },
+    },
+  }
+  const { rt, created, stop } = start({ saved, presets: [{ id: 'standard' }, { id: 'anbot-lead' }, { id: 'anbot-bot' }, { id: 'anbot-lite' }] })
+  t.after(stop)
+  await rt.load()
+  assert.equal(rt.state.bots.chief.capability, 'lead')
+  assert.equal(rt.state.bots.chief.agentPreset, 'anbot-lead')
+  assert.equal(rt.state.bots['old-main'].capability, 'lead')
+  assert.equal(rt.state.bots['old-main'].agentPreset, 'anbot-lead')
+  assert.equal(rt.state.bots.reviewer.capability, 'lite')
+  assert.equal(rt.state.bots.reviewer.agentPreset, 'anbot-lite')
+  // The old clone ids stay on the records for read-only recovery; new Sessions never use them.
+  assert.equal(rt.state.bots.reviewer.presetBinding.id, 'anbot-preset-b')
+  await rt.createSession('Reviewer · fresh', { bot: rt.state.bots.reviewer })
+  assert.equal(created.at(-1).agentPreset, 'anbot-lite')
 })
 
 test('a group round calls group_relay directly when the Session declares it', async (t) => {

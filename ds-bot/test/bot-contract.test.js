@@ -124,7 +124,7 @@ test('loading a team whose contract is already clean writes nothing', async (t) 
   // is the one thing that could still read as a change, and it must not.
   const first = store(t, team(undefined))
   await first.rt.load()
-  first.rt.state.bots.contract = { id: 'contract', name: 'Backend', role: 'Backend', capabilities: [], packs: [], spec: { dod: ['b'], domain: 'a', stopRules: 's' } }
+  first.rt.state.bots.contract = { id: 'contract', name: 'Backend', role: 'Backend', capabilities: [], packs: [], capability: 'bot', agentPreset: 'anbot-bot', spec: { dod: ['b'], domain: 'a', stopRules: 's' } }
   await first.rt.save()
   const saved = JSON.parse(readFileSync(join(first.home, 'state.json'), 'utf8'))
   assert.equal(saved.bots.contract.spec.domain, 'a')

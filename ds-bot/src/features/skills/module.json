@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": "anbot:skills",
+  "name": "Skills",
+  "zh": "技能",
+  "description": "The skills card in Bot settings.",
+  "zhDescription": "Bot 设置里的技能卡。",
+  "category": "productivity",
   "also": [],
   "off": [
     {

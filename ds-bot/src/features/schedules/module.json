@@ -5,6 +5,15 @@
     "client": "client.js"
   },
   "switch": "anbot:schedules",
+  "name": "Scheduled tasks",
+  "zh": "定时任务",
+  "description": "Bots can create and edit scheduled tasks.",
+  "zhDescription": "Bot 可以建和改定时任务。",
+  "category": "productivity",
+  "perBot": true,
+  "toolPrefixes": [
+    "schedule_"
+  ],
   "also": [],
   "off": [
     {

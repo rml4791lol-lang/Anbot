@@ -4,6 +4,11 @@
     "client": "client.js"
   },
   "switch": "anbot:notify",
+  "name": "Notifications",
+  "zh": "通知",
+  "description": "Tells you when a Bot replied or is waiting on you while the window is not in front.",
+  "zhDescription": "窗口不在前面时，有 Bot 回复或在等你，就提醒你。",
+  "category": "productivity",
   "also": [],
   "off": [
     {

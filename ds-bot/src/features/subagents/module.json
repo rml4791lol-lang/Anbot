@@ -1,0 +1,38 @@
+{
+  "id": "subagents",
+  "entry": {},
+  "switch": "anbot:subagents",
+  "name": "Subagents and Agent Teams",
+  "zh": "子智能体与团队协作",
+  "description": "Bots may start their own DSH subagents and Agent Teams teammates. A subagent ends with the conversation part that started it and cannot be watched or stopped from the sidebar; for long work use a workflow or hand it to another Bot. Takes effect for new conversations. Off by default.",
+  "zhDescription": "Bot 可以自己开 DSH 子智能体和团队协作的同伴。子智能体会随发起它的那一段对话结束，侧栏看不到也停不了；长时间的活请用工作流，或派给别的 Bot。对新开的对话生效。默认关。",
+  "category": "productivity",
+  "perBot": true,
+  "defaultEnabled": false,
+  "also": [],
+  "off": [
+    {
+      "file": "../../host/tools.js",
+      "reads": "SUBAGENTS_FEATURE = 'anbot:subagents'",
+      "stops": "subagentsOn"
+    }
+  ],
+  "tools": [
+    "subagent",
+    "subagent_fork",
+    "subagent_codex",
+    "subagent_claude_code",
+    "list_subagent_models",
+    "send_message",
+    "interrupt_agent",
+    "list_agents",
+    "ralph",
+    "spawn_teammate",
+    "wait_agent",
+    "team_task_create",
+    "team_task_get",
+    "team_task_list",
+    "team_task_update"
+  ],
+  "note": "The tools are core tools in src/host/tools.js; this module declares them for the switch and for TOOL_OWNERS. It has no code of its own."
+}

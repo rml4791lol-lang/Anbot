@@ -3959,6 +3959,15 @@ export const ES = {
   'None failed': 'Ninguno fallido',
   'One line per finished turn and one digest per day: what failed, what was slow, what filled the context.': 'Una línea por turno terminado y un resumen por día: qué falló, qué fue lento y qué llenó el contexto.',
   'These lines are the record of what went wrong, and files older than 30 days are removed by the module itself. Nothing here deletes them.': 'Estas líneas son el registro de lo que salió mal, y el propio módulo elimina los archivos de más de 30 días. Aquí no se borra nada.',
+  // Anbot's cards on DSH's own Plugins page (features/plugins-page/client/anbot-cards.js)
+  'Bot team': 'Equipo de Bots',
+  'Workflows and schedules': 'Flujos de trabajo y tareas programadas',
+  'No Bots yet.': 'Todavía no hay Bots.',
+  'An Anbot feature.': 'Una función de Anbot.',
+  'Could not change this plugin.': 'No se pudo cambiar este plugin.',
+  'Turn an Anbot module off without uninstalling the plugin.': 'Puedes desactivar un módulo de Anbot sin desinstalar el plugin.',
+  'Features': 'Funciones',
+  'No features yet.': 'Todavía no hay funciones.',
 }
 
 export const HOST_ERRORS_ES = [
