@@ -17,7 +17,7 @@ const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const { featureOn, setFeatures } = await import('../src/client/features.js')
 const {
-  BotIdentityChip, BotPanelIcon, BotRowMark, installBotPanelRows, installBotSessionMarks,
+  BotIdentityChip, BotPanelIcon, BotRowMark, installBotPanelRows, installBotSessionMarks, nativeMainMarkOf,
 } = await import('../src/features/team/client/bot-panels.js')
 
 const language = { 'Main Bot': 'Main Bot', 'Pro Bot': 'Pro Bot' }
@@ -96,6 +96,7 @@ test('one panel row per Bot, Main Bots first, each labelled with the Bot name', 
   const useRoster = select => select({ byId: { scout: { id: 'scout', name: 'Scout', color: 'teal' } }, mainBotIds: [] })
   const glyph = await mount(h(scout.component, { size: 18, active: false, useRoster }))
   assert.ok(glyph.$('.bt-bot-face-panel .bt-mark'))
+  assert.equal(glyph.$('.bt-bot-face-panel').getAttribute('data-bot-id'), 'scout')
   await glyph.unmount()
   stop()
   assert.deepEqual(slots.entries, [])
@@ -175,6 +176,7 @@ test('the row mark is the Bot character, decoration only', async () => {
   const view = await mount(h(BotRowMark, { sessionId: 's1', useSessions, useRoster }))
   const seat = view.$('.bt-bot-face')
   assert.equal(seat.getAttribute('aria-hidden'), 'true')
+  assert.equal(seat.getAttribute('data-bot-id'), 'scout')
   assert.ok(view.$('.bt-mark'), 'the mark itself is drawn')
   // Decoration: nothing a reader or a click can seize on.
   assert.equal(seat.getAttribute('role'), null)
@@ -184,6 +186,23 @@ test('the row mark is the Bot character, decoration only', async () => {
   const empty = await mount(h(BotRowMark, { sessionId: 'elsewhere', useSessions, useRoster }))
   assert.equal(empty.$('.bt-bot-face'), null)
   await empty.unmount()
+})
+
+test("the mark getter finds the Main Bot's native panel glyph, then its Session row", async () => {
+  const anbot = { id: 'anbot', name: 'Anbot', color: 'indigo' }
+  const useRoster = select => select({ byId: { anbot, s1: anbot }, mainBotIds: ['anbot'] })
+  const useSessions = select => select({ byId: {} })
+  const roster = { getSnapshot: () => ({ ready: true, mainBotId: 'anbot' }) }
+  assert.equal(nativeMainMarkOf(roster), null)
+
+  const panel = await mount(h(BotPanelIcon, { id: 'bot:anbot', size: 18, useRoster }))
+  assert.equal(nativeMainMarkOf(roster), panel.$('.bt-mark'), 'the panel row comes first')
+  await panel.unmount()
+
+  const row = await mount(h(BotRowMark, { sessionId: 's1', useSessions, useRoster }))
+  assert.equal(nativeMainMarkOf(roster), row.$('.bt-mark'), 'a Session row is the fallback')
+  await row.unmount()
+  assert.equal(nativeMainMarkOf(roster), null)
 })
 
 test('a Session whose roster has not arrived yet still draws nothing and throws nothing', async () => {
@@ -229,6 +248,7 @@ test('the shell mounts the Bot rows and hides the old column under the same swit
   assert.match(installShell, /nativeSidebar \? \(\) => \{\} : shadow\('sidebar\.workspaces'/, 'the old column stays off while the switch is on')
   assert.match(installShell, /nativeSidebar \? installBotPanelRows\(ctx\.slots, roster\) : \(\) => \{\}/, 'the Bot rows follow the switch')
   assert.match(installShell, /nativeSidebar \? installBotSessionMarks\(ctx\.slots, roster\) : \(\) => \{\}/, 'the marks follow the switch')
+  assert.match(installShell, /nativeSidebar \? installNativeReady\(roster\) : \(\) => \{\}/, 'the first-state report follows the switch')
   // Flipping the switch remounts the shell, so neither surface can be left half-applied.
   assert.match(source, /groups\.remount\('shell'\)/)
   assert.match(source, /const offSwitches = roster\.subscribe/)

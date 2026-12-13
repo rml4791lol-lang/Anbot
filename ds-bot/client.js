@@ -40072,6 +40072,19 @@ var ENTRANCE_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-star-cluster svg.bt-star-run{animation:none}}
 `;
 
+// src/client/ready.js
+var readyReported = false;
+function reportReady(markOf3) {
+  if (readyReported) return;
+  readyReported = true;
+  void Promise.resolve().then(() => {
+    const app = globalThis.anbotApp;
+    if (typeof app?.ready !== "function") return void 0;
+    startEntrance(app, typeof markOf3 === "function" ? markOf3 : () => null);
+    return app.ready();
+  }).catch(quietly("app ready"));
+}
+
 // src/features/updates/client/dsh-offer.js
 var APP_OFFER = /* @__PURE__ */ new Set(["available", "downloading", "verifying", "installing", "ready"]);
 var bare = (value) => String(value ?? "").trim().replace(/^v/i, "").split("+")[0];
@@ -42445,17 +42458,9 @@ function AccountLauncher({ seat = true, settingsOpen, actions, useRoster }) {
     open && box2 ? (0, import_react28.createElement)(AccountMenu, { box: box2, actions, roster, onClose: close, anchorRef: button }) : null
   );
 }
-var readyReported = false;
 function useReportReady(drawn, roster) {
   (0, import_react28.useEffect)(() => {
-    if (!drawn || readyReported) return;
-    readyReported = true;
-    void Promise.resolve().then(() => {
-      const app = globalThis.anbotApp;
-      if (typeof app?.ready !== "function") return void 0;
-      startEntrance(app, () => mainMarkOf(roster?.mainBotId));
-      return app.ready();
-    }).catch(quietly("app ready"));
+    if (drawn) reportReady(() => mainMarkOf(roster?.mainBotId));
   }, [drawn]);
 }
 function mainMarkOf(id) {
@@ -75731,7 +75736,7 @@ function BotPanelIcon({ id, size = 18, useRoster }) {
   const botId = botIdOf(id);
   const record2 = useRoster((value) => botId === "" ? void 0 : value?.byId?.[botId]);
   if (botId === "") return null;
-  return (0, import_react115.createElement)("span", { className: "bt-bot-face bt-bot-face-panel" }, (0, import_react115.createElement)(BotAvatar, { bot: record2, size, badge: false, live: false }));
+  return (0, import_react115.createElement)("span", { className: "bt-bot-face bt-bot-face-panel", "data-bot-id": botId }, (0, import_react115.createElement)(BotAvatar, { bot: record2, size, badge: false, live: false }));
 }
 function BotIdentityChip({ sessionId, useSessions, useRoster, t: t2 }) {
   const { identity, record: record2, main } = botOf(sessionId, useSessions, useRoster);
@@ -75751,7 +75756,7 @@ function BotRowMark({ sessionId, useSessions, useRoster }) {
   const { identity, record: record2 } = botOf(sessionId, useSessions, useRoster);
   const bot = record2 ?? (identity === void 0 || identity === null ? void 0 : faceOf(identity));
   if (bot === void 0) return null;
-  return (0, import_react115.createElement)("span", { className: "bt-bot-face", "aria-hidden": "true" }, (0, import_react115.createElement)(BotAvatar, { bot, size: 16, badge: false, live: false }));
+  return (0, import_react115.createElement)("span", { className: "bt-bot-face", "data-bot-id": bot.id, "aria-hidden": "true" }, (0, import_react115.createElement)(BotAvatar, { bot, size: 16, badge: false, live: false }));
 }
 function registerRow(slots, roster, row3) {
   const { id } = row3;
@@ -75821,6 +75826,20 @@ function installBotSessionMarks(slots, roster) {
     chip3();
     mark2();
   };
+}
+function nativeMainMarkOf(roster) {
+  const id = roster?.getSnapshot?.()?.mainBotId;
+  if (typeof id !== "string" || id === "" || typeof document === "undefined") return null;
+  const key = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(id) : id;
+  return document.querySelector(`.bt-bot-face-panel[data-bot-id="${key}"] .bt-mark`) ?? document.querySelector(`.bt-bot-face[data-bot-id="${key}"] .bt-mark`);
+}
+function installNativeReady(roster) {
+  const report = () => {
+    if (roster.getSnapshot?.()?.ready === true) reportReady(() => nativeMainMarkOf(roster));
+  };
+  const off = roster.subscribe(report);
+  report();
+  return off;
 }
 var ANBOT_PAGE_ROWS = [
   { id: "workbench", label: "Workbench", order: 20, icon: GridIcon },
@@ -94827,6 +94846,8 @@ function apply(ctx) {
       () => nativeSidebar ? installAnbotPageRows(ctx.slots) : () => {
       },
       () => nativeSidebar ? installBotSessionMarks(ctx.slots, roster) : () => {
+      },
+      () => nativeSidebar ? installNativeReady(roster) : () => {
       },
       () => installSkillLedgerPanels({ ctx, roster, face }),
       // 「我的事项」 replaces the right column's guide body for Chief only (t212). The chain
