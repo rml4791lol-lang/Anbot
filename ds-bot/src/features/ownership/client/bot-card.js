@@ -75,6 +75,9 @@ export function BotCard({ botId, actions, useRoster, useSidebarPref, useFrame, u
   const run = promise => Promise.resolve(promise).then(() => { setError(''); return true }, failure => { setError(failure?.message ?? String(failure)); return false })
   const setArchived = next => run(actions.setFlags(bot.id, { archived: next })).then((ok) => { if (ok) setAsking(false) })
   const choose = next => { setTab(next); setAll(false); setAsking(false) }
+  // The card is a page behind the chat; the talk button is the way back that does not
+  // depend on the column the card was opened from.
+  const talk = () => { actions?.openSession?.(bot.id) }
   const shownEvidence = all ? evidence : evidence.slice(0, 8)
   // What the Bot itself said is listed, but is no evidence and is not counted.
   const counted = evidence.filter(row => row.role !== 'said').length
@@ -95,7 +98,8 @@ export function BotCard({ botId, actions, useRoster, useSidebarPref, useFrame, u
     grade !== null && tab !== 'settings' ? h('span', { className: 'bt-grade bt-bc-grade', 'data-g': grade, role: 'img', 'aria-label': t('Rank {grade}', { grade }) }, grade) : null,
     h('div', { className: 'bt-mapseg bt-bc-tabs', role: 'group', 'aria-label': t('What is shown') },
       h('button', { type: 'button', 'aria-pressed': tab === 'recent', onClick: () => choose('recent') }, t('Recent')),
-      h('button', { type: 'button', 'aria-pressed': tab === 'settings', onClick: () => choose('settings') }, t('Settings')))),
+      h('button', { type: 'button', 'aria-pressed': tab === 'settings', onClick: () => choose('settings') }, t('Settings'))),
+    h('button', { type: 'button', className: 'bt-soft bt-soft-sm bt-bc-chat', onClick: talk }, t('Talk to {name}', { name: bot.name }))),
 
   h('div', { className: 'bt-bc-body' },
     error || readError ? h('div', { className: 'bt-error', role: 'alert' }, error || readError) : null,
@@ -152,6 +156,7 @@ export const BOT_CARD_CSS = `
 .bt-bc-who p{margin:1px 0 0;color:var(--bt-ink-2);font-size:12px;line-height:16px}
 .bt-bc-grade{width:24px;height:24px;font-size:13px}
 .bt-bc-tabs{flex:none;margin-left:6px}
+.bt-bc-chat{flex:none;white-space:nowrap}
 .bt-bc-body{flex:1;min-height:0;margin-top:14px;overflow-y:auto;scrollbar-width:thin}
 .bt-bc-recent{max-width:760px;padding-bottom:28px}
 .bt-bc-archived{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:8px 12px;border-radius:10px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:13px;line-height:18px}
