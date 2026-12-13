@@ -182,9 +182,10 @@ const saidText = (calls, pattern) => calls.some(call => (call.out ?? []).some(bl
 
 const send = (sessionId, text) => api('send', { sessionId, text })
 const chief = () => botNamed('Chief')
-// D-039: a Main Bot coordinates, a professional Bot does the work. The work steps
-// below drive the professional Bot: the user asks Chief, Chief hands the job over,
-// and the professional Bot runs it. The run, its approval and its report are its own.
+// D-039: a Main Bot works directly by default (D-238) and hands specialist work on; a
+// professional Bot does the work it is given. The work steps below drive the
+// professional Bot: the user asks Chief, Chief hands the job over, and the professional
+// Bot runs it. The run, its approval and its report are its own.
 const worker = () => botNamed('Coder')
 const workerSession = () => worker().sessionId ?? worker().id
 const workerRuns = () => api('workflow-runs', { botId: worker().id })
@@ -590,8 +591,6 @@ const skillName = 'smoke-guide'
 const skillDescription = 'Smoke test skill'
 const echoServer = join(ROOT, 'ds-bot', 'dev', 'mcp-echo-server.mjs')
 const sees = `工具 mcp__${echoName}__echo；技能 ${skillName}（${skillDescription}）`
-// A Main Bot is offered its skills but not the tools of an attached capability (D-039).
-const seesSkillOnly = `工具 无；技能 ${skillName}（${skillDescription}）`
 const seesNothing = '工具 无；技能 无'
 const reportOf = (calls, bot) => calls.flatMap(call => call.out ?? []).find(block => block.type === 'text' && block.text.startsWith(`${bot} 能力：`))?.text
 const attach = (bot, name, attached) => api('bot-capability', { botId: bot.id, name, attached })
@@ -601,10 +600,12 @@ await api('capability-save', { name: skillName, kind: 'skill', description: skil
 await attach(chief(), echoName, true)
 await attach(chief(), skillName, true)
 
-await step('a Main Bot sees its attached skill but not its MCP tool', () => send(chief().id, '查能力 smoke'), async (_value, calls) => {
+await step('a Main Bot sees its attached MCP tool and skill', () => send(chief().id, '查能力 smoke'), async (_value, calls) => {
+  // A Main Bot works directly (D-238), so the capability the user attached to it is
+  // offered to it. Switched off, it sees the skill alone (lead-execution.test.js).
   const report = reportOf(calls, 'Chief')
   const echo = (await extensionsOf(chief())).find(item => item.id === echoName && item.kind === 'mcp')
-  return expect(report?.endsWith(seesSkillOnly), `Chief reported ${report}`)
+  return expect(report?.endsWith(sees), `Chief reported ${report}`)
     ?? expect(echo?.observations.authorization.value === 'allowed', 'the runtime did not record the stdio MCP approval')
     ?? expect(echo?.observations.initialConnected.value === true, 'initial MCP connection was not observed')
     ?? expect(echo?.observations.liveness.status === 'unavailable', 'the pinned MCP client cannot establish current liveness')
@@ -613,9 +614,9 @@ await step('a Main Bot sees its attached skill but not its MCP tool', () => send
 // Coder is a professional Bot: it is the one that does the work in the group below,
 // while Chief and Writer answer the user.
 const capabilityRoom = await api('create-room', { name: 'Capability smoke', members: [chief().id, botNamed('Writer').id, botNamed('Coder').id], admin: chief().id })
-await step('Chief first group turn sees its attached skill but not its MCP tool', () => send(capabilityRoom.id, '查能力 smoke'), (_value, calls) => {
+await step('Chief first group turn sees its attached MCP tool and skill', () => send(capabilityRoom.id, '查能力 smoke'), (_value, calls) => {
   const report = reportOf(calls, 'Chief')
-  return expect(report?.endsWith(seesSkillOnly), `Chief reported ${report} in the group`)
+  return expect(report?.endsWith(sees), `Chief reported ${report} in the group`)
 })
 
 // The capability's tools reach the professional Bot that carries the capability: the
@@ -1181,7 +1182,7 @@ await step('a group chat is not offered the workflow tool', () => send(capabilit
 // Scheduled workflows (#72): a task bound in Settings starts its workflow when DSH
 // delivers the reminder, without a model turn or a confirmation card. A reminder DSH's
 // own schedule tool makes has no binding, so its turn is an ordinary reminder where the
-// model may not start a workflow.
+// model may start a workflow itself, as in any turn of that Bot.
 const scheduledMeta = {
   name: 'smoke-scheduled',
   description: 'Read two notes on a schedule',
@@ -1225,28 +1226,23 @@ await step('a scheduled task bound to a workflow starts it by itself', async () 
     ?? expect(saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the finished run')
 })
 
-await step('a scheduled reminder’s turn cannot start a workflow from the model', async () => {
-  // A Main Bot is the only tier with a chat Session a reminder can reach, and it is
-  // not offered the workflow tools (D-039): the turn cannot start a workflow.
+await step('a scheduled reminder’s turn starts a workflow from the model', async () => {
+  // A Main Bot is the only tier with a chat Session a reminder can reach, and it works
+  // directly by default (D-238): the turn is offered the workflow tools like any other
+  // turn of that Bot. Switched off, the same reminder is refused (lead-execution.test.js).
   const at = new Date(Date.now() + 5000).toISOString()
-  const made = await api('schedule-create', {
-    target: chief().id, title: 'Scheduled refusal', prompt: workflowOrder('smoke-scheduled-denied', 'return 1', [{ title: 'Read' }], { run_in_background: true }),
+  await api('schedule-create', {
+    target: chief().id, title: 'Scheduled start', prompt: workflowOrder('smoke-scheduled-started', 'return 1', [{ title: 'Read' }], { run_in_background: true }),
     when: { kind: 'at', at },
   })
-  const mark = mockLog().length
-  const deadline = Date.now() + 90_000
-  let refused = false
-  while (Date.now() < deadline && !refused) {
-    refused = mockLog().slice(mark).some(call => (call.out ?? []).some(block => block.type === 'text' && /The tool workflow is not in my tool list\./.test(block.text)))
-    if (!refused) await sleep(300)
-  }
-  return { made, refused }
-}, ({ refused }, calls) => {
-  const runs = state().workflow?.runs ?? []
-  return expect(refused, 'the scheduled reminder did not reach the Bot')
-    ?? expect(!runs.some(entry => entry.name === 'smoke-scheduled-denied'), 'a refused start left a run')
-    ?? expect((state().work?.approvals ?? []).every(entry => entry.tool !== 'workflow'), 'a refused start left an approval')
-    ?? expect(saidLine(calls, /The tool workflow is not in my tool list\./), 'the Bot did not report that it cannot start a workflow')
+  const run = await runUntil(entry => entry.name === 'smoke-scheduled-started' && entry.status !== 'running', 90_000, chief().id)
+  return { run }
+}, ({ run }, calls) => {
+  // The Bot's report of the finished run is a turn of its own, read once everything is
+  // quiet, as in every other step.
+  return expect(run?.status === 'completed', `the reminder's run did not complete: ${JSON.stringify(run)}`)
+    ?? expect((state().work?.approvals ?? []).every(entry => entry.tool !== 'workflow'), 'the start waited for a confirmation card')
+    ?? expect(saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the finished run')
 })
 
 // Intent reader (#113): ordinary chat is recorded as one line and makes no card; a task
