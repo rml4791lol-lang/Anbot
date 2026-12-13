@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Goals",
+  "zh": "目标",
+  "description": "Group goals and the controls for the work under them.",
+  "zhDescription": "群目标，以及目标下各项工作的控制。",
+  "category": "orchestration",
   "also": [],
   "off": []
 }

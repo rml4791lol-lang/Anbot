@@ -4,6 +4,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Voice",
+  "zh": "语音",
+  "description": "Voice input, and reading replies aloud.",
+  "zhDescription": "语音输入，以及把回复读出来。",
+  "category": "ui",
   "also": [],
   "off": []
 }

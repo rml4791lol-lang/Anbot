@@ -30,6 +30,8 @@ const ZH = {
   Interrupted: '已中断',
   // Workflow runs (workflow-run.js)
   'Workflow': '工作流',
+  'Orchestration': '编排',
+  'Interface': '界面',
   'Workflow running': '工作流运行中',
   'Workflow running {n}/{total}': '工作流运行中 {n}/{total}',
   'Workflow running in the background': '工作流在后台运行',
@@ -1093,7 +1095,6 @@ const ZH = {
   'Copied conversation': '已复制对话',
   'Share conversation': '分享对话',
   'Copy conversation as Markdown': '把对话复制为 Markdown',
-  'This conversation is not part of your Bot team.': '这个对话不属于你的 Bot 团队。',
   'Admin {name}': '管理员 {name}',
   'No admin': '无管理员',
   'Bot name': 'Bot 名字',

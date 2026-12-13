@@ -9,7 +9,8 @@
   "zh": "自我修复",
   "description": "Finds stuck or failing work and repairs it.",
   "zhDescription": "发现卡住或失败的活，自己检查并修好。",
-  "category": "productivity",
+  "category": "orchestration",
+  "pluginCategory": "productivity",
   "also": [],
   "off": [
     {

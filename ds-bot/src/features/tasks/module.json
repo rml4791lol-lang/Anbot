@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Tasks",
+  "zh": "任务",
+  "description": "The task ledger and the board for work in progress.",
+  "zhDescription": "任务台账，以及进行中工作的看板。",
+  "category": "orchestration",
+  "core": true,
   "also": [],
   "off": []
 }

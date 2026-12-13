@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "IM and phone",
+  "zh": "IM 与手机",
+  "description": "Reach the team from IM, your phone or another app.",
+  "zhDescription": "从 IM、手机或别的应用里联系团队。",
+  "category": "orchestration",
+  "core": true,
   "also": [],
   "off": []
 }

@@ -65,7 +65,8 @@ test('a temporary manifest with a switch becomes a registered feature', async (t
     zh: '演示功能',
     description: 'A feature that exists only in this test.',
     zhDescription: '只在这个测试里存在的功能。',
-    category: 'productivity',
+    category: 'ui',
+    pluginCategory: 'productivity',
     toolPrefixes: ['demo_'],
     off: [],
   }))
@@ -80,6 +81,7 @@ test('a temporary manifest with a switch becomes a registered feature', async (t
   assert.match(text, /demo_: 'anbot:demo'/)
   const registry = await import(pathToFileURL(file).href)
   assert.deepEqual(registry.FEATURES.map(feature => feature.id), ['anbot:demo'])
+  assert.deepEqual(registry.MODULES.map(module => [module.id, module.category, module.switchable]), [['demo', 'ui', true]])
 
   // The unchanged core installs it through the same path as a real feature.
   const registered = []
@@ -102,7 +104,7 @@ test('two features cannot own the same tool', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'anbot-feature-registry-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const src = join(root, 'src')
-  const fields = { entry: {}, name: 'A', zh: '甲', description: 'A.', zhDescription: '甲。', toolPrefixes: ['shared_'], off: [] }
+  const fields = { entry: {}, name: 'A', zh: '甲', description: 'A.', zhDescription: '甲。', category: 'ui', pluginCategory: 'productivity', toolPrefixes: ['shared_'], off: [] }
   for (const id of ['alpha', 'beta']) {
     const dir = join(src, 'features', id)
     mkdirSync(dir, { recursive: true })

@@ -9,7 +9,8 @@
   "zh": "星图",
   "description": "The star map of a conversation.",
   "zhDescription": "对话的星图。",
-  "category": "productivity",
+  "category": "ui",
+  "pluginCategory": "productivity",
   "toolPrefixes": [
     "read_star_map"
   ],

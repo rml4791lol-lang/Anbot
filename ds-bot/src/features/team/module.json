@@ -9,7 +9,8 @@
   "zh": "团队与负责人",
   "description": "Bots create, remove and group Bots.",
   "zhDescription": "Bot 建、删、分组 Bot（列出和修改 Bot 不受影响）。",
-  "category": "productivity",
+  "category": "orchestration",
+  "pluginCategory": "productivity",
   "perBot": true,
   "toolPrefixes": [
     "create_bot",

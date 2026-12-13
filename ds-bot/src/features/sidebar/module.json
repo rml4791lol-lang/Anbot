@@ -8,7 +8,8 @@
   "zh": "原生侧栏",
   "description": "Puts the Bot team in the sidebar DSH already draws: one row per Bot, each Bot's own page, and an identity chip in the chat header. Off: Anbot's own left column comes back.",
   "zhDescription": "把 Bot 团队放进 DSH 自己的侧栏：每个 Bot 一个入口、各自的页面，聊天标题栏里有身份标记。关闭：Anbot 自己的左栏回来。",
-  "category": "productivity",
+  "category": "ui",
+  "pluginCategory": "productivity",
   "also": [],
   "off": [
     {

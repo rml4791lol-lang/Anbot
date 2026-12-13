@@ -12,12 +12,17 @@
 // scripts/check-module-links.mjs, which reports the same rule for the whole tree; this one
 // attributes every finding to the module it belongs to.
 //
-// Optional fields state where a module belongs and what it offers. A module that does not
-// declare them yet stays valid:
-//   name, zh, description, zhDescription
-//             how the feature reads in the plugin list (English and Chinese)
+// How a module reads in the plugin list. These four are required: every module is a row on
+// the Anbot page, switched on or off only from there.
+//   name, zh, description
+//             the row's English and Chinese text
 //   category  one of the module categories (control, orchestration, workflow, memory, skills,
-//             ui) or the plugin categories (browser, tools, productivity, dev, data, other)
+//             ui); the page groups the rows by it
+// The remaining fields state what a module offers. A module that does not declare them yet
+// stays valid:
+//   zhDescription  the Chinese description; the English one is shown when it is absent
+//   pluginCategory  the plugin category FEATURES keeps for a module's switch row
+//   core      true when the module must not be switched off; the page shows it as built in
 //   perBot    true when each Bot may switch the feature for itself
 //   defaultEnabled  false when the feature starts off
 //   toolPrefixes  tool name prefixes the feature owns; a Bot with the feature off loses them
@@ -56,13 +61,15 @@ const SRC = rootArg === null ? join(plugin, 'src') : resolve(rootArg)
 const FE = join(SRC, 'features')
 const strict = args.includes('--strict')
 const showGaps = args.includes('--gaps')
-// The module taxonomy, and the plugin categories a feature manifest reuses (sdk.js).
-const CATEGORIES = ['control', 'orchestration', 'workflow', 'memory', 'skills', 'ui', ...PLUGIN_CATEGORIES]
+// The module taxonomy groups the Anbot page; plugin categories are what a FEATURES row keeps
+// (sdk.js), and a module's switches entry may still use one.
+const MODULE_CATEGORIES = ['control', 'orchestration', 'workflow', 'memory', 'skills', 'ui']
+const CATEGORIES = [...MODULE_CATEGORIES, ...PLUGIN_CATEGORIES]
 const TRUSTS = ['control-plane', 'capability']
 const KNOWN_FIELDS = new Set([
   'id', 'entry', 'switch', 'switches', 'also', 'off', 'note',
-  'name', 'zh', 'description', 'zhDescription', 'category', 'perBot', 'defaultEnabled',
-  'toolPrefixes', 'tools', 'trust', 'needs', 'api', 'settings',
+  'name', 'zh', 'description', 'zhDescription', 'category', 'pluginCategory', 'core',
+  'perBot', 'defaultEnabled', 'toolPrefixes', 'tools', 'trust', 'needs', 'api', 'settings',
 ])
 
 const SIDE = /^(host|client|shared)\.js$/
@@ -169,9 +176,21 @@ for (const id of modules) {
     for (const name of Object.keys(manifest)) {
       if (!KNOWN_FIELDS.has(name)) warn(id, `unknown field ${JSON.stringify(name)}`)
     }
-    if ('category' in manifest && !CATEGORIES.includes(manifest.category)) {
-      fail(id, 'category', `${JSON.stringify(manifest.category)} is not one of ${CATEGORIES.join(', ')}`)
+    for (const name of ['name', 'zh', 'description']) {
+      if (typeof manifest[name] !== 'string' || manifest[name] === '') fail(id, name, 'is required; the plugin list shows it')
     }
+    if (typeof manifest.category !== 'string' || manifest.category === '') {
+      fail(id, 'category', `is required; one of ${MODULE_CATEGORIES.join(', ')}`)
+    } else if (!MODULE_CATEGORIES.includes(manifest.category)) {
+      fail(id, 'category', `${JSON.stringify(manifest.category)} is not one of ${MODULE_CATEGORIES.join(', ')}`)
+    }
+    if ('zhDescription' in manifest && typeof manifest.zhDescription !== 'string') {
+      fail(id, 'zhDescription', 'must be a string')
+    }
+    if ('pluginCategory' in manifest && !PLUGIN_CATEGORIES.includes(manifest.pluginCategory)) {
+      fail(id, 'pluginCategory', `${JSON.stringify(manifest.pluginCategory)} is not one of ${PLUGIN_CATEGORIES.join(', ')}`)
+    }
+    if ('core' in manifest && typeof manifest.core !== 'boolean') fail(id, 'core', 'must be a boolean')
     if ('trust' in manifest && !TRUSTS.includes(manifest.trust)) {
       fail(id, 'trust', `${JSON.stringify(manifest.trust)} is not one of ${TRUSTS.join(', ')}`)
     }

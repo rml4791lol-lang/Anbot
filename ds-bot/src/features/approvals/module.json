@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Approvals",
+  "zh": "审批",
+  "description": "Asks you before a Bot does something that needs your approval.",
+  "zhDescription": "Bot 做需要你确认的事之前，先来问你。",
+  "category": "control",
+  "core": true,
   "also": [],
   "off": []
 }

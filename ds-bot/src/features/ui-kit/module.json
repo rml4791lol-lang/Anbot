@@ -4,6 +4,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Shared interface kit",
+  "zh": "界面组件库",
+  "description": "The shared buttons, cards and badges every page uses.",
+  "zhDescription": "每个页面共用的按钮、卡片和徽章。",
+  "category": "ui",
+  "core": true,
   "also": [],
   "off": []
 }

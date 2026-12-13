@@ -258,8 +258,16 @@ function GroupOverview({ room, roster, actions, usage, useWork, useComputer, ope
 }
 
 function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, roster, actions, useSessions, useSessionStatus, useActivity, useWork, useBrowserTabs, useBrowserPages, useComputer }) {
-  const owner = roster.byId[sessionId]
-  const part = owner ? currentPart(owner) : sessionId
+  // A Bot's own chat is found by id, like the Sessions the roster maps to the Bot (an
+  // earlier part, a background task); they read from where the chat is now. A Session that
+  // only carries the Bot does not map to it: one marked since the Bot could be recorded on
+  // a Session, or a group member's listed by its room. The panel is that Bot's for it and
+  // reads from the Session itself.
+  const markedBotId = useSessions(list => list.byId?.[sessionId]?.projectionValues?.anbotBot?.botId)
+  const mapped = roster.byId[sessionId]
+  const carried = mapped === undefined ? roster.byId[markedBotId ?? roster.memberBotOf?.[sessionId] ?? ''] : undefined
+  const owner = mapped ?? carried
+  const part = carried !== undefined ? sessionId : owner === undefined ? sessionId : currentPart(owner)
   const isMainBot = isMainOf(roster, owner?.id)
   const [tab, setTab] = useState(
     startTab === 'tasks' ? 'tasks'
@@ -371,10 +379,15 @@ function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, rost
     more.length > 0 ? h('span', { 'data-info-row': 'more' }, h(PanelMenu, { items: more, className: 'bt-round', 'aria-label': t('More') })) : null,
     bot || room ? h('button', { type: 'button', className: 'bt-round', 'aria-label': copied ? t('Copied conversation') : t('Share conversation'), title: copied ? t('Copied') : t('Copy conversation as Markdown'), onClick: share }, copied ? h('span', { key: 'copied', className: 'bt-pop-in' }, '✓') : h(ShareIcon)) : null,
     hasStrip ? null : h('button', { type: 'button', className: 'bt-round', 'aria-label': t('Close details'), onClick: close }, h(CloseIcon)))
-  if (!bot && !room) {
-    return [h(Fragment, { key: 'top' }, top),
-      h('div', { key: 'body', className: 'bt-drawer-body' }, h('div', { className: 'bt-muted' }, t('This conversation is not part of your Bot team.')))]
-  }
+  // A conversation that is no Bot's and no group's has nothing here: the panel leaves
+  // rather than say so (D-232). The actions keep `details` off such a conversation, so
+  // this is the way back from a state that was opened before. Until the roster has
+  // arrived a Bot's record may still be on its way, so the panel only waits.
+  const outside = !bot && !room
+  const settled = roster.ready === true
+  const closePanel = actions.closePanel
+  useEffect(() => { if (outside && settled) closePanel?.() }, [outside, settled, closePanel])
+  if (outside) return null
   const current = bot?.name ?? room.name
   const saveName = async () => {
     if (cancellingRename.current) { cancellingRename.current = false; return }

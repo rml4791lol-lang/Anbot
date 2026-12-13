@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Browser panel",
+  "zh": "浏览器面板",
+  "description": "The browser panel where a Bot opens pages and you can take over.",
+  "zhDescription": "浏览器面板：Bot 在这里打开页面，你也可以接管。",
+  "category": "ui",
   "also": [
     "anbot:browser-endpoint",
     "anbot:browser-endpoint-response"

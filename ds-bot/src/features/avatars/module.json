@@ -5,6 +5,12 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Avatars",
+  "zh": "头像",
+  "description": "The avatar library and the pictures Bots use.",
+  "zhDescription": "头像库，以及 Bot 用的形象。",
+  "category": "ui",
+  "core": true,
   "also": [],
   "off": []
 }

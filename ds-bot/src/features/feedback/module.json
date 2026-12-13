@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Diagnostics and feedback",
+  "zh": "诊断与反馈",
+  "description": "What went wrong, and a prepared report when you want to send it.",
+  "zhDescription": "出过什么问题，以及想提交时整理好的报告。",
+  "category": "control",
   "also": [],
   "off": []
 }

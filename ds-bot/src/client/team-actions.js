@@ -5,11 +5,23 @@ import { chatOfSession } from '../features/composer/client.draft-keep.js'
 // The actions every window that draws the Bot views shares: dialogs and panels (the `ui`
 // source), requests to the host, and the notes the transcript keeps. The shell around the
 // views adds navigation and its own panels. `after` reads the team again once a request
-// is done; `partFor` maps a Bot id, or any part of its chat, to its current part.
-export function teamActions({ call, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts }) {
+// is done; `partFor` maps a Bot id, or any part of its chat, to its current part;
+// `sessionBot` names the Bot a Session carries when the Session is not the Bot's own id.
+export function teamActions({ call, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts, sessionBot }) {
   // A memory is a Bot's or a group chat's; both are opened by id.
   const memoryOf = id => (roster.getSnapshot().roomsById[id] ? { roomId: id } : { botId: id })
-  const subjectOf = (snap, id) => snap.byId?.[id]?.id ?? snap.roomsById?.[id]?.id ?? id
+  // Who the panel can be about: a Bot (its own chat by roster id, a Session that
+  // carries the Bot, or a group member's Session its room lists), or a group chat. Any
+  // other conversation has no details: the panel neither opens for it nor follows the
+  // main view onto it (D-232). Until the roster has arrived nothing is known to be
+  // outside the team.
+  const subjectOf = (snap, id) => snap.byId?.[id]?.id
+    ?? snap.roomsById?.[id]?.id
+    ?? snap.byId?.[sessionBot?.(id) ?? snap.memberBotOf?.[id] ?? '']?.id
+    ?? (snap.ready === true ? null : id)
+  const closedPanel = state => (state.details
+    ? { ...state, details: null, view: 'details', renaming: false, tab: null, side: null, task: null, run: null }
+    : state)
   // Cards of long pastes, numbered as they come; each waits for the shell's attachment.
   let pastes = 0
   const pasteState = (state, sessionId, blocks) => ({ ...state, paste: { ...state.paste, [sessionId]: blocks } })
@@ -59,6 +71,7 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     toggleDetails: (id, force) => {
       ui.set((state) => {
         const snap = roster.getSnapshot()
+        if (subjectOf(snap, id) === null) return state
         const sameSubject = state.details !== null && subjectOf(snap, state.details) === subjectOf(snap, id)
         const details = force || !sameSubject || state.view !== 'details' ? id : null
         // A folded panel is open but not shown: its opener then means "show it"
@@ -68,13 +81,16 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
       })
     },
     // The open panel follows the main view; a subject with no browser (a group
-    // chat, an outside Session) settles on the details view. So does one that
-    // does not own the open side chat. Moving between parts of the same Bot or
-    // group keeps the panel's current view, settings/rename state, and tab intact.
+    // chat) settles on the details view. So does one that does not own the open
+    // side chat. Moving between parts of the same Bot or group keeps the panel's
+    // current view, settings/rename state, and tab intact. A conversation that is
+    // no Bot's and no group's has no details, so the panel closes instead of
+    // following onto it.
     followPanel: (id) => {
       ui.set((state) => {
         if (!state.details || state.details === id) return state
         const snap = roster.getSnapshot()
+        if (subjectOf(snap, id) === null) return closedPanel(state)
         if (subjectOf(snap, state.details) === subjectOf(snap, id)) return { ...state, details: id }
         const view = state.view === 'browser' && snap.byId[id] === undefined ? 'details'
           : state.view === 'side' && !(snap.sideChats?.[snap.byId[id]?.id] ?? []).some(chat => chat?.id === state.side) ? 'details'
@@ -83,7 +99,10 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
         return { ...state, details: id, view, task: null, run: null, renaming: false, tab: null, teamBoardOpen: false }
       })
     },
-    showDetails: (id, tab = null) => { ui.set(state => ({ ...state, details: id, view: 'details', renaming: false, tab, panelYield: yieldTo(state, 'details'), teamBoardOpen: false })) },
+    showDetails: (id, tab = null) => {
+      if (subjectOf(roster.getSnapshot(), id) === null) return
+      ui.set(state => ({ ...state, details: id, view: 'details', renaming: false, tab, panelYield: yieldTo(state, 'details'), teamBoardOpen: false }))
+    },
     // Opening the conversation would move focus to its composer and blur the name field.
     renameBot: (id) => { ui.set(state => ({ ...state, details: id, view: 'details', renaming: true, tab: null, panelYield: yieldTo(state, 'details'), teamBoardOpen: false })) },
     openSettings,

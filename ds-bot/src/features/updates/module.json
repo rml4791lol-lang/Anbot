@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": null,
+  "name": "Updates",
+  "zh": "更新",
+  "description": "Checks for and installs updates.",
+  "zhDescription": "检查并安装更新。",
+  "category": "control",
   "also": [],
   "off": []
 }

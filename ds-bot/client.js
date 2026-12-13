@@ -144,6 +144,8 @@ var JA = {
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "コネクタのツールは Bot の詳細の「コネクタ」に、機能のツールは下の「機能」にあります。",
   Interrupted: "中断",
   "Workflow": "ワークフロー",
+  "Orchestration": "オーケストレーション",
+  "Interface": "インターフェース",
   "Handed a task to {name}": "{name}に依頼を渡しました",
   "Left a note for {name}": "{name} にメモを残しました",
   "Handing a task to {name}": "{name}に依頼を渡しています",
@@ -1281,7 +1283,6 @@ var JA = {
   "Copied conversation": "会話をコピーしました",
   "Share conversation": "会話を共有",
   "Copy conversation as Markdown": "会話を Markdown としてコピー",
-  "This conversation is not part of your Bot team.": "この会話はあなたの Bot チームのものではありません。",
   "Admin {name}": "管理者 {name}",
   "No admin": "管理者なし",
   "Bot name": "Bot の名前",
@@ -4791,6 +4792,8 @@ var KO = {
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "커넥터 도구는 Bot 상세의 커넥터에, 기능 도구는 아래의 기능에 있습니다.",
   Interrupted: "중단됨",
   "Workflow": "워크플로",
+  "Orchestration": "오케스트레이션",
+  "Interface": "인터페이스",
   "Workflow running": "워크플로 실행 중",
   "Workflow running {n}/{total}": "워크플로 실행 중 {n}/{total}",
   "Workflow running in the background": "워크플로가 백그라운드에서 실행 중",
@@ -5931,7 +5934,6 @@ var KO = {
   "Copied conversation": "대화 복사됨",
   "Share conversation": "대화 공유",
   "Copy conversation as Markdown": "대화를 Markdown으로 복사",
-  "This conversation is not part of your Bot team.": "이 대화는 현재 Bot 팀에 속해 있지 않습니다.",
   "Admin {name}": "관리자 {name}",
   "No admin": "관리자 없음",
   "Bot name": "Bot 이름",
@@ -9483,6 +9485,8 @@ var ES = {
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "Las herramientas de conectores están en los Conectores del detalle del Bot, y las de capacidades en Capacidades más abajo.",
   Interrupted: "Interrumpido",
   "Workflow": "Flujo de trabajo",
+  "Orchestration": "Orquestación",
+  "Interface": "Interfaz",
   "Workflow running": "Flujo de trabajo en ejecución",
   "Workflow running {n}/{total}": "Flujo de trabajo en ejecución {n}/{total}",
   "Workflow running in the background": "El flujo de trabajo sigue en segundo plano",
@@ -10623,7 +10627,6 @@ var ES = {
   "Copied conversation": "Conversación copiada",
   "Share conversation": "Compartir conversación",
   "Copy conversation as Markdown": "Copiar conversación como Markdown",
-  "This conversation is not part of your Bot team.": "Esta conversación no forma parte de tu equipo de Bots.",
   "Admin {name}": "Administrador {name}",
   "No admin": "Sin administrador",
   "Bot name": "Nombre del Bot",
@@ -14175,6 +14178,8 @@ var FR = {
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "Les outils de connecteurs sont dans les Connecteurs du détail du Bot, et les outils de capacités dans Capacités ci-dessous.",
   Interrupted: "Interrompu",
   "Workflow": "Flux de travail",
+  "Orchestration": "Orchestration",
+  "Interface": "Interface",
   "Handed a task to {name}": "Tâche confiée à {name}",
   "Left a note for {name}": "Note laissée pour {name}",
   "Handing a task to {name}": "Envoi d'une tâche à {name}",
@@ -15314,7 +15319,6 @@ var FR = {
   "Copied conversation": "Discussion copiée",
   "Share conversation": "Partager la discussion",
   "Copy conversation as Markdown": "Copier la discussion en Markdown",
-  "This conversation is not part of your Bot team.": "Cette discussion ne fait pas partie de votre équipe de Bots.",
   "Admin {name}": "Admin {name}",
   "No admin": "Aucun admin",
   "Bot name": "Nom du Bot",
@@ -18822,6 +18826,8 @@ var DE = {
   "Connector tools are in the Bot details' Connectors, and capability tools in Capabilities below.": "Connector-Werkzeuge stehen bei den Connectors in den Bot-Details, Fähigkeits-Werkzeuge bei den Fähigkeiten unten.",
   Interrupted: "Unterbrochen",
   "Workflow": "Workflow",
+  "Orchestration": "Orchestrierung",
+  "Interface": "Oberfläche",
   "Workflow running": "Workflow läuft",
   "Workflow running {n}/{total}": "Workflow läuft {n}/{total}",
   "Workflow running in the background": "Der Workflow läuft im Hintergrund",
@@ -19964,7 +19970,6 @@ var DE = {
   "Copied conversation": "Chatverlauf kopiert",
   "Share conversation": "Chatverlauf teilen",
   "Copy conversation as Markdown": "Chatverlauf als Markdown kopieren",
-  "This conversation is not part of your Bot team.": "Dieser Chat gehört nicht zu deinem Bot-Team.",
   "Admin {name}": "Admin {name}",
   "No admin": "Kein Admin",
   "Bot name": "Bot-Name",
@@ -23516,6 +23521,8 @@ var ZH = {
   Interrupted: "已中断",
   // Workflow runs (workflow-run.js)
   "Workflow": "工作流",
+  "Orchestration": "编排",
+  "Interface": "界面",
   "Workflow running": "工作流运行中",
   "Workflow running {n}/{total}": "工作流运行中 {n}/{total}",
   "Workflow running in the background": "工作流在后台运行",
@@ -24574,7 +24581,6 @@ var ZH = {
   "Copied conversation": "已复制对话",
   "Share conversation": "分享对话",
   "Copy conversation as Markdown": "把对话复制为 Markdown",
-  "This conversation is not part of your Bot team.": "这个对话不属于你的 Bot 团队。",
   "Admin {name}": "管理员 {name}",
   "No admin": "无管理员",
   "Bot name": "Bot 名字",
@@ -28191,7 +28197,7 @@ function createSource(initial) {
 var heldCardKey = (kind, requestId) => JSON.stringify([kind, requestId]);
 
 // src/features/reply-view/client/sources.js
-var EMPTY_ROSTER = { revision: -1, mainBotId: null, mainBotIds: [], bots: [], rooms: [], agents: [], sections: [], exchangeTurns: {}, questions: {}, views: {}, btwCards: {}, sideChats: {}, learning: {}, secrets: [], capabilities: [], capabilityStatuses: {}, phone: null, secretRequests: {}, connectorRequests: {}, mailRequests: {}, models: [], defaultModel: null, modelsKey: null, prefs: {}, proposals: {}, byId: {}, roomsById: {}, agentsById: {}, agentOf: {}, ready: false };
+var EMPTY_ROSTER = { revision: -1, mainBotId: null, mainBotIds: [], bots: [], rooms: [], agents: [], sections: [], exchangeTurns: {}, questions: {}, views: {}, btwCards: {}, sideChats: {}, learning: {}, secrets: [], capabilities: [], capabilityStatuses: {}, phone: null, secretRequests: {}, connectorRequests: {}, mailRequests: {}, models: [], defaultModel: null, modelsKey: null, prefs: {}, proposals: {}, byId: {}, roomsById: {}, agentsById: {}, agentOf: {}, memberBotOf: {}, ready: false };
 var isMainOf = (roster, id) => id !== void 0 && (roster.mainBotIds ?? []).includes(id);
 function indexRoster(value) {
   const byId = {};
@@ -28200,8 +28206,12 @@ function indexRoster(value) {
     for (const id of [...bot.parts ?? [], ...tasks, bot.sessionId ?? bot.id, bot.id]) byId[id] = bot;
   }
   const roomsById = {};
+  const memberBotOf = {};
   for (const room2 of value.rooms) {
     for (const id of [room2.id, room2.sessionId, ...room2.ownParts ?? []]) roomsById[id] = room2;
+    for (const [sessionId, botId] of Object.entries(room2.sessionBots ?? {})) {
+      if (byId[botId] !== void 0) memberBotOf[sessionId] = botId;
+    }
   }
   const agentsById = {};
   const agentOf = {};
@@ -28209,7 +28219,7 @@ function indexRoster(value) {
     agentsById[agent.id] = agent;
     for (const sessionId of agent.sessions ?? []) agentOf[sessionId] = agent.id;
   }
-  return { ...value, agents: value.agents ?? [], sections: value.sections ?? [], byId, roomsById, agentsById, agentOf, ready: true };
+  return { ...value, agents: value.agents ?? [], sections: value.sections ?? [], byId, roomsById, agentsById, agentOf, memberBotOf, ready: true };
 }
 function withGrades(roster, grades = {}) {
   if (!roster?.ready || !Array.isArray(roster.bots)) return null;
@@ -28321,6 +28331,14 @@ function migrateStorage(storage = globalThis.localStorage) {
 
 // src/shared/chat-of-session.js
 var currentPart = (bot) => bot.sessionId ?? bot.id;
+function memberBotsOf(sessions, segments) {
+  const bots = {};
+  for (const [botId, sessionId] of Object.entries(sessions ?? {})) bots[sessionId] = botId;
+  for (const [botId, list3] of Object.entries(segments ?? {})) {
+    for (const segment of list3 ?? []) bots[segment.sessionId] = botId;
+  }
+  return bots;
+}
 function chatOfSession(roster, sessionId) {
   if (typeof sessionId !== "string" || sessionId === "") return void 0;
   const bots = Object.values(roster?.byId ?? {});
@@ -28483,9 +28501,10 @@ function forgetKeptFiles() {
 }
 
 // src/client/team-actions.js
-function teamActions({ call: call2, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts }) {
+function teamActions({ call: call2, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts, sessionBot }) {
   const memoryOf2 = (id) => roster.getSnapshot().roomsById[id] ? { roomId: id } : { botId: id };
-  const subjectOf = (snap, id) => snap.byId?.[id]?.id ?? snap.roomsById?.[id]?.id ?? id;
+  const subjectOf = (snap, id) => snap.byId?.[id]?.id ?? snap.roomsById?.[id]?.id ?? snap.byId?.[sessionBot?.(id) ?? snap.memberBotOf?.[id] ?? ""]?.id ?? (snap.ready === true ? null : id);
+  const closedPanel = (state) => state.details ? { ...state, details: null, view: "details", renaming: false, tab: null, side: null, task: null, run: null } : state;
   let pastes = 0;
   const pasteState = (state, sessionId, blocks) => ({ ...state, paste: { ...state.paste, [sessionId]: blocks } });
   const yieldTo = (state, view) => state.panelYield === true || panelFolded?.(view) === true;
@@ -28545,6 +28564,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     toggleDetails: (id, force) => {
       ui.set((state) => {
         const snap = roster.getSnapshot();
+        if (subjectOf(snap, id) === null) return state;
         const sameSubject = state.details !== null && subjectOf(snap, state.details) === subjectOf(snap, id);
         const details = force || !sameSubject || state.view !== "details" ? id : null;
         if (details === null && panelFolded?.("details") === true) return { ...state, renaming: false, tab: null, details: id, view: "details", panelYield: true };
@@ -28552,19 +28572,23 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
       });
     },
     // The open panel follows the main view; a subject with no browser (a group
-    // chat, an outside Session) settles on the details view. So does one that
-    // does not own the open side chat. Moving between parts of the same Bot or
-    // group keeps the panel's current view, settings/rename state, and tab intact.
+    // chat) settles on the details view. So does one that does not own the open
+    // side chat. Moving between parts of the same Bot or group keeps the panel's
+    // current view, settings/rename state, and tab intact. A conversation that is
+    // no Bot's and no group's has no details, so the panel closes instead of
+    // following onto it.
     followPanel: (id) => {
       ui.set((state) => {
         if (!state.details || state.details === id) return state;
         const snap = roster.getSnapshot();
+        if (subjectOf(snap, id) === null) return closedPanel(state);
         if (subjectOf(snap, state.details) === subjectOf(snap, id)) return { ...state, details: id };
         const view = state.view === "browser" && snap.byId[id] === void 0 ? "details" : state.view === "side" && !(snap.sideChats?.[snap.byId[id]?.id] ?? []).some((chat) => chat?.id === state.side) ? "details" : state.view === "task" || state.view === "run" ? "details" : state.view;
         return { ...state, details: id, view, task: null, run: null, renaming: false, tab: null, teamBoardOpen: false };
       });
     },
     showDetails: (id, tab = null) => {
+      if (subjectOf(roster.getSnapshot(), id) === null) return;
       ui.set((state) => ({ ...state, details: id, view: "details", renaming: false, tab, panelYield: yieldTo(state, "details"), teamBoardOpen: false }));
     },
     // Opening the conversation would move focus to its composer and blur the name field.
@@ -30577,6 +30601,7 @@ html[data-bt-collapsing] [class*="_frame"]:has(>[class*="_sidebarCol"]){transiti
 .bt-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;min-width:0;height:40px;padding:7.5px 13.5px 7.5px 7.5px;border-radius:999px;background:var(--bt-glass-bg);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:.5px solid var(--bt-glass-rim);box-shadow:var(--bt-glass-shadow);color:var(--bt-ink);font-family:inherit;font-size:14px;line-height:20px;cursor:pointer;max-width:70%;box-sizing:border-box;transition:background-color .12s ease,transform ${SPRING_TAP.duration}ms ${SPRING_TAP.easing}}
 .bt-pill:hover{background:color-mix(in srgb,var(--bt-ink) 5%,var(--bt-glass-bg))}
 .bt-pill:active{transform:scale(.965)}
+.bt-pill-static{pointer-events:none;cursor:default}
 .bt-pill-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
 .bt-pill-role{min-width:0;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--bt-ink-2)}
 @media(max-width:760px){.bt-pill-role{display:none}}
@@ -50952,6 +50977,18 @@ var import_react50 = require("react");
 var EMPTY4 = [];
 var ANBOT_PACKAGE = "ds-bot";
 var PREFIX2 = "anbot:";
+var CATEGORY_ORDER = ["control", "orchestration", "workflow", "memory", "skills", "ui"];
+var CATEGORY_LABEL = {
+  control: "Control",
+  orchestration: "Orchestration",
+  workflow: "Workflow",
+  memory: "Memory",
+  skills: "Skills",
+  ui: "Interface"
+};
+var chinese = () => language().toLowerCase().startsWith("zh");
+var moduleName = (module2) => chinese() ? module2.zh || module2.name : module2.name;
+var moduleDescription = (module2) => chinese() ? module2.zhDescription || module2.description : module2.description;
 var featureName = (item) => localizedField(item, "name");
 var featureDescription = (item) => localizedField(item, "description");
 function Section({ title, hint, children }) {
@@ -50963,12 +51000,12 @@ function Section({ title, hint, children }) {
     children
   );
 }
-function FeatureRow({ feature, enabled, onToggle }) {
+function FeatureRow({ feature, enabled, onToggle, sub }) {
   const name = featureName(feature);
   const description = featureDescription(feature);
   return (0, import_react50.createElement)(
     "div",
-    { className: "bt-anbot-feat-row" },
+    { className: sub ? "bt-anbot-feat-row bt-anbot-feat-subrow" : "bt-anbot-feat-row" },
     (0, import_react50.createElement)(
       "span",
       { className: "bt-anbot-feat-what" },
@@ -50976,6 +51013,22 @@ function FeatureRow({ feature, enabled, onToggle }) {
       (0, import_react50.createElement)("span", { className: "bt-anbot-feat-hint" }, description || t("An Anbot feature."))
     ),
     (0, import_react50.createElement)(Switch, { on: enabled, label: name, onChange: onToggle })
+  );
+}
+function ModuleRow({ module: module2, feature, onToggle }) {
+  const name = moduleName(module2);
+  const description = moduleDescription(module2);
+  const control = module2.core === true ? (0, import_react50.createElement)("span", { className: "bt-anbot-feat-tag bt-anbot-feat-builtin" }, t("Built in")) : module2.switchable === true && feature ? (0, import_react50.createElement)(Switch, { on: feature.enabled !== false, label: name, onChange: (on) => onToggle(module2.switch, on) }) : null;
+  return (0, import_react50.createElement)(
+    "div",
+    { className: "bt-anbot-feat-row" },
+    (0, import_react50.createElement)(
+      "span",
+      { className: "bt-anbot-feat-what" },
+      (0, import_react50.createElement)("span", { className: "bt-anbot-feat-name" }, name),
+      description ? (0, import_react50.createElement)("span", { className: "bt-anbot-feat-hint" }, description) : null
+    ),
+    control
   );
 }
 function ListRow({ label: label2, hint, onClick }) {
@@ -51017,16 +51070,19 @@ function TeamRows({ useRoster, actions }) {
   )));
 }
 function useFeatures(actions) {
-  const [features2, setFeatures2] = (0, import_react50.useState)(null);
+  const [modules, setModules] = (0, import_react50.useState)(null);
+  const [features2, setFeatures2] = (0, import_react50.useState)(EMPTY4);
   const [error, setError] = (0, import_react50.useState)("");
   (0, import_react50.useEffect)(() => {
     let live = true;
     Promise.resolve(actions.pluginsList()).then(
       (view) => {
-        if (live) setFeatures2(readFeatures(view));
+        if (!live) return;
+        setModules(readModules(view));
+        setFeatures2(readFeatures(view));
       },
       () => {
-        if (live) setFeatures2(EMPTY4);
+        if (live) setModules(EMPTY4);
       }
     );
     return () => {
@@ -51035,26 +51091,60 @@ function useFeatures(actions) {
   }, []);
   const setEnabled = (id, enabled) => {
     setError("");
-    setFeatures2((rows2) => rows2?.map((feature) => feature.id === id ? { ...feature, enabled } : feature) ?? rows2);
-    Promise.resolve(actions.pluginsToggle(id, enabled)).then(() => actions.pluginsList()).then((view) => setFeatures2(readFeatures(view)), () => {
-      setFeatures2((rows2) => rows2?.map((feature) => feature.id === id ? { ...feature, enabled: !enabled } : feature) ?? rows2);
+    setFeatures2((rows2) => rows2.map((feature) => feature.id === id ? { ...feature, enabled } : feature));
+    Promise.resolve(actions.pluginsToggle(id, enabled)).then(() => actions.pluginsList()).then((view) => {
+      setModules(readModules(view));
+      setFeatures2(readFeatures(view));
+    }, () => {
+      setFeatures2((rows2) => rows2.map((feature) => feature.id === id ? { ...feature, enabled: !enabled } : feature));
       setError(t("Could not change this plugin."));
     });
   };
-  return { features: features2, error, setEnabled };
+  return { modules, features: features2, error, setEnabled };
+}
+function readModules(view) {
+  const items = Array.isArray(view?.modules) ? view.modules : EMPTY4;
+  return items.filter((module2) => typeof module2?.id === "string");
 }
 function readFeatures(view) {
   const items = Array.isArray(view?.plugins) ? view.plugins : EMPTY4;
   return items.filter((item) => typeof item?.id === "string" && item.id.startsWith(PREFIX2) && item.kind === "provider");
 }
+function groupModules(modules) {
+  const groups = new Map(CATEGORY_ORDER.map((category) => [category, []]));
+  for (const module2 of modules) {
+    const category = groups.has(module2.category) ? module2.category : "ui";
+    groups.get(category).push(module2);
+  }
+  return [...groups].filter(([, rows2]) => rows2.length > 0);
+}
+function ModuleList({ modules, features: features2, onToggle }) {
+  const byId = new Map(features2.map((feature) => [feature.id, feature]));
+  return groupModules(modules).map(([category, rows2]) => (0, import_react50.createElement)(
+    "div",
+    { className: "bt-anbot-feat-group", key: category },
+    (0, import_react50.createElement)("h5", { className: "bt-anbot-feat-subhead" }, t(CATEGORY_LABEL[category])),
+    (0, import_react50.createElement)("div", { className: "bt-anbot-feat-list" }, rows2.flatMap((module2) => {
+      const rendered = [(0, import_react50.createElement)(ModuleRow, { key: module2.id, module: module2, feature: byId.get(module2.switch), onToggle })];
+      for (const id of Array.isArray(module2.extraSwitches) ? module2.extraSwitches : EMPTY4) {
+        const extra = byId.get(id);
+        if (extra) {
+          rendered.push((0, import_react50.createElement)(FeatureRow, {
+            key: `${module2.id}:${id}`,
+            feature: extra,
+            enabled: extra.enabled !== false,
+            onToggle: (on) => onToggle(id, on),
+            sub: true
+          }));
+        }
+      }
+      return rendered;
+    }))
+  ));
+}
 function AnbotFeatures({ actions, useRoster }) {
-  const { features: features2, error, setEnabled } = useFeatures(actions);
-  const rows2 = features2 === null ? (0, import_react50.createElement)("p", { className: "bt-anbot-feat-hint" }, t("Loading…")) : features2.length === 0 ? (0, import_react50.createElement)("p", { className: "bt-anbot-feat-hint" }, t("No features yet.")) : (0, import_react50.createElement)("div", { className: "bt-anbot-feat-list" }, features2.map((feature) => (0, import_react50.createElement)(FeatureRow, {
-    key: feature.id,
-    feature,
-    enabled: feature.enabled !== false,
-    onToggle: (on) => setEnabled(feature.id, on)
-  })));
+  const { modules, features: features2, error, setEnabled } = useFeatures(actions);
+  const rows2 = modules === null ? (0, import_react50.createElement)("p", { className: "bt-anbot-feat-hint" }, t("Loading…")) : modules.length === 0 ? (0, import_react50.createElement)("p", { className: "bt-anbot-feat-hint" }, t("No features yet.")) : (0, import_react50.createElement)(ModuleList, { modules, features: features2, onToggle: setEnabled });
   return (0, import_react50.createElement)(
     "div",
     { className: "bt-anbot-feat" },
@@ -51090,8 +51180,11 @@ var ANBOT_FEATURES_CSS = [
   ".bt-anbot-feat{display:flex;flex-direction:column;gap:14px;padding:2px 0 4px}",
   ".bt-anbot-feat-section{display:flex;flex-direction:column;gap:2px}",
   ".bt-anbot-feat-head{margin:4px 0 0;font-size:12px;line-height:17px;font-weight:600;color:var(--bt-ink-3)}",
+  ".bt-anbot-feat-group{display:flex;flex-direction:column;gap:2px}",
+  ".bt-anbot-feat-subhead{margin:8px 0 0;font-size:11px;line-height:16px;font-weight:600;color:var(--bt-ink-3);text-transform:uppercase;letter-spacing:.04em}",
   ".bt-anbot-feat-list{display:flex;flex-direction:column}",
   ".bt-anbot-feat-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:8px 0;border:0;border-top:.5px solid var(--bt-line);background:none;color:inherit;font:inherit;text-align:left}",
+  ".bt-anbot-feat-subrow{padding-left:18px}",
   ".bt-anbot-feat-link{cursor:pointer;border-radius:6px}",
   ".bt-anbot-feat-link:hover{background:var(--bt-hover)}",
   ".bt-anbot-feat-link:hover .bt-anbot-feat-name{color:var(--bt-accent)}",
@@ -51099,6 +51192,7 @@ var ANBOT_FEATURES_CSS = [
   ".bt-anbot-feat-name{font-size:13px;line-height:18px;font-weight:600;color:var(--bt-ink);overflow-wrap:anywhere}",
   ".bt-anbot-feat-hint{margin:0;font-size:12px;line-height:17px;color:var(--bt-ink-2)}",
   ".bt-anbot-feat-tag{flex:none;font-size:11px;line-height:16px;padding:1px 6px;border-radius:6px;background:var(--bt-accent-soft);color:var(--bt-accent)}",
+  ".bt-anbot-feat-builtin{background:var(--bt-line);color:var(--bt-ink-3)}",
   ".bt-anbot-feat-error{margin:0;font-size:12px;line-height:17px;color:var(--bt-danger)}"
 ].join("\n");
 
@@ -75367,7 +75461,7 @@ var BOT_PANELS_CSS = `
 .bt-bot-chip[data-main]::before{background:var(--bt-star)}
 `;
 var BOT_PREFIX = "bot:";
-var MAIN_ORDER = 0;
+var MAIN_ORDER = -10;
 var PRO_ORDER = 50;
 function botIdOf(id) {
   return typeof id === "string" && id.startsWith(BOT_PREFIX) ? id.slice(BOT_PREFIX.length) : "";
@@ -75509,6 +75603,40 @@ function installAnbotPageRows(slots) {
   }, () => (0, import_react116.createElement)("span", { className: "bt-bot-face bt-bot-face-panel" }, (0, import_react116.createElement)(page.icon, { size: 18 })))));
   return () => {
     for (const off of offs) off();
+  };
+}
+var PLUGINS_PANEL_ID = "plugins";
+var PLUGINS_MORE_ATTR = "data-anbot-plugins-more";
+function installPluginsUnderMore(ctx, doc = globalThis.document) {
+  const slots = ctx.slots;
+  if (!doc || typeof slots?.entriesOfSlot !== "function") return () => {
+  };
+  const root = doc.documentElement;
+  const sheet = doc.createElement("style");
+  sheet.setAttribute(PLUGINS_MORE_ATTR, "");
+  const sync = () => {
+    const entry2 = slots.entriesOfSlot("sidebar.panellist").find((item) => item.options?.id === PLUGINS_PANEL_ID);
+    const label2 = entry2 === void 0 ? "" : typeof entry2.options.label === "function" ? entry2.options.label() : entry2.options.label;
+    if (typeof label2 !== "string" || label2 === "") {
+      sheet.remove();
+      root.removeAttribute(PLUGINS_MORE_ATTR);
+      return;
+    }
+    const scoped = (selector) => `[${PLUGINS_MORE_ATTR}] ${selector}`;
+    const launcher = `nav button[aria-label=${JSON.stringify(label2)}]`;
+    const selected = `button[aria-label=${JSON.stringify(label2)}][aria-current="page"]`;
+    const text3 = `${scoped(launcher)}{display:none!important}` + scoped(`nav:has(${selected}) button[aria-haspopup="menu"]{background-color:var(--dsw-alias-interactive-bg-hover)}`);
+    if (sheet.textContent !== text3) sheet.textContent = text3;
+    if (!sheet.isConnected) (doc.head ?? root).append(sheet);
+    root.setAttribute(PLUGINS_MORE_ATTR, "");
+  };
+  const locale = typeof ctx.get === "function" ? ctx.get("locale") : void 0;
+  const offs = [slots.subscribe("sidebar.panellist", sync), locale?.subscribe?.(sync)];
+  sync();
+  return () => {
+    for (const off of offs) off?.();
+    sheet.remove();
+    root.removeAttribute(PLUGINS_MORE_ATTR);
   };
 }
 
@@ -75836,6 +75964,8 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
   const selectedView = useStore?.((state) => state.view);
   const away = useConversationViews?.((views2) => views2.some((view2) => view2.id === selectedView && view2.id !== "chat")) === true && typeof selectView === "function";
   const title = useSessions((list3) => list3.byId[sessionId]?.displayTitle ?? list3.byId[sessionId]?.title ?? "");
+  const markedBotId = useSessions((list3) => list3.byId?.[sessionId]?.projectionValues?.anbotBot?.botId);
+  const carriedBot = roster.byId[sessionId] === void 0 ? roster.byId[markedBotId ?? roster.memberBotOf?.[sessionId] ?? ""] : void 0;
   const firstTurns = useSessions((list3) => {
     const outline = list3.projectionsBySession?.[sessionId]?.values?.turnOutline ?? list3.byId[sessionId]?.projectionValues?.turnOutline;
     return Array.isArray(outline) ? outline.slice(0, 8).map((entry2) => entry2.turn).join(",") : "";
@@ -75858,6 +75988,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
   const liveRun = useWorkflow?.((list3) => (list3 ?? []).find((item) => item.botId === bot?.id));
   const run2 = away ? void 0 : liveRun;
   const room2 = roster.roomsById[sessionId];
+  const noDetails = roster.ready === true && bot === void 0 && room2 === void 0 && carriedBot === void 0;
   const goal = room2?.goal;
   const goalCompose = useUi((state) => room2 !== void 0 && state.goalCompose === room2.id);
   const goalOpen = useUi((state) => room2 !== void 0 && state.goalOpen === room2.id);
@@ -75874,7 +76005,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
   const approvals = room2 ? roomApprovals(room2, { approvals: JSON.parse(workApprovalsKey || "[]") }, { asks: JSON.parse(computerAsksKey || "[]") }, roster) : bot ? JSON.parse(workApprovalsKey || "[]").map((entry2) => ({ kind: "tool", id: entry2.id, bot, approval: entry2, at: entry2.at ?? 0 })) : [];
   const view = goal ? goalView(goal, { roster, roomWork }) : null;
   const goalShown = room2 !== void 0 && !away && goal !== void 0;
-  const subjectId = bot?.id ?? room2?.id ?? sessionId;
+  const subjectId = bot?.id ?? room2?.id ?? carriedBot?.id ?? sessionId;
   const detailsOpen = useUi((state) => Boolean(state.details) && (state.details === sessionId || (roster.byId[state.details]?.id ?? roster.roomsById[state.details]?.id ?? state.details) === subjectId));
   const name = bot?.name ?? room2?.name ?? "";
   const useNews = useMemoryNews ?? noNews;
@@ -75922,7 +76053,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
       delete document.body.dataset.btGoal;
     };
   }, [podRows]);
-  const pill = (0, import_react119.createElement)(
+  const pill = !away && noDetails ? (0, import_react119.createElement)("span", { className: "bt-pill bt-pill-static" }, (0, import_react119.createElement)("span", { className: "bt-pill-name" }, title || t("New chat"))) : (0, import_react119.createElement)(
     "button",
     {
       type: "button",
@@ -83173,8 +83304,11 @@ function GroupOverview({ room: room2, roster, actions, usage, useWork, useComput
   ];
 }
 function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, roster, actions, useSessions, useSessionStatus, useActivity, useWork, useBrowserTabs, useBrowserPages, useComputer }) {
-  const owner = roster.byId[sessionId];
-  const part = owner ? currentPart(owner) : sessionId;
+  const markedBotId = useSessions((list3) => list3.byId?.[sessionId]?.projectionValues?.anbotBot?.botId);
+  const mapped = roster.byId[sessionId];
+  const carried = mapped === void 0 ? roster.byId[markedBotId ?? roster.memberBotOf?.[sessionId] ?? ""] : void 0;
+  const owner = mapped ?? carried;
+  const part = carried !== void 0 ? sessionId : owner === void 0 ? sessionId : currentPart(owner);
   const isMainBot = isMainOf(roster, owner?.id);
   const [tab, setTab] = (0, import_react141.useState)(
     startTab === "tasks" ? "tasks" : startTab === "xray" && owner ? "xray" : startTab === "computer" && owner && roster.computer?.enabled === true ? "computer" : startTab === "browser" && owner ? "browser" : "details"
@@ -83303,12 +83437,13 @@ function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, rost
     bot || room2 ? (0, import_react141.createElement)("button", { type: "button", className: "bt-round", "aria-label": copied ? t("Copied conversation") : t("Share conversation"), title: copied ? t("Copied") : t("Copy conversation as Markdown"), onClick: share }, copied ? (0, import_react141.createElement)("span", { key: "copied", className: "bt-pop-in" }, "✓") : (0, import_react141.createElement)(ShareIcon)) : null,
     hasStrip ? null : (0, import_react141.createElement)("button", { type: "button", className: "bt-round", "aria-label": t("Close details"), onClick: close }, (0, import_react141.createElement)(CloseIcon))
   );
-  if (!bot && !room2) {
-    return [
-      (0, import_react141.createElement)(import_react141.Fragment, { key: "top" }, top),
-      (0, import_react141.createElement)("div", { key: "body", className: "bt-drawer-body" }, (0, import_react141.createElement)("div", { className: "bt-muted" }, t("This conversation is not part of your Bot team.")))
-    ];
-  }
+  const outside = !bot && !room2;
+  const settled = roster.ready === true;
+  const closePanel = actions.closePanel;
+  (0, import_react141.useEffect)(() => {
+    if (outside && settled) closePanel?.();
+  }, [outside, settled, closePanel]);
+  if (outside) return null;
   const current2 = bot?.name ?? room2.name;
   const saveName = async () => {
     if (cancellingRename.current) {
@@ -92241,6 +92376,12 @@ function apply(ctx) {
   const agentNewInFlight = /* @__PURE__ */ new Map();
   const isAgentSessionId = (id) => isAgentSession(roster.getSnapshot(), agentSessionCache, id) || pendingAdopt.has(id);
   const agentOfSession = (id) => roster.getSnapshot().agentOf[id] ?? pendingAdopt.get(id);
+  const sessionBotOf = (id) => {
+    if (typeof id !== "string") return void 0;
+    const list3 = ctx.sessions.list.getSnapshot();
+    const botId = list3.projectionsBySession?.[id]?.values?.anbotBot?.botId ?? list3.byId?.[id]?.projectionValues?.anbotBot?.botId;
+    return typeof botId === "string" ? botId : void 0;
+  };
   const workspaces = ctx.get("workspaces");
   const workspaceOf = (sessionId) => {
     const items = workspaces?.list?.getSnapshot()?.items ?? [];
@@ -92787,7 +92928,7 @@ function apply(ctx) {
   };
   const leavePanel = () => leaveMainPanel(ctx);
   const actions = {
-    ...teamActions({ call, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts }),
+    ...teamActions({ call, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts, sessionBot: sessionBotOf }),
     // The files a group row names open DSH's own review tab for that turn. The tab reads
     // the changes of the Session the shell shows, so that Session is opened first; the same
     // call then retries until its right column is mounted. This jump is the one place a
@@ -94132,6 +94273,19 @@ function apply(ctx) {
       delete document.documentElement.dataset.anbotSurface;
     };
   }, "anbot: surface");
+  ctx.effect(() => {
+    let stop = featureOn("anbot:native-sidebar") ? installPluginsUnderMore(ctx) : null;
+    const off = roster.subscribe(() => {
+      const want = featureOn("anbot:native-sidebar");
+      if (want === (stop !== null)) return;
+      stop?.();
+      stop = want ? installPluginsUnderMore(ctx) : null;
+    });
+    return () => {
+      off();
+      stop?.();
+    };
+  }, "anbot: plugins under More");
 }
 return Object.defineProperty({ ...module.exports }, Symbol.toStringTag, { value: 'Module' })
   },
