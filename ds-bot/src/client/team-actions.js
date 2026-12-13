@@ -10,13 +10,14 @@ import { chatOfSession } from '../features/composer/client.draft-keep.js'
 export function teamActions({ call, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts, sessionBot }) {
   // A memory is a Bot's or a group chat's; both are opened by id.
   const memoryOf = id => (roster.getSnapshot().roomsById[id] ? { roomId: id } : { botId: id })
-  // Who the panel can be about: a Bot (its own chat by roster id, or a Session that
-  // carries the Bot), or a group chat. Any other conversation has no details: the
-  // panel neither opens for it nor follows the main view onto it (D-232). Until the
-  // roster has arrived nothing is known to be outside the team.
+  // Who the panel can be about: a Bot (its own chat by roster id, a Session that
+  // carries the Bot, or a group member's Session its room lists), or a group chat. Any
+  // other conversation has no details: the panel neither opens for it nor follows the
+  // main view onto it (D-232). Until the roster has arrived nothing is known to be
+  // outside the team.
   const subjectOf = (snap, id) => snap.byId?.[id]?.id
     ?? snap.roomsById?.[id]?.id
-    ?? snap.byId?.[sessionBot?.(id) ?? '']?.id
+    ?? snap.byId?.[sessionBot?.(id) ?? snap.memberBotOf?.[id] ?? '']?.id
     ?? (snap.ready === true ? null : id)
   const closedPanel = state => (state.details
     ? { ...state, details: null, view: 'details', renaming: false, tab: null, side: null, task: null, run: null }

@@ -258,11 +258,16 @@ function GroupOverview({ room, roster, actions, usage, useWork, useComputer, ope
 }
 
 function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, roster, actions, useSessions, useSessionStatus, useActivity, useWork, useBrowserTabs, useBrowserPages, useComputer }) {
-  // A Bot's own chat is found by id. A Session the Bot works in (a background task, a
-  // later part) carries the Bot instead, and the panel is that Bot's for it.
+  // A Bot's own chat is found by id, like the Sessions the roster maps to the Bot (an
+  // earlier part, a background task); they read from where the chat is now. A Session that
+  // only carries the Bot does not map to it: one marked since the Bot could be recorded on
+  // a Session, or a group member's listed by its room. The panel is that Bot's for it and
+  // reads from the Session itself.
   const markedBotId = useSessions(list => list.byId?.[sessionId]?.projectionValues?.anbotBot?.botId)
-  const owner = roster.byId[sessionId] ?? roster.byId[markedBotId ?? '']
-  const part = owner?.id === sessionId ? currentPart(owner) : sessionId
+  const mapped = roster.byId[sessionId]
+  const carried = mapped === undefined ? roster.byId[markedBotId ?? roster.memberBotOf?.[sessionId] ?? ''] : undefined
+  const owner = mapped ?? carried
+  const part = carried !== undefined ? sessionId : owner === undefined ? sessionId : currentPart(owner)
   const isMainBot = isMainOf(roster, owner?.id)
   const [tab, setTab] = useState(
     startTab === 'tasks' ? 'tasks'

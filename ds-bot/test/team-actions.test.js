@@ -144,9 +144,9 @@ test('computerAppAnswer refreshes team state and approval island stays mutually 
 
 // #314 (D-232): a conversation that is no Bot's and no group's has no details panel.
 // `sessionBot` names the Bot a Session carries when the Session is not the Bot's own id.
-function panelBench(sessionBot, ready = true) {
+function panelBench(sessionBot, ready = true, memberBotOf = {}) {
   const ui = createSource({ settings: null, menu: null, palette: null, newChat: null })
-  const roster = createSource({ ready, byId: { anbot: { id: 'anbot', name: 'Anbot' } }, roomsById: { g: { id: 'g', name: 'Writers' } } })
+  const roster = createSource({ ready, byId: { anbot: { id: 'anbot', name: 'Anbot' } }, roomsById: { g: { id: 'g', name: 'Writers' } }, memberBotOf })
   const actions = teamActions({ call: async () => ({}), after: promise => promise, partFor: id => id, roster, ui, sessionBot })
   return { actions, ui, roster }
 }
@@ -188,11 +188,23 @@ test('a Session that carries no Bot and is no Bot\'s own closes the panel', () =
   assert.equal(ui.getSnapshot().details, null)
 })
 
+test('a group member\'s Session made before it carried the Bot is found from its room', () => {
+  const { actions, ui } = panelBench(undefined, true, { 'member-1': 'anbot' })
+  actions.toggleDetails('anbot')
+  // The panel follows onto it, as onto a Session that carries the Bot.
+  actions.followPanel('member-1')
+  assert.equal(ui.getSnapshot().details, 'member-1')
+  actions.followPanel('member-left')
+  assert.equal(ui.getSnapshot().details, null, 'a member Session whose Bot left the team is no Bot\'s')
+})
+
 test('before the roster has arrived no conversation is held to be outside the team', () => {
   const { actions, ui, roster } = panelBench(undefined, false)
-  actions.showDetails('anbot')
-  assert.equal(ui.getSnapshot().details, 'anbot', 'the Bot\'s record may still be on its way')
+  actions.showDetails('plain')
+  assert.equal(ui.getSnapshot().details, 'plain', 'the Bot\'s record may still be on its way')
+  actions.followPanel('another')
+  assert.equal(ui.getSnapshot().details, 'another')
   roster.set({ ready: true, byId: {}, roomsById: {} })
-  actions.followPanel('plain')
+  actions.followPanel('third')
   assert.equal(ui.getSnapshot().details, null)
 })

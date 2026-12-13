@@ -240,6 +240,43 @@ test('a Session that carries the Bot shows that Bot, not a notice', () => {
   assert.ok(textOf(body).includes('Chief'))
 })
 
+// What the tab bodies read from, as the Bot's other views do: the Bot's current part for
+// its own chat and for the Sessions the roster maps to it (an earlier part, a background
+// task), as before #314; a Session that only carries the Bot reads from itself.
+const xrayPart = (sessionId, { sessions = {}, liveRoster = roster } = {}) => {
+  queued.length = 0
+  const tree = DetailsDrawer({
+    sessionId, roster: { ...liveRoster, ready: true }, actions: { closePanel() {} }, startTab: 'xray',
+    useSessions: hook({ byId: sessions }), useSessionStatus: hook(new Map()), useActivity: hook({}),
+    useWork: hook({ bots: {}, approvals: [] }), useBrowserTabs: hook({}), useBrowserPages: hook({}),
+  })
+  const find = (node) => {
+    if (Array.isArray(node)) return node.map(find).filter(found => found !== undefined)[0]
+    if (node === null || typeof node !== 'object') return undefined
+    // The worktree card takes the part; the stand-in keeps no element keys.
+    if (typeof node.props?.followRestore === 'function') return node.props.sessionId
+    for (const child of [node.children ?? []].flat(Infinity)) {
+      const found = find(child)
+      if (found !== undefined) return found
+    }
+    return undefined
+  }
+  return find(tree.type(tree.props))
+}
+
+test('the tab bodies read the Bot\'s current part for its chat and its mapped Sessions, and a Session that only carries the Bot from itself', () => {
+  const chief = { id: 'a', name: 'Chief', sessionId: 'a-now' }
+  const live = { ...roster, byId: { a: chief, 'a-old': chief, 'task-1': chief } }
+  assert.equal(xrayPart('a', { liveRoster: live }), 'a-now')
+  assert.equal(xrayPart('a-old', { liveRoster: live }), 'a-now', 'an earlier part reads from where the chat is now, as before')
+  assert.equal(xrayPart('task-1', { liveRoster: live }), 'a-now', 'a background task the roster maps to the Bot, as before')
+  const mark = { projectionValues: { anbotBot: { botId: 'a', name: 'Chief' } } }
+  assert.equal(xrayPart('task-1', { liveRoster: live, sessions: { 'task-1': mark } }), 'a-now', 'a Session the roster maps to the Bot reads as before, mark or not')
+  assert.equal(xrayPart('member-1', { liveRoster: live, sessions: { 'member-1': mark } }), 'member-1', 'a Session that only carries the Bot reads from itself')
+  const listed = { ...live, memberBotOf: { 'member-1': 'a' } }
+  assert.equal(xrayPart('member-1', { liveRoster: listed }), 'member-1', 'and so does a group member\'s Session its room lists')
+})
+
 // The group's Goal buttons act on `room.id`, never on the Session the header shows:
 // a folder change moves the group's own Session to a fresh part.
 const buttonsOf = (node, out = []) => {

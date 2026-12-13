@@ -28185,7 +28185,7 @@ function createSource(initial) {
 var heldCardKey = (kind, requestId) => JSON.stringify([kind, requestId]);
 
 // src/features/reply-view/client/sources.js
-var EMPTY_ROSTER = { revision: -1, mainBotId: null, mainBotIds: [], bots: [], rooms: [], agents: [], sections: [], exchangeTurns: {}, questions: {}, views: {}, btwCards: {}, sideChats: {}, learning: {}, secrets: [], capabilities: [], capabilityStatuses: {}, phone: null, secretRequests: {}, connectorRequests: {}, mailRequests: {}, models: [], defaultModel: null, modelsKey: null, prefs: {}, proposals: {}, byId: {}, roomsById: {}, agentsById: {}, agentOf: {}, ready: false };
+var EMPTY_ROSTER = { revision: -1, mainBotId: null, mainBotIds: [], bots: [], rooms: [], agents: [], sections: [], exchangeTurns: {}, questions: {}, views: {}, btwCards: {}, sideChats: {}, learning: {}, secrets: [], capabilities: [], capabilityStatuses: {}, phone: null, secretRequests: {}, connectorRequests: {}, mailRequests: {}, models: [], defaultModel: null, modelsKey: null, prefs: {}, proposals: {}, byId: {}, roomsById: {}, agentsById: {}, agentOf: {}, memberBotOf: {}, ready: false };
 var isMainOf = (roster, id) => id !== void 0 && (roster.mainBotIds ?? []).includes(id);
 function indexRoster(value) {
   const byId = {};
@@ -28194,8 +28194,12 @@ function indexRoster(value) {
     for (const id of [...bot.parts ?? [], ...tasks, bot.sessionId ?? bot.id, bot.id]) byId[id] = bot;
   }
   const roomsById = {};
+  const memberBotOf = {};
   for (const room2 of value.rooms) {
     for (const id of [room2.id, room2.sessionId, ...room2.ownParts ?? []]) roomsById[id] = room2;
+    for (const [sessionId, botId] of Object.entries(room2.sessionBots ?? {})) {
+      if (byId[botId] !== void 0) memberBotOf[sessionId] = botId;
+    }
   }
   const agentsById = {};
   const agentOf = {};
@@ -28203,7 +28207,7 @@ function indexRoster(value) {
     agentsById[agent.id] = agent;
     for (const sessionId of agent.sessions ?? []) agentOf[sessionId] = agent.id;
   }
-  return { ...value, agents: value.agents ?? [], sections: value.sections ?? [], byId, roomsById, agentsById, agentOf, ready: true };
+  return { ...value, agents: value.agents ?? [], sections: value.sections ?? [], byId, roomsById, agentsById, agentOf, memberBotOf, ready: true };
 }
 function withGrades(roster, grades = {}) {
   if (!roster?.ready || !Array.isArray(roster.bots)) return null;
@@ -28315,6 +28319,14 @@ function migrateStorage(storage = globalThis.localStorage) {
 
 // src/shared/chat-of-session.js
 var currentPart = (bot) => bot.sessionId ?? bot.id;
+function memberBotsOf(sessions, segments) {
+  const bots = {};
+  for (const [botId, sessionId] of Object.entries(sessions ?? {})) bots[sessionId] = botId;
+  for (const [botId, list3] of Object.entries(segments ?? {})) {
+    for (const segment of list3 ?? []) bots[segment.sessionId] = botId;
+  }
+  return bots;
+}
 function chatOfSession(roster, sessionId) {
   if (typeof sessionId !== "string" || sessionId === "") return void 0;
   const bots = Object.values(roster?.byId ?? {});
@@ -28479,7 +28491,7 @@ function forgetKeptFiles() {
 // src/client/team-actions.js
 function teamActions({ call: call2, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts, sessionBot }) {
   const memoryOf2 = (id) => roster.getSnapshot().roomsById[id] ? { roomId: id } : { botId: id };
-  const subjectOf = (snap, id) => snap.byId?.[id]?.id ?? snap.roomsById?.[id]?.id ?? snap.byId?.[sessionBot?.(id) ?? ""]?.id ?? (snap.ready === true ? null : id);
+  const subjectOf = (snap, id) => snap.byId?.[id]?.id ?? snap.roomsById?.[id]?.id ?? snap.byId?.[sessionBot?.(id) ?? snap.memberBotOf?.[id] ?? ""]?.id ?? (snap.ready === true ? null : id);
   const closedPanel = (state) => state.details ? { ...state, details: null, view: "details", renaming: false, tab: null, side: null, task: null, run: null } : state;
   let pastes = 0;
   const pasteState = (state, sessionId, blocks) => ({ ...state, paste: { ...state.paste, [sessionId]: blocks } });
@@ -30577,7 +30589,7 @@ html[data-bt-collapsing] [class*="_frame"]:has(>[class*="_sidebarCol"]){transiti
 .bt-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;min-width:0;height:40px;padding:7.5px 13.5px 7.5px 7.5px;border-radius:999px;background:var(--bt-glass-bg);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:.5px solid var(--bt-glass-rim);box-shadow:var(--bt-glass-shadow);color:var(--bt-ink);font-family:inherit;font-size:14px;line-height:20px;cursor:pointer;max-width:70%;box-sizing:border-box;transition:background-color .12s ease,transform ${SPRING_TAP.duration}ms ${SPRING_TAP.easing}}
 .bt-pill:hover{background:color-mix(in srgb,var(--bt-ink) 5%,var(--bt-glass-bg))}
 .bt-pill:active{transform:scale(.965)}
-.bt-pill:disabled{pointer-events:none;cursor:default}
+.bt-pill-static{pointer-events:none;cursor:default}
 .bt-pill-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
 .bt-pill-role{min-width:0;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--bt-ink-2)}
 @media(max-width:760px){.bt-pill-role{display:none}}
@@ -75871,6 +75883,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
   const away = useConversationViews?.((views2) => views2.some((view2) => view2.id === selectedView && view2.id !== "chat")) === true && typeof selectView === "function";
   const title = useSessions((list3) => list3.byId[sessionId]?.displayTitle ?? list3.byId[sessionId]?.title ?? "");
   const markedBotId = useSessions((list3) => list3.byId?.[sessionId]?.projectionValues?.anbotBot?.botId);
+  const carriedBot = roster.byId[sessionId] === void 0 ? roster.byId[markedBotId ?? roster.memberBotOf?.[sessionId] ?? ""] : void 0;
   const firstTurns = useSessions((list3) => {
     const outline = list3.projectionsBySession?.[sessionId]?.values?.turnOutline ?? list3.byId[sessionId]?.projectionValues?.turnOutline;
     return Array.isArray(outline) ? outline.slice(0, 8).map((entry2) => entry2.turn).join(",") : "";
@@ -75893,7 +75906,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
   const liveRun = useWorkflow?.((list3) => (list3 ?? []).find((item) => item.botId === bot?.id));
   const run2 = away ? void 0 : liveRun;
   const room2 = roster.roomsById[sessionId];
-  const noDetails = roster.ready === true && bot === void 0 && room2 === void 0 && typeof markedBotId !== "string";
+  const noDetails = roster.ready === true && bot === void 0 && room2 === void 0 && carriedBot === void 0;
   const goal = room2?.goal;
   const goalCompose = useUi((state) => room2 !== void 0 && state.goalCompose === room2.id);
   const goalOpen = useUi((state) => room2 !== void 0 && state.goalOpen === room2.id);
@@ -75910,7 +75923,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
   const approvals = room2 ? roomApprovals(room2, { approvals: JSON.parse(workApprovalsKey || "[]") }, { asks: JSON.parse(computerAsksKey || "[]") }, roster) : bot ? JSON.parse(workApprovalsKey || "[]").map((entry2) => ({ kind: "tool", id: entry2.id, bot, approval: entry2, at: entry2.at ?? 0 })) : [];
   const view = goal ? goalView(goal, { roster, roomWork }) : null;
   const goalShown = room2 !== void 0 && !away && goal !== void 0;
-  const subjectId = bot?.id ?? room2?.id ?? markedBotId ?? sessionId;
+  const subjectId = bot?.id ?? room2?.id ?? carriedBot?.id ?? sessionId;
   const detailsOpen = useUi((state) => Boolean(state.details) && (state.details === sessionId || (roster.byId[state.details]?.id ?? roster.roomsById[state.details]?.id ?? state.details) === subjectId));
   const name = bot?.name ?? room2?.name ?? "";
   const useNews = useMemoryNews ?? noNews;
@@ -75958,17 +75971,16 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
       delete document.body.dataset.btGoal;
     };
   }, [podRows]);
-  const pill = (0, import_react119.createElement)(
+  const pill = !away && noDetails ? (0, import_react119.createElement)("span", { className: "bt-pill bt-pill-static" }, (0, import_react119.createElement)("span", { className: "bt-pill-name" }, title || t("New chat"))) : (0, import_react119.createElement)(
     "button",
     {
       type: "button",
       className: "bt-pill",
       "aria-expanded": away ? void 0 : detailsOpen,
       "data-memory": memoryNotice ? "updated" : void 0,
-      disabled: !away && !memoryNotice && noDetails,
-      "aria-label": away ? t("Back to chat") : memoryNotice ? t("Memory updated. Open {name}'s memory", { name: roster.byId[changed]?.name ?? name }) : noDetails ? void 0 : t("View conversation details"),
+      "aria-label": away ? t("Back to chat") : memoryNotice ? t("Memory updated. Open {name}'s memory", { name: roster.byId[changed]?.name ?? name }) : t("View conversation details"),
       title: away ? name : bot?.role ? `${name} · ${bot.role}` : void 0,
-      onClick: () => away ? selectView("chat") : memoryNotice ? actions.openMemory(changed) : noDetails ? void 0 : actions.toggleDetails(sessionId)
+      onClick: () => away ? selectView("chat") : memoryNotice ? actions.openMemory(changed) : actions.toggleDetails(sessionId)
     },
     bot ? (0, import_react119.createElement)(BotAvatar, { bot, size: 24, state: botState(running, doing, roster.questions?.[currentPart(bot)] !== void 0), badge: false }) : room2 ? (0, import_react119.createElement)(RoomAvatar, { room: room2, roster, size: 24 }) : null,
     goalShown ? (0, import_react119.createElement)(
@@ -75980,7 +75992,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
     !away && bot?.role ? (0, import_react119.createElement)("span", { className: "bt-pill-role" }, bot.role) : null,
     goalShown && view?.number !== void 0 ? (0, import_react119.createElement)("span", { className: "bt-pill-count" }, `${view.number}/${view.count}`) : null,
     (0, import_react119.createElement)(MemoryNotice, { shown: memoryNotice }),
-    !away && noDetails ? null : (0, import_react119.createElement)("span", { className: "bt-pill-go", "aria-hidden": true }, (0, import_react119.createElement)(GoArrow))
+    (0, import_react119.createElement)("span", { className: "bt-pill-go", "aria-hidden": true }, (0, import_react119.createElement)(GoArrow))
   );
   const approvalPod = showApprovals ? (0, import_react119.createElement)(ApprovalIslandPod, { approvals: standaloneApprovals, open: approvalOpen, room: room2, targetId: approvalTargetId, actions }) : null;
   const taskPod = showTasks ? (0, import_react119.createElement)(TaskIslandPod, { bot, room: room2, roster, tasks: chatTasks, approvals: taskApprovals, open: taskDeckOpen, focusTaskId: taskDeckState?.taskId ?? null, targetId: approvalTargetId, actions }) : null;
@@ -83211,8 +83223,10 @@ function GroupOverview({ room: room2, roster, actions, usage, useWork, useComput
 }
 function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, roster, actions, useSessions, useSessionStatus, useActivity, useWork, useBrowserTabs, useBrowserPages, useComputer }) {
   const markedBotId = useSessions((list3) => list3.byId?.[sessionId]?.projectionValues?.anbotBot?.botId);
-  const owner = roster.byId[sessionId] ?? roster.byId[markedBotId ?? ""];
-  const part = owner?.id === sessionId ? currentPart(owner) : sessionId;
+  const mapped = roster.byId[sessionId];
+  const carried = mapped === void 0 ? roster.byId[markedBotId ?? roster.memberBotOf?.[sessionId] ?? ""] : void 0;
+  const owner = mapped ?? carried;
+  const part = carried !== void 0 ? sessionId : owner === void 0 ? sessionId : currentPart(owner);
   const isMainBot = isMainOf(roster, owner?.id);
   const [tab, setTab] = (0, import_react141.useState)(
     startTab === "tasks" ? "tasks" : startTab === "xray" && owner ? "xray" : startTab === "computer" && owner && roster.computer?.enabled === true ? "computer" : startTab === "browser" && owner ? "browser" : "details"

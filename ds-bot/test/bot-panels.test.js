@@ -327,6 +327,43 @@ test('the plugins launcher is left alone without the slots service', () => {
   stop()
 })
 
+const launcherContext = label => ({
+  slots: {
+    entriesOfSlot: name => (name === 'sidebar.panellist' ? [{ options: { id: 'plugins', order: 0, label } }] : []),
+    subscribe: () => () => {},
+  },
+  get: () => undefined,
+})
+
+test('a launcher label with quotes or backslashes stays one selector and adds no rule', () => {
+  document.head.innerHTML = ''
+  document.body.innerHTML = '<nav><div></div><div><button aria-label="自动化任务">自动化任务</button></div></nav>'
+  const label = '插件 "Pro" v2\\beta'
+  const row = document.createElement('button')
+  row.setAttribute('aria-label', label)
+  document.querySelector('nav > div').append(row)
+  const stop = installPluginsUnderMore(launcherContext(label))
+  assert.equal(document.querySelector('style[data-anbot-plugins-more]').sheet.cssRules.length, 2)
+  assert.equal(window.getComputedStyle(row).display, 'none')
+  assert.notEqual(window.getComputedStyle(document.querySelector('nav button[aria-label="自动化任务"]')).display, 'none')
+  stop()
+})
+
+test('「更多」 shows the launcher as selected while its page is open, and only in its own list', () => {
+  document.head.innerHTML = ''
+  document.body.innerHTML = '<nav><div><button aria-label="插件">插件</button></div><button aria-haspopup="menu">更多</button></nav>'
+    + '<nav><button aria-haspopup="menu">另一个</button></nav>'
+  const menu = document.querySelector('nav button[aria-haspopup="menu"]')
+  const other = document.querySelector('nav:last-of-type button')
+  const token = 'var(--dsw-alias-interactive-bg-hover)'
+  const stop = installPluginsUnderMore(launcherContext('插件'))
+  assert.notEqual(window.getComputedStyle(menu).backgroundColor, token, 'another page is open')
+  document.querySelector('nav button[aria-label="插件"]').setAttribute('aria-current', 'page')
+  assert.equal(window.getComputedStyle(menu).backgroundColor, token)
+  assert.notEqual(window.getComputedStyle(other).backgroundColor, token, 'a menu button of another list is left alone')
+  stop()
+})
+
 test('the plugins launcher follows the native-sidebar switch in either mode', () => {
   const source = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
   const effect = source.slice(source.indexOf("'anbot: plugins under More'") - 520, source.indexOf("'anbot: plugins under More'"))
