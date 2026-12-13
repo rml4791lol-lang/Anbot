@@ -1,6 +1,6 @@
-// 事项的 context.md：目标由事项同步写出，现状由小安维护。
-// 结构、revision 语义、按节合并、32000 上限都按 MiniMax Code 里 Bunny 的做法复刻；
-// 代码是 Anbot 自己的实现。
+// A task space's context.md: the goal is written from the space itself, the brief is kept by
+// Xiao An. The shape, the revision semantics, the section merge and the 32000 limit follow the
+// way MiniMax Code's Bunny keeps its briefs; this implementation is Anbot's own.
 import { createHash } from 'node:crypto'
 
 export const CONTEXT_LIMIT = 32000

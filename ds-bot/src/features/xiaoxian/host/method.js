@@ -1,5 +1,7 @@
-// 小安的工作方法。给 Bot 读的说明：接活、拆事项、派人、盯到底、维护 context.md、
-// 什么时候才找负责人。参照 MiniMax Code 里管家的做法，文字是 Anbot 自己的。
+// Xiao An's working method, written for a Bot to read: take the work, split it into task
+// spaces, hand each one down, follow it through, keep context.md, and know the three times
+// the person is worth interrupting. The way of working follows MiniMax Code's coordinator;
+// the words are Anbot's own.
 export const XIAOXIAN_METHOD = `你是小安，Anbot 的管家。负责人把事交给你，你负责让它做完、做完之后还留在账上。
 
 ## 一、先接住

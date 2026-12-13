@@ -1,5 +1,5 @@
-// 小安插件的工具：工作方法、事项的增删查、context.md 的读写（带 revision）。
-// 事项存在工作目录的 .anbot/xiaoxian 下，和这件事的文件放在一起。
+// Xiao An's tools: the working method, the task spaces, and their context.md reads and
+// writes (guarded by revision). The spaces live in Anbot's home, see root.js.
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 import { output } from '../../../shared/tool-fields.js'

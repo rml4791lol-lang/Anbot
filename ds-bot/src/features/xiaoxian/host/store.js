@@ -1,5 +1,6 @@
-// 事项的存放：一份 index.json 记名字和目标，每个事项一个目录，里面是 context.md。
-// 写入带 revision，revision 过期就拒绝并把当前内容带回去。
+// Where the task spaces live: one index.json for names and goals, one directory per space
+// holding its context.md. A write carries the revision it read; a stale one is refused with
+// the current text returned so the writer can reload.
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -14,7 +15,7 @@ import {
   renderContext,
 } from './space-context.js'
 
-// 列表里的一行摘要：摘要里第一行不是标题的内容。
+// The one line a list row shows: the first line of the brief that is not a heading.
 function previewOf(summary) {
   const line = String(summary ?? '').split('\n').map(text => text.trim())
     .find(text => text !== '' && !/^#{1,6}\s/.test(text))
@@ -98,7 +99,8 @@ export function createSpaceStore(root) {
       return { summary, revision: contextRevision(summary), goal: parseGoal(text) || space.goal, content: text }
     },
 
-    // 带着 revision 来写；对不上就把当前的 revision 和现状一起带回去。
+    // A write names the revision it read; a stale one comes back with the current revision
+    // and text so the caller can reload and write again.
     writeContext(id, { summary, sections, revision } = {}) {
       const space = requireSpace(id)
       const current = this.readContext(id)

@@ -1,5 +1,5 @@
-// 事项是团队的东西，放在 Anbot 的 home 里，和记忆、头像并排；测试用
-// ANBOT_XIAOXIAN_DIR 把它指到临时目录。
+// Task spaces belong to the team, so they sit in Anbot's home beside memory and avatars.
+// ANBOT_XIAOXIAN_DIR points them elsewhere, which is what the tests use.
 import { join } from 'node:path'
 
 export function xiaoxianRoot(rt) {

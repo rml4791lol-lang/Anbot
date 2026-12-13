@@ -1,4 +1,5 @@
-// 事项面板的宿主端。面板只列、看、改；revision 和 32000 字上限都在 store 里。
+// The host side of the Xiao An panel: list, read, change. The revision rule and the 32000
+// character limit stay in the store.
 import { xiaoxianRoot } from './root.js'
 import { createSpaceStore } from './store.js'
 
