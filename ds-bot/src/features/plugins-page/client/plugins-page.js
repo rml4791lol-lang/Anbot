@@ -66,7 +66,7 @@ function installCommandFor(plugin) {
   return `dsh plugin add ${value}`
 }
 
-function localizedField(plugin, field) {
+export function localizedField(plugin, field) {
   const lang = String(language?.() ?? 'en').toLowerCase()
   const locales = plugin.locales
   if (locales && typeof locales === 'object') {

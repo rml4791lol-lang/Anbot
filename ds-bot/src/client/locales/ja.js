@@ -3929,6 +3929,15 @@ export const JA = {
   "None failed": "失敗なし",
   "One line per finished turn and one digest per day: what failed, what was slow, what filled the context.": "完了したターンごとに 1 行、1 日ごとに 1 件のサマリー：失敗したもの、遅かったもの、コンテキストを埋めたもの。",
   "These lines are the record of what went wrong, and files older than 30 days are removed by the module itself. Nothing here deletes them.": "これらの行は問題があったことの記録です。30 日を過ぎたファイルはモジュール自身が削除します。ここから代わりに削除することはありません。",
+  // Anbot's cards on DSH's own Plugins page (features/plugins-page/client/anbot-cards.js)
+  'Bot team': 'Bot チーム',
+  'Workflows and schedules': 'ワークフローとスケジュール',
+  'No Bots yet.': 'まだ Bot がいません。',
+  'An Anbot feature.': 'Anbot の機能です。',
+  'Could not change this plugin.': 'このプラグインを変更できませんでした。',
+  'Turn an Anbot module off without uninstalling the plugin.': 'Anbot のモジュールをアンインストールせずにオフにできます。',
+  'Features': '機能',
+  'No features yet.': 'まだ機能はありません。',
 }
 
 export const HOST_ERRORS_JA = [
