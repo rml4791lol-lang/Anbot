@@ -102,21 +102,27 @@ folder or extra folder (or the group's folder) is not trusted. It names the fold
 and asks the Bot to have the user approve it. The gate does not block ordinary file
 reads; that is the file policy's job.
 
-## A Main Bot does not do the work
+## A Main Bot works directly
 
 Anbot is the person's only entry (D-039). Anbot hands the work to the 负责人 for
 that domain and tells the user only the result. A 负责人 takes the work from Anbot,
 plans it, `delegate_work`s it to a professional Bot, accepts the result, and reports
 back to Anbot. The user may speak to a 负责人 directly, but that is the exception:
-by default a 负责人 is not driven by the user. Neither Anbot nor a 负责人 executes
-the work. The host holds that line in `ds-bot/src/features/lead/host/lead-execution.js`: the model
-is offered only coordination tools, and the guard refuses any other call, including
-on a background task or an older part. A professional Bot keeps the shell, files,
-browser and its own background tasks, and still cannot talk to the user.
+by default a 负责人 is not driven by the user.
 
-A local-agent CLI keeps tools of its own. A Main Bot's Claude process is not
-pre-approved for the read-only shell, and a CLI action that asks permission is
-refused. A CLI read that never asks is still that CLI's own tool.
+A Main Bot does the small work itself and keeps the tools that do it; specialist work
+still goes to the Bot for that domain (D-237, D-238). #278 built the switch, and
+`anbot:lead-executes` is on by default. The host holds the line in
+`ds-bot/src/features/lead/host/lead-execution.js`: switched off for a Main Bot or for
+the whole team, the model is offered only coordination tools, and the guard refuses
+any other call, including on a background task or an older part. Either way DSH's own
+question tool and the goal tools stay closed to a Main Bot. A professional Bot keeps
+the shell, files, browser and its own background tasks, and still cannot talk to the
+user.
+
+A local-agent CLI keeps tools of its own. While a Main Bot only coordinates, its
+Claude process is not pre-approved for the read-only shell, and a CLI action that
+asks permission is refused. A CLI read that never asks is still that CLI's own tool.
 
 ## A professional Bot never talks with the user
 

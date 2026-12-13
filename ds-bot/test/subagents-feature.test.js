@@ -113,12 +113,19 @@ test('switched on, an executing Bot keeps the delegation tools and the guard let
     assert.ok(!denied('writer').includes(name), `${name} stays in a Bot chat`)
     assert.equal(guard(name, 'writer'), undefined)
   }
-  // A Main Bot still only coordinates: the switch does not make Anbot do the work.
-  assert.match(guard('subagent', 'chief'), /Anbot does not do the work/)
+  // A Main Bot works directly by default (D-238), so the switch opens the tools to it too.
+  assert.equal(guard('subagent', 'chief'), undefined)
   // Nothing else a Bot Session lacks comes back with them.
   assert.ok(denied('writer').includes('ask_user_question'))
   assert.equal(rt.featureEnabledFor('writer', 'anbot:subagents'), true)
   assert.equal(rt.featureEnabledFor('chief', 'anbot:subagents'), true)
+})
+
+test('while a Main Bot only coordinates, the work refusal comes before the open switch', async (t) => {
+  const { agentFor, guard, stop } = await setup({ enabled: { 'anbot:subagents': true, 'anbot:lead-executes': false }, offFor: {} })
+  t.after(stop)
+  await agentFor('chief')
+  assert.match(guard('subagent', 'chief'), /Anbot does not do the work/)
 })
 
 test('switched off for one Bot, only that Bot is masked and refused again', async (t) => {

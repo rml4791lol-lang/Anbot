@@ -16,7 +16,7 @@ const DELEGATION = ['subagent', 'subagent_fork', 'subagent_codex', 'subagent_cla
 const DELEGATION_REFUSAL = 'Bots do not start subagents or teammates. Do the work yourself, or delegate it to another Bot with delegate_work.'
 const WORKFLOW_IN_GROUP = 'Start workflows in your own chat, not in a group chat.'
 
-const team = () => ({
+const team = (plugins) => ({
   version: 1,
   mainBotIds: ['chief'],
   bots: {
@@ -29,15 +29,16 @@ const team = () => ({
   exchangeTurns: {},
   questions: {},
   revision: 1,
+  ...(plugins === undefined ? {} : { plugins }),
 })
 
 // dsh keeps one Agent per Session and fires agent/created, waiting for its listeners,
 // the first time a Session resolves one. restrict() calls are recorded per Session and
 // throw when deny holds throwOn (a name in the Agent's own scope fails the whole list);
 // ctx.on() listeners are recorded per Session too, with their disposal.
-async function setup({ served = ['read', 'ask_user', QUESTION], goals, throwOn } = {}) {
+async function setup({ served = ['read', 'ask_user', QUESTION], goals, throwOn, plugins } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'anbot-blocking-question-'))
-  writeFileSync(join(home, 'state.json'), JSON.stringify(team()))
+  writeFileSync(join(home, 'state.json'), JSON.stringify(team(plugins)))
   const ctx = fakeContext({ services: goals === undefined ? {} : { goals } })
   const agents = new Map()
   const hidden = []
@@ -274,10 +275,10 @@ test('the guard refuses the delegation tools in Bot Sessions only', async (t) =>
   assert.equal(guard('read', 'writer'), undefined)
   assert.equal(guard('message_bot', 'writer'), undefined)
   // A professional Bot's workflow start is gated where it happens (workflow-runs.test.js).
-  // A Main Bot does not run one, and does not read or run a shell: that is the work.
-  assert.match(guard('workflow', 'chief'), /Anbot does not do the work/)
-  assert.match(guard('read', 'chief'), /Anbot does not do the work/)
-  assert.match(guard('bash', 'chief'), /Anbot does not do the work/)
+  // A Main Bot works directly by default (D-238): reading and a shell are its work too.
+  assert.equal(guard('workflow', 'chief'), undefined)
+  assert.equal(guard('read', 'chief'), undefined)
+  assert.equal(guard('bash', 'chief'), undefined)
   assert.equal(guard('workflow', 'room-writer'), WORKFLOW_IN_GROUP)
   assert.equal(guard('workflow', 'plain'), undefined)
 })
@@ -303,7 +304,9 @@ test('a delegation name restrict() cannot mask keeps the other masks and stays r
 // which restrict() and a same-name section cannot reach, so the host assembly hook
 // filters the hidden tools and their guidance sections out of Bot Sessions instead.
 test('Bot Sessions filter the hidden tools and their guidance out of the prompt assembly', async (t) => {
-  const { ctx, rt, agentFor, scopedListeners, stop } = await setup({ served: ['read'] })
+  // The Main Bot only coordinates here (D-238 made working directly the default), so the
+  // work leaves its chat with the hidden tools.
+  const { ctx, rt, agentFor, scopedListeners, stop } = await setup({ served: ['read'], plugins: { enabled: { 'anbot:lead-executes': false } } })
   t.after(stop)
   const chief = await agentFor('chief')
   const member = await agentFor('room-writer')

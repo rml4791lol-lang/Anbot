@@ -7,13 +7,13 @@
   "switch": "anbot:lead-executes",
   "name": "Main Bot works directly",
   "zh": "主 Bot 直接动手",
-  "description": "The Main Bot may read and write files and run commands itself instead of only handing the work to professional Bots. Specialist work still goes to the Bot for that domain. Off by default.",
-  "zhDescription": "主 Bot 可以自己读写文件、跑命令，不再只把活派给专业 Bot；专家域的工作仍然交给对应的 Bot。默认关。",
+  "description": "The Main Bot may read and write files and run commands itself instead of only handing the work to professional Bots. Specialist work still goes to the Bot for that domain. On by default; turn it off for a Main Bot that should only coordinate.",
+  "zhDescription": "主 Bot 可以自己读写文件、跑命令，不再只把活派给专业 Bot；专家域的工作仍然交给对应的 Bot。默认开；想让哪个主 Bot 只做安排，可以按 Bot 关掉。",
   "category": "orchestration",
   "pluginCategory": "productivity",
   "core": true,
   "perBot": true,
-  "defaultEnabled": false,
+  "defaultEnabled": true,
   "also": [],
   "off": []
 }
