@@ -29,7 +29,8 @@ import { installFrameWatch } from './frame-watch.js'
 import { HeaderPill } from './header.js'
 import { STAR_CSS, StarPage, sessionEventsPayload } from '../features/star-map/client.star-page.js'
 import { LEAD_CSS, LeadPage } from '../features/lead/client.lead-page.js'
-import { BOT_CARD_CSS, BotCard } from '../features/ownership/client.bot-card.js'
+import { BOT_CARD_CSS } from '../features/ownership/client.bot-card.js'
+import { BOT_CHAT_CSS, installBotPages } from '../features/ownership/client.bot-chat.js'
 import { watchAgentTerminals } from '../features/local-agents/client.agent-terminals.js'
 import { ComposerPlus, ComposerVoice, DraftKeeper, menuIcons } from '../features/composer/client.composer.js'
 import { CHATS_SOURCE, atSources } from '../features/composer/client.at-menu.js'
@@ -933,11 +934,12 @@ export function apply(ctx) {
       if (panelRegistered(ctx, `lead:${leadId}`)) ctx.layout.selectPanel(`lead:${leadId}`)
       else ctx.layout.selectPanel(null)
     },
-    // A professional Bot's card is a page of the main area; the column's row opens it, and
-    // opens its conversation until the card is registered.
+    // A Bot's card is a page of the main area behind its chat: the chat header and the
+    // old column's row menu open it. The card has its own key now that `bot:<id>` opens
+    // the chat; until the key is registered, the chat is the safe place to land.
     openBot: (botId) => {
       if (typeof botId !== 'string' || botId === '') return
-      if (panelRegistered(ctx, `bot:${botId}`)) ctx.layout.selectPanel(`bot:${botId}`)
+      if (panelRegistered(ctx, `botcard:${botId}`)) ctx.layout.selectPanel(`botcard:${botId}`)
       else actions.openSession(botId)
     },
     // From a Bot's card: its first manager's conversation, with a sentence about the
@@ -1675,6 +1677,7 @@ export function apply(ctx) {
     [STAR_CSS, 'star-map'],
     [LEAD_CSS, 'lead-page'],
     [BOT_CARD_CSS, 'bot-card'],
+    [BOT_CHAT_CSS, 'bot-chat'],
     [BOT_PANELS_CSS, 'bot-panels'],
     [GREETING_CSS + ENTRANCE_CSS, 'greeting'],
   ]
@@ -1723,28 +1726,10 @@ export function apply(ctx) {
     sync()
     return () => { off(); for (const dispose of held.values()) dispose(); held.clear() }
   }
-  // Every Bot's card gets one main-panel key, `bot:<id>`, the same way a lead's page
-  // gets `lead:<id>`. A Main Bot keeps both keys: the old column's lead row opens
-  // `lead:<id>`, and a sidebar row opens `bot:<id>`. The roster decides which keys are
-  // live; a Bot that leaves the roster takes its key with it.
-  const installBotPanels = () => {
-    const held = new Map()
-    const sync = () => {
-      const snapshot = roster.getSnapshot()
-      const ids = (Array.isArray(snapshot?.bots) ? snapshot.bots : [])
-        .map(bot => bot?.id)
-        .filter(id => typeof id === 'string' && id !== '')
-      for (const [id, dispose] of held) if (!ids.includes(id)) { dispose(); held.delete(id) }
-      for (const id of ids) if (!held.has(id)) {
-        held.set(id, ctx.slots.inject('main', () => ctx.slots.register({
-          name: 'main', key: `bot:${id}`, inject: () => ({ ...face(), botId: id }),
-        }, BotCard)))
-      }
-    }
-    const off = roster.subscribe(sync)
-    sync()
-    return () => { off(); for (const dispose of held.values()) dispose(); held.clear() }
-  }
+  // Every Bot gets two main-panel keys: `bot:<id>` opens its chat, and `botcard:<id>`
+  // keeps the card one click away. A Main Bot keeps its `lead:<id>` page too. The roster
+  // decides which keys are live; a Bot that leaves the roster takes its keys with it.
+  const installBotPanels = () => installBotPages(ctx.slots, roster, face)
   // With the native-sidebar switch on, the Bots take DSH's own panel list and Session
   // rows and Anbot's left column stays out; with it off, the old column mounts and the
   // new rows and marks wait with it. The native rows also report the first state to the
