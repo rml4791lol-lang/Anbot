@@ -102,7 +102,6 @@ function setup({ entry } = {}) {
     openSettings: page => calls.push(['settings', page]),
     openSession: id => calls.push(['session', id]),
     selectPanel: id => calls.push(['panel', id]),
-    openTeamActivity: () => calls.push(['activity']),
     setSurface: mode => calls.push(['surface', mode]),
     signIn: () => calls.push(['signIn']),
     signInEntry: entry ? () => entry : null,
@@ -195,7 +194,7 @@ test('the page rows and the real functions stay in the menu', () => {
   const side = setup({ entry: signedOutEntry() })
   let tree = side.render()
   const rows = side.items(tree).map(node => textOf(node))
-  for (const label of ['Usage', 'Updates', 'Upgrade plan', 'Team activity', 'Classic Agent mode', 'Sign in to DeepSeek']) {
+  for (const label of ['Usage', 'Updates', 'Upgrade plan', 'Classic Agent mode', 'Sign in to DeepSeek']) {
     assert.ok(rows.includes(label), `${label} is missing`)
   }
   assert.equal(rows.includes('acc:signOut'), false)

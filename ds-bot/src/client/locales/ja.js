@@ -688,7 +688,6 @@ export const JA = {
   "The Bot team could not start. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "Bot チームを起動できませんでした。原因はエンジンの起動出力（コンソールまたはアプリの起動エラー画面）を確認してください。",
   "The Bot team could not start. {error}. The engine’s startup output — its console, or the app’s startup error box — has the cause.": "Bot チームを起動できませんでした。{error}。原因はエンジンの起動出力（コンソールまたはアプリの起動エラー画面）を確認してください。",
   "Automation tasks": "自動化タスク",
-  "Team activity": "チームアクティビティ",
   "Real tasks, handoffs, and recent activity": "実際のタスク、引き継ぎ、最近のアクティビティ",
   "Live data": "ライブデータ",
   "Preview data (not live)": "プレビューデータ（ライブではありません）",

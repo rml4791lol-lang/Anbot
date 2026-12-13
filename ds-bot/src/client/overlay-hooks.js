@@ -17,6 +17,44 @@ const onEscapeKey = (event) => {
   if (event.defaultPrevented || event.key !== 'Escape' || event.isComposing || event.keyCode === 229) return
   topEscapeLayer()?.ref.current()
 }
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+// Keep Tab inside an open dialog, then put focus back on the control that opened it.
+export function trapDialogFocus(root) {
+  if (!root?.ownerDocument) return () => {}
+  const document = root.ownerDocument
+  const trigger = document.activeElement
+  const focusable = () => [...root.querySelectorAll(FOCUSABLE)]
+    .filter(element => element.getAttribute('aria-hidden') !== 'true' && element.closest('[inert]') === null)
+  const onKeyDown = (event) => {
+    if (event.key !== 'Tab') return
+    const items = focusable()
+    if (items.length === 0) {
+      event.preventDefault()
+      if (typeof root.focus === 'function') root.focus()
+      return
+    }
+    const first = items[0]
+    const last = items.at(-1)
+    const active = document.activeElement
+    if (event.shiftKey && (active === first || !root.contains(active))) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && (active === last || !root.contains(active))) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
+  document.addEventListener('keydown', onKeyDown)
+  const initial = focusable()[0] ?? root
+  if (typeof initial.focus === 'function') initial.focus()
+  return () => {
+    document.removeEventListener('keydown', onKeyDown)
+    if (trigger && trigger.isConnected !== false && typeof trigger.focus === 'function') trigger.focus()
+  }
+}
+
 export function useEscape(onClose, active = true, { priority = 0 } = {}) {
   const ref = useRef(onClose)
   ref.current = onClose
