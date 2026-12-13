@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": "anbot:details",
+  "name": "Details panel",
+  "zh": "详情面板",
+  "description": "The details, X-Ray and browser panel of a Bot.",
+  "zhDescription": "一个 Bot 的详情、X-Ray 和浏览器面板。",
+  "category": "productivity",
   "also": [],
   "off": [
     {

@@ -51,6 +51,7 @@ jobs:
         run: |
           node scripts/build-client.mjs --check
           node scripts/generate-module-registry.mjs --check
+          node scripts/generate-feature-registry.mjs --check
       - name: Build the desktop app web UI
         working-directory: app
         run: npm run build

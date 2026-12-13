@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": "anbot:memory-tidy",
+  "name": "Memory tidy",
+  "zh": "记忆整理",
+  "description": "Tidies memory in the background.",
+  "zhDescription": "后台整理记忆。",
+  "category": "productivity",
   "also": [],
   "off": [
     {

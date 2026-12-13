@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": "anbot:files",
+  "name": "Files",
+  "zh": "文件与工作区",
+  "description": "The files page of the workspace.",
+  "zhDescription": "工作区的文件页面。",
+  "category": "productivity",
   "also": [],
   "off": [
     {

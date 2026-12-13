@@ -5,6 +5,11 @@
     "client": "client.js"
   },
   "switch": "anbot:context-compaction",
+  "name": "Context compaction",
+  "zh": "上下文压缩",
+  "description": "Condenses a long conversation in place and keeps the user's own messages word for word. Switched off, a long conversation moves on to a fresh part instead, and the handoff still carries those messages word for word; pruning oversized tool results, which asks no model, goes on either way.",
+  "zhDescription": "长对话就地压缩，你说过的话逐字保留。关掉后不再就地压缩：长对话改为换到新的一段，你的原话仍然逐字带过去。裁剪过大的工具输出不用模型、不会丢东西，开关两态都照常。",
+  "category": "productivity",
   "also": [],
   "off": [
     {

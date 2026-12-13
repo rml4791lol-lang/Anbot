@@ -14,14 +14,23 @@
 //
 // Optional fields state where a module belongs and what it offers. A module that does not
 // declare them yet stays valid:
-//   category  one of control, orchestration, workflow, memory, skills, ui
+//   name, zh, description, zhDescription
+//             how the feature reads in the plugin list (English and Chinese)
+//   category  one of the module categories (control, orchestration, workflow, memory, skills,
+//             ui) or the plugin categories (browser, tools, productivity, dev, data, other)
+//   perBot    true when each Bot may switch the feature for itself
+//   defaultEnabled  false when the feature starts off
+//   toolPrefixes  tool name prefixes the feature owns; a Bot with the feature off loses them
+//   tools     exact tool names the feature owns (the registry's TOOL_OWNERS lists them)
+//   switches  extra features one module serves, each an object like { id, name, zh, description,
+//             zhDescription, category, perBot, defaultEnabled }
 //   trust     control-plane or capability
 //   needs     the modules it needs; each id must exist and the needs must not form a cycle
 //   api       handler names it offers
-//   tools     tool names it offers
 //   settings  a settings object
-// An unknown top-level field is a warning, not a failure. --root checks another tree; tests
-// use a temporary one. The default is this plugin's src.
+// A module that declares a switch states its display fields: the generated feature registry
+// takes its plugin row from there. An unknown top-level field is a warning, not a failure.
+// --root checks another tree; tests use a temporary one. The default is this plugin's src.
 //
 // The generated host module registry (src/host/module-registry.js) has to install every module
 // that declares a host entry, install no module whose manifest declares none, and put a module
@@ -31,7 +40,9 @@
 //   node scripts/check-module-manifests.mjs [--strict] [--gaps] [--root <dir>]
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { HOST_LIBRARIES } from './generate-module-registry.mjs'
+import { PLUGIN_CATEGORIES } from '../src/host/plugins/sdk.js'
 
 const args = process.argv.slice(2)
 const rootAt = args.indexOf('--root')
@@ -45,9 +56,14 @@ const SRC = rootArg === null ? join(plugin, 'src') : resolve(rootArg)
 const FE = join(SRC, 'features')
 const strict = args.includes('--strict')
 const showGaps = args.includes('--gaps')
-const CATEGORIES = ['control', 'orchestration', 'workflow', 'memory', 'skills', 'ui']
+// The module taxonomy, and the plugin categories a feature manifest reuses (sdk.js).
+const CATEGORIES = ['control', 'orchestration', 'workflow', 'memory', 'skills', 'ui', ...PLUGIN_CATEGORIES]
 const TRUSTS = ['control-plane', 'capability']
-const KNOWN_FIELDS = new Set(['id', 'entry', 'switch', 'also', 'off', 'note', 'category', 'trust', 'needs', 'api', 'tools', 'settings'])
+const KNOWN_FIELDS = new Set([
+  'id', 'entry', 'switch', 'switches', 'also', 'off', 'note',
+  'name', 'zh', 'description', 'zhDescription', 'category', 'perBot', 'defaultEnabled',
+  'toolPrefixes', 'tools', 'trust', 'needs', 'api', 'settings',
+])
 
 const SIDE = /^(host|client|shared)\.js$/
 const ENTRY = /^(host|client|shared)(\.[\w.-]+)?\.js$/
@@ -74,12 +90,12 @@ const isPublic = (path) => {
   return parts.length === 2 && !parts[0].startsWith('..') && ENTRY.test(parts[1])
 }
 
-// What the feature registry knows: every id, and the ones whose tools the runtime hides.
-const featureFile = join(SRC, 'host', 'feature-plugins.js')
-const featureLines = existsSync(featureFile) ? readFileSync(featureFile, 'utf8').split('\n').filter(line => /^\s*\{\s*id:\s*'anbot:/.test(line)) : []
-const featureIdOf = line => line.match(/id:\s*'(anbot:[a-z0-9-]+)'/)[1]
-const featureIds = new Set(featureLines.map(featureIdOf))
-const toolPrefixed = new Set(featureLines.filter(line => line.includes('toolPrefixes:')).map(featureIdOf))
+// What the generated feature registry knows: every feature id, and every id that owns a tool.
+// A temporary tree has no registry; there a declared switch is checked against the tree itself.
+const featureRegistry = join(SRC, 'host', 'feature-registry.js')
+const registry = existsSync(featureRegistry) ? await import(pathToFileURL(featureRegistry).href) : { FEATURES: [], TOOL_OWNERS: {} }
+const featureIds = new Set(registry.FEATURES.map(feature => feature.id))
+const toolOwned = new Set(Object.values(registry.TOOL_OWNERS))
 
 const modules = readdirSync(FE, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).sort()
 const moduleIds = new Set(modules)
@@ -90,6 +106,15 @@ const fail = (id, item, message) => failures.push(`${id}: ${item}: ${message}`)
 const warn = (id, message) => warnings.push(`${id}: ${message}`)
 const gap = (id, kind, detail = '') => gaps.push({ id, kind, detail })
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+// A declared feature states how it reads in the plugin list; the registry copies these fields.
+const SWITCH_FIELDS = ['name', 'zh', 'description', 'zhDescription']
+const checkSwitchFields = (id, prefix, fields) => {
+  const declared = typeof fields.switch === 'string' || prefix !== ''
+  if (!declared) return
+  for (const name of SWITCH_FIELDS) {
+    if (typeof fields[name] !== 'string' || fields[name] === '') fail(id, `${prefix}${name}`, 'a feature declares this; the plugin list shows it')
+  }
+}
 const needsById = new Map()
 const manifestById = new Map()
 const REGISTRY = join(SRC, 'host', 'module-registry.js')
@@ -172,11 +197,33 @@ for (const id of modules) {
         }
       }
     }
-    if ('tools' in manifest) {
-      if (!Array.isArray(manifest.tools)) fail(id, 'tools', 'must be an array of strings')
+    for (const name of ['tools', 'toolPrefixes']) {
+      if (!(name in manifest)) continue
+      if (!Array.isArray(manifest[name])) fail(id, name, 'must be an array of strings')
       else {
-        for (const [index, name] of manifest.tools.entries()) {
-          if (typeof name !== 'string' || name === '') fail(id, `tools[${index}]`, 'must be a non-empty string')
+        for (const [index, tool] of manifest[name].entries()) {
+          if (typeof tool !== 'string' || tool === '') fail(id, `${name}[${index}]`, 'must be a non-empty string')
+        }
+      }
+    }
+    for (const name of ['perBot', 'defaultEnabled']) {
+      if (name in manifest && typeof manifest[name] !== 'boolean') fail(id, name, 'must be a boolean')
+    }
+    checkSwitchFields(id, '', manifest)
+    if ('switches' in manifest) {
+      if (!Array.isArray(manifest.switches)) fail(id, 'switches', 'must be an array of objects')
+      else {
+        for (const [index, extra] of manifest.switches.entries()) {
+          const where = `switches[${index}]`
+          if (extra === null || typeof extra !== 'object' || Array.isArray(extra)) fail(id, where, 'must be an object')
+          else {
+            if (typeof extra.id !== 'string' || !/^anbot:[a-z0-9-]+$/.test(extra.id)) fail(id, `${where}.id`, 'must be an anbot: feature id')
+            checkSwitchFields(id, `${where}.`, extra)
+            for (const name of ['category', 'perBot', 'defaultEnabled']) {
+              if (name === 'category' && 'category' in extra && !CATEGORIES.includes(extra.category)) fail(id, `${where}.category`, `${JSON.stringify(extra.category)} is not one of ${CATEGORIES.join(', ')}`)
+              if (name !== 'category' && name in extra && typeof extra[name] !== 'boolean') fail(id, `${where}.${name}`, 'must be a boolean')
+            }
+          }
         }
       }
     }
@@ -219,10 +266,13 @@ for (const id of modules) {
   } else if (declaredSwitch !== null && typeof declaredSwitch !== 'string') {
     fail(id, 'switch', `switch must be a string or null, got ${JSON.stringify(declaredSwitch)}`)
   } else {
-    const declaredIds = new Set([...(declaredSwitch === null ? [] : [declaredSwitch]), ...also])
+    const extraSwitches = Array.isArray(manifest?.switches) ? manifest.switches.map(extra => extra?.id).filter(extra => typeof extra === 'string') : []
+    const declaredIds = new Set([...(declaredSwitch === null ? [] : [declaredSwitch]), ...extraSwitches, ...also])
     for (const named of found) if (!declaredIds.has(named)) fail(id, 'switch', `${named} is named by the module's own files but declared nowhere`)
     for (const named of also) if (!found.has(named)) fail(id, 'switch', `also names ${named}, which the module's files do not name`)
-    if (declaredSwitch !== null && !featureIds.has(declaredSwitch)) fail(id, 'switch', `${declaredSwitch} is not a feature id in host/feature-plugins.js`)
+    for (const named of [declaredSwitch, ...extraSwitches].filter(feature => typeof feature === 'string')) {
+      if (!featureIds.has(named)) fail(id, 'switch', `${named} is not a feature id in host/feature-registry.js; run node scripts/generate-feature-registry.mjs`)
+    }
     if (declaredSwitch === null && found.size === 0) gap(id, 'no switch')
 
     // off
@@ -232,7 +282,7 @@ for (const id of modules) {
     } else {
       gateCount = off.length
       if (declaredSwitch === null && off.length > 0) fail(id, 'off', 'off names gates but the module declares no switch')
-      let enforced = declaredSwitch !== null && (found.has(declaredSwitch) || toolPrefixed.has(declaredSwitch))
+      let enforced = declaredSwitch !== null && (found.has(declaredSwitch) || toolOwned.has(declaredSwitch))
       for (const [index, gate] of off.entries()) {
         const where = `off[${index}]`
         if (typeof gate?.file !== 'string' || typeof gate?.reads !== 'string' || typeof gate?.stops !== 'string') {
@@ -255,7 +305,7 @@ for (const id of modules) {
       }
       if (typeof declaredSwitch === 'string') {
         if (!enforced) fail(id, 'off', `${declaredSwitch} is declared, but no gate, no read in the module and no toolPrefixes enforce it`)
-        else if (gateCount === 0 && toolPrefixed.has(declaredSwitch)) gap(id, `${declaredSwitch} hides the module's tools by prefix; its entry is still installed`)
+        else if (gateCount === 0 && toolOwned.has(declaredSwitch)) gap(id, `${declaredSwitch} hides the module's tools by name; its entry is still installed`)
       }
     }
   }

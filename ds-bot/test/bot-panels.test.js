@@ -237,8 +237,8 @@ test('the native sidebar switch is a registered feature and is on by default', (
   setFeatures({ 'anbot:native-sidebar': true })
   assert.equal(featureOn('anbot:native-sidebar'), true)
   setFeatures({})
-  const host = readFileSync(new URL('../src/host/feature-plugins.js', import.meta.url), 'utf8')
-  assert.match(host, /id: 'anbot:native-sidebar'/, 'the settings page lists the switch')
+  const registry = readFileSync(new URL('../src/host/feature-registry.js', import.meta.url), 'utf8')
+  assert.match(registry, /id: 'anbot:native-sidebar'/, 'the settings page lists the switch')
 })
 
 test('the shell mounts the Bot rows and hides the old column under the same switch', () => {

@@ -5,6 +5,20 @@
     "client": "client.js"
   },
   "switch": "anbot:dispatch",
+  "name": "Hand-offs",
+  "zh": "派活",
+  "description": "Bots hand work to each other and answer it.",
+  "zhDescription": "Bot 之间派活、回问、交回、取消。",
+  "category": "productivity",
+  "perBot": true,
+  "toolPrefixes": [
+    "delegate_work",
+    "ask_back",
+    "answer_work",
+    "cancel_work",
+    "note_bot",
+    "stop_bot"
+  ],
   "also": [],
   "off": [],
   "note": "No gate reads it here; the runtime hides the hand-off tools by prefix."
