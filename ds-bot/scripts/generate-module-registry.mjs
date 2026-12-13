@@ -369,7 +369,8 @@ function main(argv) {
     return 1
   }
   if (check) {
-    const current = existsSync(REGISTRY) ? readFileSync(REGISTRY, 'utf8') : null
+    // A Windows checkout writes CRLF; the generated text is LF on every platform.
+    const current = existsSync(REGISTRY) ? readFileSync(REGISTRY, 'utf8').replace(/\r\n/g, '\n') : null
     if (current === built.text) {
       console.log(`module registry: ok (${built.count} modules)`)
       return 0

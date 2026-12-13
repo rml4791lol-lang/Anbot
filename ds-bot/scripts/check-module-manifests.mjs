@@ -284,7 +284,7 @@ for (const id of modules) walkNeeds(id, [])
 // The generated registry is what index.js installs: every module with a host entry once, in an
 // order its manifest's needs allow.
 if (rootArg === null) {
-  const text = existsSync(REGISTRY) ? readFileSync(REGISTRY, 'utf8') : null
+  const text = existsSync(REGISTRY) ? readFileSync(REGISTRY, 'utf8').replace(/\r\n/g, '\n') : null
   if (text === null) {
     fail('module-registry.js', 'registry', 'is missing; run node scripts/generate-module-registry.mjs')
   } else {
