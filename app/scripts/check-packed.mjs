@@ -407,7 +407,9 @@ async function chat(cdp) {
   const box = "[...document.querySelectorAll('[role=textbox][contenteditable=true], textarea')].at(-1)"
   await cdp.call('Runtime.enable')
   await cdp.call('Log.enable')
-  await until("document.querySelector('.bt-tile, .bt-row')", 'the team')
+  // The team column draws bt-row and bt-tile; with the Bots on DSH's own sidebar the panel
+  // rows draw bt-bot-face-panel in their place.
+  await until("document.querySelector('.bt-tile, .bt-row, .bt-bot-face-panel')", 'the team')
   for (const file of frameSheets) {
     const stale = await evaluate(`${JSON.stringify(frameRules(file))}.filter(rule => !rule.some(selector => document.querySelector(selector) !== null)).map(rule => rule.join(', '))`)
     if (stale.length > 0) throw new Error(`src/${file} no longer matches DSH's page: ${stale.join(' | ')}`)
