@@ -3,6 +3,7 @@
 // here computes a grade or a tag; the host answers and this only words it.
 import { createElement as h } from 'react'
 import { BotMark } from '../../../client/mark.js'
+import { PERSONA_AVATARS } from '../../../client/persona-avatars.js'
 import { CheckIcon, CloseIcon, PencilIcon } from '../../../client/icons.js'
 import { dateLocale, t } from '../../../client/i18n.js'
 
@@ -29,11 +30,15 @@ export const nextLine = next => (next.need.every(need => need.kind === 'closed')
       ? t('{count} more days', { count: need.left })
       : t('{dim}: bound {lower} below {line}', { dim: word(DIM, need.dim), lower: need.lower.toFixed(2), line: need.line.toFixed(2) }))).join(', ') }))
 
-// The face: the Bot's own mark, which is the roster's shape or an uploaded photo.
+// The face: an uploaded photo, else the persona a native engine declares, else the
+// roster's mark. A chosen shape is a look of the Bot's own, so it stays over the persona.
 export function Face({ entry, size, state = 'idle' }) {
   const avatar = Object.keys(entry.avatar ?? {}).length > 0 ? entry.avatar : undefined
+  const persona = avatar?.image === undefined && avatar?.shape === undefined ? PERSONA_AVATARS[avatar?.persona] : undefined
   return h('span', { className: 'bt-dex-face', style: { width: size, height: size } },
-    h(BotMark, { bot: { id: entry.id, avatar }, size, state, live: false }))
+    persona === undefined
+      ? h(BotMark, { bot: { id: entry.id, avatar }, size, state, live: false })
+      : h('img', { className: 'bt-dex-persona', src: persona, 'data-persona': avatar.persona, alt: '', draggable: false }))
 }
 
 // The grade letter in a ring. The ring is the weaker dimension's lower bound, so it shows
