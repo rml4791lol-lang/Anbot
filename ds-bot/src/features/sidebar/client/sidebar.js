@@ -13,11 +13,10 @@ import { Shimmer, workPhrase } from '../../ui-kit/client.work.js'
 import { SidebarTaskPill, taskCountsOf } from '../../tasks/client.bot-tasks.js'
 import { reducedMotion } from '../../team-board/client.activity-row.js'
 import { SPRING_GLIDE, SPRING_SHAPE, useLinger, useViewport, viewBottom } from '../../../client/motion.js'
-import { startEntrance } from '../../onboarding/client.entrance.js'
+import { reportReady } from '../../../client/ready.js'
 import { hostText, t } from '../../../client/i18n.js'
 import { clientErrors } from '../../feedback/client.diagnostics.js'
 import { showsDshRow } from '../../updates/client.dsh-offer.js'
-import { quietly } from '../../feedback/client.diagnostics.js'
 import { frameLayout, dragColumn, chatTrackRoom, RAIL_WIDTH, FALLBACK_SIDEBAR_WIDTH, userSidebarToggle } from '../../../client/frame-layout.js'
 import { chatRoom, dshCollapsed } from '../../../client/frame-watch.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
@@ -999,21 +998,12 @@ export function AccountLauncher({ seat = true, settingsOpen, actions, useRoster 
     open && box ? h(AccountMenu, { box, actions, roster, onClose: close, anchorRef: button }) : null)
 }
 
-// The desktop app keeps its main window hidden until the team interface has drawn the first
-// state, and shows its failure page when that never comes. Where its start window is up, the
-// parts come in one after the other once it lets go, and its figure flies onto the avatar
-// (entrance.js).
-let readyReported = false
+// The team column's report to the desktop app, kept once per page by ready.js whichever
+// surface draws first. Where the start window is up, the parts come in after it lets go and
+// its figure flies onto the avatar (entrance.js).
 function useReportReady(drawn, roster) {
   useEffect(() => {
-    if (!drawn || readyReported) return
-    readyReported = true
-    void Promise.resolve().then(() => {
-      const app = globalThis.anbotApp
-      if (typeof app?.ready !== 'function') return undefined
-      startEntrance(app, () => mainMarkOf(roster?.mainBotId))
-      return app.ready()
-    }).catch(quietly('app ready'))
+    if (drawn) reportReady(() => mainMarkOf(roster?.mainBotId))
   }, [drawn])
 }
 

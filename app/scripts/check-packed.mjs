@@ -407,14 +407,23 @@ async function chat(cdp) {
   const box = "[...document.querySelectorAll('[role=textbox][contenteditable=true], textarea')].at(-1)"
   await cdp.call('Runtime.enable')
   await cdp.call('Log.enable')
-  await until("document.querySelector('.bt-tile, .bt-row')", 'the team')
+  // The team column draws bt-row and bt-tile; with the Bots on DSH's own sidebar the panel
+  // rows draw bt-bot-face-panel in their place.
+  await until("document.querySelector('.bt-tile, .bt-row, .bt-bot-face-panel')", 'the team')
   for (const file of frameSheets) {
     const stale = await evaluate(`${JSON.stringify(frameRules(file))}.filter(rule => !rule.some(selector => document.querySelector(selector) !== null)).map(rule => rule.join(', '))`)
     if (stale.length > 0) throw new Error(`src/${file} no longer matches DSH's page: ${stale.join(' | ')}`)
   }
   await dismissNotice()
   const main = await evaluate("fetch('api/bot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: 'state', payload: {} }) }).then(r => r.json()).then(r => r.value.mainBotId)")
-  await evaluate(`document.querySelector(${JSON.stringify(`[data-bot-id="${main}"]`)}).click()`)
+  // The app opens the Main Bot's chat by itself; the Bot's header chip also carries the id and
+  // opens its details page, so click the panel or team row only when the chat is not there yet.
+  if (!(await evaluate(`Boolean(${box})`))) {
+    await evaluate(`(() => {
+      const node = document.querySelector('.bt-bot-face-panel[data-bot-id="${main}"], .bt-row[data-bot-id="${main}"], .bt-tile[data-bot-id="${main}"]')
+      ;(node?.closest('button, a') ?? node)?.click()
+    })()`)
+  }
   // The first Main Bot takes a model by itself and sends no hello: its chat opens on the
   // composer, and the check writes there.
   await until(`Boolean(${box})`, 'the composer')

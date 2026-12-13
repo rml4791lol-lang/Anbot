@@ -12,7 +12,7 @@ import { build } from 'esbuild'
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { BotReturn, TeamSidebar, landingPlan } from './src/features/sidebar/client/sidebar.js'\nexport { clientErrors } from './src/features/feedback/client/diagnostics.js'\nexport { FLIGHT } from './src/features/onboarding/client/entrance.js'",
+    contents: "export { BotReturn, TeamSidebar, landingPlan } from './src/features/sidebar/client/sidebar.js'\nexport { clientErrors } from './src/features/feedback/client/diagnostics.js'\nexport { FLIGHT } from './src/features/onboarding/client/entrance.js'\nexport { installNativeReady } from './src/features/team/client.bot-panels.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -130,6 +130,46 @@ test('in Agent mode the return button reports what the team sidebar would', asyn
   assert.deepEqual(calls, [[]])
 })
 
+// With `anbot:native-sidebar` on, the shell mounts DSH's own panel rows instead of the team
+// column, so the native rows are what reports; installShell decides that, and the source
+// test in bot-panels.test.js keeps the two together.
+function rosterSource(initial) {
+  let snapshot = initial
+  const listeners = new Set()
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
+    set(next) { snapshot = next; for (const listener of listeners) listener() },
+  }
+}
+
+test('with the native sidebar on and no team column, the native rows report once the roster is ready', async () => {
+  const { calls, app } = bridge()
+  const one = entrancePage(app)
+  const roster = rosterSource(BEFORE_STATE)
+  const stop = one.installNativeReady(roster)
+  await setImmediate()
+  assert.deepEqual(calls, [], 'nothing is reported before the team is known')
+  assert.equal(one.document.documentElement.dataset.btEnter, undefined, 'the page is not held before the report')
+
+  roster.set({ ...TEAM, revision: 2 })
+  await setImmediate()
+  assert.deepEqual(calls, ['onHandoff', 'onHandoffGo', 'ready'])
+  assert.equal(one.document.documentElement.dataset.btEnter, 'pre', 'the page is held for the start window')
+
+  roster.set({ ...TEAM, revision: 3 })
+  await setImmediate()
+  assert.deepEqual(calls, ['onHandoff', 'onHandoffGo', 'ready'], 'later roster states report nothing more')
+
+  app.handoff(handed)
+  app.go({ first: true })
+  assert.equal(one.nativeMark.style.opacity, '0', "she lands on the Main Bot's row in DSH's sidebar")
+  assert.equal(one.mark.style.opacity, undefined, "the old column's avatar is not the landing place")
+  await setImmediate()
+  one.pending().at(-1)()
+  stop()
+})
+
 test('the return button says where it goes, and a click goes back to the Bot surface', () => {
   const { app } = readyCalls()
   const { BotReturn } = page(app)
@@ -184,21 +224,24 @@ function entrancePage(app, globals = {}) {
   // The hand-off can come while the column still slides in: she lands where it comes to rest.
   const column = { offsetLeft: 0, offsetTop: 0, getBoundingClientRect: () => ({ left: -40, top: 0 }) }
   const mark = { ...element(), closest: selector => (selector === '.bt-leftcol' ? column : null), getBoundingClientRect: () => ({ left: 58, top: 70, width: 60, height: 60 }) }
+  // The Main Bot's glyph in DSH's own panel list, where the native sidebar draws it.
+  const nativeMark = { ...element(), closest: () => null, getBoundingClientRect: () => ({ left: 120, top: 80, width: 18, height: 18 }) }
   const timeouts = new Map()
   const document = {
     addEventListener() {}, removeEventListener() {}, body,
-    querySelector: selector => (selector === '.bt-side [data-bot-id="main"] .bt-mark' ? mark : null),
+    querySelector: selector => (selector === '.bt-side [data-bot-id="main"] .bt-mark' ? mark
+      : selector === '.bt-bot-face-panel[data-bot-id="main"] .bt-mark' ? nativeMark : null),
     querySelectorAll: () => [],
     documentElement: { dataset: {} },
     createElement: element, createElementNS: element,
   }
-  const { TeamSidebar, clientErrors, FLIGHT } = page(app, document, {
+  const { TeamSidebar, clientErrors, FLIGHT, installNativeReady } = page(app, document, {
     getComputedStyle: () => ({ display: 'block' }),
     setTimeout: (run) => { timeouts.set(run, run); return run },
     clearTimeout: (run) => { timeouts.delete(run) },
     ...globals,
   })
-  return { TeamSidebar, clientErrors, FLIGHT, mark, body, document, pending: () => [...timeouts.values()], made }
+  return { TeamSidebar, clientErrors, FLIGHT, installNativeReady, mark, nativeMark, body, document, pending: () => [...timeouts.values()], made }
 }
 const bridge = () => {
   const calls = []

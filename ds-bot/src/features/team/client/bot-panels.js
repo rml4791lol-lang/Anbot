@@ -9,6 +9,7 @@ import { BotAvatar } from '../../../client/mark.js'
 import { DexIcon, GridIcon } from '../../../client/icons.js'
 import { t } from '../../../client/i18n.js'
 import { NAMESPACE } from '../../../client/i18n.js'
+import { reportReady } from '../../../client/ready.js'
 
 export const BOT_PANELS_CSS = `
 .bt-bot-face{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;pointer-events:none}
@@ -50,7 +51,7 @@ export function BotPanelIcon({ id, size = 18, useRoster }) {
   const botId = botIdOf(id)
   const record = useRoster(value => (botId === '' ? undefined : value?.byId?.[botId]))
   if (botId === '') return null
-  return h('span', { className: 'bt-bot-face bt-bot-face-panel' }, h(BotAvatar, { bot: record, size, badge: false, live: false }))
+  return h('span', { className: 'bt-bot-face bt-bot-face-panel', 'data-bot-id': botId }, h(BotAvatar, { bot: record, size, badge: false, live: false }))
 }
 
 // The standing identity of the Session in the chat header. It reads the Session's
@@ -78,7 +79,7 @@ export function BotRowMark({ sessionId, useSessions, useRoster }) {
   const { identity, record } = botOf(sessionId, useSessions, useRoster)
   const bot = record ?? (identity === undefined || identity === null ? undefined : faceOf(identity))
   if (bot === undefined) return null
-  return h('span', { className: 'bt-bot-face', 'aria-hidden': 'true' }, h(BotAvatar, { bot, size: 16, badge: false, live: false }))
+  return h('span', { className: 'bt-bot-face', 'data-bot-id': bot.id, 'aria-hidden': 'true' }, h(BotAvatar, { bot, size: 16, badge: false, live: false }))
 }
 
 function registerRow(slots, roster, row) {
@@ -148,6 +149,27 @@ export function installBotSessionMarks(slots, roster) {
     inject,
   }, BotRowMark))
   return () => { chip(); mark() }
+}
+
+// The Main Bot's glyph in DSH's own sidebar. The panel row draws above the Session rows and
+// stays when a status mark takes a Session row's leading seat, so it is asked first.
+export function nativeMainMarkOf(roster) {
+  const id = roster?.getSnapshot?.()?.mainBotId
+  if (typeof id !== 'string' || id === '' || typeof document === 'undefined') return null
+  const key = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id
+  return document.querySelector(`.bt-bot-face-panel[data-bot-id="${key}"] .bt-mark`)
+    ?? document.querySelector(`.bt-bot-face[data-bot-id="${key}"] .bt-mark`)
+}
+
+// With the Bots on DSH's own sidebar there is no team column to report the first state, so
+// the first roster that has a team reports here. ready.js keeps it to one report per page.
+export function installNativeReady(roster) {
+  const report = () => {
+    if (roster.getSnapshot?.()?.ready === true) reportReady(() => nativeMainMarkOf(roster))
+  }
+  const off = roster.subscribe(report)
+  report()
+  return off
 }
 
 // The pages Anbot's own column used to carry, as rows of the shell's panel list, so
