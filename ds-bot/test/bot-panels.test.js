@@ -74,7 +74,7 @@ async function mount(element) {
   }
 }
 
-test('one panel row per Bot, the Main Bots first and then the Bots no lead manages, each labelled with the Bot name', async () => {
+test('one panel row per Bot, the first Main Bot first and the Bots no lead manages right after it, each labelled with the Bot name', async () => {
   const slots = fakeSlots()
   const roster = sourceOf(team())
   const stop = installBotPanelRows(slots, roster)
@@ -88,7 +88,7 @@ test('one panel row per Bot, the Main Bots first and then the Bots no lead manag
     label: 'Scout',
     inject: scout.options.inject,
   })
-  // A professional Bot never sorts above a Main Bot, whatever its roster place.
+  // The first Main Bot comes before a Bot that no lead manages, whatever its roster place.
   assert.ok(slots.entries[0].options.order < slots.entries[1].options.order)
   assert.equal(scout.options.inject().hooks.roster, roster)
   // The sidebar hands a row's entry only { size, active }, so each row closes
@@ -124,9 +124,9 @@ test('the second Main Bot sorts after the first, a Bot no lead manages follows t
 })
 
 // #334 (D-080): the left column's pyramid in the shell's flat list. A professional
-// Bot follows the first lead that manages it, and one that only the first Main Bot
-// manages follows that Main Bot, ahead of the leads.
-test('a professional Bot follows the lead that manages it, in the pyramid\'s order', () => {
+// Bot follows the first of its managers that is a lead, the same lead its card names,
+// and one that no lead manages follows the first Main Bot, ahead of the leads.
+test('a professional Bot follows the first lead among its managers, in the pyramid\'s order', () => {
   const slots = fakeSlots()
   const bots = [
     { id: 'p4', name: 'P4' },
@@ -137,40 +137,104 @@ test('a professional Bot follows the lead that manages it, in the pyramid\'s ord
     { id: 'lead1', name: 'Lead 1' },
     { id: 'p2', name: 'P2', managers: ['lead1'] },
     { id: 'p5', name: 'P5', managers: ['anbot'] },
+    { id: 'p6', name: 'P6', managers: ['anbot', 'lead2'] },
   ]
   const stop = installBotPanelRows(slots, sourceOf({ bots, mainBotIds: ['anbot', 'lead1', 'lead2'] }))
   const sorted = [...slots.entries].sort((left, right) => left.options.order - right.options.order)
   // Within a Main Bot's block the Bots keep the roster's order.
-  assert.deepEqual(sorted.map(entry => entry.options.id), ['bot:anbot', 'bot:p4', 'bot:p5', 'bot:lead1', 'bot:p3', 'bot:p2', 'bot:lead2', 'bot:p1'])
-  // Each block has room for its own rows before the next Main Bot's.
-  assert.ok(sorted[2].options.order - sorted[0].options.order <= 999 && sorted[5].options.order - sorted[4].options.order >= 1)
+  assert.deepEqual(sorted.map(entry => entry.options.id), ['bot:anbot', 'bot:p4', 'bot:p5', 'bot:lead1', 'bot:p2', 'bot:lead2', 'bot:p1', 'bot:p3', 'bot:p6'])
+  // Every professional Bot sits after the row of the Main Bot it follows and before
+  // the next Main Bot's row.
+  const order = Object.fromEntries(sorted.map(entry => [entry.options.id, entry.options.order]))
+  for (const [bot, lead, next] of [['p4', 'anbot', 'lead1'], ['p5', 'anbot', 'lead1'], ['p2', 'lead1', 'lead2'], ['p1', 'lead2', null], ['p3', 'lead2', null], ['p6', 'lead2', null]]) {
+    assert.ok(order[`bot:${lead}`] < order[`bot:${bot}`], `${bot} follows ${lead}`)
+    if (next !== null) assert.ok(order[`bot:${bot}`] < order[`bot:${next}`], `${bot} comes before ${next}`)
+  }
+  stop()
+})
+
+// An archived Bot leaves the pyramid, as it does in Anbot's own column, and keeps the
+// place it had: after the shell's own rows.
+test('an archived Bot stays out of the pyramid, after the shell\'s rows', () => {
+  const slots = fakeSlots()
+  const bots = [
+    { id: 'anbot', name: 'Anbot' },
+    { id: 'old1', name: 'Old 1', managers: ['lead'], archived: true },
+    { id: 'lead', name: 'Lead' },
+    { id: 'scout', name: 'Scout' },
+    { id: 'old2', name: 'Old 2', archived: true },
+  ]
+  const stop = installBotPanelRows(slots, sourceOf({ bots, mainBotIds: ['anbot', 'lead'] }))
+  const sorted = [...slots.entries].sort((left, right) => left.options.order - right.options.order)
+  // DSH's own rows register at 0, 10 and 20; the archived rows follow them, in roster order.
+  assert.deepEqual(sorted.map(entry => [entry.options.id, entry.options.order]), [
+    ['bot:anbot', -1000000], ['bot:scout', -999999], ['bot:lead', -999000], ['bot:old1', 50], ['bot:old2', 51],
+  ])
   stop()
 })
 
 test('a row\'s glyph says the Bot\'s tier, and a professional Bot\'s glyph is the smaller one', async () => {
   const slots = fakeSlots()
-  const roster = sourceOf({ bots: [{ id: 'anbot', name: 'Anbot' }, { id: 'scout', name: 'Scout' }], mainBotIds: ['anbot'] })
+  const roster = sourceOf({ bots: [{ id: 'anbot', name: 'Anbot' }, { id: 'scout', name: 'Scout' }, { id: 'old', name: 'Old' }], mainBotIds: ['anbot'] })
   const stop = installBotPanelRows(slots, roster)
-  const state = { byId: { anbot: { id: 'anbot', name: 'Anbot' }, scout: { id: 'scout', name: 'Scout' } }, mainBotIds: ['anbot'] }
+  const state = { byId: { anbot: { id: 'anbot', name: 'Anbot' }, scout: { id: 'scout', name: 'Scout' }, old: { id: 'old', name: 'Old', archived: true } }, mainBotIds: ['anbot'] }
   const useRoster = select => select(state)
   const main = await mount(h(slots.entries[0].component, { size: 16, active: false, useRoster }))
   const pro = await mount(h(slots.entries[1].component, { size: 16, active: false, useRoster }))
+  const archived = await mount(h(slots.entries[2].component, { size: 16, active: false, useRoster }))
   assert.equal(main.$('.bt-bot-face-panel').getAttribute('data-tier'), 'main')
   assert.equal(pro.$('.bt-bot-face-panel').getAttribute('data-tier'), 'professional')
+  assert.equal(archived.$('.bt-bot-face-panel').getAttribute('data-tier'), 'archived')
   await main.unmount()
   await pro.unmount()
-  assert.match(BOT_PANELS_CSS, /\.bt-bot-face-panel\[data-tier=professional\]\{width:16px;height:16px\}/)
+  await archived.unmount()
   stop()
 })
 
-test('the professional row is set in from the left under its Main Bot, and only while the column is wide', () => {
-  // The shell owns the row and asks for the glyph alone, so the rule finds the row
-  // through the glyph; the title span is the second child, which the rail does not draw.
-  const [pad, ink] = BOT_PANELS_CSS.split('\n').filter(line => line.includes('padding-left') || line.includes('--bt-ink-2)'))
-  const row = 'nav button:has(>span:first-child .bt-bot-face-panel[data-tier=professional]):has(>span:nth-child(2))'
-  // The shell's row padding plus how far in the team column sets a lead's professional Bots.
-  assert.equal(pad, `${row}{padding-left:41px}`)
-  assert.equal(ink, `${row}>span:nth-child(2){color:var(--bt-ink-2)}`)
+// The row DSH's sidebar draws for a panel entry, with the glyph Anbot returns for it.
+// The shell wraps the glyph in a div of its own; the collapsed rail draws no title.
+function shellRow(tier, { title = true } = {}) {
+  const nav = document.createElement('nav')
+  nav.innerHTML = `<div class="panelEntry"><button class="panelRow" aria-label="Row">`
+    + `<span class="panelGlyph"><div data-slot="sidebar.panellist" style="display: contents"><span class="bt-bot-face bt-bot-face-panel" data-tier="${tier}"></span></div></span>`
+    + `${title ? '<span class="panelTitle">Row</span>' : ''}</button></div>`
+  const sheet = document.createElement('style')
+  sheet.textContent = BOT_PANELS_CSS
+  document.head.append(sheet)
+  document.body.append(nav)
+  const button = nav.querySelector('button')
+  const name = button.querySelector('.panelTitle')
+  return {
+    button,
+    padLeft: () => window.getComputedStyle(button).paddingLeft,
+    ink: () => (name === null ? null : window.getComputedStyle(name).color),
+    unmount: () => { nav.remove(); sheet.remove() },
+  }
+}
+
+test('on the shell\'s own row, a professional Bot is set in and dimmed while the column is wide, and not in the rail', () => {
+  // The professional row is set in by what the shell's row padding is plus the team
+  // column's 32px; the variables are the shell's, read where the row is drawn.
+  const setIn = 'calc(var(--dsh-sidebar-row-padding,12px) - var(--dsh-sidebar-paint-inset,3px) + 32px)'
+  const wide = shellRow('professional')
+  assert.equal(wide.padLeft(), setIn)
+  assert.equal(wide.ink(), 'var(--bt-ink-2)')
+  wide.unmount()
+  const rail = shellRow('professional', { title: false })
+  assert.notEqual(rail.padLeft(), setIn)
+  assert.equal(rail.ink(), null)
+  rail.unmount()
+  const main = shellRow('main')
+  assert.notEqual(main.padLeft(), setIn)
+  assert.notEqual(main.ink(), 'var(--bt-ink-2)')
+  main.unmount()
+  // An archived Bot is dimmed too and not set in. The shell does not mark a Bot's
+  // row as the one the user is on (its Session row below carries that), so the row
+  // has no look of its own for it.
+  const archived = shellRow('archived')
+  assert.notEqual(archived.padLeft(), setIn)
+  assert.equal(archived.ink(), 'var(--bt-ink-2)')
+  archived.unmount()
 })
 
 test('a rename re-registers the row, and a Bot that leaves takes its row', () => {
@@ -185,6 +249,31 @@ test('a rename re-registers the row, and a Bot that leaves takes its row', () =>
   assert.deepEqual(slots.entries.map(entry => entry.options.id), ['bot:scout'])
   stop()
   assert.deepEqual(slots.entries, [])
+})
+
+test('a Bot that changes tier or lead has its row follow', () => {
+  const slots = fakeSlots()
+  const state = { bots: [{ id: 'anbot', name: 'Anbot' }, { id: 'lead', name: 'Lead' }, { id: 'scout', name: 'Scout' }], mainBotIds: ['anbot', 'lead'] }
+  const roster = sourceOf(state)
+  const stop = installBotPanelRows(slots, roster)
+  const rowOf = id => slots.entries.find(entry => entry.options.id === `bot:${id}`)
+  const orderOf = id => rowOf(id).options.order
+  // No lead manages Scout: it follows the first Main Bot.
+  assert.ok(orderOf('scout') < orderOf('lead'))
+  // The lead takes it on.
+  const before = rowOf('scout')
+  const withLead = { ...state, bots: state.bots.map(bot => (bot.id === 'scout' ? { ...bot, managers: ['lead'] } : bot)) }
+  roster.set(withLead)
+  assert.equal(slots.entries.includes(before), false, 'the old row was let go')
+  assert.ok(orderOf('lead') < orderOf('scout') && orderOf('scout') < -1000000 + 2000)
+  // It becomes a Main Bot itself.
+  roster.set({ ...withLead, mainBotIds: ['anbot', 'lead', 'scout'] })
+  assert.equal(orderOf('scout'), -1000000 + 2000)
+  // And a professional Bot of the lead again.
+  roster.set({ ...withLead, mainBotIds: ['anbot', 'lead'] })
+  assert.ok(orderOf('lead') < orderOf('scout'))
+  assert.equal(slots.entries.filter(entry => entry.options.id === 'bot:scout').length, 1)
+  stop()
 })
 
 test('the chip and the row mark sit in the slots DSH draws', () => {

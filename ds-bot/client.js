@@ -75471,14 +75471,15 @@ var BOT_PANELS_CSS = `
 .bt-bot-chip{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border:.5px solid var(--bt-line-2);border-radius:999px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-font);font-size:11px;font-weight:500;line-height:1;white-space:nowrap;pointer-events:none;user-select:none}
 .bt-bot-chip::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--bt-accent)}
 .bt-bot-chip[data-main]::before{background:var(--bt-star)}
-/* #334: a professional Bot's row sits in from the left, under the row of the Main Bot it belongs to (D-080), as far in as the team column sets it. The shell owns the row and asks for the glyph alone, so the row is found through the glyph in its first span; the second span is the title, which the collapsed rail does not draw. */
-.bt-bot-face-panel[data-tier=professional]{width:16px;height:16px}
-nav button:has(>span:first-child .bt-bot-face-panel[data-tier=professional]):has(>span:nth-child(2)){padding-left:41px}
-nav button:has(>span:first-child .bt-bot-face-panel[data-tier=professional]):has(>span:nth-child(2))>span:nth-child(2){color:var(--bt-ink-2)}
+/* #334: a professional Bot's row sits in from the left, under the row of the Main Bot it belongs to (D-080): as far in as the team column sets it, on top of the shell's own row padding, read from the shell's variables where the row is drawn. An archived Bot is dimmed like one and not set in. The shell owns the row and asks for the glyph alone, so the row is found through the glyph in its first span; the second span is the title, which the collapsed rail does not draw. */
+.bt-bot-face-panel:is([data-tier=professional],[data-tier=archived]){width:16px;height:16px}
+nav button:has(>span:first-child .bt-bot-face-panel[data-tier=professional]):has(>span:nth-child(2)){padding-left:calc(var(--dsh-sidebar-row-padding,12px) - var(--dsh-sidebar-paint-inset,3px) + 32px)}
+nav button:has(>span:first-child .bt-bot-face-panel:is([data-tier=professional],[data-tier=archived]))>span:nth-child(2){color:var(--bt-ink-2)}
 `;
 var BOT_PREFIX = "bot:";
 var BLOCK = 1e3;
 var TOP = -1e6;
+var ARCHIVED_ORDER = 50;
 var orderOf2 = { main: (rank) => TOP + rank * BLOCK, under: (block, index) => TOP + block * BLOCK + index + 1 };
 function botIdOf(id) {
   return typeof id === "string" && id.startsWith(BOT_PREFIX) ? id.slice(BOT_PREFIX.length) : "";
@@ -75502,7 +75503,7 @@ function BotPanelIcon({ id, size = 18, useRoster }) {
   const record2 = useRoster((value) => botId === "" ? void 0 : value?.byId?.[botId]);
   const main = useRoster((value) => botId === "" ? false : Array.isArray(value?.mainBotIds) && value.mainBotIds.includes(botId));
   if (botId === "") return null;
-  const tier = main ? "main" : "professional";
+  const tier = main ? "main" : record2?.archived === true ? "archived" : "professional";
   return (0, import_react116.createElement)("span", { className: "bt-bot-face bt-bot-face-panel", "data-bot-id": botId, "data-tier": tier }, (0, import_react116.createElement)(BotAvatar, { bot: record2, size: main ? size : size - 2, badge: false, live: false }));
 }
 function BotIdentityChip({ sessionId, useSessions, useRoster, t: t2 }) {
@@ -75544,14 +75545,18 @@ function installBotPanelRows(slots, roster) {
     const mains = Array.isArray(snapshot.mainBotIds) ? snapshot.mainBotIds : [];
     const bots = Array.isArray(snapshot.bots) ? snapshot.bots : [];
     const rows2 = /* @__PURE__ */ new Map();
+    const leads = mains.slice(1);
     const placed = /* @__PURE__ */ new Map();
+    let archived = 0;
     for (const bot of bots) {
       if (typeof bot?.id !== "string" || bot.id === "") continue;
       const rank = mains.indexOf(bot.id);
       let order;
       if (rank >= 0) order = orderOf2.main(rank);
+      else if (bot.archived === true) order = ARCHIVED_ORDER + archived++;
       else {
-        const lead = mains.slice(1).find((id) => Array.isArray(bot.managers) && bot.managers.includes(id));
+        const managers = Array.isArray(bot.managers) ? bot.managers : [];
+        const lead = managers.find((id) => leads.includes(id));
         const block = lead === void 0 ? 0 : mains.indexOf(lead);
         const index = placed.get(block) ?? 0;
         placed.set(block, index + 1);
