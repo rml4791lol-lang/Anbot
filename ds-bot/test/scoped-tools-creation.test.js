@@ -760,10 +760,10 @@ test("a Bot's own Session the creation path missed gets the whole scope at the a
   const assembled = await assemble(host, agent, { tools: [{ name: 'read' }], sections: [] })
   const registered = [...TEAM_TOOLS].filter(name => !['read_browser', 'read_document', 'group_relay', 'lead_goal', 'advisor_adopt', ...CATALOG_PACK_TOOLS, ...ENGINE_TOOLS].includes(name)).sort()
   assert.deepEqual(scopedNames(host, 'a').sort(), registered)
-  // A Main Bot is not offered the tools that do the work. They stay registered
-  // so a professional Bot's Session can use them; the guard refuses them here.
-  const offered = registered.filter(name => !['task_start', 'task_send', 'workflow_run'].includes(name))
-  assert.deepEqual(assembled.tools.map(tool => tool.name).sort(), offered)
+  // A Main Bot works directly (D-238), so it is offered the tools that do the work
+  // with the rest, and the file read it came with stays. Switched off, the assemble
+  // drops them (blocking-question.test.js).
+  assert.deepEqual(assembled.tools.map(tool => tool.name).sort(), [...registered, 'read'].sort())
   // The hidden DSH tools are masked and filtered as on the creation path: none
   // of their names joined the list the assemble added.
   assert.ok(denied(host, 'a'), 'the blocking question tool is denied')
@@ -777,7 +777,7 @@ test('the assemble registers nothing twice in an already scoped Session', async 
   await host.agentCreated('a')
   const before = host.scoped.length
   // list_bots is coordination, so a Main Bot's assemble has nothing to drop and
-  // returns the same object. A file read would be dropped; that is the other test.
+  // returns the same object. A hidden DSH tool would be dropped; that is the other test.
   const assembly = { tools: [{ name: 'list_bots' }], sections: [] }
   assert.equal(await assemble(host, host.agentOf('a'), assembly), assembly)
   assert.equal(host.scoped.length, before)

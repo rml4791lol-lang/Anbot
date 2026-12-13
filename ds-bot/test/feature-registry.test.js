@@ -36,7 +36,8 @@ test('every feature keeps its id, its row and its default', () => {
   assert.equal(byId.get('anbot:insights').perBot, true)
   assert.equal(byId.get('anbot:insights').toolPrefixes, undefined, 'a feature without tools names none')
   assert.equal(byId.get('anbot:subagents').defaultEnabled, false)
-  assert.equal(byId.get('anbot:lead-executes').defaultEnabled, false)
+  // D-238: a Main Bot works directly unless the team switched it off.
+  assert.equal(byId.get('anbot:lead-executes').defaultEnabled, true)
   assert.equal(byId.get('anbot:memory-auto').zh, '会话记忆')
   assert.ok(byId.get('anbot:team').toolPrefixes.includes('create_bot'))
 })

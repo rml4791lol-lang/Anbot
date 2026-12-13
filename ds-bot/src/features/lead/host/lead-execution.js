@@ -1,11 +1,12 @@
-// Anbot and every 负责人 coordinate. Neither executes the work by default. Anbot
-// is the person's only entry and hands a job to the 负责人 for that domain. A
-// 负责人 takes it from Anbot, dispatches a professional Bot, and reports back to
-// Anbot. The user may speak to a 负责人; that is the exception, and it is not
-// enforced by hiding their chat. D-039 already keeps a professional Bot off the
-// user's chat in the host. This is the other half, held the same way: the tool
-// list and the guard, not a prompt. A professional Bot keeps the tools that do
-// the work, and so does a Main Bot the user switched to work directly (#278).
+// Anbot and every 负责人 are Main Bots. A Main Bot works directly (#278, on by default
+// since D-238): it keeps the tools that do the work and does the small work itself,
+// while specialist work still goes to the Bot for that domain. Anbot is the person's
+// only entry and hands a job to the 负责人 for that domain. A 负责人 takes it from
+// Anbot, dispatches a professional Bot, and reports back to Anbot. The user may speak
+// to a 负责人; that is the exception, and it is not enforced by hiding their chat.
+// D-039 already keeps a professional Bot off the user's chat in the host. Switched
+// off, this is the other half, held the same way: the tool list and the guard, not a
+// prompt. A professional Bot always keeps the tools that do the work.
 import { tierOf } from '../../../shared/left-column.js'
 import { ENGINE_TOOLS, TEAM_TOOLS } from '../../../host/constants.js'
 
@@ -43,8 +44,8 @@ export const LEAD_EXECUTION_REFUSAL = 'A 负责人 does not do the work. delegat
 
 export const leadMayCall = name => typeof name === 'string' && COORDINATION_TOOLS.has(name)
 
-// The user's per-Bot switch that lets a Main Bot do the work itself. Off by
-// default, so every function below keeps the old answer unless it is on.
+// The per-Bot switch that lets a Main Bot do the work itself. On by default (D-238);
+// switched off for a Bot, every function below keeps it to coordination.
 export const leadExecutes = (rt, botId) => rt?.isMain?.(botId) === true
   && rt?.featureEnabledFor?.(botId, LEAD_EXECUTES_FEATURE) === true
 

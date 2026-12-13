@@ -23,7 +23,7 @@ import { mentionSpans } from '../shared/mentions.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { plainToolSchema } from './tool-schema.js'
 import { PROFESSIONAL_ASK_REFUSAL, PROFESSIONAL_VIEW_REFUSAL, deliverToUserRefusal } from '../features/ownership/host.js'
-import { install as installLeadExecution, leadExecutionRefusal, leadToolAllowed } from '../features/lead/host.js'
+import { botOfSession, install as installLeadExecution, leadExecutionRefusal, leadToolAllowed } from '../features/lead/host.js'
 import { viewCardText } from '../features/checkpoints/host.js'
 import { checkShownView, showViewDescription, showViewParameters } from 'deep-view/core'
 import { BUILTIN_PACKS, install as installBuiltinPacks } from '../features/skills/host.js'
@@ -51,6 +51,7 @@ const HIDDEN_TOOLS = [...QUESTION_TOOL_GROUP, ...DELEGATION_TOOLS]
 // its `team:identity` context is required, so DSH puts it back after any filter.
 const HIDDEN_SECTIONS = new Set([...HIDDEN_TOOLS.map(name => `tool:${name}`), 'tool:goal', 'team:policy'])
 const GOAL_REFUSAL = 'Bot chats do not run /goal. To give a group a goal, use Set a goal in its + menu.'
+const BOT_QUESTION_REFUSAL = `Bots cannot use ${BLOCKING_QUESTION_TOOL}. Ask with ask_user in your own chat, or ask in your reply.`
 // DSH 0.2.2's schedule tools can deliver to a new Session, which is outside the team and
 // has no Bot; a Bot's tasks deliver to its own chat, which Anbot moves on with each part.
 const SCHEDULE_TARGET_TOOLS = ['schedule_create', 'schedule_edit']
@@ -2895,12 +2896,18 @@ export function install(rt) {
     if (toolsOffForSession(exec.agent?.id).includes(exec.name)) {
       return `Tool "${exec.name}" is turned off for this Bot by its tool switches.`
     }
+    // DSH's question tool and the goal tools are closed to a Main Bot in every Session
+    // that speaks for it, whatever the switch says: they are kept out of its tool
+    // list, and a call that names one is refused here too.
+    if (QUESTION_TOOL_GROUP.includes(exec.name) && rt.isMain?.(botOfSession(rt, exec.agent?.id)) === true) {
+      return exec.name === BLOCKING_QUESTION_TOOL ? BOT_QUESTION_REFUSAL : GOAL_REFUSAL
+    }
     if (!rt.isBotSession(exec.agent?.id)) return leadExecutionRefusal(rt, exec.agent?.id, exec.name)
     const botId = rt.selfOf(exec.agent?.id)
     if (exec.name === 'advisor_adopt' && !rt.advisorAdvised?.(botId)) return 'No advisor is set for this Bot, so there is no opinion to adopt.'
     // A professional Bot has no tool that asks the user, so the hint at ask_user is not for it.
     if ((exec.name === BLOCKING_QUESTION_TOOL || exec.name === 'ask_user') && rt.isProfessionalBot?.(botId)) return PROFESSIONAL_ASK_REFUSAL
-    if (exec.name === BLOCKING_QUESTION_TOOL) return `Bots cannot use ${BLOCKING_QUESTION_TOOL}. Ask with ask_user in your own chat, or ask in your reply.`
+    if (exec.name === BLOCKING_QUESTION_TOOL) return BOT_QUESTION_REFUSAL
     if (botId && rt.isPluginToolBlockedForBot?.(botId, exec.name)) {
       return `Tool "${exec.name}" is disabled for this Bot by the current plugin configuration.`
     }
@@ -2917,8 +2924,8 @@ export function install(rt) {
     if (exec.name === 'workflow' && hiddenSessionTools(exec.agent.id).has('workflow')) return WORKFLOW_IN_GROUP
     if ((exec.name === 'workflow_run' || exec.name === 'workflow_list' || ENGINE_TOOLS.includes(exec.name)) && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
     if (DELEGATION_TOOLS.includes(exec.name) && !subagentsOn(exec.agent?.id)) return DELEGATION_REFUSAL
-    // After the refusals above. A Main Bot's own chat, task, or older part still
-    // cannot run a tool that does the work.
+    // After the refusals above. Switched off, a Main Bot's own chat, task, or older
+    // part cannot run a tool that does the work.
     return leadExecutionRefusal(rt, exec.agent?.id, exec.name)
   })
   installLeadExecution(rt)
@@ -2942,8 +2949,8 @@ export function install(rt) {
   // guard refuses calls.
   const filterAssembled = (id, assembled) => {
     if (assembled === undefined || assembled === null) return assembled
-    // A Main Bot's older part is not a live Bot Session, and it still must not
-    // be taught the tools that do the work.
+    // A Main Bot's older part is not a live Bot Session; switched off, it must not
+    // be taught the tools that do the work either.
     const botId = rt.selfOf(id)
     const lead = rt.isMain?.(botId) === true
     const botSession = rt.isBotSession(id)
