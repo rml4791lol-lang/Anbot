@@ -1,7 +1,6 @@
-// 「我的事项」 is the Anbot main Bot's own right panel (t211/t212). It takes the place of
-// the right column's guide tab body (「开始」) only while that column belongs to Chief, so
-// the guide tab itself stays: it has no close button while it is the pane's only tab, and
-// a file preview opened from the chat lands beside it as another tab.
+// 「我的事项」 is the Anbot main Bot's own right panel (t211/t212). It is a tab type of
+// DSH's own right column: the guide page stays DSH's, its capsule opens the panel beside
+// the file previews the chat refers to, and the tab stays locked (t212) while it shows.
 import { createElement as h } from 'react'
 import { useFeature, FeatureOff } from '../../../client/features.js'
 import { MattersView } from '../../matters/client.matters.js'
@@ -42,10 +41,43 @@ function RightMattersInner({ sessionId, useRoster, actions }) {
   return h(MattersView, { roster, actions, place: 'right', ownerId: owner.id, chief: owner.chief })
 }
 
-export function RightMattersTitle({ sessionId, useRoster }) {
-  const roster = (useRoster ?? (() => null))(value => value)
-  const label = mattersOwnerOf(roster, sessionId) !== null ? t('My matters') : '开始'
-  return h('span', { className: 'bt-right-title' }, label)
+export function RightMattersTitle() {
+  return h('span', { className: 'bt-right-title' }, t('My matters'))
+}
+
+// The tab type's identity: the id keys its body and title registrations, the kind is what
+// the guide capsule and `openTab` name.
+export const MATTERS_TAB_ID = 'anbot/my-matters'
+export const MATTERS_TAB_KIND = 'anbot-matters'
+
+export function mattersTabDefinition() {
+  return {
+    id: MATTERS_TAB_ID,
+    kind: MATTERS_TAB_KIND,
+    title: () => t('My matters'),
+    guide: [{
+      id: 'matters',
+      order: 40,
+      title: () => t('My matters'),
+      description: () => t('The team and the work each Bot is on, by matter'),
+    }],
+  }
+}
+
+// Registers the tab type with DSH's right column and its body and title, keyed by the
+// implementation id. Anbot names its own kind, so it never takes a band DSH or another
+// plugin already holds.
+export function installMattersTab(ctx, { face }) {
+  const tabs = ctx.get?.('sidebarRightTabs')
+  if (!tabs || typeof tabs.register !== 'function') return () => {}
+  const offs = [tabs.register(mattersTabDefinition())]
+  offs.push(ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
+    name: 'sidebar.right.pane.tab', key: MATTERS_TAB_ID, inject: face,
+  }, RightMatters)))
+  offs.push(ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({
+    name: 'sidebar.right.pane.tab.title', key: MATTERS_TAB_ID,
+  }, RightMattersTitle)))
+  return () => { for (const off of offs.reverse()) off?.() }
 }
 
 export const RIGHT_MATTERS_CSS = `

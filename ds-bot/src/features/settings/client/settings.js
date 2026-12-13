@@ -1,4 +1,4 @@
-import { Component, createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, Fragment, createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ACCENT_INKS, INKS } from '../../../client/inks.js'
 import { isMainOf } from '../../reply-view/client.sources.js'
 import { MESSAGE_WIDTH, allThemes, effectsOf, flatWidthOf, layoutOf, widthOf } from '../../../client/themes.js'
@@ -106,7 +106,7 @@ export const dshPages = dsh => (dsh?.sections ?? []).filter(row => row.id !== ''
 const hasSection = (dsh, id) => (dsh?.sections ?? []).some(row => row.id === id)
 const dshItem = (dsh, id) => h('div', { key: id, className: 'bt-dsh-item', 'data-item': id },
   dsh.preferences && PREFERENCE_ITEMS.has(id) ? h(SettingsPreferences, { id, preferences: dsh.preferences }) : dsh.renderSlot('settings.general.item', {}, { only: id }))
-const PAGE_ICONS = { ...SETTINGS_ICONS, storage: IconArchiveOutlineMedium, overview: OverviewIcon, appearance: PaletteIcon, models: SlidersIcon, 'bot-models': LayersIcon, 'local-agents': TerminalIcon, connectors: ConnectorIcon, im: SendIcon, phone: PhoneIcon, api: ApiIcon, capabilities: BlocksIcon, 'deepseek-services': WaveIcon, browser: GlobeIcon, plugins: PuzzleIcon, computer: MonitorIcon, schedules: ClockIcon, secrets: KeyIcon, feedback: FeedbackIcon, about: InfoIcon }
+export const PAGE_ICONS = { ...SETTINGS_ICONS, storage: IconArchiveOutlineMedium, overview: OverviewIcon, appearance: PaletteIcon, models: SlidersIcon, 'bot-models': LayersIcon, 'local-agents': TerminalIcon, connectors: ConnectorIcon, im: SendIcon, phone: PhoneIcon, api: ApiIcon, capabilities: BlocksIcon, 'deepseek-services': WaveIcon, browser: GlobeIcon, plugins: PuzzleIcon, computer: MonitorIcon, schedules: ClockIcon, secrets: KeyIcon, feedback: FeedbackIcon, about: InfoIcon }
 
 // What each MEMORY.md holds by default, in characters of entry text.
 const MEMORY_SIZES = [
@@ -519,11 +519,11 @@ const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 // While `leaving`, the dialog plays its exit and takes no input.
-export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving = false, dsh }) {
+export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving = false, dsh, embedded = false, partsInSection = false }) {
   const [error, setError] = useState('')
   const [palette, setPalette] = useState(false)
   const [advancedToken, setAdvancedToken] = useState(0)
-  const [tour, setTour] = useState(() => (!leaving && (!page || page === 'overview' || page === 'general' || page === 'guide') && !id && canAutoStartTour() ? { mode: 'full', nonce: 1 } : null))
+  const [tour, setTour] = useState(() => (!embedded && !leaving && (!page || page === 'overview' || page === 'general' || page === 'guide') && !id && canAutoStartTour() ? { mode: 'full', nonce: 1 } : null))
   const dialogRef = useRef(null)
   const scrollRef = useRef(null)
   const tourNonceRef = useRef(1)
@@ -538,7 +538,7 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
     if (palette) { setPalette(false); return }
     close()
   }, [palette, close])
-  useEscape(onEscape, !leaving)
+  useEscape(onEscape, !embedded && !leaving)
   // Search sits over the page; a walkthrough under way ends when the user opens it, since
   // the walkthrough keeps the keyboard to its own card.
   const paletteRef = useRef(palette)
@@ -649,7 +649,7 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
   }
 
   // The parts of a domain share one scrolling page while none is drilled into.
-  const parts = !section && depth === 0 && activeGroup.pages.length > 1 ? activeGroup.pages : null
+  const parts = (!embedded || partsInSection) && !section && depth === 0 && activeGroup.pages.length > 1 ? activeGroup.pages : null
   const partKeys = parts ? parts.map(([key]) => key) : []
   const [spied, setSpied] = useState(null)
   const activePart = parts ? (partKeys.includes(spied) ? spied : shown) : null
@@ -826,14 +826,39 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
       case 'capabilities': return h(CapabilitiesPage, { roster, actions, run })
       case 'secrets': return h(SecretsPage, { roster, actions, run, Section: SetSection })
       case 'feedback': return h(FeedbackPage, { actions, run, Section: SetSection, Row: SetRow })
-      case 'about': return h(AboutPage, { useUpdate, actions, run, Section: SetSection, Row: SetRow, Switch, roster, onStartTour: () => startTour('full') })
+      case 'about': return h(AboutPage, { useUpdate, actions, run, Section: SetSection, Row: SetRow, Switch, roster, onStartTour: embedded ? null : () => startTour('full') })
       default: return null
     }
   }
   const beta = key => (key === 'phone' ? h('span', { className: 'bt-tag bt-tab-tag' }, t('Beta')) : null)
 
+  const pageContent = () => h(Fragment, null,
+    atHome ? h(OverviewPage, {
+      roster, actions, run, icons: PAGE_ICONS, hasProviders, needsModel, homeGroups,
+      homeStatus: key => groupStatus(key),
+      onHomeOpen: item => (item.page === 'dsh' ? go('dsh', item.id) : go(item.page)),
+      onSearch: openPalette,
+      narrow: narrowNav,
+      keyMissing,
+    }) : null,
+    shown === 'general' ? h(GeneralPage, { roster, actions, run, dsh, openAdvanced: advancedToken }) : null,
+    shown === 'appearance' ? h(AppearancePage, { roster, actions, run, dsh }) : null,
+    shown === 'plugins' && !enginePlugins ? h(PluginsPage, { roster, actions, Section: SetSection, Row: SetRow, initialFilter: id === 'browser' ? 'browser' : null, openEnginePlugins: hasSection(dsh, 'plugins') ? () => actions.openSettings('plugins', 'dsh') : null }) : null,
+    enginePlugins ? h('div', { className: 'bt-dsh-section' }, dsh.renderSlot('settings.section', { close }, { only: 'plugins' })) : null,
+    advanced ? h('div', { className: 'bt-dsh-section' }, dsh.renderSlot('settings.section', { close }, { only: 'models' })) : null,
+    section ? h('div', { className: 'bt-dsh-section' }, dsh.renderSlot('settings.section', { close }, { only: section.id })) : null,
+    bot ? h('div', { className: 'bt-settings-form' }, h(BotSettingsForm, { key: bot.id, bot, roster, actions, run })) : null,
+    room ? h('div', { className: 'bt-settings-form' }, h(GroupSettingsForm, { key: room.id, room, roster, actions, run })) : null,
+    !parts && !atHome && !bot && !room && !advanced && !enginePlugins && !section && !['general', 'appearance', 'plugins', 'usage'].includes(shown) ? partPage(shown) : null)
+
   const body = () => {
-    if (shown === 'usage') return null
+    if (shown === 'usage') {
+      // A settings section is the modal's content already, so the page renders in place.
+      if (!embedded) return null
+      return h('div', { key: pageKey, className: 'bt-settings-scroll bt-settings-page', 'data-page': 'usage' },
+        errorLine,
+        h(PageBoundary, { reset: shown }, h(UsagePage, { roster, actions, focusId: usageFocus })))
+    }
     if (parts) {
       return h('div', { key: pageKey, ref: scrollRef, className: 'bt-settings-scroll bt-settings-page bt-settings-parts', 'data-move': depthRef.current.move, onScroll: onPartsScroll, onWheel: takeOver, onTouchMove: takeOver,
         onKeyDown: (event) => { if (SCROLL_KEYS.has(event.key)) takeOver() },
@@ -845,24 +870,20 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
     }
     return h('div', { key: pageKey, className: 'bt-settings-scroll bt-settings-page', 'data-move': depthRef.current.move, 'data-page': shown },
       errorLine,
-      h(PageBoundary, null,
-        atHome ? h(OverviewPage, {
-          roster, actions, run, icons: PAGE_ICONS, hasProviders, needsModel, homeGroups,
-          homeStatus: key => groupStatus(key),
-          onHomeOpen: item => (item.page === 'dsh' ? go('dsh', item.id) : go(item.page)),
-          onSearch: openPalette,
-          narrow: narrowNav,
-          keyMissing,
-        }) : null,
-        shown === 'general' ? h(GeneralPage, { roster, actions, run, dsh, openAdvanced: advancedToken }) : null,
-        shown === 'appearance' ? h(AppearancePage, { roster, actions, run, dsh }) : null,
-        shown === 'plugins' && !enginePlugins ? h(PluginsPage, { roster, actions, Section: SetSection, Row: SetRow, initialFilter: id === 'browser' ? 'browser' : null, openEnginePlugins: hasSection(dsh, 'plugins') ? () => actions.openSettings('plugins', 'dsh') : null }) : null,
-        enginePlugins ? h('div', { className: 'bt-dsh-section' }, dsh.renderSlot('settings.section', { close }, { only: 'plugins' })) : null,
-        advanced ? h('div', { className: 'bt-dsh-section' }, dsh.renderSlot('settings.section', { close }, { only: 'models' })) : null,
-        section ? h('div', { className: 'bt-dsh-section' }, dsh.renderSlot('settings.section', { close }, { only: section.id })) : null,
-        bot ? h('div', { className: 'bt-settings-form' }, h(BotSettingsForm, { key: bot.id, bot, roster, actions, run })) : null,
-        room ? h('div', { className: 'bt-settings-form' }, h(GroupSettingsForm, { key: room.id, room, roster, actions, run })) : null,
-        !parts && !atHome && !bot && !room && !advanced && !enginePlugins && !section && !['general', 'appearance', 'plugins', 'usage'].includes(shown) ? partPage(shown) : null))
+      h(PageBoundary, null, pageContent()))
+  }
+
+  const paletteView = palette && !leaving ? h(SettingsPalette, {
+    roster, extra, dsh, icons: PAGE_ICONS, pageAvailable, hasSurface,
+    onPick: pickHit,
+    onClose: () => setPalette(false),
+    returnFocus: true,
+  }) : null
+
+  if (embedded) {
+    return h('div', { ref: dialogRef, className: 'bt-settings-embedded', 'data-shortcut-modal': 'settings' },
+      h('div', { className: 'bt-settings-main' }, body()),
+      paletteView)
   }
 
   return h('div', { className: 'bt-settings-layer', 'data-leaving': leaving || undefined },
@@ -910,12 +931,7 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
           shown === 'usage' ? errorLine : null,
           h(PageBoundary, { reset: shown }, h(UsagePage, { roster, actions, focusId: usageFocus }))) : null),
       h('button', { type: 'button', className: 'bt-settings-close', 'aria-label': t('Close settings'), onClick: close }, h(CloseIcon)),
-      palette && !leaving ? h(SettingsPalette, {
-        roster, extra, dsh, icons: PAGE_ICONS, pageAvailable, hasSurface,
-        onPick: pickHit,
-        onClose: () => setPalette(false),
-        returnFocus: true,
-      }) : null,
+      paletteView,
       leaving ? null : h(SettingsTour, {
         tour,
         currentPage: shown,

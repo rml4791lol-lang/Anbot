@@ -2262,6 +2262,9 @@ const ZH = {
   '{share}% of all usage from {span}': '占 {span} 全部用量的 {share}%',
   // About
   'About Anbot': '关于 Anbot',
+  'Model routes': '模型路由',
+  'Plugin catalog': '插件目录',
+  'The team and the work each Bot is on, by matter': '团队和每个 Bot 正在做的事，按事项',
   'Version {version}': '版本 {version}',
   'Star Anbot on GitHub': '在 GitHub 上给 Anbot 点 Star',
   '{count} stars': '{count} 个 Star',

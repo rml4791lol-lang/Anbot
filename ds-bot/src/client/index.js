@@ -8,14 +8,14 @@ import { readSkinSurfaceVars, writeSkinSurfaceVars } from './skin.js'
 import { MENTION_ORIGIN, currentPart } from './text.js'
 import { SHELL_CSS, CONVERSATION_CSS, botOwnCss, installStyles, installCompiledStyles, RETURN_TOKENS } from './styles.js'
 import { lookOf } from './mark.js'
-import { TeamSidebar, YouAvatar, AccountLauncher, FooterAccount, BrandMark, BrandName, BotReturn, SIDEBAR_CSS, RETURN_CSS, holdShellShortcuts } from '../features/sidebar/client.sidebar.js'
+import { TeamSidebar, FooterAccount, BrandMark, BrandName, BotReturn, SIDEBAR_CSS, RETURN_CSS, holdShellShortcuts } from '../features/sidebar/client.sidebar.js'
 import { ACCOUNT_MENU_CSS } from '../features/account/client.account-menu.js'
 import { PhonePanel, PHONE_PANEL_CSS } from '../features/channels/client.phone-panel.js'
 import { DEX_CSS, DexView } from '../features/growth/client.dex-view.js'
 import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from '../features/workbench/client.workbench.js'
 import { InsightsPanel } from '../features/insights/client.insights-page.js'
 import { MATTERS_CSS } from '../features/matters/client.matters.js'
-import { RightMatters, RightMattersTitle, RIGHT_MATTERS_CSS, installMattersLock } from '../features/my-matters/client.right-matters.js'
+import { installMattersTab, RIGHT_MATTERS_CSS, installMattersLock } from '../features/my-matters/client.right-matters.js'
 import { featureOn, setFeatures } from './features.js'
 import { registerAnbotBuiltin, installBuiltinGroup, ANBOT_BUILTIN_CSS } from '../features/plugins-page/client.anbot-builtin.js'
 import { KNOWLEDGE_CSS } from '../features/workbench/client.knowledge.js'
@@ -23,7 +23,7 @@ import { FILES_CSS } from '../features/files/client.files-page.js'
 import { DESK_CSS } from '../features/workbench/client.desk-page.js'
 import { MEMORY_LIBRARY_CSS } from '../features/memory/client.memory-library.js'
 import { PlanPanel, PLAN_PANEL_CSS } from '../features/plan/client.plan-panel.js'
-import { installSettingsShell, SETTINGS_SHELL_CSS } from '../features/settings/client.settings-shell.js'
+import { installSettingsSections } from '../features/settings/client.settings-sections.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
 import { installFrameWatch } from './frame-watch.js'
 import { HeaderPill } from './header.js'
@@ -154,9 +154,6 @@ export function apply(ctx) {
   // style so the shell's own interface returns. `plain` stays false until a Bot-mode
   // view hosts a plain session, which drops only the conversation replacements.
   const surface = createSource({ mode: readMode(), plain: false })
-  // Whether Anbot holds the settings seat; Overlays draws the Settings dialog while it does not.
-  const settingsShellHeld = createSource(false)
-  let settingsShell = null
   // DSH Agent Session ids from the last pull, so a reload already knows the main
   // view is a plain Session before the team answers.
   let agentSessionCache = new Set()
@@ -1152,9 +1149,9 @@ export function apply(ctx) {
       return undefined
     }
   }
-  // One of DSH's onboarding editors, such as the DeepSeek API key form, opened by id
-  // through the settings shell's coordinator.
-  actions.openHarnessOnboarding = id => settingsShell?.openOnboarding(id)
+  // DSH owns its settings modal now (native fusion), so it cannot be opened from here; the
+  // DeepSeek key is entered on Anbot's own Models page, which this flow already owns.
+  actions.openHarnessOnboarding = () => actions.openSettings('models')
   // With the plugin manager mounted, setup is its bundle page (the model's size
   // and download notes live there). Where it is not mounted — the desktop app's
   // profile has no plugin manager — the speech Remote prepares the provider
@@ -1331,20 +1328,16 @@ export function apply(ctx) {
   // The account's status as the interface keeps it: the first screen and the account menu read it.
   const account = createAccountStore(actions)
   actions.accountStore = account
-  const face = () => ({ actions, hooks: { roster, ui, account, starMap, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref, settingsShellHeld, workflow, panelInfo: ctx.layout?.panelInfo } })
+  const face = () => ({ actions, hooks: { roster, ui, account, starMap, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref, workflow, panelInfo: ctx.layout?.panelInfo } })
   // Since DSH 0.2.1-alpha.3 user text is drawn by rules and a content factory, not the
   // primitives' text projection; the user's bubble draws with either (user-message.js).
   const hostDrawsUserText = typeof ctx.uiConversation.userText?.register === 'function'
   // Anbot's own rows in the `/` menu of a Bot chat and a group chat (the DSH rows stay;
   // the host module stops their execution there).
   ctx.effect(() => installCommandActions(ctx, { roster, actions }), 'anbot: bot command actions')
-  // Anbot holds the settings seat in every mode, Agent mode included: the bundle patch
-  // turns DSH's own shell off, and this one draws DSH's settings pages in Anbot's dialog.
-  ctx.effect(() => {
-    const offStyles = installCompiledStyles(SETTINGS_SHELL_CSS, 'settings-shell')
-    settingsShell = installSettingsShell(ctx, { face, actions, ui, held: settingsShellHeld })
-    return () => { settingsShell?.dispose(); settingsShell = null; offStyles() }
-  }, 'anbot: settings shell')
+  // Anbot's pages are sections of DSH's own settings modal (native fusion, #292); the old
+  // Anbot dialog stays for the flows that open it directly, without holding DSH's seat.
+  ctx.effect(() => installSettingsSections(ctx, { face }), 'anbot: settings sections')
   // The queue dock's per-session verbs, supplied the way the shell's own dock
   // injects them (the session facade and the conversation service).
   const queueFace = (sessionId) => ({
@@ -1785,11 +1778,9 @@ export function apply(ctx) {
       () => (nativeSidebar ? installBotSessionMarks(ctx.slots, roster) : () => {}),
       () => (nativeSidebar ? installNativeReady(roster) : () => {}),
       () => installSkillLedgerPanels({ ctx, roster, face }),
-      // 「我的事项」 replaces the right column's guide body for Chief only (t212). The chain
-      // selector always elects us; the component itself falls back to a small guide for
-      // the other Bots. The guide tab stays, so it cannot be closed while it is alone.
-      () => shadow('sidebar.right.tab.guide', { priority: BOT_PRIORITY, inject: face, select: () => ({}) }, RightMatters),
-      () => shadow('sidebar.right.pane.tab.title', { key: '@deepseek-ai/dsh-client-ui-sidebar-right/guide', priority: BOT_PRIORITY, inject: face }, RightMattersTitle),
+      // 「我的事项」 is a tab type of DSH's own right column (t212): the guide page stays DSH's,
+      // and the panel opens as a tab beside the files it references.
+      () => installMattersTab(ctx, { face }),
       () => shadow('sidebar.brand.mark', { priority: BOT_PRIORITY }, BrandMark),
       () => shadow('sidebar.brand.name', { priority: BOT_PRIORITY }, BrandName),
       () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),
@@ -1806,10 +1797,6 @@ export function apply(ctx) {
       () => shadow('main', { key: 'dex', inject: face }, DexView),
       // The plans are a page of the main area, opened from the account menu.
       () => shadow('main', { key: 'plan', inject: face }, PlanPanel),
-      () => shadow('settings.trigger', { priority: BOT_PRIORITY }, YouAvatar),
-      // The whale wins the seat over a shell account plugin's own launcher (the
-      // Desktop's "··· More"), which comes back in Agent mode.
-      () => shadow('settings.launcher', { priority: BOT_PRIORITY, inject: face }, AccountLauncher),
       () => shadow('shell.overlay', { id: 'bot-computer', order: 40, inject: face }, ComputerIndicator),
       () => shadow('shell.overlay', { id: 'bot', order: 50, inject: face }, Overlays),
       () => shadow('shell.overlay', { id: 'bot-signin', order: 55, inject: face }, DeepSeekSignIn),

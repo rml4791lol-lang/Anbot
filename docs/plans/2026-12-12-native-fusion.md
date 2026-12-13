@@ -225,16 +225,19 @@
 
 ### 切片 2：面板与设置原生
 
-**目标**：右栏那几个面板（案卷、知识、用量、计划）变成真正的 tab 类型；设置页变成原生设置模态里的一节。
+**目标**：右栏里 Anbot 真正占着的那一个面板（「我的事项」）变成真正的 tab 类型；设置页变成原生设置模态里的一节。
+
+**与本文早先说法不一致的地方**（决策记在 PR 体里）：本节最初写的是"案卷、知识、用量、计划四个面板"。代码里没有 `ds-bot/src/features/panels/`，Anbot 也从未调用过 `ctx.sidebarRightTabs.register`；右栏唯一的 Anbot 占位，是把 `sidebar.right.tab.guide` 的 body 与标题整体换掉、渲染「我的事项」（Chief 会话）。那四个名字分别落在别处：案卷＝Bot 面板里的抽屉（`features/details`），知识＝工作台的一个模块页（`features/workbench`），用量＝设置里的一页（`features/usage`），计划＝主页面 `plan`。它们不共享右栏这块地，本段不硬凑四类；将来哪个面板要进右栏，它自己单独升级成一类。
 
 改动：
 
-- `ds-bot/src/features/panels/client/*`：用 `ctx.sidebarRightTabs.register({id, kind, title, guide, patterns})` 注册案卷、知识、用量、计划四类（`packages/client/ui-sidebar-right/src/client/tab-registry.ts:94/253`），开页改走 `openResource` / `openTab`；删 `index.js:1772-1773` 的 guide 兜底与标题替换，把 DSH 自己的 guide 页还回去。
-- `ds-bot/src/features/settings/client/*`：每页一条 `settings.section`（`id`/`order`/`label` 带导航身份，语言变了重新注册；模态由 `ui-settings-general` 拥有，见下条），删 `installSettingsShell`（`features/settings/client.settings-shell.js:405`）与 `settings.trigger`/`settings.launcher` 的替换（`index.js:1790`、`:1793`）。
-- `ds-bot/cordis.patch.yml`：移除 `ui-settings-general` 的 `disabled: true` 与其注释（那条注释的理由"Anbot 的设置壳占着座位"在这一段后不再成立）。
-- `conversation.view` 的语义先验：验得过就迁页签，验不过把入口放进 Bot 面板。
+- `ds-bot/src/features/my-matters/client/right-matters.js`：把「我的事项」注册成右栏的一类 tab（`id: 'anbot/my-matters'`、自己的 `kind`、`title`、`guide` 一条），body 与标题按这个 id 注册到 `sidebar.right.pane.tab` / `sidebar.right.pane.tab.title`；不再 shadow `sidebar.right.tab.guide`，DSH 自己的 guide 页随之恢复（guide 是 chain seam，撤掉即还原）。guide 胶囊点击走 `openTab(kind)`，不再由 Anbot 造入口。
+- 设置：每页一条 `settings.section`（id 避开 DSH 自己的 `account`/`general`/`models`/`plugins`/`agent-presets`；label 用 thunk，语言变化时重新注册；Anbot 页以 `embedded` 方式画在模态里，页内导航留在本节内）。General 里只保留 Anbot 自己的通知行（`settings.general.item`）；代码视图行、版本行与桌面更新行由恢复的 `ui-settings-general` 自己提供。删 `installSettingsShell`（原 `features/settings/client.settings-shell.js`）与 `settings.trigger`/`settings.launcher` 的替换（原 `index.js:1807`、`:1810`）。
+- `ds-bot/cordis.patch.yml`：移除 `ui-settings-general` 的 `disabled: true` 与其注释（"Anbot 的设置壳占着座位"这一理由在本段后不再成立）。
 
-依赖：切片 1（面板按 `anbotBot` 取 Bot）。测试：右栏注册冲突用例（同 band 抢占会抛，要断言我们不抢）、设置页注册与语言切换重注册、`--check`、smoke。回滚：`ds-bot/cordis.patch.yml` 恢复禁用行、开关切回弹窗式设置。风险：撤掉 guide 兜底的那一刻，DSH 自己 guide 页的渲染要确认（`sidebar.right.tab.guide` 是 chain, session）。
+已知限制：DSH 不对外暴露"打开设置模态"的 API，所以从 Anbot 自己的界面里点"设置"仍回落到 Anbot 的弹窗（旧入口保留，但不再占 DSH 的座位）；原生模态的入口是 DSH 的齿轮按钮与快捷键。原先经 DSH onboarding 打开 DeepSeek key 表单的流程，改为打开 Anbot 的 Models 页（key 在那里填）。
+
+依赖：切片 1（tab body 按 `anbotBot` 会话取 Bot）。测试：右栏注册冲突用例（同 band 抢占会抛，断言我们的 kind 不与已有 kind 冲突）、设置页注册与语言切换重注册、`--check`、smoke。回滚：恢复 `ds-bot/cordis.patch.yml` 的禁用行并把设置入口切回 Anbot 弹窗；tab 类撤掉后右栏回到 DSH 的 guide 页。
 
 ### 切片 3：三个预设，退掉皮肤
 

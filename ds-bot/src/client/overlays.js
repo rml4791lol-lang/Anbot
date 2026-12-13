@@ -26,15 +26,13 @@ const EMPTY_RUNS = []
 
 const useDefaultFrame = () => ({ viewport: typeof window === 'undefined' ? 0 : window.innerWidth, sidebarWidth: FALLBACK_SIDEBAR_WIDTH, collapsedWidth: 0 })
 const useDefaultSidebarPref = () => 'open'
-const useDefaultFalse = () => false
 
-export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity, useWork, useComputer, useRegistry, useBrowserPages, useBrowserTabs, useBrowserHolds, useUpdate, useFrame, useSidebarPref, useSettingsShellHeld, useWorkflow, actions }) {
+export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity, useWork, useComputer, useRegistry, useBrowserPages, useBrowserTabs, useBrowserHolds, useUpdate, useFrame, useSidebarPref, useWorkflow, actions }) {
   const roster = useRoster(value => value)
   const ui = useUi(value => value)
   useRegistry(value => value)
   const useReadFrame = useFrame ?? useDefaultFrame
   const useReadSidebarPref = useSidebarPref ?? useDefaultSidebarPref
-  const useReadSettingsShellHeld = useSettingsShellHeld ?? useDefaultFalse
   const frameSnap = useReadFrame(value => value)
   const pref = useReadSidebarPref(value => value)
   const current = useSessions(list => Object.values(list.byId).find(session => (session?.retainedBy?.mainView ?? 0) > 0)?.id ?? null)
@@ -63,9 +61,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     return () => clearTimeout(timer)
   }, [ui.details, ui.view, ui.renaming, ui.tab, ui.task, ui.run, shown === null])
   const pane = shown ?? kept
-  // The settings shell draws the dialog while Anbot holds the seat.
-  const shellHeld = useReadSettingsShellHeld(value => value)
-  const [settings, settingsLeaving] = useLinger(shellHeld ? null : ui.settings, DIALOG_EXIT_MS)
+  const [settings, settingsLeaving] = useLinger(ui.settings, DIALOG_EXIT_MS)
   // The memory dialog shows a Bot's memory or a group chat's.
   const memoryOwner = (id) => {
     const bot = roster.byId[id]

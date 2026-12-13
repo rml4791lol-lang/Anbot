@@ -136,7 +136,6 @@ function createRuntime() {
 const bundleCode = await loadBundle(`
   export { OverlayBoundary } from './src/client/overlay-boundary.js'
   export { Overlays } from './src/client/overlays.js'
-  export { SettingsShell } from './src/features/settings/client/settings-shell.js'
   export { teamActions } from './src/client/team-actions.js'
   export { createSource, EMPTY_ROSTER } from './src/features/reply-view/client/sources.js'
   export { clientErrors, clearClientErrors } from './src/features/feedback/client/diagnostics.js'
@@ -326,7 +325,6 @@ test('Overlays wraps every overlay and watcher child in an OverlayBoundary', () 
     useUpdate: select => select({}),
     useFrame: select => select({ viewport: 1400, sidebarWidth: 280, collapsedWidth: 0 }),
     useSidebarPref: select => select('open'),
-    useSettingsShellHeld: select => select(false),
     actions: {},
   })
 
@@ -363,7 +361,6 @@ test('Overlays derives distinct panel reset keys for different background tasks'
       useUpdate: select => select({}),
       useFrame: select => select({ viewport: 1400, sidebarWidth: 280, collapsedWidth: 0 }),
       useSidebarPref: select => select('open'),
-      useSettingsShellHeld: select => select(false),
       actions: {},
     })
     const panel = tree.props.children.filter(Boolean).find(node => node.type === OverlayBoundary && node.props.name === 'panel')
@@ -376,31 +373,6 @@ test('Overlays derives distinct panel reset keys for different background tasks'
   assert.ok(!resetA.includes('[object Object]'))
   assert.ok(resetA.includes('bot-1:task-1'))
   assert.ok(resetB.includes('bot-1:task-2'))
-})
-
-test('SettingsShell wraps its SettingsDialog portal in an OverlayBoundary', () => {
-  const { react } = createRuntime()
-  const { SettingsShell, OverlayBoundary } = loadModule(react)
-
-  const tree = SettingsShell({
-    wide: true,
-    renderSlot: () => null,
-    actions: { openSettings() {}, closeSettings() {} },
-    useUi: select => select({ settings: { page: 'general', id: null } }),
-    useRoster: select => select({ bots: [], rooms: [], byId: {}, roomsById: {}, prefs: {} }),
-    useUpdate: select => select({}),
-    useSessions: select => select({ byId: {} }),
-    useSections: select => select([]),
-    useGeneralItems: select => select([]),
-    useOnboardingSteps: select => select([]),
-    useOnboardingRequest: select => select(undefined),
-    useConnectionState: select => select({ status: 'connected' }),
-    useDesktopUpdate: select => select({ presentation: null }),
-    useSettingsShortcut: select => select(null),
-    reconnect() {}, openDesktopUpdate() {}, openOnboarding() {}, finishOnboarding() {}, holdSeat: () => () => {},
-  })
-  const boundaries = collect(tree, node => node.type === OverlayBoundary && node.props?.name === 'settings')
-  assert.equal(boundaries.length, 1)
 })
 
 test('teamActions.closeNewChat and closeExchange only dismiss their own overlay', () => {
