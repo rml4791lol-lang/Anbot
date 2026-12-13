@@ -56,6 +56,7 @@ check_stub() {
   cp "$src/ds-bot/dev/check.sh" "$1/ds-bot/dev/check.sh"
   printf 'process.exit(0)\n' >"$1/ds-bot/scripts/build-client.mjs"
   printf 'process.exit(%s)\n' "$2" >"$1/ds-bot/scripts/build-link.mjs"
+  printf 'process.exit(0)\n' >"$1/ds-bot/scripts/generate-module-registry.mjs"
   printf '#!/bin/sh\nexit 0\n' >"$1/ds-bot/dev/bench.sh"
   printf '#!/bin/sh\nexit 0\n' >"$1/ds-bot/dev/desktop-linux/desktop.sh"
   chmod +x "$1/ds-bot/dev/bench.sh" "$1/ds-bot/dev/desktop-linux/desktop.sh"
