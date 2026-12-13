@@ -51069,7 +51069,7 @@ function TeamRows({ useRoster, actions }) {
   )));
 }
 function useFeatures(actions) {
-  const [modules, setModules] = (0, import_react50.useState)(null);
+  const [modules, setModules] = (0, import_react50.useState)(void 0);
   const [features2, setFeatures2] = (0, import_react50.useState)(EMPTY4);
   const [error, setError] = (0, import_react50.useState)("");
   (0, import_react50.useEffect)(() => {
@@ -51102,8 +51102,8 @@ function useFeatures(actions) {
   return { modules, features: features2, error, setEnabled };
 }
 function readModules(view) {
-  const items = Array.isArray(view?.modules) ? view.modules : EMPTY4;
-  return items.filter((module2) => typeof module2?.id === "string");
+  if (!Array.isArray(view?.modules)) return null;
+  return view.modules.filter((module2) => typeof module2?.id === "string");
 }
 function readFeatures(view) {
   const items = Array.isArray(view?.plugins) ? view.plugins : EMPTY4;
@@ -51141,13 +51141,25 @@ function ModuleList({ modules, features: features2, onToggle }) {
     }))
   ));
 }
+function featureRows(modules, features2, onToggle) {
+  if (modules === void 0) return (0, import_react50.createElement)("p", { className: "bt-anbot-feat-hint" }, t("Loading…"));
+  if ((modules ?? features2).length === 0) return (0, import_react50.createElement)("p", { className: "bt-anbot-feat-hint" }, t("No features yet."));
+  if (modules === null) {
+    return (0, import_react50.createElement)("div", { className: "bt-anbot-feat-list" }, features2.map((feature) => (0, import_react50.createElement)(FeatureRow, {
+      key: feature.id,
+      feature,
+      enabled: feature.enabled !== false,
+      onToggle: (on) => onToggle(feature.id, on)
+    })));
+  }
+  return (0, import_react50.createElement)(ModuleList, { modules, features: features2, onToggle });
+}
 function AnbotFeatures({ actions, useRoster }) {
   const { modules, features: features2, error, setEnabled } = useFeatures(actions);
-  const rows2 = modules === null ? (0, import_react50.createElement)("p", { className: "bt-anbot-feat-hint" }, t("Loading…")) : modules.length === 0 ? (0, import_react50.createElement)("p", { className: "bt-anbot-feat-hint" }, t("No features yet.")) : (0, import_react50.createElement)(ModuleList, { modules, features: features2, onToggle: setEnabled });
   return (0, import_react50.createElement)(
     "div",
     { className: "bt-anbot-feat" },
-    (0, import_react50.createElement)(Section, { title: t("Features"), hint: t("Turn an Anbot module off without uninstalling the plugin.") }, rows2),
+    (0, import_react50.createElement)(Section, { title: t("Features"), hint: t("Turn an Anbot module off without uninstalling the plugin.") }, featureRows(modules, features2, setEnabled)),
     error ? (0, import_react50.createElement)("p", { className: "bt-anbot-feat-error", role: "alert" }, error) : null,
     (0, import_react50.createElement)(Section, { title: t("Bot team") }, (0, import_react50.createElement)(TeamRows, { useRoster, actions })),
     (0, import_react50.createElement)(

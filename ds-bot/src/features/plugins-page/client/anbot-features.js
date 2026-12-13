@@ -96,9 +96,10 @@ function TeamRows({ useRoster, actions }) {
 
 // The page reads the same host list Anbot's own plugin page reads: `modules` is every module,
 // `plugins` the rows that carry a switch. The list reloads after a switch so every row shows
-// what the host answered, not what the click hoped.
+// what the host answered, not what the click hoped. `modules` is undefined until the host
+// answers, and null from a host that predates the module list and sends only the switch rows.
 function useFeatures(actions) {
-  const [modules, setModules] = useState(null)
+  const [modules, setModules] = useState(undefined)
   const [features, setFeatures] = useState(EMPTY)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -130,8 +131,8 @@ function useFeatures(actions) {
 }
 
 function readModules(view) {
-  const items = Array.isArray(view?.modules) ? view.modules : EMPTY
-  return items.filter(module => typeof module?.id === 'string')
+  if (!Array.isArray(view?.modules)) return null
+  return view.modules.filter(module => typeof module?.id === 'string')
 }
 
 function readFeatures(view) {
@@ -171,15 +172,24 @@ function ModuleList({ modules, features, onToggle }) {
     }))))
 }
 
+// The rows under the Features title. A host that predates the module list sends only the
+// switch rows, and the section then draws those, as it did before the module list: a page
+// opened across an update keeps its switches.
+function featureRows(modules, features, onToggle) {
+  if (modules === undefined) return h('p', { className: 'bt-anbot-feat-hint' }, t('Loading…'))
+  if ((modules ?? features).length === 0) return h('p', { className: 'bt-anbot-feat-hint' }, t('No features yet.'))
+  if (modules === null) {
+    return h('div', { className: 'bt-anbot-feat-list' }, features.map(feature => h(FeatureRow, {
+      key: feature.id, feature, enabled: feature.enabled !== false, onToggle: on => onToggle(feature.id, on),
+    })))
+  }
+  return h(ModuleList, { modules, features, onToggle })
+}
+
 function AnbotFeatures({ actions, useRoster }) {
   const { modules, features, error, setEnabled } = useFeatures(actions)
-  const rows = modules === null
-    ? h('p', { className: 'bt-anbot-feat-hint' }, t('Loading…'))
-    : modules.length === 0
-      ? h('p', { className: 'bt-anbot-feat-hint' }, t('No features yet.'))
-      : h(ModuleList, { modules, features, onToggle: setEnabled })
   return h('div', { className: 'bt-anbot-feat' },
-    h(Section, { title: t('Features'), hint: t('Turn an Anbot module off without uninstalling the plugin.') }, rows),
+    h(Section, { title: t('Features'), hint: t('Turn an Anbot module off without uninstalling the plugin.') }, featureRows(modules, features, setEnabled)),
     error ? h('p', { className: 'bt-anbot-feat-error', role: 'alert' }, error) : null,
     h(Section, { title: t('Bot team') }, h(TeamRows, { useRoster, actions })),
     h(Section, { title: t('Workflows and schedules') },
