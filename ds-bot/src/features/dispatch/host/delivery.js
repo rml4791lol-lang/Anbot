@@ -18,8 +18,10 @@ export function install(rt) {
   const { ctx, state } = rt
 
   const resolveAgent = async (sessionId) => {
+    // An old Session may still record one of the retired per-Bot preset ids; open
+    // its saved copy read-only. A new Session names a shared preset and has none.
     const binding = rt.botOf(rt.selfOf(sessionId))?.presetBinding
-    if (binding !== undefined) await rt.ensureBotPreset(binding)
+    if (binding !== undefined) await rt.restoreBotPreset(binding)
     if (ctx.fiber?.uid === null || ctx.sessionController === undefined) {
       throw Object.assign(new Error('Plugin context is inactive'), { code: 'plugin/disposed' })
     }
