@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { manualDirectory } from '../src/features/skills/host/manual-skills.js'
 import { install } from '../src/host/prompt.js'
+import { TEAM_TOOLS } from '../src/host/constants.js'
+import { leadMayCall } from '../src/features/lead/host/lead-execution.js'
 import { fakeContext } from './fake-ctx.js'
 import { install as installBuiltinPacks, BUILTIN_PACKS } from '../src/features/skills/host/builtin-packs.js'
 import { LAYERED_CARDS } from '../dev/layered-cards.mjs'
@@ -342,5 +344,75 @@ test('role-dependent prompt guidance stays frozen until the next turn in both di
     assert.notEqual(prompt(), before)
     assert.equal(prompt().includes('create_bot'), !initial)
     emit('turn/end')
+  }
+})
+
+// #329: a rule may name only a tool the host can really offer a Bot. A tool name is
+// spelled as every team tool is, lower case with an underscore (`delegate_work`), or is a
+// plain word the rule sets off in backticks (`` `skill` ``). The rules read the same for
+// a Bot that has no such tool, so a name nothing registers, like message_bot, only shows
+// when the model's call fails.
+const SNAKE_CASE = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g
+// DSH's tools a Main Bot keeps: the list in features/lead/host/lead-execution.js, without
+// message_bot, which nothing registers for a Bot.
+const MAIN_BOT_HOST_TOOLS = [
+  'skill', 'remember', 'forget', 'recall',
+  'schedule_create', 'schedule_edit', 'schedule_list', 'schedule_delete',
+  'browser_handoff', 'computer_handoff', 'present_file', 'approve_agent_action',
+]
+// The names in that spelling that are no tool the team registers, and what each one is.
+const OTHER_NAMES = {
+  work_dir: 'an argument of update_bot', extra_dirs: 'an argument of update_bot', unread_only: 'an argument of read_inbox',
+  deliver_to: 'an argument of delegate_work', report_back: 'an argument of post_to_group', dry_run: 'an input of the Release workflow',
+  web_search: "DSH's own tool", office_render: "the office skill's tool",
+  render_ui: 'the call the card rule forbids (#162)',
+}
+
+test('every tool the rules name is one the host can really offer a Bot', (t) => {
+  const offered = new Set([...TEAM_TOOLS, ...MAIN_BOT_HOST_TOOLS])
+  // The list is a copy, so it stays inside what a Main Bot may call.
+  for (const name of MAIN_BOT_HOST_TOOLS) assert.equal(leadMayCall(name), true, name)
+  // The scan cannot miss a team tool by its spelling.
+  for (const name of TEAM_TOOLS) assert.deepEqual([...name.matchAll(SNAKE_CASE)].map(match => match[0]), [name], name)
+  const views = [
+    ['team rules', start(), 'worker'],
+    ['a Main Bot\'s rules', start(), 'main'],
+    ['a Main Bot\'s rules, working directly', start({ executes: true }), 'main'],
+    ['Anbot\'s rules', start({ state: { mainBotIds: ['main'] } }), 'main'],
+    ['Anbot\'s rules, working directly', start({ state: { mainBotIds: ['main'] }, executes: true }), 'main'],
+  ]
+  t.after(() => { for (const [, view] of views) view.ctx.dispose() })
+  const named = new Set()
+  const unknown = []
+  for (const [label, view, id] of views) {
+    const identity = view.ctx.sections.get('bot-identity').text({ agent: { id } })
+    // The manual's path is the checkout's, not a name.
+    const rules = [view.ctx.sections.get('bot-team-rules').text({ agent: { id } }), identity.split('\n').filter(line => line.startsWith('- ')).join('\n')]
+      .join('\n').replaceAll(JSON.stringify(manualDirectory()), '<manual>')
+    const snake = rules.match(SNAKE_CASE) ?? []
+    const marked = [...rules.matchAll(/`([a-z][a-z0-9_]*)`/g)].map(match => match[1])
+    for (const name of [...snake, ...marked]) {
+      named.add(name)
+      if (!offered.has(name) && !(name in OTHER_NAMES)) unknown.push(`${label}: ${name}`)
+    }
+  }
+  assert.deepEqual(unknown, [], 'the rules name a tool that no Bot can be offered')
+  assert.deepEqual(Object.keys(OTHER_NAMES).filter(name => !named.has(name)), [], 'a name no rule uses any more')
+})
+
+// #329 (ADR-018): the host refuses deliver_to "user" for a professional Bot, so the rule
+// offers it for another Main Bot alone and says who passes a professional Bot's reply on.
+test('deliver_to "user" is for another Main Bot alone, and the caller passes a professional Bot\'s reply on', (t) => {
+  const { ctx, prompt } = start()
+  t.after(() => ctx.dispose())
+  for (const id of ['main', 'worker']) {
+    const rule = prompt(id).split('\n').filter(line => line.startsWith('  - When the user wants'))
+    assert.equal(rule.length, 1, id)
+    assert.match(rule[0], /When the user wants another Main Bot to speak directly to them/)
+    assert.match(rule[0], /call delegate_work on that Main Bot with deliver_to "user"/)
+    assert.match(rule[0], /A professional Bot never talks with the user/)
+    assert.match(rule[0], /do not give deliver_to "user" to a professional Bot/)
+    assert.match(rule[0], /Its reply comes back to you, and you tell the user what it said/)
+    assert.doesNotMatch(rule[0], /other Bots to speak directly|each Bot answers the user/)
   }
 })
