@@ -215,7 +215,7 @@ function buildMeta() {
 }
 
 function buildStatic() {
-  for (const dir of ['about', 'landing']) copyTree(join(site, dir), join(dist, dir))
+  for (const dir of ['about', 'landing', 'vs', 'rebuild', 'mira-reuse']) copyTree(join(site, dir), join(dist, dir))
   // landing/meta.json only dates the landing page for the sitemap; it is not published.
   rmSync(join(dist, 'landing', 'meta.json'), { force: true })
 }

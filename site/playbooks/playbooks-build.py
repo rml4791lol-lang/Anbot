@@ -400,7 +400,7 @@ def write_master():
     out.write_text(body)
 
 def write_sitemap():
-    urls = [BASE + '/landing/', BASE + '/', BASE + '/about/', BASE + '/guides/'] + [f'{BASE}/guides/{p["slug"]}/' for p in g.PAGES]
+    urls = [BASE + '/landing/', BASE + '/', BASE + '/vs/mira/', BASE + '/about/', BASE + '/guides/'] + [f'{BASE}/guides/{p["slug"]}/' for p in g.PAGES]
     urls += [BASE + '/playbooks/'] + [task_url(t) for t in TASKS]
     urls += [page_url(t, c) for t in TASKS for c in CONTEXTS]
     body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
