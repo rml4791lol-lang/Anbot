@@ -88,6 +88,14 @@ The unit tests also fail if `client.js` is stale. Without a build step you can s
 
 Building from source needs no certificate. A locally compiled app carries no macOS `quarantine` attribute, so Gatekeeper does not block it as an unidentified developer. The prebuilt macOS zips are signed with the project's own certificate (the same one in every release) and are not notarized; no Apple Developer account is involved. See [Signing and trust](docs/dev/release-signing.md). Nothing in this source build signs the app.
 
+### Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [repository collaborators](https://github.com/rml4791lol-lang/Anbot/settings/access)
+- Approvers: [@rml4791lol-lang](https://github.com/rml4791lol-lang) — every signing request is approved by hand
+- Privacy policy: see [Privacy](#privacy) below. Anbot sends one anonymous usage ping a day, on by default, and nothing else leaves your computer unless you configure it; turning the ping off stops it.
+
 **As a plugin in DSH**
 
 Install DSH and configure at least one model in it; Anbot uses the models from DSH.

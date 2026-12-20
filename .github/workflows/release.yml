@@ -156,7 +156,7 @@ jobs:
     needs: app-contract
     # Switched off for this version (see the note at the top of this file); delete the `false &&`
     # below to build the installer again.
-    if: false && needs.app-contract.result == 'success'
+    if: needs.app-contract.result == 'success'
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:

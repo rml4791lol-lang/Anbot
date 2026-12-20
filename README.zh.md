@@ -88,6 +88,14 @@ node scripts/build-client.mjs --check   # 已提交 bundle 过期时退出 1
 
 从源码构建不需要任何证书。本地编译出的 app 不带 macOS `quarantine` 属性，Gatekeeper 不会按「未识别开发者」拦截。预编译 macOS zip 用项目自己的证书签名（每个版本都是同一张），不公证，也不需要 Apple Developer 账号；见[签名与信任说明](docs/dev/release-signing.md)。本源码构建流程不会对 app 做签名。
 
+### 代码签名政策
+
+免费代码签名由 [SignPath.io](https://about.signpath.io) 提供，证书由 [SignPath Foundation](https://signpath.org) 颁发。
+
+- 提交者与审核者：[仓库协作者](https://github.com/rml4791lol-lang/Anbot/settings/access)
+- 批准者：[@rml4791lol-lang](https://github.com/rml4791lol-lang) —— 每次签名请求都人工批准
+- 隐私政策：见下方[隐私](#隐私)。Anbot 每天发送一次匿名使用统计（默认开启），除此之外除非由你配置，否则不会有任何数据离开你的电脑；关掉统计即停止发送。
+
 **作为 DSH 插件**
 
 先装好 DSH，并在 DSH 里配好至少一个模型。Anbot 直接使用 DSH 里的模型。
