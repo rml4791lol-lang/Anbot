@@ -89,6 +89,8 @@ export function downloadBlock({ version, sizes, mirror }) {
     '`.blockmap`、`latest*.yml` 和源代码是给自动更新和仓库用的，不用下载。',
     '',
     `To check a download, compare its SHA-256 with [${SUMS}](${sums}). / 下载后可以用 [${SUMS}](${sums}) 核对 SHA-256。`,
+    '',
+    'Code signing policy: Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). / 代码签名政策：免费代码签名由 SignPath.io 提供，证书由 SignPath Foundation 颁发。',
     END,
   ].join('\n')
 }
